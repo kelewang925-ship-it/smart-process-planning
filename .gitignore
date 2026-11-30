@@ -8,5 +8,6 @@ frontend/dist/
 frontend/playwright-report/
 frontend/test-results/
 frontend/.env.local
+frontend/src/api/data/agent-conversations.json
 backend/target/
 backend/.env

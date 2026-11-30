@@ -1,0 +1,99 @@
+[
+  {
+    "id": "A-031",
+    "title": "航空装配面精加工后独立检验",
+    "scope": "场景级",
+    "scene": "航空装配",
+    "taskId": "GY-2026-014",
+    "nodeKey": "review_route",
+    "submittedBy": "林工",
+    "submittedAt": "11-30 09:12",
+    "status": "待审核",
+    "content": "航空装配用活塞杆的配合面，精车后应安排独立检验工序；检验项包含 φ25h6 尺寸与 Ra0.8 表面粗糙度，量具按精度选择千分尺与粗糙度仪。",
+    "similar": "与 K-104 相似度 0.82，建议补充「适用零件为活塞杆」的限定条件。",
+    "refs": [
+      "决策 D-18",
+      "规则 R-018"
+    ]
+  },
+  {
+    "id": "A-030",
+    "title": "键槽对称度检验的快速方法",
+    "scope": "企业级",
+    "scene": "通用",
+    "taskId": "GY-2026-012",
+    "nodeKey": "define_parameters_and_inspection",
+    "submittedBy": "林工",
+    "submittedAt": "11-29 16:40",
+    "status": "待审核",
+    "content": "以 V 形块定位，百分表对称测量两侧槽壁，读数差作为对称度偏差；适用于试制阶段快速判断，量产仍按量具检验。",
+    "similar": "未发现高相似记录。",
+    "refs": [
+      "个人记录"
+    ]
+  },
+  {
+    "id": "A-029",
+    "title": "缺项补录必须引用原始技术条件",
+    "scope": "企业级",
+    "scene": "通用",
+    "taskId": "GY-2026-011",
+    "nodeKey": "analyze_features",
+    "submittedBy": "王工",
+    "submittedAt": "11-29 10:05",
+    "status": "待审核",
+    "content": "补录材料牌号、公差等技术条件时，应引用图纸或技术文件的具体字段，不得依据经验推定；补录记录需保留来源引用。",
+    "similar": "与 K-112 相似度 0.91，疑似重复。",
+    "refs": [
+      "作业说明 §2.2"
+    ]
+  },
+  {
+    "id": "A-028",
+    "title": "资源按规格选用的确认方式",
+    "scope": "场景级",
+    "scene": "常规装配",
+    "taskId": "GY-2026-010",
+    "nodeKey": "build_operations",
+    "submittedBy": "林工",
+    "submittedAt": "11-27 15:20",
+    "status": "已通过",
+    "content": "能力满足但无实物编号时，可先接受型号规格并在工艺中标注，待维护人员补录后再匹配具体编号。",
+    "similar": "",
+    "refs": [
+      "决策 D-09"
+    ],
+    "memo": "与 K-115 合并后生效。"
+  },
+  {
+    "id": "A-027",
+    "title": "工序顺序可自由调整",
+    "scope": "企业级",
+    "scene": "通用",
+    "taskId": "GY-2026-009",
+    "nodeKey": "propose_route",
+    "submittedBy": "林工",
+    "submittedAt": "11-26 11:32",
+    "status": "已退回",
+    "content": "候选路线可由工艺员任意调整顺序，无需说明理由。",
+    "similar": "",
+    "refs": [],
+    "memo": "与 Q-03 冲突：关键工序顺序调整需记录理由并复核。"
+  },
+  {
+    "id": "A-026",
+    "title": "航空装配表面质量要求",
+    "scope": "场景级",
+    "scene": "航空装配",
+    "taskId": "GY-2026-008",
+    "nodeKey": "review_process",
+    "submittedBy": "王工",
+    "submittedAt": "11-25 09:40",
+    "status": "已通过",
+    "content": "配合面 Ra 不大于 0.8，非配合面 Ra 不大于 3.2。",
+    "similar": "",
+    "refs": [
+      "场景 S-01"
+    ]
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "U-01",
+    "name": "林工",
+    "roleId": "planner"
+  },
+  {
+    "id": "U-02",
+    "name": "周工",
+    "roleId": "maintainer"
+  }
+]

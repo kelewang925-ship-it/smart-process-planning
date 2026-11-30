@@ -1,0 +1,30 @@
+[
+  {
+    "id": "F-01",
+    "type": "外圆",
+    "label": "φ25h6 外圆面",
+    "requirement": "尺寸公差 h6，Ra0.8",
+    "sourceRef": "图纸 A-01 · P2 · 尺寸 25h6"
+  },
+  {
+    "id": "F-02",
+    "type": "键槽",
+    "label": "8N9 平键槽",
+    "requirement": "宽度 8N9，对称度 0.05",
+    "sourceRef": "图纸 A-01 · P3 · 剖视 B-B"
+  },
+  {
+    "id": "F-03",
+    "type": "端面",
+    "label": "右端面",
+    "requirement": "Ra1.6，垂直度 0.03",
+    "sourceRef": "图纸 A-01 · P4"
+  },
+  {
+    "id": "F-04",
+    "type": "螺纹",
+    "label": "M12×1.5 外螺纹",
+    "requirement": "6g，长度 18",
+    "sourceRef": "图纸 A-02 · P1"
+  }
+]

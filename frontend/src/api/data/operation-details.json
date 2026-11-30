@@ -1,0 +1,161 @@
+[
+  {
+    "code": "10",
+    "name": "下料",
+    "device": "带锯床 GZ4028",
+    "tool": "—",
+    "fixture": "—",
+    "parameters": "φ30 × 120 mm",
+    "steps": [
+      {
+        "id": "10-1",
+        "description": "按毛坯尺寸下料并核对材料牌号",
+        "featureRef": "—"
+      }
+    ],
+    "inspectionItems": [
+      {
+        "item": "来料规格核对",
+        "basis": "毛坯清单",
+        "gauge": "卡尺"
+      }
+    ]
+  },
+  {
+    "code": "20",
+    "name": "粗车外圆及端面",
+    "device": "数控车床 CK6150",
+    "tool": "外圆车刀 CNMG120408",
+    "fixture": "三爪卡盘",
+    "parameters": "n=800 r/min，f=0.2 mm/r，ap=1.5 mm",
+    "steps": [
+      {
+        "id": "20-1",
+        "description": "粗车外圆至 φ27，端面留余量 1 mm",
+        "featureRef": "F-01"
+      },
+      {
+        "id": "20-2",
+        "description": "掉头装夹，粗车另一端面",
+        "featureRef": "F-03"
+      }
+    ],
+    "inspectionItems": [
+      {
+        "item": "粗车尺寸 φ27±0.2",
+        "basis": "工序卡",
+        "gauge": "卡尺"
+      }
+    ]
+  },
+  {
+    "code": "30",
+    "name": "半精车外圆",
+    "device": "数控车床 CK6150",
+    "tool": "外圆车刀 CNMG120404",
+    "fixture": "三爪卡盘",
+    "parameters": "n=1000 r/min，f=0.15 mm/r，ap=0.6 mm",
+    "steps": [
+      {
+        "id": "30-1",
+        "description": "半精车外圆至 φ25.4，Ra3.2",
+        "featureRef": "F-01"
+      }
+    ],
+    "inspectionItems": [
+      {
+        "item": "φ25.4±0.05",
+        "basis": "工序卡",
+        "gauge": "外径千分尺"
+      }
+    ]
+  },
+  {
+    "code": "40",
+    "name": "精车外圆至 φ25h6",
+    "device": "数控车床 CK6150",
+    "tool": "精车刀 VNMG160404",
+    "fixture": "三爪卡盘 + 软爪",
+    "parameters": "n=1200 r/min，f=0.10 mm/r，ap=0.3 mm",
+    "steps": [
+      {
+        "id": "40-1",
+        "description": "精车 φ25h6 外圆，控制 Ra0.8",
+        "featureRef": "F-01"
+      }
+    ],
+    "inspectionItems": [
+      {
+        "item": "φ25h6 外圆尺寸",
+        "basis": "图纸 A-01",
+        "gauge": "外径千分尺 0-25"
+      }
+    ]
+  },
+  {
+    "code": "50",
+    "name": "铣 8N9 键槽",
+    "device": "立式铣床 XK714",
+    "tool": "键槽立铣刀 φ8",
+    "fixture": "平口钳 + 对刀块",
+    "parameters": "n=900 r/min，f=60 mm/min，槽深 4 mm",
+    "steps": [
+      {
+        "id": "50-1",
+        "description": "找正后铣 8N9 键槽，保证对称度 0.05",
+        "featureRef": "F-02"
+      }
+    ],
+    "inspectionItems": [
+      {
+        "item": "槽宽 8N9、对称度",
+        "basis": "图纸 A-01",
+        "gauge": "数显卡尺 0-150（规格）"
+      }
+    ]
+  },
+  {
+    "code": "60",
+    "name": "去毛刺、倒角",
+    "device": "钳工台",
+    "tool": "锉刀、倒角器",
+    "fixture": "—",
+    "parameters": "倒角 C0.5",
+    "steps": [
+      {
+        "id": "60-1",
+        "description": "去除键槽及端面毛刺，倒角 C0.5",
+        "featureRef": "F-02"
+      }
+    ],
+    "inspectionItems": [
+      {
+        "item": "外观与倒角",
+        "basis": "企业规范 Q-03",
+        "gauge": "目视"
+      }
+    ]
+  },
+  {
+    "code": "70",
+    "name": "终检",
+    "device": "检验台",
+    "tool": "—",
+    "fixture": "V 形块",
+    "parameters": "—",
+    "steps": [
+      {
+        "id": "70-1",
+        "description": "按图纸逐项检验并记录结果",
+        "featureRef": "F-01,F-02,F-03"
+      }
+    ],
+    "inspectionItems": [
+      {
+        "item": "外圆、键槽、表面粗糙度",
+        "basis": "场景 S-01 检验要求",
+        "gauge": "千分尺、粗糙度仪"
+      }
+    ]
+  }
+]

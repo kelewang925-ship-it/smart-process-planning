@@ -1,0 +1,8 @@
+[
+  {
+    "id": "RC-01",
+    "resourceId": "RS-01",
+    "compatibleResourceId": "RS-03",
+    "condition": "示例装夹配置"
+  }
+]

@@ -1,6 +1,6 @@
-# 智能工艺系统 · DEV-01
+# 智能工艺系统
 
-本次仅交付工程底座。工艺任务和管理导航是占位，不包含业务 CRUD。演示身份、写入、AI 均为模拟，接口仅在 `dev` 或 `test` profile 注册；默认 profile 不信任开发身份，不能作为厂内认证方案。正式部署前须接入厂内身份与访问控制，禁止启用开发 profile。API 契约为 `backend/src/main/resources/openapi.yaml`，运行后可访问 `/api/v1/openapi.yaml`。
+`frontend/` 当前注册 13 个业务路由，其中 10 个配置了侧边栏入口。工艺编制工作台、工作流编排和智能体配置从各自的上级页面进入。Java 后端仍提供 DEV-01 的工程底座和模拟身份、演示写入及 AI 接口，演示接口仅在 `dev`、`test` profile 注册。后端现有接口契约为 `backend/src/main/resources/openapi.yaml`，运行后可访问 `/api/v1/openapi.yaml`。
 
 ## 数据库与后端
 
@@ -14,13 +14,17 @@
 
 ## 前端
 
-进入 `frontend/`，使用 Node 20 和 npm 运行 `npm ci`，再运行 `npm run dev`；`/api/v1` 默认代理到 `http://localhost:8080`，可按 `.env.example` 创建 `.env.local` 改变目标。后端不可达时页面显示错误，不自动切换模拟数据。`frontend/index.html` 是 Vite 源入口，`frontend/dist/index.html` 是构建产物，不能作为独立静态演示页直接打开。
+进入 `frontend/`，使用 Node 20 和 npm 运行 `npm ci`，再运行 `npm run dev`，默认访问 `http://127.0.0.1:5173/`。浏览器通过统一的 `/api/v1` 请求访问 Vite 本地接口。`frontend/src/api/endpoints.js` 集中定义请求路径和方法，`business.js` 负责传输，请求处理和数据读写也在 `frontend/src/api/`。业务页面使用同一请求入口，不直接导入 JSON。
+
+开发服务读取 `frontend/src/api/data/*.json`。例如新建任务调用 `POST /files` 和 `POST /tasks`，服务将任务、详情和文件元数据写回相应的 JSON，刷新或重启服务后仍可读取。JSON 样表来自 `demo/data/`，正式前端运行以 `frontend/src/api/data/` 为准。工艺推理、文件解析、工具调用和外部回执仍使用模拟结果。`npm run build` 后可在相同模式用 `npx vite preview` 预览。
+
+开发后端接口时，按 `.env.example` 设置 `VITE_DATA_SOURCE=api` 与 `VITE_API_TARGET`，页面请求会由 Vite 转发到后端。优先在 `src/api/` 处理请求和返回差异。后端不可达时页面显示错误。厂内部署需要实际业务接口和身份系统。
 
 离线页面演示位于根目录 `demo/`：直接在浏览器打开 `demo/智能工艺系统页面原型.html` 查看页面交互；打开 `demo/DEV-01权限与错误演示.html` 体验角色授权、403、模拟 AI 和连接失败提示。两页使用内置数据，不需要 npm、Vite、后端、数据库或网络请求；刷新会重置数据。
 
-按页面拆分的独立演示位于 `demo/pages/`（12 个页面 + 索引页，`index.html`），样式与数据结构按《智能工艺系统页面设计与UI规范》和开发文档的接口契约编写。数据来自 `demo/data/*.json`，页面通过 `fetch` 读取；浏览器在 `file://` 下禁止该操作，请双击 `demo/pages/本地预览.cmd` 或在项目根目录执行 `python -m http.server 8123`，再访问 `http://localhost:8123/demo/pages/index.html`。数据字段与后端映射见 `demo/data/README.md`。
+从 [Demo 页面索引](demo/pages/index.html) 可查看 13 个业务路由对应的演示。知识库、规则库和工艺资源库的三栏设计以 `demo/pages/` 为准，智能体配置演示位于 `demo/codex/`。两套原型各自读取目录对应的 JSON 样表，路由与文件的对照见 [Demo 对照表](demo/codex/README.md)。双击 `demo/pages/本地预览.cmd`，或在项目根目录执行 `python -m http.server 8123` 后访问 `http://localhost:8123/demo/pages/index.html`。
 
-检查命令：`npm run lint`、`npm test`、`npm run test:e2e`（首次运行需 `npx playwright install chromium`，或设置 `PLAYWRIGHT_CHROME_PATH` 为本机 Chrome 可执行文件）、`npm run build`。浏览器测试占用 5173、5175 端口，以测试专用 HTTP 服务和请求拦截验证代理及错误，并在结束时关闭服务。操作权限尚无完整页面读取契约，目前路由将任务映射至 `task.read`，工作流映射至 `workflow.edit`，审核映射至 `knowledge.review`，规则和资源分别映射至 `rule.write`、`resource.write`；其他页面暂以各自的读取权限键保守关闭。后续须按厂内实际授权契约调整，页面守卫不能代替服务端授权。
+检查命令：`npm run lint`、`npm test`、`npm run test:e2e`（首次运行需 `npx playwright install chromium`，或设置 `PLAYWRIGHT_CHROME_PATH` 为本机 Chrome 可执行文件）、`npm run build`。浏览器测试用独立端口验证 API 代理、授权与错误状态，并在结束时关闭测试服务。页面读取和操作权限按接口返回的授权项判断，厂内接入时按实际权限契约复核。
 
 访问 `/` 时优先进入任务入口；没有任务读取权时，按路由配置顺序进入第一个获授权的可见入口，无任何可见入口时显示授权提示。直接访问无权页面显示拒绝，未知路径显示页面不存在。桌面侧栏可折叠并记住偏好，窄屏通过抽屉打开导航。
 
@@ -28,7 +32,7 @@
 
 ## 手动验收
 
-1. 直接打开 `demo/` 的两个离线页面验收交互。真实联调时以 dev profile 启动后端并使用 `npm run dev`。选择开发联调账号，查看接口返回的授权；直接访问 `/knowledge-reviews`，分别以两种角色核对拒绝和允许，刷新后仍应保持角色。
+1. 运行 `npm run dev` 后访问任务页面，新建任务并检查 `frontend/src/api/data/tasks.json`。联调 DEV-01 后端时以 dev profile 启动后端，并以 `VITE_DATA_SOURCE=api` 启动前端。切换开发联调账号后分别访问 `/knowledge-reviews`，核对拒绝与允许。
 2. 工艺员直接请求 `POST /api/v1/demo/writes`，头 `X-Demo-Role: planner`，JSON `{"note":"演示"}`；应收到 403。前后分别以同一头请求 `GET /api/v1/demo/writes/count`，确认数量不变。改为 `maintainer` 再发送，应成功且数量增加。
 3. 在离线权限演示页输入 `FAIL` 验证模拟 AI 失败，空输入验证字段错误；真实联调时断开后端验证连接错误提示。演示数据不是工艺依据。
 

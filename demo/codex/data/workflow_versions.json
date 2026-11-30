@@ -1,0 +1,16 @@
+[
+  {
+    "id": "WV-01",
+    "workflowId": "WF-01",
+    "version": "V1.0",
+    "status": "PUBLISHED",
+    "updatedAt": "2026-11-28T10:00:00+08:00"
+  },
+  {
+    "id": "WV-02",
+    "workflowId": "WF-01",
+    "version": "V1.1",
+    "status": "DRAFT",
+    "updatedAt": "2026-11-30T09:20:00+08:00"
+  }
+]

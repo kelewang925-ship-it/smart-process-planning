@@ -1,0 +1,25 @@
+[
+  {
+    "id": "IN-4144D780",
+    "target": "rules",
+    "description": "你好",
+    "fields": {
+      "title": "你好",
+      "content": "你好",
+      "condition": "你好",
+      "scope": "企业级"
+    }
+  },
+  {
+    "id": "IN-747E71F1",
+    "target": "knowledge",
+    "description": "镀铬后需要抛光",
+    "source": "SIMULATED",
+    "fields": {
+      "title": "镀铬后需要抛光",
+      "content": "镀铬后需要抛光",
+      "condition": "镀铬后需要抛光",
+      "scope": "个人级"
+    }
+  }
+]

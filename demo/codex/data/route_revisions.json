@@ -1,0 +1,45 @@
+[
+  {
+    "id": "RR-003-1",
+    "taskId": "GC-2026-003",
+    "revisionNo": 1,
+    "status": "CONFIRMED",
+    "operationNames": [
+      "基准加工",
+      "精加工定位面"
+    ]
+  },
+  {
+    "id": "RR-003-2",
+    "taskId": "GC-2026-003",
+    "revisionNo": 2,
+    "status": "PROPOSED",
+    "operationNames": [
+      "基准加工",
+      "精加工定位面",
+      "独立检验"
+    ],
+    "reason": "装配场景复核后补充独立检验"
+  },
+  {
+    "id": "RR-002-1",
+    "taskId": "GC-2026-002",
+    "revisionNo": 1,
+    "status": "CONFIRMED",
+    "operationNames": [
+      "基准加工",
+      "精加工定位面"
+    ]
+  },
+  {
+    "id": "RR-001-1",
+    "taskId": "GC-2026-001",
+    "revisionNo": 1,
+    "status": "CONFIRMED",
+    "operationNames": [
+      "基准加工",
+      "精加工定位面",
+      "独立检验"
+    ]
+  }
+]

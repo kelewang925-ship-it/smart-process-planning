@@ -1,0 +1,82 @@
+[
+  {
+    "id": "OP-002-10",
+    "taskId": "GC-2026-002",
+    "routeRevisionId": "RR-002-1",
+    "sequence": 10,
+    "name": "基准加工",
+    "steps": [
+      "加工并核对定位基准"
+    ],
+    "resourceIds": [
+      "RS-01"
+    ],
+    "inspectionItems": [
+      "定位基准"
+    ]
+  },
+  {
+    "id": "OP-002-20",
+    "taskId": "GC-2026-002",
+    "routeRevisionId": "RR-002-1",
+    "sequence": 20,
+    "name": "精加工定位面",
+    "steps": [
+      "依据样件文件完成定位面精加工"
+    ],
+    "resourceIds": [
+      "RS-02"
+    ],
+    "inspectionItems": [
+      "定位面尺寸及表面质量"
+    ]
+  },
+  {
+    "id": "OP-001-10",
+    "taskId": "GC-2026-001",
+    "routeRevisionId": "RR-001-1",
+    "sequence": 10,
+    "name": "基准加工",
+    "steps": [
+      "加工并核对定位基准"
+    ],
+    "resourceIds": [
+      "RS-01"
+    ],
+    "inspectionItems": [
+      "定位基准"
+    ]
+  },
+  {
+    "id": "OP-001-20",
+    "taskId": "GC-2026-001",
+    "routeRevisionId": "RR-001-1",
+    "sequence": 20,
+    "name": "精加工定位面",
+    "steps": [
+      "依据样件文件完成定位面精加工"
+    ],
+    "resourceIds": [
+      "RS-02"
+    ],
+    "inspectionItems": [
+      "定位面尺寸及表面质量"
+    ]
+  },
+  {
+    "id": "OP-001-30",
+    "taskId": "GC-2026-001",
+    "routeRevisionId": "RR-001-1",
+    "sequence": 30,
+    "name": "独立检验",
+    "steps": [
+      "核对定位面与安装孔相关检查项"
+    ],
+    "resourceIds": [
+      "RS-04"
+    ],
+    "inspectionItems": [
+      "装配特征检验"
+    ]
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "RIS-01",
+    "code": "EQ-DEMO-02",
+    "kind": "设备",
+    "name": "加工设备 B",
+    "spec": "示例设备型号 B",
+    "capability": "示例定位面加工"
+  },
+  {
+    "id": "RIS-02",
+    "code": "EQ-DEMO-01",
+    "kind": "设备",
+    "name": "加工设备 A",
+    "spec": "示例设备型号 A",
+    "capability": "示例重复编号"
+  }
+]

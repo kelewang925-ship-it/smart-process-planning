@@ -1,0 +1,90 @@
+[
+  {
+    "id": "R-018",
+    "title": "精加工后独立检验",
+    "scope": "场景级",
+    "scene": "航空装配",
+    "partType": "非回转体活塞杆",
+    "requirementLevel": "强制",
+    "condition": "含配合面且用于航空装配",
+    "sourceClause": "演示规程 §2.1",
+    "status": "生效",
+    "updatedAt": "11-18",
+    "excerpt": "航空装配用配合面零件，精加工后应设置独立检验工序。",
+    "applicableOperations": [
+      "40 精车",
+      "70 终检"
+    ],
+    "usageCount": 12
+  },
+  {
+    "id": "R-012",
+    "title": "粗加工与半精加工余量",
+    "scope": "企业级",
+    "scene": "通用",
+    "partType": "通用",
+    "requirementLevel": "强制",
+    "condition": "车削外圆直径 20–40 mm",
+    "sourceClause": "演示工艺规程 §3.1",
+    "status": "生效",
+    "updatedAt": "11-10",
+    "excerpt": "粗车留余量 1.5–2.0 mm，半精车留 0.4–0.6 mm。",
+    "applicableOperations": [
+      "20 粗车",
+      "30 半精车"
+    ],
+    "usageCount": 23
+  },
+  {
+    "id": "R-021",
+    "title": "键槽加工后去毛刺",
+    "scope": "场景级",
+    "scene": "常规装配",
+    "partType": "非回转体活塞杆",
+    "requirementLevel": "建议",
+    "condition": "存在键槽特征",
+    "sourceClause": "演示规程 §3.4",
+    "status": "生效",
+    "updatedAt": "11-15",
+    "excerpt": "键槽加工后应安排去毛刺与倒角，倒角不大于 C0.5。",
+    "applicableOperations": [
+      "60 去毛刺"
+    ],
+    "usageCount": 8
+  },
+  {
+    "id": "R-009",
+    "title": "量具精度选择",
+    "scope": "企业级",
+    "scene": "通用",
+    "partType": "通用",
+    "requirementLevel": "参考",
+    "condition": "尺寸公差等级 IT6–IT8",
+    "sourceClause": "演示计量规范 §1.2",
+    "status": "生效",
+    "updatedAt": "10-28",
+    "excerpt": "IT6–IT8 尺寸优先选用分辨力 0.001 mm 的量具。",
+    "applicableOperations": [
+      "70 终检"
+    ],
+    "usageCount": 5
+  },
+  {
+    "id": "R-024",
+    "title": "切削参数按材料组取值",
+    "scope": "企业级",
+    "scene": "通用",
+    "partType": "通用",
+    "requirementLevel": "建议",
+    "condition": "材料组 P / M / K",
+    "sourceClause": "演示切削手册 §4.1（待联调）",
+    "status": "待核对",
+    "updatedAt": "11-29",
+    "excerpt": "不同材料组按切削参数表取值，试切后允许在 ±10% 内调整并记录理由。",
+    "applicableOperations": [
+      "20 粗车",
+      "40 精车"
+    ],
+    "usageCount": 3
+  }
+]

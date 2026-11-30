@@ -117,21 +117,19 @@
   ],
   "connections": [
     {
-      "key": "ai",
-      "name": "厂内 AI 服务",
-      "type": "OpenAI 兼容 Chat Completions",
-      "endpoint": "http://ai.internal/v1/chat/completions",
-      "model": "internal-llm-v2",
-      "auth": "服务端密钥已配置",
-      "status": "已连接",
-      "checkedAt": "11-30 09:10"
+      "key": "agent",
+      "name": "厂内智能体平台",
+      "type": "Agent API（会话历史与流式执行）",
+      "protocol": "AGENT_API",
+      "endpoint": "",
+      "auth": "服务端凭据已配置",
+      "status": "待联调"
     },
     {
       "key": "process",
-      "name": "现有工艺系统",
+      "name": "工艺系统",
       "type": "REST + 接收回执",
       "endpoint": "http://process-system.internal/api",
-      "model": "—",
       "auth": "服务端凭据已配置",
       "status": "待联调",
       "checkedAt": "11-29 17:22"

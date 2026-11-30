@@ -1,0 +1,16 @@
+[
+  {
+    "id": "SC-01",
+    "code": "ASSEMBLY_GENERAL",
+    "name": "常规装配",
+    "description": "按任务技术文件核对常规装配要求",
+    "enabled": true
+  },
+  {
+    "id": "SC-02",
+    "code": "ASSEMBLY_AERO",
+    "name": "航空装配",
+    "description": "按场景条款核对独立检验要求",
+    "enabled": true
+  }
+]

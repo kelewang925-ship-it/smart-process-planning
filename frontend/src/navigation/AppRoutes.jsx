@@ -3,6 +3,30 @@ import { Alert } from 'antd';
 import { routes, firstAccessible } from '../routes';
 import AppLayout from './AppLayout';
 import ProtectedPage from './ProtectedPage';
+import TaskList from '../features/tasks/TaskList';
+import TaskWorkbench from '../features/tasks/TaskWorkbench';
+import Workflows from '../features/workflows/Workflows';
+import WorkflowEditor from '../features/workflows/WorkflowEditor';
+import { Knowledge, Resources, Rules } from '../features/catalog/Catalogs';
+import KnowledgeReviews from '../features/catalog/KnowledgeReviews';
+import { Scenes, Skills, Tools } from '../features/admin/Management';
+import Settings from '../features/admin/Settings';
+
+const pages = {
+  '/tasks': TaskList,
+  '/tasks/:taskId': TaskWorkbench,
+  '/workflows': Workflows,
+  '/workflows/:id/versions/:versionId': WorkflowEditor,
+  '/knowledge': Knowledge,
+  '/knowledge-reviews': KnowledgeReviews,
+  '/rules': Rules,
+  '/resources': Resources,
+  '/tools': Tools,
+  '/skills': Skills,
+  '/scenes': Scenes,
+  '/settings': Settings,
+  '/settings/agents': Settings,
+};
 
 function Home() {
   const { user } = useOutletContext();
@@ -23,25 +47,17 @@ function NotFound() {
   );
 }
 
-function Placeholder() {
-  return (
-    <div className="panel">
-      <h2>功能待接入</h2>
-      <p>该页面为后续开发预留，当前没有业务数据或操作。</p>
-    </div>
-  );
-}
-
 export default function AppRoutes() {
   return (
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<Home />} />
-        {routes.map(route => (
-          <Route key={route.path} path={route.path} element={
-            <ProtectedPage route={route}><Placeholder /></ProtectedPage>
-          } />
-        ))}
+        {routes.map(route => {
+          const Page = pages[route.path];
+          return <Route key={route.path} path={route.path} element={
+            <ProtectedPage route={route}><Page /></ProtectedPage>
+          } />;
+        })}
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

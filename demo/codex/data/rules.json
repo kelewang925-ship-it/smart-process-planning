@@ -1,0 +1,22 @@
+[
+  {
+    "id": "RL-01",
+    "title": "核对独立检验要求",
+    "scope": "SCENE",
+    "sceneId": "SC-02",
+    "partTypeId": "PT-01",
+    "source": "演示规程 §2.1",
+    "strength": "条件要求",
+    "condition": "装配要求涉及独立检验时"
+  },
+  {
+    "id": "RL-02",
+    "title": "记录路线调整依据",
+    "scope": "ENTERPRISE",
+    "sceneId": null,
+    "partTypeId": "PT-01",
+    "source": "演示规程 §1.3",
+    "strength": "必须",
+    "condition": "工序新增、删除或调整顺序时"
+  }
+]

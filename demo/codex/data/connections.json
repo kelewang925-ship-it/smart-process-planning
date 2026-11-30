@@ -1,0 +1,14 @@
+[
+  {
+    "id": "CN-01",
+    "name": "厂内智能体平台",
+    "kind": "AI",
+    "status": "待联调"
+  },
+  {
+    "id": "CN-02",
+    "name": "工艺系统",
+    "kind": "PROCESS_SYSTEM",
+    "status": "待联调"
+  }
+]

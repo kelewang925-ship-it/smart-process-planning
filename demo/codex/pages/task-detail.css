@@ -1,0 +1,70 @@
+body[data-page="task-detail"] .back {
+  margin-bottom: 10px;
+}
+
+body[data-page="task-detail"] .summary {
+  align-items: flex-start;
+  margin: 0 0 18px;
+}
+
+body[data-page="task-detail"] .summary dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.task-workspace {
+  grid-template-columns: minmax(0, 2fr) minmax(270px, 1fr);
+  align-items: start;
+  margin-top: 16px;
+}
+
+body[data-page="task-detail"] .step {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  align-items: start;
+  gap: 6px;
+}
+
+body[data-page="task-detail"] .step small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.step-number {
+  display: inline-grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-size: 12px;
+}
+
+.step.active .step-number {
+  color: #fff;
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+#process-chat > .btn {
+  margin-top: 10px;
+}
+
+#process-chat [aria-live] {
+  max-height: 300px;
+  overflow: auto;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+
+#process-chat .notice + .notice {
+  margin-top: 8px;
+}
+
+@media (max-width: 980px) {
+  .task-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

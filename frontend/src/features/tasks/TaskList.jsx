@@ -1,0 +1,178 @@
+import { PlusOutlined } from '@ant-design/icons';
+import { localDataMode } from '../../api/business';
+import { endpoints } from '../../api/endpoints';
+import { useState } from 'react';
+import { Button, Card, Form, Input, Modal, Select, Space, Tag, Typography } from 'antd';
+import { Link, useNavigate } from 'react-router-dom';
+import { DataTable, fields, listOf, Resource, selectOptions, StateTag, stateLabel, useBusiness, useCommand, useResource } from '../shared/business';
+
+function CreateTask({ close }) {
+  const { api } = useBusiness();
+  const navigate = useNavigate();
+  const [form] = Form.useForm();
+  const [file, setFile] = useState(null);
+  const partTypeId = Form.useWatch('partTypeId', form);
+  const types = useResource(endpoints.partTypes, api);
+  const scenes = useResource(endpoints.scenes, api);
+  const workflows = useResource(partTypeId ? endpoints.availableWorkflows(partTypeId) : null, api);
+  const { run, busy } = useCommand();
+  const versionOptions = listOf(workflows).flatMap(item => (item.versions ?? item.publishedVersions ?? []).map(version => ({
+    label: `${item.name} · ${version.version}`, value: version.id,
+  })));
+
+  function save(values) {
+    if (!file) return;
+    run(async () => {
+      const body = new window.FormData();
+      body.append('file', file);
+      const uploaded = await api(endpoints.uploadFile, { data: body });
+      const task = await api(endpoints.createTask, { data: { ...values, fileId: uploaded.fileId } });
+      close();
+      navigate(`/tasks/${encodeURIComponent(task.taskId ?? task.id)}`);
+    }, '任务已创建');
+  }
+
+  return <Form form={form} layout="vertical" onFinish={save}>
+    <Form.Item name="code" label="零件编号" rules={[{ required: true, whitespace: true }]}><Input maxLength={80} /></Form.Item>
+    <Form.Item name="partTypeId" label="零件类型" rules={[{ required: true }]}>
+      <Select aria-label="零件类型" loading={types.loading} options={listOf(types).filter(item => item.status !== '停用').map(item => ({ label: item.name, value: item.id }))}
+        onChange={() => form.setFieldValue('workflowVersionId', undefined)} />
+    </Form.Item>
+    <Form.Item name="sceneId" label="装配场景" rules={[{ required: true }]}>
+      <Select aria-label="装配场景" loading={scenes.loading} options={listOf(scenes).filter(item => item.status !== '停用').map(item => ({ label: item.name, value: item.id }))} />
+    </Form.Item>
+    <Form.Item name="workflowVersionId" label="已发布版本" rules={[{ required: true }]}>
+      <Select aria-label="已发布版本" disabled={!partTypeId} loading={workflows.loading} options={versionOptions}
+        notFoundContent={workflows.error?.message ?? '暂无可用的已发布版本'} />
+    </Form.Item>
+    <Form.Item label="解析文件" required>
+      <Input type="file" aria-label="解析文件" accept=".json,application/json" onChange={event => setFile(event.target.files[0] ?? null)} />
+    </Form.Item>
+    <Button type="primary" htmlType="submit" disabled={!file} loading={busy}>创建任务</Button>
+  </Form>;
+}
+
+const EMPTY_FILTERS = { search: '', scene: '', status: '', version: '' };
+const TASK_METRICS = [
+  { label: '全部任务', value: '', color: 'neutral' },
+  { label: '待我处理', value: 'todo', color: 'orange', states: ['WAITING_INPUT', 'WAITING_ROUTE_REVIEW', 'WAITING_FINAL_CONFIRMATION'] },
+  { label: '编制中', value: 'doing', color: 'blue', states: ['RUNNING', 'QUEUED'] },
+  { label: '已完成', value: 'COMPLETED', color: 'green', states: ['COMPLETED'] },
+];
+
+const taskId = row => row.id ?? row.taskId;
+const taskPath = row => `/tasks/${encodeURIComponent(taskId(row))}`;
+const taskStatus = status => ({ RUNNING: '编制中', FAILED: '节点失败' })[status] ?? stateLabel(status);
+
+function matchesStatus(status, filter) {
+  if (!filter) return true;
+  return TASK_METRICS.find(metric => metric.value === filter)?.states.includes(status) ?? status === filter;
+}
+
+function exportTasks(rows) {
+  const headers = ['任务编号', '创建人', '零件', '零件编号', '工作流版本', '装配场景', '当前节点', '状态', '待办', '更新时间'];
+  const records = rows.map(row => [taskId(row), row.owner, row.part, row.code, row.workflowVersion, row.scene,
+    row.currentNode, taskStatus(row.status), row.todoText, row.updatedAt]);
+  const csv = [headers, ...records].map(record => record.map(value => {
+    const field = String(value ?? '');
+    const safe = /^(?:\s*[=+\-@]|[\t\r\n])/.test(field) ? "'" + field : field;
+    return `"${safe.replaceAll('"', '""')}"`;
+  }).join(',')).join('\r\n');
+  const url = window.URL.createObjectURL(new window.Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+  const download = document.createElement('a');
+  download.href = url;
+  download.download = '工艺任务清单.csv';
+  download.click();
+  window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+}
+
+export default function TaskList() {
+  const { api, can } = useBusiness();
+  const resource = useResource(endpoints.tasks, api);
+  const scenes = useResource(endpoints.scenes, api);
+  const [form] = Form.useForm();
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [open, setOpen] = useState(false);
+  const rows = listOf(resource);
+  const search = filters.search?.trim().toLowerCase();
+  const visible = rows.filter(row => (!filters.scene || row.scene === filters.scene)
+    && (!filters.version || row.workflowVersion === filters.version) && matchesStatus(row.status, filters.status)
+    && (!search || [taskId(row), row.code, row.part].some(value => value?.toLowerCase().includes(search))));
+  const stateOptions = [
+    ...TASK_METRICS.filter(metric => metric.value === 'todo' || metric.value === 'doing')
+      .map(metric => ({ value: metric.value, label: metric.label })),
+    ...[...new Set(rows.map(row => row.status).filter(Boolean))].map(value => ({ value, label: taskStatus(value) })),
+  ];
+
+  function selectMetric(value) {
+    const selected = filters.status === value ? '' : value;
+    form.setFieldValue('status', selected || undefined);
+    setFilters({ ...form.getFieldsValue(), status: selected });
+  }
+
+  function reset() {
+    form.resetFields();
+    setFilters(EMPTY_FILTERS);
+  }
+
+  const columns = [
+    ...fields(['任务编号', 'id', (_, row) => <>
+      <Link className="task-cell-title" to={taskPath(row)}>{taskId(row)}</Link>
+      <div className="task-cell-sub">创建人 {row.owner ?? '—'}</div>
+    </>], ['零件 / 工作流版本', 'part', (value, row) => <>
+      <strong className="task-cell-title">{value}</strong>
+      <div className="task-cell-sub" title={row.workflow}>{row.code} · 工作流 {row.workflowVersion}</div>
+    </>], ['装配场景', 'scene'], ['当前节点', 'currentNode'], ['状态', 'status', value =>
+      <StateTag value={value} label={taskStatus(value)} className="task-status" />],
+    ['待办', 'todoCount', (value, row) => value ? <Link to={taskPath(row)} aria-label={`${taskId(row)} 待办 ${row.todoText || value}`}>
+      <Tag color="orange" className="task-status">{row.todoText || `${value} 项`}</Tag>
+    </Link> : '—'], ['更新时间', 'updatedAt', value => <span className="task-cell-sub">{value ?? '—'}</span>]),
+    { title: '操作', key: 'actions', render: (_, row) => <Link to={taskPath(row)}>{row.status === 'COMPLETED' ? '查看' : '打开'}</Link> },
+  ];
+
+  return <section className="task-list-page">
+    <div className="heading task-heading">
+      <div><Typography.Title level={2}>智能工艺任务</Typography.Title>
+        <p>按任务编号、零件和装配场景查询。点击待办可进入对应任务节点。</p></div>
+      <Space wrap>
+        <Button disabled={!visible.length} onClick={() => exportTasks(visible)}>导出清单</Button>
+        {can('task.create') && <Button type="primary" icon={<PlusOutlined aria-hidden="true" />} onClick={() => setOpen(true)}>创建任务</Button>}
+      </Space>
+    </div>
+    <Resource resource={resource}>{() => <>
+      <div className="business-metrics" aria-label="任务概览">
+        {TASK_METRICS.map(({ label, value, color }) => <Button key={label} className="business-metric"
+          aria-pressed={(filters.status ?? '') === value} onClick={() => selectMetric(value)}>
+          <span className="task-metric-caption"><i className={`task-metric-dot task-dot-${color}`} />{label}</span>
+          <strong>{rows.filter(row => matchesStatus(row.status, value)).length}</strong>
+        </Button>)}
+      </div>
+      <Card className="task-results" styles={{ body: { padding: 0 } }}>
+        <Form form={form} className="task-filters" layout="vertical" onFinish={setFilters}>
+          <Form.Item label="任务搜索" name="search">
+            <Input placeholder="任务编号或零件编号，如 GY-2026-018" allowClear />
+          </Form.Item>
+          <Form.Item label="装配场景" name="scene">
+            <Select aria-label="装配场景" placeholder="全部场景" allowClear options={selectOptions([...listOf(scenes).map(item => item.name), ...rows.map(row => row.scene)])} />
+          </Form.Item>
+          <Form.Item label="任务状态" name="status">
+            <Select aria-label="任务状态" placeholder="全部状态" allowClear options={stateOptions} />
+          </Form.Item>
+          <Form.Item label="工作流版本" name="version">
+            <Select aria-label="工作流版本" placeholder="全部版本" allowClear options={selectOptions(rows.map(row => row.workflowVersion))} />
+          </Form.Item>
+          <Space>
+            <Button type="primary" htmlType="submit" autoInsertSpace={false}>查询</Button>
+            <Button autoInsertSpace={false} onClick={reset}>重置</Button>
+          </Space>
+        </Form>
+        <DataTable rows={visible} columns={columns} rowKey={taskId} locale={{ emptyText: '没有符合条件的任务' }}
+          footer={() => <div className="task-results-footer"><span>共 {visible.length} 条任务</span>
+            {localDataMode && <span>样例数据 · 不作为车间工艺依据</span>}</div>} />
+      </Card>
+    </>}</Resource>
+    <Modal title="创建工艺任务" open={open} onCancel={() => setOpen(false)} footer={null} destroyOnHidden>
+      <CreateTask close={() => setOpen(false)} />
+    </Modal>
+  </section>;
+}

@@ -1,0 +1,7 @@
+[
+  {
+    "id": "AI-INTAKE",
+    "agentConfigId": "AG-02",
+    "catalogs": ["knowledge", "rules", "resources"]
+  }
+]

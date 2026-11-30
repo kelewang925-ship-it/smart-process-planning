@@ -1,0 +1,38 @@
+[
+  {
+    "id": "RS-01",
+    "code": "EQ-DEMO-01",
+    "kind": "设备",
+    "name": "加工设备 A",
+    "spec": "示例设备型号 A",
+    "capability": "基准与定位面加工",
+    "status": "AVAILABLE"
+  },
+  {
+    "id": "RS-02",
+    "code": "TO-DEMO-01",
+    "kind": "刀具",
+    "name": "刀具 A",
+    "spec": "示例刀具规格 A",
+    "capability": "定位面加工",
+    "status": "AVAILABLE"
+  },
+  {
+    "id": "RS-03",
+    "code": "FI-DEMO-01",
+    "kind": "工装夹具",
+    "name": "夹具 A",
+    "spec": "示例夹具规格 A",
+    "capability": "配套装夹",
+    "status": "AVAILABLE"
+  },
+  {
+    "id": "RS-04",
+    "code": "GA-DEMO-01",
+    "kind": "量具",
+    "name": "检验量具 A",
+    "spec": "示例量具规格 A",
+    "capability": "装配特征检验",
+    "status": "AVAILABLE"
+  }
+]

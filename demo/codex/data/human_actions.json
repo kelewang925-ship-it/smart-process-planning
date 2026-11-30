@@ -1,0 +1,29 @@
+[
+  {
+    "id": "HA-01",
+    "runId": "RUN-004-1",
+    "kind": "MISSING_INPUT",
+    "objectRef": "FT-004-1",
+    "label": "材料牌号",
+    "required": true,
+    "status": "OPEN"
+  },
+  {
+    "id": "HA-02",
+    "runId": "RUN-004-1",
+    "kind": "MISSING_INPUT",
+    "objectRef": "FT-004-2",
+    "label": "表面技术要求",
+    "required": true,
+    "status": "OPEN"
+  },
+  {
+    "id": "HA-03",
+    "runId": "RUN-002-4",
+    "kind": "RESOURCE_RESOLUTION",
+    "objectRef": "OP-002-20",
+    "label": "设备选用理由",
+    "required": true,
+    "status": "OPEN"
+  }
+]

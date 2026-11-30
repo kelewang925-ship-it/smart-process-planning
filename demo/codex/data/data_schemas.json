@@ -1,0 +1,36 @@
+[
+  {
+    "id": "DS-01",
+    "table": "knowledge_entries",
+    "required": [
+      "title",
+      "categoryId",
+      "scope",
+      "source",
+      "content"
+    ]
+  },
+  {
+    "id": "DS-02",
+    "table": "rules",
+    "required": [
+      "title",
+      "scope",
+      "partTypeId",
+      "source",
+      "strength",
+      "condition"
+    ]
+  },
+  {
+    "id": "DS-03",
+    "table": "resources",
+    "required": [
+      "code",
+      "kind",
+      "name",
+      "spec",
+      "capability"
+    ]
+  }
+]

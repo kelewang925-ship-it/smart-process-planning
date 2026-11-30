@@ -1,0 +1,18 @@
+[
+  {
+    "id": "MSG-001",
+    "taskId": "GC-2026-004",
+    "nodeKey": null,
+    "sender": "AGENT",
+    "content": "已读取样件任务的模拟结果。当前需要补充材料牌号和表面技术要求。",
+    "createdAt": "2026-11-30T14:21:00+08:00"
+  },
+  {
+    "id": "MSG-002",
+    "taskId": "GC-2026-004",
+    "nodeKey": "analyze_features",
+    "sender": "AGENT",
+    "content": "安装孔和定位面各有一项待办，可在人工待办面板集中处理。",
+    "createdAt": "2026-11-30T14:22:00+08:00"
+  }
+]

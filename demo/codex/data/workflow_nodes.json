@@ -1,0 +1,264 @@
+[
+  {
+    "id": "WV-01-N1",
+    "workflowVersionId": "WV-01",
+    "nodeKey": "analyze_features",
+    "name": "解析文件与特征",
+    "position": 1,
+    "executor": "TOOL",
+    "viewKey": "features",
+    "toolIds": [
+      "TOOL-01"
+    ],
+    "skillIds": [],
+    "inputRefs": [
+      "task.file"
+    ],
+    "outputSchemaKey": "features",
+    "transitions": [
+      {
+        "toNodeKey": "propose_route",
+        "condition": null
+      }
+    ]
+  },
+  {
+    "id": "WV-01-N2",
+    "workflowVersionId": "WV-01",
+    "nodeKey": "propose_route",
+    "name": "生成候选路线",
+    "position": 2,
+    "executor": "AI",
+    "viewKey": "routeProposal",
+    "toolIds": [],
+    "skillIds": [
+      "SK-01"
+    ],
+    "inputRefs": [
+      "analyze_features"
+    ],
+    "outputSchemaKey": "routeProposal",
+    "transitions": [
+      {
+        "toNodeKey": "review_route",
+        "condition": null
+      }
+    ]
+  },
+  {
+    "id": "WV-01-N3",
+    "workflowVersionId": "WV-01",
+    "nodeKey": "review_route",
+    "name": "路线确认",
+    "position": 3,
+    "executor": "HUMAN",
+    "viewKey": "routeReview",
+    "toolIds": [],
+    "skillIds": [],
+    "inputRefs": [
+      "propose_route"
+    ],
+    "outputSchemaKey": "routeReview",
+    "transitions": [
+      {
+        "toNodeKey": "build_operations",
+        "condition": null
+      }
+    ]
+  },
+  {
+    "id": "WV-01-N4",
+    "workflowVersionId": "WV-01",
+    "nodeKey": "build_operations",
+    "name": "工序与工步",
+    "position": 4,
+    "executor": "AI",
+    "viewKey": "operations",
+    "toolIds": [
+      "TOOL-02"
+    ],
+    "skillIds": [
+      "SK-01"
+    ],
+    "inputRefs": [
+      "review_route"
+    ],
+    "outputSchemaKey": "operations",
+    "transitions": [
+      {
+        "toNodeKey": "define_parameters_and_inspection",
+        "condition": null
+      }
+    ]
+  },
+  {
+    "id": "WV-01-N5",
+    "workflowVersionId": "WV-01",
+    "nodeKey": "define_parameters_and_inspection",
+    "name": "参数与检验",
+    "position": 5,
+    "executor": "AI",
+    "viewKey": "parametersAndInspection",
+    "toolIds": [],
+    "skillIds": [
+      "SK-02"
+    ],
+    "inputRefs": [
+      "build_operations"
+    ],
+    "outputSchemaKey": "parametersAndInspection",
+    "transitions": [
+      {
+        "toNodeKey": "review_process",
+        "condition": null
+      }
+    ]
+  },
+  {
+    "id": "WV-01-N6",
+    "workflowVersionId": "WV-01",
+    "nodeKey": "review_process",
+    "name": "最终确认",
+    "position": 6,
+    "executor": "HUMAN",
+    "viewKey": "finalReview",
+    "toolIds": [],
+    "skillIds": [],
+    "inputRefs": [
+      "define_parameters_and_inspection"
+    ],
+    "outputSchemaKey": "finalReview",
+    "transitions": []
+  },
+  {
+    "id": "WV-02-N1",
+    "workflowVersionId": "WV-02",
+    "nodeKey": "analyze_features",
+    "name": "解析文件与特征",
+    "position": 1,
+    "executor": "TOOL",
+    "viewKey": "features",
+    "toolIds": [
+      "TOOL-01"
+    ],
+    "skillIds": [],
+    "inputRefs": [
+      "task.file"
+    ],
+    "outputSchemaKey": "features",
+    "transitions": [
+      {
+        "toNodeKey": "propose_route",
+        "condition": null
+      }
+    ]
+  },
+  {
+    "id": "WV-02-N2",
+    "workflowVersionId": "WV-02",
+    "nodeKey": "propose_route",
+    "name": "生成候选路线",
+    "position": 2,
+    "executor": "AI",
+    "viewKey": "routeProposal",
+    "toolIds": [],
+    "skillIds": [
+      "SK-01"
+    ],
+    "inputRefs": [
+      "analyze_features"
+    ],
+    "outputSchemaKey": "routeProposal",
+    "transitions": [
+      {
+        "toNodeKey": "review_route",
+        "condition": null
+      }
+    ]
+  },
+  {
+    "id": "WV-02-N3",
+    "workflowVersionId": "WV-02",
+    "nodeKey": "review_route",
+    "name": "路线确认",
+    "position": 3,
+    "executor": "HUMAN",
+    "viewKey": "routeReview",
+    "toolIds": [],
+    "skillIds": [],
+    "inputRefs": [
+      "propose_route"
+    ],
+    "outputSchemaKey": "routeReview",
+    "transitions": [
+      {
+        "toNodeKey": "build_operations",
+        "condition": null
+      }
+    ]
+  },
+  {
+    "id": "WV-02-N4",
+    "workflowVersionId": "WV-02",
+    "nodeKey": "build_operations",
+    "name": "工序与工步",
+    "position": 4,
+    "executor": "AI",
+    "viewKey": "operations",
+    "toolIds": [
+      "TOOL-02"
+    ],
+    "skillIds": [
+      "SK-01"
+    ],
+    "inputRefs": [
+      "review_route"
+    ],
+    "outputSchemaKey": "operations",
+    "transitions": [
+      {
+        "toNodeKey": "define_parameters_and_inspection",
+        "condition": null
+      }
+    ]
+  },
+  {
+    "id": "WV-02-N5",
+    "workflowVersionId": "WV-02",
+    "nodeKey": "define_parameters_and_inspection",
+    "name": "参数与检验",
+    "position": 5,
+    "executor": "AI",
+    "viewKey": "parametersAndInspection",
+    "toolIds": [],
+    "skillIds": [
+      "SK-02"
+    ],
+    "inputRefs": [
+      "build_operations"
+    ],
+    "outputSchemaKey": "parametersAndInspection",
+    "transitions": [
+      {
+        "toNodeKey": "review_process",
+        "condition": null
+      }
+    ]
+  },
+  {
+    "id": "WV-02-N6",
+    "workflowVersionId": "WV-02",
+    "nodeKey": "review_process",
+    "name": "最终确认",
+    "position": 6,
+    "executor": "HUMAN",
+    "viewKey": "finalReview",
+    "toolIds": [],
+    "skillIds": [],
+    "inputRefs": [
+      "define_parameters_and_inspection"
+    ],
+    "outputSchemaKey": "finalReview",
+    "transitions": []
+  }
+]

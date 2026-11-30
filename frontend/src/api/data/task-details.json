@@ -1,0 +1,82 @@
+[
+  {
+    "taskId": "GY-2026-018",
+    "stage": 0,
+    "status": "WAITING_INPUT",
+    "deliveryStatus": "NOT_SENT",
+    "missing": [
+      {
+        "itemKey": "material",
+        "label": "材料牌号",
+        "hint": "影响路线判断与资源筛选",
+        "kind": "MISSING_INPUT"
+      },
+      {
+        "itemKey": "keyway",
+        "label": "键槽 F-02 技术条件",
+        "hint": "影响是否增加独立检验与量具选择",
+        "kind": "MISSING_INPUT"
+      }
+    ],
+    "decisions": [
+      {
+        "at": "11-30 14:36",
+        "title": "特征解析完成",
+        "desc": "识别 4 项特征，2 项关键信息缺失，等待集中补录",
+        "ref": "文件 A-01"
+      }
+    ]
+  },
+  {
+    "taskId": "GY-2026-017",
+    "stage": 2,
+    "status": "WAITING_ROUTE_REVIEW",
+    "deliveryStatus": "NOT_SENT",
+    "recheck": true,
+    "missing": [],
+    "decisions": [
+      {
+        "at": "11-30 11:02",
+        "title": "首次路线已确认",
+        "desc": "工艺员确认 7 道工序，含终检",
+        "ref": "路线修订 #3"
+      },
+      {
+        "at": "11-30 13:50",
+        "title": "下游补录触发复核",
+        "desc": "键槽技术条件补录后，建议新增独立检验工序",
+        "ref": "决策 D-22"
+      }
+    ]
+  },
+  {
+    "taskId": "GY-2026-016",
+    "stage": 3,
+    "status": "RUNNING",
+    "deliveryStatus": "NOT_SENT",
+    "missing": [],
+    "decisions": [
+      {
+        "at": "11-30 10:40",
+        "title": "路线确认",
+        "desc": "确认 7 道工序，进入工序与工步编制",
+        "ref": "路线修订 #2"
+      }
+    ]
+  },
+  {
+    "taskId": "GY-2026-014",
+    "stage": 5,
+    "status": "COMPLETED",
+    "deliveryStatus": "NOT_SENT",
+    "missing": [],
+    "decisions": [
+      {
+        "at": "11-30 09:28",
+        "title": "最终工艺已确认",
+        "desc": "创建人林工确认，工艺快照 S-2026-014 已锁定",
+        "ref": "快照 S-2026-014"
+      }
+    ]
+  }
+]

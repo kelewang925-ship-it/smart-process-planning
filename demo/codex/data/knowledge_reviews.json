@@ -1,0 +1,13 @@
+[
+  {
+    "id": "KR-01",
+    "knowledgeEntryId": "KE-03",
+    "requestedBy": "U-01",
+    "targetScope": "SCENE",
+    "sceneId": "SC-02",
+    "sourceTaskId": "GC-2026-003",
+    "status": "PENDING",
+    "reviewerId": null,
+    "reason": null
+  }
+]

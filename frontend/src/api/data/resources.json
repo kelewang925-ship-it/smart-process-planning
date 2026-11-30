@@ -1,0 +1,92 @@
+[
+  {
+    "id": "EQ-CK6150-01",
+    "name": "数控车床 CK6150",
+    "kind": "设备",
+    "spec": "最大回转直径 500 mm，主轴 4000 r/min",
+    "capability": "外圆、端面、螺纹车削；重复定位精度 0.005 mm",
+    "compatibility": "三爪卡盘 / 软爪 / 中心架",
+    "status": "可用",
+    "updatedAt": "11-20"
+  },
+  {
+    "id": "EQ-XK714-01",
+    "name": "立式铣床 XK714",
+    "kind": "设备",
+    "spec": "工作台 800×320 mm",
+    "capability": "键槽、平面、孔系铣削",
+    "compatibility": "平口钳 / 对刀块 / 分度头",
+    "status": "可用",
+    "updatedAt": "11-20"
+  },
+  {
+    "id": "TO-CNMG120408",
+    "name": "外圆车刀 CNMG120408",
+    "kind": "刀具",
+    "spec": "刀片 CNMG120408-PM",
+    "capability": "钢件粗车，切深 1–3 mm",
+    "compatibility": "配套刀杆 PCLNR2525",
+    "status": "可用",
+    "updatedAt": "11-18"
+  },
+  {
+    "id": "TO-EM8",
+    "name": "键槽立铣刀 φ8",
+    "kind": "刀具",
+    "spec": "φ8 三刃立铣刀",
+    "capability": "8N9 键槽一次成型，切深 ≤ 4 mm",
+    "compatibility": "弹簧夹头 ER20",
+    "status": "可用",
+    "updatedAt": "11-18"
+  },
+  {
+    "id": "FI-SC-01",
+    "name": "三爪卡盘",
+    "kind": "工装夹具",
+    "spec": "φ200 三爪自定心",
+    "capability": "圆棒料装夹，定心精度 0.02 mm",
+    "compatibility": "CK6150",
+    "status": "可用",
+    "updatedAt": "11-12"
+  },
+  {
+    "id": "FI-VB-01",
+    "name": "平口钳",
+    "kind": "工装夹具",
+    "spec": "150 mm 精密平口钳",
+    "capability": "铣削装夹",
+    "compatibility": "XK714",
+    "status": "可用",
+    "updatedAt": "11-12"
+  },
+  {
+    "id": "GA-MIC-25",
+    "name": "外径千分尺 0-25",
+    "kind": "量具",
+    "spec": "0-25 mm，分辨力 0.001 mm",
+    "capability": "IT6 级外径测量",
+    "compatibility": "—",
+    "status": "可用",
+    "updatedAt": "11-08"
+  },
+  {
+    "id": "GA-CAL-150",
+    "name": "数显卡尺 0-150（规格）",
+    "kind": "量具",
+    "spec": "0-150 mm，分辨力 0.01 mm",
+    "capability": "键槽宽度与深度测量",
+    "compatibility": "—",
+    "status": "待补录",
+    "updatedAt": "11-29"
+  },
+  {
+    "id": "GA-ROUGH-01",
+    "name": "表面粗糙度仪",
+    "kind": "量具",
+    "spec": "Ra 0.05–10 μm",
+    "capability": "表面粗糙度测量",
+    "compatibility": "—",
+    "status": "停用",
+    "updatedAt": "11-02"
+  }
+]

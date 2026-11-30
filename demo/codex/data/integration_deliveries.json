@@ -1,0 +1,10 @@
+[
+  {
+    "id": "DL-001",
+    "snapshotId": "PS-001",
+    "attempt": 1,
+    "status": "FAILED",
+    "receiptNo": null,
+    "error": "模拟接收服务暂不可用"
+  }
+]

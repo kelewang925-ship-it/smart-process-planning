@@ -1,0 +1,16 @@
+[
+  {
+    "id": "SK-01",
+    "name": "路线与工序分析",
+    "guidance": "结合源文件、场景和规则梳理工序，记录采用依据。",
+    "inputSchema": "特征与场景",
+    "outputSchema": "工序及依据"
+  },
+  {
+    "id": "SK-02",
+    "name": "参数与检验检查",
+    "guidance": "核对参数来源，关联工步与检验项。",
+    "inputSchema": "工步与技术要求",
+    "outputSchema": "参数建议与检验项"
+  }
+]

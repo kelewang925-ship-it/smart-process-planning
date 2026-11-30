@@ -1,0 +1,14 @@
+[
+  {
+    "id": "PS-001",
+    "taskId": "GC-2026-001",
+    "confirmedBy": "U-01",
+    "confirmedAt": "2026-11-30T11:20:00+08:00",
+    "routeRevisionId": "RR-001-1",
+    "operationIds": [
+      "OP-001-10",
+      "OP-001-20",
+      "OP-001-30"
+    ]
+  }
+]

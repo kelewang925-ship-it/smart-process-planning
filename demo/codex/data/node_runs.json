@@ -1,0 +1,114 @@
+[
+  {
+    "id": "RUN-004-1",
+    "taskId": "GC-2026-004",
+    "nodeKey": "analyze_features",
+    "runEpoch": 1,
+    "attempt": 1,
+    "status": "WAITING"
+  },
+  {
+    "id": "RUN-003-1",
+    "taskId": "GC-2026-003",
+    "nodeKey": "analyze_features",
+    "runEpoch": 1,
+    "attempt": 1,
+    "status": "SUCCEEDED"
+  },
+  {
+    "id": "RUN-003-2",
+    "taskId": "GC-2026-003",
+    "nodeKey": "propose_route",
+    "runEpoch": 1,
+    "attempt": 1,
+    "status": "SUCCEEDED"
+  },
+  {
+    "id": "RUN-003-3",
+    "taskId": "GC-2026-003",
+    "nodeKey": "review_route",
+    "runEpoch": 1,
+    "attempt": 1,
+    "status": "WAITING"
+  },
+  {
+    "id": "RUN-002-1",
+    "taskId": "GC-2026-002",
+    "nodeKey": "analyze_features",
+    "runEpoch": 1,
+    "attempt": 1,
+    "status": "SUCCEEDED"
+  },
+  {
+    "id": "RUN-002-2",
+    "taskId": "GC-2026-002",
+    "nodeKey": "propose_route",
+    "runEpoch": 1,
+    "attempt": 1,
+    "status": "SUCCEEDED"
+  },
+  {
+    "id": "RUN-002-3",
+    "taskId": "GC-2026-002",
+    "nodeKey": "review_route",
+    "runEpoch": 1,
+    "attempt": 1,
+    "status": "SUCCEEDED"
+  },
+  {
+    "id": "RUN-002-4",
+    "taskId": "GC-2026-002",
+    "nodeKey": "build_operations",
+    "runEpoch": 1,
+    "attempt": 1,
+    "status": "WAITING"
+  },
+  {
+    "id": "RUN-001-1",
+    "taskId": "GC-2026-001",
+    "nodeKey": "analyze_features",
+    "runEpoch": 1,
+    "attempt": 1,
+    "status": "SUCCEEDED"
+  },
+  {
+    "id": "RUN-001-2",
+    "taskId": "GC-2026-001",
+    "nodeKey": "propose_route",
+    "runEpoch": 1,
+    "attempt": 1,
+    "status": "SUCCEEDED"
+  },
+  {
+    "id": "RUN-001-3",
+    "taskId": "GC-2026-001",
+    "nodeKey": "review_route",
+    "runEpoch": 1,
+    "attempt": 1,
+    "status": "SUCCEEDED"
+  },
+  {
+    "id": "RUN-001-4",
+    "taskId": "GC-2026-001",
+    "nodeKey": "build_operations",
+    "runEpoch": 1,
+    "attempt": 1,
+    "status": "SUCCEEDED"
+  },
+  {
+    "id": "RUN-001-5",
+    "taskId": "GC-2026-001",
+    "nodeKey": "define_parameters_and_inspection",
+    "runEpoch": 1,
+    "attempt": 1,
+    "status": "SUCCEEDED"
+  },
+  {
+    "id": "RUN-001-6",
+    "taskId": "GC-2026-001",
+    "nodeKey": "review_process",
+    "runEpoch": 1,
+    "attempt": 1,
+    "status": "SUCCEEDED"
+  }
+]

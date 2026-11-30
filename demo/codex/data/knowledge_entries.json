@@ -1,0 +1,32 @@
+[
+  {
+    "id": "KE-01",
+    "categoryId": "KC-01",
+    "title": "特征缺项补录方式",
+    "scope": "ENTERPRISE",
+    "sceneId": null,
+    "ownerId": null,
+    "source": "演示作业说明",
+    "content": "记录受影响特征和实际补充来源。"
+  },
+  {
+    "id": "KE-02",
+    "categoryId": "KC-03",
+    "title": "精加工后独立检验的适用条件",
+    "scope": "SCENE",
+    "sceneId": "SC-02",
+    "ownerId": null,
+    "source": "演示工艺规程",
+    "content": "按场景条款和任务技术要求核对检验条件。"
+  },
+  {
+    "id": "KE-03",
+    "categoryId": "KC-03",
+    "title": "装配面检验的独立工序建议",
+    "scope": "PERSONAL",
+    "sceneId": null,
+    "ownerId": "U-01",
+    "source": "GC-2026-003 路线决策",
+    "content": "核对装配场景后考虑独立检验。"
+  }
+]

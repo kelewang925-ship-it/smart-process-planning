@@ -301,7 +301,7 @@ a.card:hover{border-color:#9cc7ff;box-shadow:0 6px 18px rgba(22,119,255,.08);tra
 <main class="main">
 <div class="hero">
   <h1>智能工艺系统 · 页面 Demo</h1>
-  <p>12 个页面原型，按开发文档的页面清单与 UI 规范制作。每页独立可打开，只做前端交互，数据来自 <code>demo/data/*.json</code>，不连接后端。知识库、规则库、资源库为「智能体对话 + 树结构 + 列表」三栏工作区。</p>
+  <p>13 个业务路由的演示入口。正式侧边栏共有 10 个入口，工艺编制工作台从任务列表进入，工作流编排从工作流版本进入，智能体配置从系统管理进入。知识库、规则库、工艺资源库采用三栏工作区。</p>
   <div class="meta">
     <span class="pill b">React / Ant Design Pro 风格</span>
     <span class="pill n">离线演示</span>
@@ -344,11 +344,13 @@ a.card:hover{border-color:#9cc7ff;box-shadow:0 6px 18px rgba(22,119,255,.08);tra
     <p>装配场景与零件类型，决定可选工作流与规则生效范围。</p><span class="route">/scenes</span></a>
   <a class="card" href="12-系统管理.html"><span class="no">12</span><h3>系统管理</h3>
     <p>账号与权限矩阵、厂内接口连接、解析与发送字段映射。</p><span class="route">/settings</span></a>
+  <a class="card" href="../codex/agent-settings.html"><span class="no">13</span><h3>智能体配置</h3>
+    <p>配置智能体定义、运行环境与录入绑定。请在演示页切换为维护人员。</p><span class="route">/settings/agents</span></a>
 </div>
 
 <div class="note">
   <h3>如何预览</h3>
-  <p>页面通过 <code>fetch</code> 读取 <code>demo/data/*.json</code>。浏览器在 <code>file://</code> 下禁止该操作，因此需要本地静态服务：</p>
+  <p>页面通过 <code>fetch</code> 读取对应目录的 JSON 样表。浏览器在 <code>file://</code> 下禁止该操作，因此需要从仓库根目录启动本地静态服务：</p>
   <ul style="margin:8px 0 0;padding-left:20px">
     <li>双击 <code>demo/pages/本地预览.cmd</code>（Windows，需 Python 或 Node）；</li>
     <li>或在项目根目录执行 <code>python -m http.server 8123</code>，访问 <code>http://localhost:8123/demo/pages/index.html</code>。</li>

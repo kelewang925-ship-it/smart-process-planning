@@ -1,0 +1,22 @@
+[
+  {
+    "id": "AG-01",
+    "name": "工艺推理智能体",
+    "kind": "PROCESS_REASONING",
+    "connectionId": "CN-01",
+    "environment": "dev",
+    "definitionId": "demo-process-reasoning",
+    "version": "1",
+    "enabled": true
+  },
+  {
+    "id": "AG-02",
+    "name": "智能录入智能体",
+    "kind": "CATALOG_INTAKE",
+    "connectionId": "CN-01",
+    "environment": "dev",
+    "definitionId": "demo-catalog-intake",
+    "version": "1",
+    "enabled": true
+  }
+]

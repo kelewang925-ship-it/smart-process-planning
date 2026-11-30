@@ -1,0 +1,20 @@
+[
+  {
+    "id": "FM-01",
+    "kind": "文件解析",
+    "sourceField": "features[].category",
+    "targetField": "features[].type"
+  },
+  {
+    "id": "FM-02",
+    "kind": "资源导入",
+    "sourceField": "设备编号",
+    "targetField": "resources[].code"
+  },
+  {
+    "id": "FM-03",
+    "kind": "工艺发送",
+    "sourceField": "processSnapshot.id",
+    "targetField": "externalProcessId"
+  }
+]

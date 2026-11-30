@@ -301,6 +301,7 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
     <button class="tab on" onclick="setTab(0)">账号与权限</button>
     <button class="tab" onclick="setTab(1)">接口连接</button>
     <button class="tab" onclick="setTab(2)">字段映射</button>
+    <a class="tab" href="../codex/agent-settings.html">智能体配置</a>
   </div>
   <div id="panel" class="p-b"></div>
 </section>
@@ -396,8 +397,7 @@ function renderConn(){
   $('#panel').innerHTML='<div class="cols2">'+SET.connections.map(c=>'<div class="conn">'
     +'<h3>'+esc(c.name)+' '+(c.status==='已连接'?'<span class="pill g">已连接</span>':'<span class="pill o">待联调</span>')+'</h3>'
     +'<div class="row"><span>类型</span><b>'+esc(c.type)+'</b></div>'
-    +'<div class="row"><span>端点</span><b class="mono" style="font-size:11.5px;word-break:break-all">'+esc(c.endpoint)+'</b></div>'
-    +'<div class="row"><span>模型</span><b>'+esc(c.model)+'</b></div>'
+    +'<div class="row"><span>端点</span><b class="mono" style="font-size:11.5px;word-break:break-all">'+esc(c.endpoint || '由服务端配置')+'</b></div>'
     +'<div class="row"><span>鉴权</span><b>'+esc(c.auth)+'</b></div>'
     +'<div class="row"><span>最近检查</span><b class="num">'+esc(c.checkedAt)+'</b></div>'
     +'<div style="display:flex;gap:8px;margin-top:10px">'

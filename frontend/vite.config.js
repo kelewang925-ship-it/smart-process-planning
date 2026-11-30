@@ -1,3 +1,25 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
-export default defineConfig(({mode})=>{const env=loadEnv(mode,process.cwd(),'');return { plugins:[react()], server:{proxy:{'/api/v1':{target:env.VITE_API_TARGET || 'http://localhost:8080',changeOrigin:true}}}, test:{environment:'jsdom',include:['src/**/*.test.js']} };});
+import { localDataPlugin } from './src/api/localDataPlugin.js';
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const localData = env.VITE_DATA_SOURCE !== 'api';
+  const proxy = localData ? undefined : {
+    '/api/v1': { target: env.VITE_API_TARGET || 'http://localhost:8080', changeOrigin: true },
+  };
+  const agentOptions = mode === 'development' ? {
+    baseUrl: env.AGENT_DEV_BASE_URL, token: env.AGENT_DEV_TOKEN, definitionId: env.AGENT_DEV_DEFINITION_ID,
+  } : undefined;
+
+  return {
+    plugins: [react(), ...(localData ? [localDataPlugin({ agentOptions })] : [])],
+    server: {
+      host: '127.0.0.1',
+      proxy,
+      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/src/api/data/**'] },
+    },
+    preview: { host: '127.0.0.1', proxy },
+    test: { environment: 'jsdom', include: ['src/**/*.test.js'] },
+  };
+});

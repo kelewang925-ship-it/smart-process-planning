@@ -1,0 +1,58 @@
+[
+  {
+    "id": "GC-2026-004",
+    "partCode": "HSG-004",
+    "partTypeId": "PT-01",
+    "sceneId": "SC-01",
+    "fileId": "F-004",
+    "workflowVersionId": "WV-01",
+    "createdBy": "U-01",
+    "status": "WAITING_INPUT",
+    "currentNodeKey": "analyze_features",
+    "revision": 1,
+    "runEpoch": 1,
+    "updatedAt": "2026-11-30T14:20:00+08:00"
+  },
+  {
+    "id": "GC-2026-003",
+    "partCode": "HSG-003",
+    "partTypeId": "PT-01",
+    "sceneId": "SC-02",
+    "fileId": "F-003",
+    "workflowVersionId": "WV-01",
+    "createdBy": "U-01",
+    "status": "WAITING_ROUTE_REVIEW",
+    "currentNodeKey": "review_route",
+    "revision": 1,
+    "runEpoch": 1,
+    "updatedAt": "2026-11-30T13:20:00+08:00"
+  },
+  {
+    "id": "GC-2026-002",
+    "partCode": "HSG-002",
+    "partTypeId": "PT-01",
+    "sceneId": "SC-01",
+    "fileId": "F-002",
+    "workflowVersionId": "WV-01",
+    "createdBy": "U-01",
+    "status": "WAITING_INPUT",
+    "currentNodeKey": "build_operations",
+    "revision": 1,
+    "runEpoch": 1,
+    "updatedAt": "2026-11-30T12:20:00+08:00"
+  },
+  {
+    "id": "GC-2026-001",
+    "partCode": "HSG-001",
+    "partTypeId": "PT-01",
+    "sceneId": "SC-02",
+    "fileId": "F-001",
+    "workflowVersionId": "WV-01",
+    "createdBy": "U-01",
+    "status": "COMPLETED",
+    "currentNodeKey": "review_process",
+    "revision": 1,
+    "runEpoch": 1,
+    "updatedAt": "2026-11-30T11:20:00+08:00"
+  }
+]

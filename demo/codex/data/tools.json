@@ -1,0 +1,26 @@
+[
+  {
+    "id": "TOOL-01",
+    "name": "解析文件字段映射",
+    "kind": "PLATFORM",
+    "inputSchema": "解析文件引用",
+    "outputSchema": "标准化特征",
+    "enabled": true
+  },
+  {
+    "id": "TOOL-02",
+    "name": "配套资源查询",
+    "kind": "EXTERNAL_API",
+    "inputSchema": "工序与资源条件",
+    "outputSchema": "资源候选",
+    "enabled": true
+  },
+  {
+    "id": "TOOL-03",
+    "name": "量值单位检查",
+    "kind": "SCRIPT",
+    "inputSchema": "量值与单位",
+    "outputSchema": "校验结果",
+    "enabled": false
+  }
+]

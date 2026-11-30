@@ -1,0 +1,22 @@
+.catalog-layout {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.catalog-layout > .panel + .panel { margin-top: 0; }
+.catalog-layout .stack { gap: 8px; }
+.catalog-layout [data-action="category"] { justify-content: flex-start; }
+
+.catalog-facts { display: grid; gap: 12px; margin: 0 0 16px; }
+.catalog-facts > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px; }
+.catalog-facts dt { font-size: 13px; }
+.catalog-facts dd { margin: 0; overflow-wrap: anywhere; }
+
+.catalog-form { display: grid; gap: 12px; margin-top: 12px; }
+
+@media (max-width: 870px) {
+  .catalog-layout { grid-template-columns: minmax(0, 1fr); }
+  .catalog-layout .stack { display: flex; flex-wrap: wrap; }
+}

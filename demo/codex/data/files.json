@@ -1,0 +1,26 @@
+[
+  {
+    "id": "F-004",
+    "name": "HSG-004-解析.json",
+    "mediaType": "application/json",
+    "uploadedBy": "U-01"
+  },
+  {
+    "id": "F-003",
+    "name": "HSG-003-解析.json",
+    "mediaType": "application/json",
+    "uploadedBy": "U-01"
+  },
+  {
+    "id": "F-002",
+    "name": "HSG-002-解析.json",
+    "mediaType": "application/json",
+    "uploadedBy": "U-01"
+  },
+  {
+    "id": "F-001",
+    "name": "HSG-001-解析.json",
+    "mediaType": "application/json",
+    "uploadedBy": "U-01"
+  }
+]

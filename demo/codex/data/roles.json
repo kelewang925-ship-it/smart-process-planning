@@ -1,0 +1,24 @@
+[
+  {
+    "id": "planner",
+    "name": "工艺员",
+    "permissions": [
+      "task.create",
+      "task.edit",
+      "task.send",
+      "knowledge.submit"
+    ]
+  },
+  {
+    "id": "maintainer",
+    "name": "维护人员",
+    "permissions": [
+      "workflow.write",
+      "workflow.publish",
+      "knowledge.review",
+      "rule.write",
+      "resource.write",
+      "config.write"
+    ]
+  }
+]
