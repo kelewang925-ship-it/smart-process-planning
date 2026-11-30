@@ -1,0 +1,56 @@
+[
+  {
+    "key": "spindle",
+    "title": "精车主轴转速",
+    "operation": "40 精车",
+    "kind": "CHOOSE_SUGGESTION",
+    "suggestedValue": "1200 r/min",
+    "basis": "切削参数库 · 示例记录（材料组 P）",
+    "choices": [
+      {
+        "id": "adopt",
+        "label": "采纳建议"
+      },
+      {
+        "id": "manual",
+        "label": "人工填写"
+      }
+    ]
+  },
+  {
+    "key": "feed",
+    "title": "精车进给量",
+    "operation": "40 精车",
+    "kind": "CHOOSE_SUGGESTION",
+    "suggestedValue": "0.10 mm/r",
+    "basis": "切削参数库 · 示例记录",
+    "choices": [
+      {
+        "id": "adopt",
+        "label": "采纳建议"
+      },
+      {
+        "id": "manual",
+        "label": "人工填写"
+      }
+    ]
+  },
+  {
+    "key": "gauge",
+    "title": "键槽检验量具",
+    "operation": "70 终检",
+    "kind": "RESOURCE_RESOLUTION",
+    "suggestedValue": "数显卡尺 0-150（规格）",
+    "basis": "资源库按规格匹配，暂无实物编号",
+    "choices": [
+      {
+        "id": "accept",
+        "label": "接受型号规格（数显卡尺 0-150）"
+      },
+      {
+        "id": "wait",
+        "label": "等待维护人员补录编号"
+      }
+    ]
+  }
+]

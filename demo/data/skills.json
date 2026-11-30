@@ -1,0 +1,46 @@
+[
+  {
+    "id": "sk_route_plan",
+    "name": "工艺路线规划",
+    "purpose": "依据特征、场景与规则生成候选工序顺序",
+    "inputRequirement": "特征清单、装配场景、材料牌号",
+    "outputFormat": "有序工序数组 + 依据引用",
+    "refNodes": [
+      "propose_route"
+    ],
+    "updatedAt": "11-20"
+  },
+  {
+    "id": "sk_step_detail",
+    "name": "工步与资源配套",
+    "purpose": "把工序拆解为工步并匹配设备、刀具、夹具",
+    "inputRequirement": "已确认路线、资源库可用条件",
+    "outputFormat": "工序明细 + 资源选择（编号或规格）",
+    "refNodes": [
+      "build_operations"
+    ],
+    "updatedAt": "11-18"
+  },
+  {
+    "id": "sk_inspection",
+    "name": "检验项与量具选择",
+    "purpose": "按特征与要求生成检验项，并按精度选量具",
+    "inputRequirement": "工步、特征公差、量具台账",
+    "outputFormat": "检验项数组 + 判定依据",
+    "refNodes": [
+      "define_parameters_and_inspection"
+    ],
+    "updatedAt": "11-18"
+  },
+  {
+    "id": "sk_feature_review",
+    "name": "特征缺项判断",
+    "purpose": "判断解析结果是否缺少影响路线的关键信息",
+    "inputRequirement": "解析特征、图纸字段映射",
+    "outputFormat": "缺项数组 + 影响说明",
+    "refNodes": [
+      "analyze_features"
+    ],
+    "updatedAt": "11-15"
+  }
+]

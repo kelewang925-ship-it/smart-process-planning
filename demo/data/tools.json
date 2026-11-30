@@ -1,0 +1,51 @@
+[
+  {
+    "id": "t_drawing_parser",
+    "name": "图纸解析适配器",
+    "kind": "外部 API",
+    "endpoint": "http://drawing-adapter.internal/parse",
+    "inputSchema": "{ \"fileId\": \"string\" }",
+    "outputSchema": "{ \"features\": [], \"missing\": [] }",
+    "refNodes": [
+      "analyze_features"
+    ],
+    "status": "可用",
+    "updatedAt": "11-20"
+  },
+  {
+    "id": "t_cut_param",
+    "name": "切削参数查询",
+    "kind": "平台能力",
+    "endpoint": "builtin://cutting-parameters",
+    "inputSchema": "{ \"material\": \"string\", \"operation\": \"string\" }",
+    "outputSchema": "{ \"parameters\": [] }",
+    "refNodes": [
+      "build_operations",
+      "define_parameters_and_inspection"
+    ],
+    "status": "可用",
+    "updatedAt": "11-18"
+  },
+  {
+    "id": "t_export_pdf",
+    "name": "工艺卡导出",
+    "kind": "自定义脚本",
+    "endpoint": "script://export-pdf.js",
+    "inputSchema": "{ \"snapshotId\": \"string\" }",
+    "outputSchema": "{ \"fileId\": \"string\" }",
+    "refNodes": [],
+    "status": "未绑定",
+    "updatedAt": "11-26"
+  },
+  {
+    "id": "t_delivery",
+    "name": "工艺系统发送适配器",
+    "kind": "外部 API",
+    "endpoint": "http://process-system.internal/deliver",
+    "inputSchema": "{ \"snapshotId\": \"string\", \"mapping\": \"string\" }",
+    "outputSchema": "{ \"receiptId\": \"string\", \"accepted\": true }",
+    "refNodes": [],
+    "status": "待联调",
+    "updatedAt": "11-29"
+  }
+]

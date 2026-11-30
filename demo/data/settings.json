@@ -1,0 +1,247 @@
+{
+  "roles": [
+    {
+      "key": "planner",
+      "name": "工艺员",
+      "actions": [
+        "task.read",
+        "task.write",
+        "knowledge.read",
+        "resource.read"
+      ]
+    },
+    {
+      "key": "maintainer",
+      "name": "维护人员",
+      "actions": [
+        "task.read",
+        "workflow.edit",
+        "workflow.publish",
+        "knowledge.read",
+        "knowledge.review",
+        "rule.write",
+        "resource.write",
+        "tool.read",
+        "skill.read",
+        "scene.read",
+        "settings.read"
+      ]
+    },
+    {
+      "key": "viewer",
+      "name": "查看者",
+      "actions": [
+        "task.read",
+        "knowledge.read"
+      ]
+    }
+  ],
+  "permissionMatrix": [
+    {
+      "action": "task.read",
+      "label": "查看工艺任务",
+      "planner": true,
+      "maintainer": true,
+      "viewer": true
+    },
+    {
+      "action": "task.write",
+      "label": "补录与编辑工艺",
+      "planner": true,
+      "maintainer": false,
+      "viewer": false
+    },
+    {
+      "action": "workflow.edit",
+      "label": "编辑与发布工作流",
+      "planner": false,
+      "maintainer": true,
+      "viewer": false
+    },
+    {
+      "action": "knowledge.read",
+      "label": "查看知识库",
+      "planner": true,
+      "maintainer": true,
+      "viewer": true
+    },
+    {
+      "action": "knowledge.review",
+      "label": "审核共享知识",
+      "planner": false,
+      "maintainer": true,
+      "viewer": false
+    },
+    {
+      "action": "rule.write",
+      "label": "维护规则库",
+      "planner": false,
+      "maintainer": true,
+      "viewer": false
+    },
+    {
+      "action": "resource.write",
+      "label": "维护工艺资源",
+      "planner": false,
+      "maintainer": true,
+      "viewer": false
+    },
+    {
+      "action": "tool.read",
+      "label": "查看工具",
+      "planner": false,
+      "maintainer": true,
+      "viewer": false
+    },
+    {
+      "action": "skill.read",
+      "label": "查看技能",
+      "planner": false,
+      "maintainer": true,
+      "viewer": false
+    },
+    {
+      "action": "scene.read",
+      "label": "查看场景",
+      "planner": false,
+      "maintainer": true,
+      "viewer": false
+    },
+    {
+      "action": "settings.read",
+      "label": "系统管理",
+      "planner": false,
+      "maintainer": true,
+      "viewer": false
+    }
+  ],
+  "connections": [
+    {
+      "key": "ai",
+      "name": "厂内 AI 服务",
+      "type": "OpenAI 兼容 Chat Completions",
+      "endpoint": "http://ai.internal/v1/chat/completions",
+      "model": "internal-llm-v2",
+      "auth": "服务端密钥已配置",
+      "status": "已连接",
+      "checkedAt": "11-30 09:10"
+    },
+    {
+      "key": "process",
+      "name": "现有工艺系统",
+      "type": "REST + 接收回执",
+      "endpoint": "http://process-system.internal/api",
+      "model": "—",
+      "auth": "服务端凭据已配置",
+      "status": "待联调",
+      "checkedAt": "11-29 17:22"
+    }
+  ],
+  "fieldMappings": [
+    {
+      "key": "drawing",
+      "name": "图纸解析映射",
+      "direction": "入站",
+      "rows": [
+        {
+          "source": "drawing.part_no",
+          "target": "task.code",
+          "type": "string",
+          "unit": "",
+          "required": true
+        },
+        {
+          "source": "drawing.features[].diameter",
+          "target": "feature.dimensions.d",
+          "type": "number",
+          "unit": "mm",
+          "required": true
+        },
+        {
+          "source": "drawing.features[].tol",
+          "target": "feature.dimensions.tol",
+          "type": "string",
+          "unit": "",
+          "required": false
+        },
+        {
+          "source": "drawing.material.grade",
+          "target": "task.material",
+          "type": "string",
+          "unit": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "resource",
+      "name": "资源台账导入映射",
+      "direction": "入站",
+      "rows": [
+        {
+          "source": "台账.资产编号",
+          "target": "resource.id",
+          "type": "string",
+          "unit": "",
+          "required": true
+        },
+        {
+          "source": "台账.名称",
+          "target": "resource.name",
+          "type": "string",
+          "unit": "",
+          "required": true
+        },
+        {
+          "source": "台账.规格",
+          "target": "resource.spec",
+          "type": "string",
+          "unit": "",
+          "required": false
+        },
+        {
+          "source": "台账.状态",
+          "target": "resource.status",
+          "type": "enum",
+          "unit": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "delivery",
+      "name": "工艺系统出站映射",
+      "direction": "出站",
+      "rows": [
+        {
+          "source": "snapshot.taskNo",
+          "target": "process.task_no",
+          "type": "string",
+          "unit": "",
+          "required": true
+        },
+        {
+          "source": "operation.name",
+          "target": "process.operation_name",
+          "type": "string",
+          "unit": "",
+          "required": true
+        },
+        {
+          "source": "parameter.value",
+          "target": "process.param_value",
+          "type": "number",
+          "unit": "mm",
+          "required": false
+        },
+        {
+          "source": "inspection.gauge",
+          "target": "process.gauge_no",
+          "type": "string",
+          "unit": "",
+          "required": false
+        }
+      ]
+    }
+  ]
+}

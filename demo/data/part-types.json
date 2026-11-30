@@ -1,0 +1,33 @@
+[
+  {
+    "id": "PT-01",
+    "code": "PISTON",
+    "name": "非回转体活塞杆",
+    "status": "启用",
+    "description": "含外圆、键槽、螺纹特征的杆类零件",
+    "workflowIds": [
+      "WF-01",
+      "WF-02"
+    ]
+  },
+  {
+    "id": "PT-02",
+    "code": "SUPPORT",
+    "name": "连接支座",
+    "status": "启用",
+    "description": "板类支座，以铣削与孔系为主",
+    "workflowIds": [
+      "WF-03"
+    ]
+  },
+  {
+    "id": "PT-03",
+    "code": "PIN",
+    "name": "定位轴",
+    "status": "启用",
+    "description": "小直径轴类，试制阶段",
+    "workflowIds": [
+      "WF-04"
+    ]
+  }
+]

@@ -1,0 +1,160 @@
+[
+  {
+    "key": "analyze_features",
+    "label": "解析与特征分析",
+    "executor": "TOOL",
+    "viewKey": "features",
+    "inputRefs": [
+      "task.file"
+    ],
+    "toolIds": [
+      "t_drawing_parser"
+    ],
+    "skillIds": [],
+    "allowedCatalogs": [
+      "knowledge",
+      "rules"
+    ],
+    "confirmPoint": false,
+    "outputSchema": "{\n  \"features\": [{\"id\": \"F-01\", \"type\": \"外圆\"}],\n  \"missing\": []\n}",
+    "transitions": [
+      {
+        "condition": "features.length > 0",
+        "to": "propose_route"
+      }
+    ]
+  },
+  {
+    "key": "propose_route",
+    "label": "候选路线",
+    "executor": "AI",
+    "viewKey": "routeProposal",
+    "inputRefs": [
+      "task.file",
+      "node.analyze_features.features"
+    ],
+    "toolIds": [],
+    "skillIds": [
+      "sk_route_plan"
+    ],
+    "allowedCatalogs": [
+      "knowledge",
+      "rules",
+      "resources"
+    ],
+    "confirmPoint": false,
+    "outputSchema": "{\n  \"operations\": [{\"id\": \"op10\", \"name\": \"下料\"}],\n  \"decisions\": []\n}",
+    "transitions": [
+      {
+        "condition": "默认",
+        "to": "review_route"
+      }
+    ]
+  },
+  {
+    "key": "review_route",
+    "label": "路线确认",
+    "executor": "HUMAN",
+    "viewKey": "routeReview",
+    "inputRefs": [
+      "node.propose_route.operations"
+    ],
+    "toolIds": [],
+    "skillIds": [],
+    "allowedCatalogs": [
+      "knowledge"
+    ],
+    "confirmPoint": true,
+    "outputSchema": "{\n  \"routeRevisionId\": \"RR-3\",\n  \"approved\": true\n}",
+    "transitions": [
+      {
+        "condition": "approved = true",
+        "to": "build_operations"
+      },
+      {
+        "condition": "需复核",
+        "to": "review_route"
+      }
+    ]
+  },
+  {
+    "key": "build_operations",
+    "label": "工序与工步",
+    "executor": "AI",
+    "viewKey": "operations",
+    "inputRefs": [
+      "route.confirmed"
+    ],
+    "toolIds": [
+      "t_cut_param"
+    ],
+    "skillIds": [
+      "sk_step_detail"
+    ],
+    "allowedCatalogs": [
+      "knowledge",
+      "rules",
+      "resources"
+    ],
+    "confirmPoint": false,
+    "outputSchema": "{\n  \"operations\": [{\"id\": \"op40\", \"steps\": []}]\n}",
+    "transitions": [
+      {
+        "condition": "默认",
+        "to": "define_parameters_and_inspection"
+      }
+    ]
+  },
+  {
+    "key": "define_parameters_and_inspection",
+    "label": "参数与检验",
+    "executor": "AI",
+    "viewKey": "parameters",
+    "inputRefs": [
+      "route.confirmed",
+      "node.build_operations.operations"
+    ],
+    "toolIds": [
+      "t_cut_param"
+    ],
+    "skillIds": [
+      "sk_inspection"
+    ],
+    "allowedCatalogs": [
+      "knowledge",
+      "rules",
+      "resources"
+    ],
+    "confirmPoint": false,
+    "outputSchema": "{\n  \"parameters\": [{\"key\": \"spindle\", \"value\": 1200, \"unit\": \"r/min\"}],\n  \"inspection\": []\n}",
+    "transitions": [
+      {
+        "condition": "items 全部处理",
+        "to": "review_process"
+      }
+    ]
+  },
+  {
+    "key": "review_process",
+    "label": "最终确认",
+    "executor": "HUMAN",
+    "viewKey": "finalReview",
+    "inputRefs": [
+      "task.revision",
+      "process.draft"
+    ],
+    "toolIds": [],
+    "skillIds": [],
+    "allowedCatalogs": [
+      "knowledge"
+    ],
+    "confirmPoint": true,
+    "outputSchema": "{\n  \"finalSnapshotId\": \"S-2026-014\"\n}",
+    "transitions": [
+      {
+        "condition": "approved = true",
+        "to": "__end__"
+      }
+    ]
+  }
+]

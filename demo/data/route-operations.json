@@ -1,0 +1,72 @@
+[
+  {
+    "code": "10",
+    "name": "下料",
+    "type": "备料",
+    "basis": "图纸 A-01 毛坯尺寸",
+    "featureRefs": [],
+    "sequence": 1
+  },
+  {
+    "code": "20",
+    "name": "粗车外圆及端面",
+    "type": "加工",
+    "basis": "规则 R-012 粗加工余量",
+    "featureRefs": [
+      "F-01"
+    ],
+    "sequence": 2
+  },
+  {
+    "code": "30",
+    "name": "半精车外圆",
+    "type": "加工",
+    "basis": "规则 R-012 半精加工余量",
+    "featureRefs": [
+      "F-01"
+    ],
+    "sequence": 3
+  },
+  {
+    "code": "40",
+    "name": "精车外圆至 φ25h6",
+    "type": "加工",
+    "basis": "知识 K-104 精加工参数",
+    "featureRefs": [
+      "F-01"
+    ],
+    "sequence": 4
+  },
+  {
+    "code": "50",
+    "name": "铣 8N9 键槽",
+    "type": "加工",
+    "basis": "知识 K-107 键槽加工",
+    "featureRefs": [
+      "F-02"
+    ],
+    "sequence": 5
+  },
+  {
+    "code": "60",
+    "name": "去毛刺、倒角",
+    "type": "钳工",
+    "basis": "企业规范 Q-03",
+    "featureRefs": [
+      "F-02"
+    ],
+    "sequence": 6
+  },
+  {
+    "code": "70",
+    "name": "终检",
+    "type": "检验",
+    "basis": "场景 S-01 检验要求",
+    "featureRefs": [
+      "F-01",
+      "F-02",
+      "F-03"
+    ],
+    "sequence": 7
+  }
+]

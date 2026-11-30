@@ -18,6 +18,8 @@
 
 离线页面演示位于根目录 `demo/`：直接在浏览器打开 `demo/智能工艺系统页面原型.html` 查看页面交互；打开 `demo/DEV-01权限与错误演示.html` 体验角色授权、403、模拟 AI 和连接失败提示。两页使用内置数据，不需要 npm、Vite、后端、数据库或网络请求；刷新会重置数据。
 
+按页面拆分的独立演示位于 `demo/pages/`（12 个页面 + 索引页，`index.html`），样式与数据结构按《智能工艺系统页面设计与UI规范》和开发文档的接口契约编写。数据来自 `demo/data/*.json`，页面通过 `fetch` 读取；浏览器在 `file://` 下禁止该操作，请双击 `demo/pages/本地预览.cmd` 或在项目根目录执行 `python -m http.server 8123`，再访问 `http://localhost:8123/demo/pages/index.html`。数据字段与后端映射见 `demo/data/README.md`。
+
 检查命令：`npm run lint`、`npm test`、`npm run test:e2e`（首次运行需 `npx playwright install chromium`，或设置 `PLAYWRIGHT_CHROME_PATH` 为本机 Chrome 可执行文件）、`npm run build`。浏览器测试占用 5173、5175 端口，以测试专用 HTTP 服务和请求拦截验证代理及错误，并在结束时关闭服务。操作权限尚无完整页面读取契约，目前路由将任务映射至 `task.read`，工作流映射至 `workflow.edit`，审核映射至 `knowledge.review`，规则和资源分别映射至 `rule.write`、`resource.write`；其他页面暂以各自的读取权限键保守关闭。后续须按厂内实际授权契约调整，页面守卫不能代替服务端授权。
 
 访问 `/` 时优先进入任务入口；没有任务读取权时，按路由配置顺序进入第一个获授权的可见入口，无任何可见入口时显示授权提示。直接访问无权页面显示拒绝，未知路径显示页面不存在。桌面侧栏可折叠并记住偏好，窄屏通过抽屉打开导航。
