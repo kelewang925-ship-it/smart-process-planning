@@ -17,7 +17,7 @@ python -m http.server 8123 --bind 127.0.0.1
 | 正式路由 | 正式入口 | 索引中的演示 | Codex 原型 |
 | --- | --- | --- | --- |
 | `/tasks` | 侧边栏 · 智能工艺任务 | [任务列表](../pages/01-智能工艺任务.html) | [任务列表](tasks.html) |
-| `/tasks/:taskId` | 从任务列表打开 | [工艺编制工作台](../pages/02-工艺编制工作台.html) | [工艺编制工作台](task-detail.html?id=GC-2026-004) |
+| `/workbench` → `/tasks/:taskId` | 侧边栏 · 工艺编制工作台，或从任务列表打开 | [工艺编制工作台](../pages/02-工艺编制工作台.html) | [工艺编制工作台](task-detail.html?id=GC-2026-004) |
 | `/workflows` | 侧边栏 · 工作流管理 | [工作流管理](../pages/03-工作流管理.html) | [工作流管理](workflows.html) |
 | `/workflows/:id/versions/:versionId` | 从工作流版本打开 | [工作流编排](../pages/04-工作流编排.html) | [工作流编排](workflow-editor.html) |
 | `/knowledge` | 侧边栏 · 知识库 | [知识库三栏工作区](../pages/05-知识库.html) | [早期知识库](knowledge.html) |

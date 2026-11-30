@@ -1,0 +1,9 @@
+.agent-process { margin: 6px 0 10px; padding: 8px 10px; color: #526178; background: #f5f8fb; border: 1px solid #e1e7ef; border-radius: 6px; }
+.agent-process summary { cursor: pointer; }
+.agent-process-text { margin-top: 6px; max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.agent-response { overflow-wrap: anywhere; }
+.agent-response :first-child { margin-top: 0; }
+.agent-response :last-child { margin-bottom: 0; }
+.agent-response pre { overflow-x: auto; padding: 8px; background: #eef3f8; border-radius: 5px; }
+.agent-response table { display: block; overflow-x: auto; border-collapse: collapse; }
+.agent-response th, .agent-response td { border: 1px solid #dce5ef; padding: 4px 8px; }

@@ -301,7 +301,7 @@ a.card:hover{border-color:#9cc7ff;box-shadow:0 6px 18px rgba(22,119,255,.08);tra
 <main class="main">
 <div class="hero">
   <h1>智能工艺系统 · 页面 Demo</h1>
-  <p>13 个业务路由的演示入口。正式侧边栏共有 10 个入口，工艺编制工作台从任务列表进入，工作流编排从工作流版本进入，智能体配置从系统管理进入。知识库、规则库、工艺资源库采用三栏工作区。</p>
+  <p>13 个独立页面的演示入口。正式侧边栏设有「智能工艺任务」和「工艺编制工作台」，也可从任务列表打开具体任务。工作流编排从工作流版本进入，智能体配置从系统管理进入。</p>
   <div class="meta">
     <span class="pill b">React / Ant Design Pro 风格</span>
     <span class="pill n">离线演示</span>
@@ -315,7 +315,7 @@ a.card:hover{border-color:#9cc7ff;box-shadow:0 6px 18px rgba(22,119,255,.08);tra
   <a class="card" href="01-智能工艺任务.html"><span class="no">01</span><h3>智能工艺任务</h3>
     <p>状态概览、场景与状态筛选、任务表格、创建任务（上传解析文件）。</p><span class="route">/tasks</span></a>
   <a class="card" href="02-工艺编制工作台.html"><span class="no">02</span><h3>工艺编制工作台</h3>
-    <p>6 个节点进度；补录、路线确认与复核、工序编辑、参数检验、最终确认与发送。</p><span class="route">/tasks/:taskId</span></a>
+    <p>侧边栏直达工作台；查看推理、成果、进度与待办。</p><span class="route">/workbench → /tasks/:taskId</span></a>
   <a class="card" href="03-工作流管理.html"><span class="no">03</span><h3>工作流管理</h3>
     <p>按零件类型查看已发布版本、草稿，发布与新建草稿。</p><span class="route">/workflows</span></a>
   <a class="card" href="04-工作流编排.html"><span class="no">04</span><h3>工作流编排</h3>

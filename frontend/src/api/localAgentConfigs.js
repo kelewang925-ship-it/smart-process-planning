@@ -1,4 +1,4 @@
-import { AGENT_ENVIRONMENTS, AGENT_KINDS, INTAKE_AGENT, INTAKE_CATALOGS, isAgentConnection } from './agentConfig.js';
+import { AGENT_ENVIRONMENTS, AGENT_KINDS, INTAKE_AGENT, INTAKE_CATALOGS, INTAKE_CAPABILITIES, isAgentConnection } from './agentConfig.js';
 import { LocalApiError, requireAction, requiredRow, upsert } from './demoTransport.js';
 
 const CONFIG_FIELDS = ['name', 'kind', 'environment', 'connectionKey', 'definitionId', 'version'];
@@ -60,13 +60,21 @@ export function agentSettingsRequest(db, group, id, method, data) {
   if (group === 'agent-intake' && !id) {
     if (method === 'GET') return settings.intakeAgent ?? { agentConfigId: null, catalogs: [] };
     if (method === 'PUT') {
-      const { agentConfigId, catalogs } = data;
+      const { agentConfigId, catalogs, capabilities = settings.intakeAgent?.capabilities } = data;
       if (!Array.isArray(catalogs) || catalogs.some(key => !Object.hasOwn(INTAKE_CATALOGS, key))
         || (agentConfigId && !catalogs.length)) {
         throw new LocalApiError(422, 'INVALID_INTAKE_CONFIG', '绑定录入智能体时须选择至少一个有效的业务库');
       }
+      if (capabilities !== undefined && (!capabilities || typeof capabilities !== 'object' || Array.isArray(capabilities)
+        || Object.entries(capabilities).some(([area, values]) => !Object.hasOwn(INTAKE_CATALOGS, area)
+          || !Array.isArray(values) || values.some(value => !Object.hasOwn(INTAKE_CAPABILITIES, value))))) {
+        throw new LocalApiError(422, 'INVALID_INTAKE_CAPABILITIES', '请选择有效的业务库和智能录入能力');
+      }
       requireAgentConfig(db, agentConfigId, INTAKE_AGENT);
       settings.intakeAgent = { agentConfigId: agentConfigId ?? null, catalogs: agentConfigId ? [...new Set(catalogs)] : [] };
+      if (agentConfigId && capabilities) settings.intakeAgent.capabilities = Object.fromEntries(
+        settings.intakeAgent.catalogs.map(area => [area, [...new Set(capabilities[area] ?? [])]]),
+      );
       return settings.intakeAgent;
     }
   }

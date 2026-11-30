@@ -1,5 +1,3 @@
-import { catalogSearchParams } from './catalogSearch.js';
-
 const key = encodeURIComponent;
 const get = path => `GET ${path}`;
 const post = path => `POST ${path}`;
@@ -37,11 +35,8 @@ export const endpoints = {
   workflowTrial: id => post(`${version(id)}/trials`),
   publishWorkflow: id => post(`${version(id)}/publish`),
   records: area => get(`/${key(area)}`),
-  searchCatalog: (area, question, filters) => {
-    const params = catalogSearchParams(filters);
-    params.set('q', question);
-    return get(`/catalog/${key(area)}/search?${params}`);
-  },
+  catalogAssistant: area => post(`/catalog/${key(area)}/assistant`),
+  catalogAssistantCapabilities: area => get(`/catalog/${key(area)}/assistant-capabilities`),
   saveRecord: (area, id) => id ? patch(`/${key(area)}/${key(id)}`) : post(`/${key(area)}`),
   knowledgeReviews: get('/knowledge-reviews'),
   requestKnowledgeReview: id => post(`/knowledge/${key(id)}/review-requests`),

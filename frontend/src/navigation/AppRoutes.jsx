@@ -4,7 +4,7 @@ import { routes, firstAccessible } from '../routes';
 import AppLayout from './AppLayout';
 import ProtectedPage from './ProtectedPage';
 import TaskList from '../features/tasks/TaskList';
-import TaskWorkbench from '../features/tasks/TaskWorkbench';
+import TaskWorkbench, { WorkbenchEntry } from '../features/tasks/TaskWorkbench';
 import Workflows from '../features/workflows/Workflows';
 import WorkflowEditor from '../features/workflows/WorkflowEditor';
 import { Knowledge, Resources, Rules } from '../features/catalog/Catalogs';
@@ -14,6 +14,7 @@ import Settings from '../features/admin/Settings';
 
 const pages = {
   '/tasks': TaskList,
+  '/workbench': WorkbenchEntry,
   '/tasks/:taskId': TaskWorkbench,
   '/workflows': Workflows,
   '/workflows/:id/versions/:versionId': WorkflowEditor,

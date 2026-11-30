@@ -1,33 +1,58 @@
-import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Empty, Input, Radio, Space, Tag } from 'antd';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Button, Empty, Radio, Space, Tag } from 'antd';
 import { endpoints } from '../../api/endpoints';
 import { readSseJson } from '../../api/sse';
+import { AgentProcess, appendAgentActivity } from '../shared/AgentProcess';
+import { AgentResponse } from '../shared/AgentResponse';
+import { ChatInput, LatestReplyButton } from '../shared/ChatControls';
+import { useConversationScroll } from '../shared/useConversationScroll';
 import { PageCard, Resource, useResource } from '../shared/business';
 
-function Conversation({ taskId, scope, nodeKey, api }) {
+function Conversation({ taskId, scope, nodeKey, nodeLabel, api, readOnly, quickPrompts, children }) {
   const history = useResource(endpoints.agentConversation(taskId, scope, nodeKey), api);
   const [message, setMessage] = useState('');
   const [recent, setRecent] = useState([]);
   const [reply, setReply] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
+  const [pendingMessage, setPendingMessage] = useState('');
+  const [failedMessage, setFailedMessage] = useState('');
+  const [activity, setActivity] = useState(null);
   const request = useRef(null);
   const timeline = useRef(null);
+  const stream = useRef(null);
+  const revision = useMemo(() => [history.data, recent, reply, activity, pendingMessage], [history.data, recent, reply, activity, pendingMessage]);
+  const viewport = useConversationScroll(stream, timeline, revision,
+    !children || Boolean(pendingMessage || recent.length || reply || activity));
 
-  useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
-    if (timeline.current) timeline.current.scrollTop = timeline.current.scrollHeight;
-  }, [history.data, recent, reply]);
-
-  async function send(event) {
-    event.preventDefault();
-    const text = message.trim();
+    setMessage('');
+    setRecent([]);
+    setReply('');
+    setError('');
+    setSending(false);
+    setPendingMessage('');
+    setFailedMessage('');
+    setActivity(null);
+    return () => {
+      request.current?.abort();
+      request.current = null;
+    };
+  }, [taskId, scope, nodeKey]);
+  async function send(text) {
+    text = text.trim();
     if (!text || request.current || !history.data?.available || !history.data?.canSend) return;
     const controller = new window.AbortController();
     request.current = controller;
     setSending(true);
     setError('');
     setReply('');
+    setActivity(null);
+    setFailedMessage('');
+    setMessage('');
+    setPendingMessage(text);
+    viewport.jumpToLatest();
+    let accepted = false;
     try {
       const stream = await api(endpoints.sendAgentMessage(taskId), {
         data: { scope, nodeKey, message: text }, stream: true, signal: controller.signal,
@@ -37,8 +62,13 @@ function Conversation({ taskId, scope, nodeKey, api }) {
         if (controller.signal.aborted) break;
         if (result.type === 'accepted' || result.type === 'saved') {
           setRecent(items => [...items, result.message]);
-          if (result.type === 'accepted') setMessage('');
+          if (result.type === 'accepted') {
+            accepted = true;
+            setPendingMessage('');
+          }
           else setReply('');
+        } else if (result.type === 'process') {
+          setActivity(previous => appendAgentActivity(previous, result));
         } else if (result.type === 'delta') {
           setReply(current => current + result.text);
         } else if (result.type === 'final') {
@@ -53,47 +83,77 @@ function Conversation({ taskId, scope, nodeKey, api }) {
     } catch (failure) {
       if (!controller.signal.aborted) setError(failure.message);
     } finally {
-      if (!controller.signal.aborted) setSending(false);
-      request.current = null;
+      if (request.current === controller) {
+        if (controller.signal.aborted) setError('已停止生成。');
+        if (!accepted) setFailedMessage(text);
+        setPendingMessage('');
+        setSending(false);
+        request.current = null;
+      }
     }
   }
 
-  return <Resource resource={history}>{data => {
-    const messages = [...data.messages, ...recent];
+  const data = history.data;
+  return <div className={children ? 'workbench-chat-body' : undefined}>
+    <div className="chat-scroll-frame">
+    <div className={children ? 'workbench-stream' : undefined} ref={children ? stream : undefined}
+      onScroll={children ? viewport.onScroll : undefined}>
+      {children}
+      <Resource resource={history}>{data => {
+    const messages = [...new Map([...(data.messages ?? []), ...recent].map(item => [item.id, item])).values()];
     return <Space direction="vertical" className="business-stack">
-      {data.agentName && <Tag color="blue">{data.agentName}</Tag>}
+      {!children && nodeKey && <span className="muted">作用范围：{nodeLabel ?? nodeKey}</span>}
+      {!children && data.agentName && <Tag color="blue">{data.agentName}</Tag>}
       {!data.available && <Alert type="info" showIcon message="当前会话未连接智能体"
         description="请检查本地开发服务，或在工作流中绑定工艺推理智能体。" />}
-      <div className="agent-timeline" ref={timeline} role="log" aria-label="会话历史">
-        {!messages.length && !reply && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无会话消息" />}
+      <div className="agent-timeline" ref={timeline} role="log" aria-label="会话历史" onScroll={!children ? viewport.onScroll : undefined}>
+        {!children && !messages.length && !reply && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无会话消息" />}
         {messages.map(item => <article key={item.id} className={`agent-message agent-message-${item.role}`}>
           <strong>{item.role === 'user' ? '工艺员' : '智能体'}</strong>
           {item.status === 'interrupted' && <Tag color="orange">回复中断</Tag>}
-          <p>{item.text}</p>
+          {item.role === 'user' ? <p>{item.text}</p> : <AgentResponse text={item.text} />}
         </article>)}
-        {reply && <article className="agent-message agent-message-assistant"><strong>智能体</strong><p>{reply}</p></article>}
+        {(pendingMessage || failedMessage) && <article className="agent-message agent-message-user">
+          <strong>工艺员</strong>{failedMessage && <Tag color="orange">未确认发送</Tag>}<p>{pendingMessage || failedMessage}</p>
+        </article>}
+        <AgentProcess activity={activity} waiting={sending && !reply} />
+        {reply && <article className="agent-message agent-message-assistant"><strong>智能体</strong><AgentResponse text={reply} /></article>}
       </div>
-      {error && <Alert type="error" showIcon message={error} />}
-      {data.canSend ? <form onSubmit={send}>
-        <Input.TextArea aria-label="智能体消息" value={message} maxLength={4000} autoSize={{ minRows: 2, maxRows: 6 }}
-          placeholder="输入要核对的工艺问题" onChange={event => setMessage(event.target.value)} disabled={!data.available || sending} />
-        <Button type="primary" htmlType="submit" className="business-form" loading={sending}
-          disabled={!message.trim() || !data.available}>发送消息</Button>
-      </form> : <span className="muted">当前账号可查看对话记录。发送消息需要任务创建人权限。</span>}
+      {error && <Alert type="error" showIcon message={error}
+        action={failedMessage && !readOnly && <Button size="small" onClick={() => send(failedMessage)}>重试</Button>} />}
     </Space>;
-  }}</Resource>;
+  }}</Resource>
+    </div>
+      {viewport.showLatest && <LatestReplyButton onClick={viewport.jumpToLatest} />}
+    </div>
+      {!readOnly && <form className="workbench-composer" onSubmit={event => { event.preventDefault(); send(message); }}>
+        {quickPrompts?.length > 0 && <div className="workbench-quick-prompts">
+          {quickPrompts.map(prompt => <Button key={prompt} size="small" shape="round" disabled={!data?.canSend || !data.available || sending}
+            onClick={() => setMessage(prompt)}>{prompt}</Button>)}
+        </div>}
+        <ChatInput aria-label="智能体消息" value={message} autoSize={{ minRows: 2, maxRows: 6 }}
+          placeholder="描述要核对的工艺问题" onChange={event => setMessage(event.target.value)} disabled={!data?.canSend || !data.available || sending}
+          sending={sending} sendLabel="发送消息" onStop={() => request.current?.abort()} />
+        <span className="muted workbench-composer-hint">{data && !data.canSend
+          ? '发送消息需要任务创建人权限。' : 'Enter 发送 · Shift + Enter 换行'}</span>
+      </form>}
+  </div>;
 }
 
-export default function AgentConversation({ taskId, nodeKey, nodeLabel, api }) {
-  const [scope, setScope] = useState('task');
+export default function AgentConversation({ taskId, nodeKey, nodeLabel, api, readOnly = false, actions, subtitle, quickPrompts, children }) {
+  const [scope, setScope] = useState(nodeKey ? 'node' : 'task');
   const selected = scope === 'node' && nodeKey ? 'node' : 'task';
-  return <PageCard title="工艺推理对话" actions={<Radio.Group value={selected} onChange={event => setScope(event.target.value)}
+  const title = children ? <div className="workbench-stream-heading"><strong>当前推理展示</strong>
+    {subtitle && <small className="muted">{subtitle}</small>}</div> : '节点会话历史';
+  return <PageCard title={title} actions={!readOnly && <>{actions}<Radio.Group aria-label="对话范围"
+    value={selected} onChange={event => setScope(event.target.value)}
     size="small" optionType="button" options={[
       { label: '整个任务', value: 'task' }, { label: '当前节点', value: 'node', disabled: !nodeKey },
-    ]} />}>
-    {selected === 'node' && <p className="muted">作用范围：{nodeLabel ?? nodeKey}</p>}
-    <Conversation key={`${taskId}:${selected}:${selected === 'node' ? nodeKey : ''}`} taskId={taskId} scope={selected}
-      nodeKey={selected === 'node' ? nodeKey : undefined} api={api} />
+    ]} /></>}>
+    <Conversation taskId={taskId} scope={selected}
+      nodeKey={selected === 'node' ? nodeKey : undefined} api={api} readOnly={readOnly} nodeLabel={nodeLabel} quickPrompts={quickPrompts}>
+      {children}
+    </Conversation>
   </PageCard>;
 }
 

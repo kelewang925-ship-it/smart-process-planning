@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import { LocalApiError, localTime, newId, requireAction, requiredRow, upsert } from './demoTransport.js';
-import { catalogReadActions, searchCatalog } from './catalogSearch.js';
+import { catalogReadActions, filterCatalogRows, searchCatalog } from './catalogSearch.js';
+import { INTAKE_ENUMS, intakeCapabilities } from './agentConfig.js';
 
 const CATALOGS = {
   knowledge: { prefix: 'K', write: 'knowledge.write', fields: ['title', 'table', 'scope', 'scene', 'source', 'content'] },
@@ -26,26 +28,83 @@ export function intakeFields(target, user) {
   return config.fields;
 }
 
+export function requireIntakeCapability(db, area, capability) {
+  if (!intakeCapabilities(db.settings?.intakeAgent, area).includes(capability)) {
+    throw new LocalApiError(403, 'INTAKE_CAPABILITY_DISABLED', '当前库未授权此项智能录入能力');
+  }
+}
+
+const recordVersion = record => createHash('sha256').update(JSON.stringify(record)).digest('hex');
+
+export function intakeContext(db, { target, recordId }, user) {
+  const fields = intakeFields(target, user);
+  requireIntakeCapability(db, target, recordId ? 'update' : 'create');
+  if (recordId == null) return { fields };
+  if (typeof recordId !== 'string' || !recordId.trim()) throw new LocalApiError(422, 'INVALID_RECORD_ID', '请选择要修改的记录');
+  requireAction(user, catalogReadActions[target]);
+  const record = requiredRow(visibleCatalogRows(db, target, user), 'id', recordId);
+  if (target === 'knowledge' && record.scope !== '个人级') requireAction(user, 'knowledge.review');
+  const before = Object.fromEntries(fields.map(key => [key, record[key] ?? '']));
+  return { fields, record, before, version: recordVersion(record) };
+}
+
+function draftFields(draft, value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new LocalApiError(422, 'INVALID_INTAKE_FIELDS', '请填写有效的草稿字段');
+  const allowed = CATALOGS[draft.target].fields;
+  const fields = Object.fromEntries(allowed.filter(key => typeof value[key] === 'string')
+    .map(key => [key, value[key].trim()]));
+  const optional = draft.target === 'resources' ? 'compatibility' : 'scene';
+  if (allowed.some(key => key !== optional && !fields[key]) || (fields.scope === '场景级' && !fields.scene)
+    || Object.values(fields).some(text => text.length > 5000)
+    || Object.entries(INTAKE_ENUMS[draft.target]).some(([key, values]) => !values.includes(fields[key]))) {
+    throw new LocalApiError(422, 'INVALID_INTAKE_FIELDS', '请填写必填项并检查内容长度');
+  }
+  if (draft.target === 'knowledge' && draft.recordId && fields.scope !== draft.before.scope) {
+    throw new LocalApiError(422, 'INVALID_KNOWLEDGE_SCOPE', '修改知识内容时请保留原有共享范围');
+  }
+  return fields;
+}
+
+function checkRecordVersion(record, version) {
+  if (recordVersion(record) !== version) throw new LocalApiError(409, 'RECORD_CHANGED', '记录已变化，请重新生成修改预览');
+}
+
 function intake(db, id, action, method, data, user) {
   if (!id) {
     const target = data.target;
-    intakeFields(target, user);
-    if (!data.description?.trim()) throw new Error('请输入要录入的内容');
-    const title = data.description.split(/[。；\n]/)[0].slice(0, 60);
+    const { record, before, version } = intakeContext(db, data, user);
+    const description = typeof data.description === 'string' ? data.description.trim() : '';
+    if (!description || description.length > 4000) throw new LocalApiError(422, 'INVALID_INTAKE_DESCRIPTION', '描述长度须为 1 至 4000 字符');
+    const title = description.split(/[。；\n]/)[0].slice(0, 60);
     const draft = {
-      id: newId('IN'), target, description: data.description, source: 'SIMULATED', fields: target === 'resources'
-        ? { name: title, capability: data.description, kind: '设备' }
-        : { title, content: data.description, condition: data.description, scope: target === 'knowledge' ? '个人级' : '企业级' },
+      id: newId('IN'), target, description, ownerId: user.person.id, source: 'SIMULATED',
+      fields: before ?? (target === 'resources'
+        ? { name: title, capability: description, kind: '设备' }
+        : { title, content: description, condition: description, scope: target === 'knowledge' ? '个人级' : '企业级' }),
+      ...(record && { recordId: record.id, before, recordVersion: version }),
     };
     (db['intake-drafts'] ??= []).push(draft);
     return draft;
   }
   const draft = requiredRow(db['intake-drafts'] ?? [], 'id', id);
   const config = CATALOGS[draft.target];
-  requireAction(user, config.write);
-  if (action !== 'commit' && method === 'PATCH') return Object.assign(draft, { fields: data.fields });
-  if (draft.result) return draft.result;
-  const fields = draft.fields;
+  if (draft.ownerId && draft.ownerId !== user.person.id) throw new LocalApiError(403, 'FORBIDDEN', '只能操作本人的录入草稿');
+  const { record } = intakeContext(db, draft, user);
+  if (draft.result && method === 'POST' && action === 'commit') return draft.result;
+  if (draft.result) throw new LocalApiError(409, 'INTAKE_COMMITTED', '草稿已提交');
+  if (record) checkRecordVersion(record, draft.recordVersion);
+  if (method === 'PATCH' && !action) return Object.assign(draft, { fields: draftFields(draft, data.fields) });
+  if (method !== 'POST' || action !== 'commit') throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '不支持的草稿操作');
+  const fields = draftFields(draft, data.fields ?? draft.fields);
+  if (record) {
+    const patch = Object.fromEntries(Object.entries(fields).filter(([key, value]) => value !== draft.before[key]));
+    if (!Object.keys(patch).length) throw new LocalApiError(422, 'NO_INTAKE_CHANGES', '请至少修改一项字段');
+    draft.result = draft.target === 'knowledge' && record.scope !== '个人级'
+      ? submitReview(db, { ...fields, catalogChange: { recordId: record.id, version: draft.recordVersion, patch,
+        before: Object.fromEntries(Object.keys(patch).map(key => [key, draft.before[key]])) } }, user)
+      : upsert(db[draft.target], record.id, patch, config.prefix);
+    return draft.result;
+  }
   if (draft.target === 'knowledge' && fields.scope !== '个人级') draft.result = submitReview(db, fields, user);
   else draft.result = upsert(db[draft.target], null, {
     ...fields, ...(draft.target === 'knowledge' ? { owner: user.person.name, status: '生效' } : {}),
@@ -91,12 +150,26 @@ function visibleCatalogRows(db, area, user) {
     : rows;
 }
 
+export function searchVisibleCatalog(db, area, query, user, { forAgent = false } = {}) {
+  requireAction(user, catalogReadActions[area]);
+  const rows = visibleCatalogRows(db, area, user);
+  return searchCatalog(area, forAgent ? rows.filter(row => row.scope !== '个人级') : rows, query);
+}
+
+export function countVisibleCatalog(db, area, filters, user) {
+  requireAction(user, catalogReadActions[area]);
+  return filterCatalogRows(area, visibleCatalogRows(db, area, user), filters).length;
+}
+
 export function catalogRequest(db, [area, id, action, command], method, data, user, query) {
   if (area === 'catalog' && id === 'schemas') return Object.entries(CATALOGS)
     .filter(([, config]) => config.fields).map(([target, config]) => ({ target, fields: config.fields }));
   if (area === 'catalog' && action === 'search' && method === 'GET' && Object.hasOwn(catalogReadActions, id)) {
+    return searchVisibleCatalog(db, id, query, user);
+  }
+  if (area === 'catalog' && action === 'assistant-capabilities' && method === 'GET' && Object.hasOwn(catalogReadActions, id)) {
     requireAction(user, catalogReadActions[id]);
-    return searchCatalog(id, visibleCatalogRows(db, id, user), query);
+    return { capabilities: intakeCapabilities(db.settings.intakeAgent, id) };
   }
   if (area === 'intake-drafts') return intake(db, id, action, method, data, user);
   if (area === 'resources' && id === 'imports') return importResources(db, action, command, method, data, user);
@@ -108,8 +181,14 @@ export function catalogRequest(db, [area, id, action, command], method, data, us
     if (row.status !== '待审核') throw new Error('该申请已处理');
     const approved = data.decision === 'APPROVED';
     if (!approved && !data.reason?.trim()) throw new Error('请填写退回理由');
+    if (approved && row.catalogChange) {
+      const change = row.catalogChange;
+      const entry = requiredRow(db.knowledge, 'id', change.recordId);
+      checkRecordVersion(entry, change.version);
+      upsert(db.knowledge, entry.id, change.patch, 'K');
+    }
     Object.assign(row, { status: approved ? '已通过' : '已退回', memo: data.reason, reviewedBy: user.person.name, reviewedAt: localTime() });
-    if (approved) upsert(db.knowledge, null, {
+    if (approved && !row.catalogChange) upsert(db.knowledge, null, {
       title: row.title, table: row.table ?? '场景要求', scope: row.scope, scene: row.scene,
       source: row.id, status: '生效', content: row.content, refs: row.refs ?? [],
     }, 'K');

@@ -36,6 +36,7 @@ export default function AppLayout() {
   const narrow = useNarrow();
   const location = useLocation();
   const route = resolveRoute(location.pathname);
+  const workspace = route?.workspace && !loading && !error && canAccess(route, user);
   const title = route?.title || (location.pathname === '/' ? '智能工艺任务' : '页面不存在');
   const group = route?.group ?? routes.find(item => item.path === route?.menuKey)?.group ?? '工艺编制';
   const menuCounts = useMenuCounts(user, role);
@@ -108,7 +109,7 @@ export default function AppLayout() {
   );
 
   return (
-    <Layout className="shell">
+    <Layout className={workspace ? 'shell workbench-shell' : 'shell'}>
       {narrow ? (
         <Drawer title="系统导航" placement="left" open={open} onClose={() => setOpen(false)} width={260} styles={{ body: { padding: 0 } }}>
           {brand}{menu}
@@ -136,9 +137,11 @@ export default function AppLayout() {
               icon={<MenuOutlined />}
               onClick={() => setOpen(true)}
             />}
-            <span>{group} / <strong>{title}</strong></span>
+            {workspace ? <span>{group} / <h1 className="workspace-header-title">{title}</h1></span>
+              : <span>{group} / <strong>{title}</strong></span>}
           </Space>
           <Space wrap>
+            {workspace && !localDataMode && <Tag>{user.accessScope}</Tag>}
             {selectableAccount && <>
               <Tag color={localDataMode ? 'orange' : undefined}>{localDataMode ? '本地样例数据' : '开发联调账号'}</Tag>
               <Select
@@ -154,8 +157,8 @@ export default function AppLayout() {
             {user?.person?.name && (localDataMode || !selectableAccount) && <span className="header-account">{user.person.name}</span>}
           </Space>
         </Layout.Header>
-        <Layout.Content className="content">
-          {!(route?.ownHeading && !loading && !error && canAccess(route, user)) && (
+        <Layout.Content className={workspace ? 'content workbench-content' : 'content'}>
+          {!workspace && !(route?.ownHeading && !loading && !error && canAccess(route, user)) && (
             <div className="heading"><Typography.Title level={2}>{title}</Typography.Title></div>
           )}
           {loading ? (
@@ -167,7 +170,7 @@ export default function AppLayout() {
             </div>
           ) : (
             <>
-              {!localDataMode && <div className="panel">
+              {!localDataMode && !workspace && <div className="panel">
                 <h2>当前账号与授权</h2>
                 <Space wrap>
                   <strong>{user.person.name}</strong><Tag>{user.accessScope}</Tag>

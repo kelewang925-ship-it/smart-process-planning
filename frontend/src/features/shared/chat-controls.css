@@ -1,0 +1,57 @@
+.chat-entry {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  background: #fff;
+  border: 1px solid #cfd9e6;
+  border-radius: 8px;
+}
+.chat-entry:focus-within {
+  border-color: #5b9eff;
+  box-shadow: 0 0 0 2px #e6f1ff;
+}
+.chat-entry textarea.ant-input {
+  display: block;
+  padding: 9px 12px 43px;
+  resize: none;
+}
+.chat-entry > .chat-entry-action {
+  position: absolute;
+  inset-inline-end: 8px;
+  bottom: 7px;
+}
+
+.chat-scroll-frame { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.chat-latest {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  bottom: 4px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 4px 12px;
+  pointer-events: none;
+}
+.chat-latest::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(96%, 300px);
+  height: 46px;
+  background: rgb(238 244 251 / 90%);
+  backdrop-filter: blur(6px);
+  --chat-latest-fade: radial-gradient(ellipse closest-side, #000 0%, rgb(0 0 0 / 82%) 26%, rgb(0 0 0 / 25%) 62%, transparent 100%);
+  -webkit-mask-image: var(--chat-latest-fade);
+  mask-image: var(--chat-latest-fade);
+}
+.chat-latest .ant-btn {
+  position: relative;
+  flex: none;
+  pointer-events: auto;
+  color: #35526f;
+  border-color: #dce6f0;
+  box-shadow: 0 3px 10px rgb(30 52 75 / 14%);
+}

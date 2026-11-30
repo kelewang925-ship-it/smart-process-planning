@@ -4,7 +4,9 @@ import {pathToFileURL} from 'node:url';
 
 test('routes and role switching follow API authorization',async({page})=>{
  await page.route('**/api/v1/auth/me',route=>{const role=route.request().headers()['x-demo-role'];return route.fulfill({json:{person:{name:role==='planner'?'模拟工艺员':'模拟维护人员'},accessScope:'测试范围',allowedActions:role==='planner'?['task.read']:['workflow.edit','knowledge.review','rule.write']}});});
- await page.goto('/tasks/sample');await expect(page.getByRole('heading',{name:'工艺编制工作台'})).toBeVisible();await expect(page.locator('.ant-menu-item-selected')).toContainText('智能工艺任务');await page.reload();await expect(page.getByText('测试范围')).toBeVisible();
+ await page.route('**/api/v1/tasks',route=>route.fulfill({json:[{id:'sample'}]}));
+ await page.goto('/tasks');await expect(page.getByRole('link',{name:'智能工艺任务',exact:true})).toBeVisible();await page.getByRole('link',{name:'工艺编制工作台',exact:true}).click();await expect(page).toHaveURL(/\/tasks\/sample$/);
+ await expect(page.getByRole('heading',{name:'工艺编制工作台'})).toBeVisible();await expect(page.locator('.ant-menu-item-selected')).toContainText('工艺编制工作台');await page.reload();await expect(page.getByText('测试范围')).toBeVisible();
  await page.goto('/knowledge-reviews');await expect(page.getByText('无权访问此页面')).toBeVisible();
  await page.locator('.ant-select').click();await page.locator('.ant-select-item-option[title="模拟维护人员"]').click();await expect(page.getByText('测试范围')).toBeVisible();await expect(page.getByText('无权访问此页面')).toHaveCount(0);
  await page.reload();await expect(page.getByText('测试范围')).toBeVisible();await page.getByRole('menuitem',{name:'规则库'}).click();await expect(page).toHaveURL(/\/rules$/);

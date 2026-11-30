@@ -32,6 +32,12 @@ it('requires authorization and matches each binding to the agent purpose', () =>
   expect(() => request('PATCH', '/workflow-versions/V-1', { taskAgentId: config.id })).toThrow('同类型');
   expect(request('PUT', '/admin/agent-intake', { agentConfigId: config.id, catalogs: ['knowledge'] }))
     .toEqual({ agentConfigId: config.id, catalogs: ['knowledge'] });
+  expect(request('PUT', '/admin/agent-intake', {
+    agentConfigId: config.id, catalogs: ['knowledge'], capabilities: { knowledge: ['search', 'update'] },
+  }).capabilities).toEqual({ knowledge: ['search', 'update'] });
+  expect(() => request('PUT', '/admin/agent-intake', {
+    agentConfigId: config.id, catalogs: ['knowledge'], capabilities: { knowledge: ['arbitrary-write'] },
+  })).toThrow('有效的业务库和智能录入能力');
 });
 
 it('lists the agent and process connections and uses the server default for a blank agent endpoint', () => {

@@ -52,41 +52,67 @@ const CATALOG = {
   },
 };
 
-function Intake({ initialTarget, initialDescription, api, can, onSaved }) {
+function Intake({ initialTarget, initialDescription, initialRecord, api, can, onSaved }) {
   const [draft, setDraft] = useState(null);
   const [review, setReview] = useState(null);
   const { run, busy } = useCommand();
   const targets = Object.entries(CATALOG).filter(([, config]) => can(config.permission)).map(([value, config]) => ({ value, label: config.name }));
   const config = CATALOG[draft?.target ?? initialTarget];
+  const update = Boolean(initialRecord);
+  const definition = update && initialTarget === 'knowledge'
+    ? config.definition.map(item => item.name === 'scope' ? { ...item, readOnly: true } : item)
+    : config.definition;
   const regenerate = values => run(async () => {
-    setDraft(await api(endpoints.createIntake, { data: values }));
+    setDraft(await api(endpoints.createIntake, { data: update ? { ...values, target: initialTarget, recordId: initialRecord.id } : values }));
     setReview(null);
   });
   return <Space direction="vertical" className="business-stack" size="large">
     <Steps size="small" current={review ? 2 : draft ? 1 : 0} items={[{ title: '描述' }, { title: '核对字段' }, { title: '确认' }]} />
     {!draft ? <Form layout="vertical" initialValues={{ target: initialTarget, description: initialDescription }} onFinish={regenerate}>
-      <Form.Item name="target" label="目标库" rules={[{ required: true }]}><Select options={targets} /></Form.Item>
-      <Form.Item name="description" label="描述要新增的内容" rules={[{ required: true, whitespace: true }]}><Input.TextArea rows={5} /></Form.Item>
-      <Button type="primary" htmlType="submit" loading={busy}>生成草稿</Button>
+      {update ? <p>{config.name} · {initialRecord.id} · {initialRecord[config.title]}</p>
+        : <Form.Item name="target" label="目标库" rules={[{ required: true }]}><Select options={targets} /></Form.Item>}
+      <Form.Item name="description" label={update ? '描述希望如何修改' : '描述要新增的内容'}
+        extra={update ? 'Enter 生成预览 · Shift + Enter 换行' : 'Enter 生成草稿 · Shift + Enter 换行'}
+        rules={[{ required: true, whitespace: true }]}>
+        <Input.TextArea rows={5} maxLength={4000} onPressEnter={event => {
+          if (event.shiftKey || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          event.currentTarget.form?.requestSubmit();
+        }} />
+      </Form.Item>
+      <Button type="primary" htmlType="submit" loading={busy}>{update ? '生成修改预览' : '生成草稿'}</Button>
     </Form> : review ? <>
-      <Descriptions size="small" bordered column={1} items={config.definition.map(item => ({
-        key: item.name, label: item.label, children: review[item.name] || '—',
+      <Descriptions size="small" bordered column={1} items={definition
+        .filter(item => !update || (review[item.name] ?? '') !== (draft.before?.[item.name] ?? ''))
+        .map(item => ({
+        key: item.name, label: item.label, children: update
+          ? <><div>原值：{draft.before?.[item.name] || '—'}</div><div>拟改为：{review[item.name] || '—'}</div></>
+          : review[item.name] || '—',
       }))} />
       <Space>
-        <Button onClick={() => setReview(null)} disabled={busy}>返回编辑</Button>
+        <Button onClick={() => { setDraft(previous => ({ ...previous, fields: review })); setReview(null); }} disabled={busy}>返回编辑</Button>
         <Button type="primary" loading={busy} onClick={() => run(async () => {
           const id = draft.id ?? draft.draftId;
-          await api(endpoints.saveIntake(id), { data: { fields: review } });
-          await api(endpoints.commitIntake(id), { data: {} });
+          await api(endpoints.commitIntake(id), { data: { fields: review } });
           onSaved();
-        }, draft.target === 'knowledge' && review.scope !== '个人级' ? '已提交共享审核' : '记录已保存')}>确认录入</Button>
+        }, draft.target === 'knowledge' && review.scope !== '个人级' ? '已提交共享审核' : '记录已保存')}>
+          {update ? '确认修改' : '确认录入'}
+        </Button>
       </Space>
     </> : <>
       <Alert type="info" showIcon message={`目标库：${config.name}。请核对提取值、依据和必填项。`}
         description={draft.source === 'AGENT' ? `草稿来源：${draft.agentName ?? '智能录入智能体'}`
-          : draft.source === 'SIMULATED' ? '草稿来源：本地样例规则' : undefined} />
-      <RecordForm definition={config.definition} initialValues={draft.fields} submit="核对并继续" onSave={values => {
+          : draft.source === 'SIMULATED' ? update ? '已加载原记录，请填写需要修改的字段。' : '草稿来源：本地样例规则' : undefined} />
+      {draft.description && <div className="catalog-question">{draft.description}</div>}
+      {!!draft.references?.length && <div>
+        <strong>检索参考</strong>
+        <ul>{draft.references.map(item => <li key={item.id}>{item.id} · {item.name}</li>)}</ul>
+      </div>}
+      <RecordForm definition={definition} initialValues={draft.fields} submit="核对并继续" onSave={values => {
         if (values.scope === '场景级' && !values.scene?.trim()) return run(async () => { throw new Error('场景级记录须填写装配场景'); });
+        if (update && !definition.some(item => (values[item.name]?.trim() ?? '') !== (draft.before?.[item.name] ?? ''))) {
+          return run(async () => { throw new Error('请至少修改一项字段'); });
+        }
         setReview(values);
       }} />
       <Button onClick={() => setDraft(null)}>重新描述或改选目标</Button>
@@ -132,6 +158,7 @@ function CatalogPage({ area, business }) {
   const config = CATALOG[area];
   const { api, user, can } = business;
   const resource = useResource(endpoints.records(area), api);
+  const authorization = useResource(endpoints.catalogAssistantCapabilities(area), api);
   const { run, busy } = useCommand();
   const [filter, setFilter] = useState({});
   const [selection, setSelection] = useState('all');
@@ -142,6 +169,10 @@ function CatalogPage({ area, business }) {
   const visible = pinned ? rows.filter(row => pinned.includes(row.id)) : scopedRows;
   const setField = (key, value) => setFilter(filter => ({ ...filter, [key]: value }));
   const writable = can(config.permission);
+  const capabilities = authorization.data?.capabilities ?? [];
+  const canCreate = writable && capabilities.includes('create');
+  const canModify = item => writable && capabilities.includes('update') && (area !== 'knowledge'
+    || (item.scope === '个人级' ? (item.owner ?? '林工') === user.person.name : can('knowledge.review')));
   const shareable = area === 'knowledge' && can('knowledge.submit')
     ? rows.filter(item => item.scope === '个人级' && (item.owner ?? '林工') === user.person.name) : [];
   const row = drawer?.row;
@@ -150,6 +181,7 @@ function CatalogPage({ area, business }) {
   const close = () => setDrawer(null);
   const saved = () => { setDrawer(null); resource.refresh(); };
   const openIntake = description => setDrawer({ type: 'intake', description });
+  const openUpdate = (row, description) => setDrawer({ type: 'intake', row, description });
   const openDetail = item => setDrawer({ type: 'details', row: item });
   const openCitation = id => {
     const item = rows.find(record => record.id === id);
@@ -196,14 +228,16 @@ function CatalogPage({ area, business }) {
         {shareable.length > 0 && <Button onClick={() => setDrawer({ type: 'share' })}>提交共享申请</Button>}
         {writable && <>
           {area === 'resources' && <Button onClick={() => setDrawer({ type: 'import' })}>导入台账</Button>}
-          <Button type={area === 'resources' ? 'default' : 'primary'} onClick={() => openIntake()}>智能录入</Button>
+          {canCreate && <Button type={area === 'resources' ? 'default' : 'primary'} onClick={() => openIntake()}>智能录入</Button>}
           {area === 'resources' && <Button type="primary" icon={<PlusOutlined />} onClick={() => setDrawer({ type: 'edit' })}>补录资源</Button>}
         </>}
       </Space>
     </header>
-    <CatalogWorkspace area={area} api={api} rows={rows} scopedRows={scopedRows} filters={filter}
+    <CatalogWorkspace area={area}
+      historyKey={JSON.stringify(['catalog-assistant', area, user.person.id ?? user.person.name, business.role])}
+      api={api} rows={rows} scopedRows={scopedRows} filters={filter}
       selection={selection} onSelect={selectTree} onReset={reset} onLocate={setPinned} onOpen={openCitation}
-      onIntake={writable ? openIntake : undefined}>
+      onIntake={canCreate ? openIntake : undefined} onUpdate={openUpdate} canModify={canModify}>
       <section className="catalog-panel catalog-records" aria-label={`${config.name}条目`}>
         <header className="catalog-panel-heading"><h3>条目列表</h3><span className="muted">共 {visible.length} 条</span></header>
         <Space className="catalog-list-filters" wrap>
@@ -249,10 +283,11 @@ function CatalogPage({ area, business }) {
         </div>}
       </section>
     </CatalogWorkspace>
-    <Dialog width={creating ? 640 : 'min(760px, 100vw)'} title={drawer?.type === 'intake' ? '智能录入' : drawer?.type === 'import' ? '资源导入'
+    <Dialog width={creating ? 640 : 'min(760px, 100vw)'} title={drawer?.type === 'intake' ? row ? '智能修改' : '智能录入' : drawer?.type === 'import' ? '资源导入'
       : drawer?.type === 'share' ? '申请共享' : drawer?.type === 'edit' ? row ? '编辑资源' : '补录资源' : row?.[config.title]}
       open={Boolean(drawer)} {...(creating ? { onCancel: close, footer: null } : { onClose: close })} destroyOnHidden>
-      {drawer?.type === 'intake' && <Intake initialTarget={area} initialDescription={drawer.description} api={api} can={can} onSaved={saved} />}
+      {drawer?.type === 'intake' && <Intake initialTarget={area} initialDescription={drawer.description} initialRecord={row}
+        api={api} can={can} onSaved={saved} />}
       {drawer?.type === 'import' && <ResourceImport api={api} onSaved={saved} />}
       {drawer?.type === 'details' && row && <>
         <Descriptions bordered size="small" column={1} items={[
@@ -267,6 +302,7 @@ function CatalogPage({ area, business }) {
           <Button className="business-form" type="primary" onClick={() => setDrawer({ type: 'share', row })}>申请共享</Button>}
         {area === 'resources' && writable &&
           <Button className="business-form" type="primary" onClick={() => setDrawer({ type: 'edit', row })}>编辑资源</Button>}
+        {canModify(row) && <Button className="business-form" onClick={() => openUpdate(row)}>智能修改</Button>}
       </>}
       {drawer?.type === 'share' && <RecordForm busy={busy} definition={[
         ...(!row ? [fieldDef('个人知识', 'knowledgeId', { options: shareable.map(item => ({ value: item.id, label: item.title })) })] : []),

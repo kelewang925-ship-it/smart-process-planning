@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Button, Descriptions, Drawer, Form, Input, Radio, Tabs } from 'antd';
 import { DataTable, fields, listOf, PageCard, Resource, StateTag, stateLabel, useBusiness, useCommand, useResource } from '../shared/business';
 
+const knowledgeFields = { title: '知识名称', table: '知识表', scope: '适用范围', scene: '场景', source: '来源', content: '内容' };
+
 export default function KnowledgeReviews() {
   const { api, can } = useBusiness();
   const reviews = useResource(endpoints.knowledgeReviews, api);
@@ -28,6 +30,13 @@ export default function KnowledgeReviews() {
         <Descriptions column={1} size="small" bordered items={fields(
           ['申请范围', 'scope'], ['来源任务', 'taskId'], ['节点', 'nodeKey'], ['知识内容', 'content'], ['相似知识', 'similar'], ['审核意见', 'memo'],
         ).map(column => ({ key: column.dataIndex, label: column.title, children: selected[column.dataIndex] ?? '—' }))} />
+        {selected.catalogChange && <div className="business-form">
+          <h3>修改记录 {selected.catalogChange.recordId}</h3>
+          <Descriptions column={1} size="small" bordered items={Object.entries(selected.catalogChange.patch).map(([key, value]) => ({
+            key, label: knowledgeFields[key] ?? key,
+            children: <><div>原值：{selected.catalogChange.before?.[key] || '—'}</div><div>拟改为：{value || '—'}</div></>,
+          }))} />
+        </div>}
         {label(selected) === '待审核' && can('knowledge.review') && <Form layout="vertical" className="business-form" initialValues={{ decision: 'APPROVED' }}
           onFinish={values => run(async () => {
             await api(endpoints.reviewKnowledge(selected.id), { data: values });

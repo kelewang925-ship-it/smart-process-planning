@@ -73,7 +73,10 @@ export function localDataPlugin({ dataDir, agentOptions } = {}) {
           if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) {
             throw new LocalApiError(403, 'LOCAL_AGENT_ONLY', '智能体开发接口仅供本机使用');
           }
-          const payload = await handleAgent({ url, method, data, role: req.headers['x-demo-role'] }, res);
+          const payload = await handleAgent({
+            url, method, data, role: req.headers['x-demo-role'],
+            stream: req.headers.accept?.includes('text/event-stream'),
+          }, res);
           if (!res.headersSent && !res.destroyed) json(res, 200, payload);
           return;
         }

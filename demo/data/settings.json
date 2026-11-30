@@ -118,10 +118,10 @@
   "connections": [
     {
       "key": "agent",
-      "name": "厂内智能体平台",
+      "name": "智能体平台",
       "type": "Agent API（会话历史与流式执行）",
       "protocol": "AGENT_API",
-      "endpoint": "",
+      "endpoint": "http://localhost:33000",
       "auth": "服务端凭据已配置",
       "status": "待联调"
     },

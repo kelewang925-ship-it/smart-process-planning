@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Alert, Button, Descriptions, Modal, Tag } from 'antd';
-import { AGENT_ENVIRONMENTS, AGENT_KINDS, INTAKE_AGENT, INTAKE_CATALOGS, PROCESS_AGENT, isAgentConnection } from '../../api/agentConfig';
+import { Alert, Button, Descriptions, Modal, Space, Tag } from 'antd';
+import { AGENT_ENVIRONMENTS, AGENT_KINDS, INTAKE_AGENT, INTAKE_CAPABILITIES, INTAKE_CATALOGS, PROCESS_AGENT, intakeCapabilities, isAgentConnection } from '../../api/agentConfig';
 import { endpoints } from '../../api/endpoints';
 import RecordForm, { fieldDef } from '../shared/RecordForm';
 import { DataTable, fields, listOf, PageCard, Resource, useCommand, useResource } from '../shared/business';
@@ -56,6 +56,10 @@ export default function AgentSettings({ api, editable }) {
         { key: 'agent', label: '录入智能体', children: rows.find(item => item.id === binding.agentConfigId)?.name ?? '未绑定' },
         { key: 'catalogs', label: '允许接入的业务库', children: binding.catalogs?.map(key => INTAKE_CATALOGS[key] ?? key).join('、') || '—' },
       ]} />
+      {binding.catalogs?.length > 0 && <DataTable size="small" rows={binding.catalogs.map(area => ({ area, capabilities: intakeCapabilities(binding, area) }))}
+        rowKey="area" columns={fields(['业务库', 'area', area => INTAKE_CATALOGS[area]],
+          ['已授权能力', 'capabilities', values => values.length
+            ? <Space wrap>{values.map(value => <Tag key={value}>{INTAKE_CAPABILITIES[value]}</Tag>)}</Space> : '—'])} />}
     </PageCard>}</Resource>
     <Modal title={editing?.id ? '编辑智能体配置' : '新建智能体配置'} open={Boolean(editing)} onCancel={() => setEditing(null)}
       footer={null} destroyOnHidden width={560}>
@@ -66,13 +70,21 @@ export default function AgentSettings({ api, editable }) {
           agents.refresh();
         }, '智能体配置已保存')} />}
     </Modal>
-    <Modal title="配置智能录入" open={editingIntake} onCancel={() => setEditingIntake(false)} footer={null} destroyOnHidden>
-      {editingIntake && <RecordForm initialValues={{ ...binding, agentConfigId: binding.agentConfigId ?? '' }} busy={busy}
+    <Modal title="配置智能录入" open={editingIntake} onCancel={() => setEditingIntake(false)} footer={null} destroyOnHidden width={640}>
+      {editingIntake && <RecordForm initialValues={{
+        ...binding, agentConfigId: binding.agentConfigId ?? '',
+        ...Object.fromEntries(Object.keys(INTAKE_CATALOGS).map(area => [area,
+          binding.catalogs?.includes(area) ? intakeCapabilities(binding, area) : ['search', 'count', 'create']])),
+      }} busy={busy}
         definition={[
           fieldDef('录入智能体', 'agentConfigId', { required: false, options: [{ value: '', label: '解除绑定' }, ...intakeOptions] }),
           fieldDef('可接入业务库', 'catalogs', { required: false, multiple: true, options: optionsFor(INTAKE_CATALOGS) }),
+          ...Object.entries(INTAKE_CATALOGS).map(([area, label]) =>
+            fieldDef(`${label}能力`, area, { required: false, multiple: true, options: optionsFor(INTAKE_CAPABILITIES) })),
         ]} onSave={values => run(async () => {
-          await api(endpoints.saveIntakeAgent, { data: { agentConfigId: values.agentConfigId || null, catalogs: values.catalogs ?? [] } });
+          const catalogs = values.catalogs ?? [];
+          const capabilities = Object.fromEntries(catalogs.map(area => [area, values[area] ?? []]));
+          await api(endpoints.saveIntakeAgent, { data: { agentConfigId: values.agentConfigId || null, catalogs, capabilities } });
           setEditingIntake(false);
           intake.refresh();
         }, '智能录入绑定已保存')} />}

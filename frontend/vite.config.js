@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => {
   };
   const agentOptions = mode === 'development' ? {
     baseUrl: env.AGENT_DEV_BASE_URL, token: env.AGENT_DEV_TOKEN, definitionId: env.AGENT_DEV_DEFINITION_ID,
+    proxyTarget: env.AGENT_DEV_PROXY_TARGET,
   } : undefined;
 
   return {

@@ -118,10 +118,10 @@
   "connections": [
     {
       "key": "agent",
-      "name": "厂内智能体平台",
+      "name": "智能体平台",
       "type": "Agent API（会话历史与流式执行）",
       "protocol": "AGENT_API",
-      "endpoint": "",
+      "endpoint": "http://ai-hub.xianxtw.cn/api/agent/executions",
       "auth": "待服务端配置",
       "status": "待联调"
     },
@@ -241,5 +241,37 @@
         }
       ]
     }
-  ]
+  ],
+  "agentConfigs": [
+    {
+      "name": "智能工艺系统-工艺推理",
+      "kind": "PROCESS_REASONING",
+      "environment": "dev",
+      "connectionKey": "agent",
+      "definitionId": "52e725af078044b2b51bd49d626e6630",
+      "version": "1",
+      "enabled": true,
+      "id": "AG-A853D3B6",
+      "updatedAt": "2026-11-30T13:52:52.225Z"
+    },
+    {
+      "name": "智能工艺系统-智能录入",
+      "kind": "CATALOG_INTAKE",
+      "environment": "dev",
+      "connectionKey": "agent",
+      "definitionId": "22c079c5b793441f894b0d0fdc89b184",
+      "version": "1",
+      "enabled": true,
+      "id": "AG-7DA89D8B",
+      "updatedAt": "2026-11-30T13:52:52.297Z"
+    }
+  ],
+  "intakeAgent": {
+    "agentConfigId": "AG-7DA89D8B",
+    "catalogs": [
+      "knowledge",
+      "rules",
+      "resources"
+    ]
+  }
 }
