@@ -8,6 +8,36 @@
     "workflowIds": [
       "WF-01",
       "WF-02"
+    ],
+    "validators": [
+      {
+        "key": "order",
+        "name": "工序顺序约束",
+        "algo": "F19",
+        "enabled": true,
+        "note": "热处理先于精加工、磨削后于精车"
+      },
+      {
+        "key": "structure",
+        "name": "结构工艺性审查",
+        "algo": "D13",
+        "enabled": true,
+        "note": "按场景关联规则在路线生成前拦截"
+      },
+      {
+        "key": "margin",
+        "name": "余量分配规则",
+        "algo": "A1",
+        "enabled": true,
+        "note": "引用基础数据中的毛坯余量与精度能力"
+      },
+      {
+        "key": "interference",
+        "name": "刀具可达性检查",
+        "algo": "D14",
+        "enabled": false,
+        "note": "依赖几何内核，本阶段未接入"
+      }
     ]
   },
   {
@@ -19,6 +49,36 @@
     "workflowIds": [
       "WF-01",
       "WF-02"
+    ],
+    "validators": [
+      {
+        "key": "order",
+        "name": "工序顺序约束",
+        "algo": "F19",
+        "enabled": true,
+        "note": "企业级顺序规则"
+      },
+      {
+        "key": "structure",
+        "name": "结构工艺性审查",
+        "algo": "D13",
+        "enabled": true,
+        "note": "通用条款"
+      },
+      {
+        "key": "margin",
+        "name": "余量分配规则",
+        "algo": "A1",
+        "enabled": true,
+        "note": "按经济精度查表"
+      },
+      {
+        "key": "interference",
+        "name": "刀具可达性检查",
+        "algo": "D14",
+        "enabled": false,
+        "note": "未接入"
+      }
     ]
   },
   {
@@ -29,6 +89,29 @@
     "description": "试制阶段临时场景，规则不完整",
     "workflowIds": [
       "WF-04"
+    ],
+    "validators": [
+      {
+        "key": "order",
+        "name": "工序顺序约束",
+        "algo": "F19",
+        "enabled": true,
+        "note": "试制仅保留强制项"
+      },
+      {
+        "key": "structure",
+        "name": "结构工艺性审查",
+        "algo": "D13",
+        "enabled": false,
+        "note": "试制允许非常规结构"
+      },
+      {
+        "key": "margin",
+        "name": "余量分配规则",
+        "algo": "A1",
+        "enabled": false,
+        "note": "试制余量人工定"
+      }
     ]
   }
 ]

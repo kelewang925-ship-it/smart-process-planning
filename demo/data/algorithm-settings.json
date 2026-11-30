@@ -1,0 +1,106 @@
+{
+  "margin": [
+    {
+      "key": "sizeFactor",
+      "name": "工件尺寸修正系数",
+      "value": "1.00",
+      "range": "0.90 - 1.20",
+      "basis": "尺寸档 D≤50 取基准值",
+      "status": "启用"
+    },
+    {
+      "key": "materialFactor",
+      "name": "材料切削性修正系数",
+      "value": "1.10",
+      "range": "0.85 - 1.30",
+      "basis": "40Cr 调质按中碳合金钢取值",
+      "status": "启用"
+    },
+    {
+      "key": "rigidityFactor",
+      "name": "工件刚性修正系数",
+      "value": "1.15",
+      "range": "1.00 - 1.50",
+      "basis": "长径比 6-8 取中档",
+      "status": "启用"
+    }
+  ],
+  "check": [
+    {
+      "key": "powerSafety",
+      "name": "功率安全系数",
+      "value": "0.85",
+      "range": "0.70 - 0.95",
+      "basis": "占用超过该比例即提示降档",
+      "status": "启用"
+    },
+    {
+      "key": "forceSafety",
+      "name": "切削力安全系数",
+      "value": "0.90",
+      "range": "0.70 - 0.95",
+      "basis": "按机床额定切削力折算",
+      "status": "启用"
+    },
+    {
+      "key": "clampMin",
+      "name": "夹紧力下限系数",
+      "value": "1.20",
+      "range": "1.10 - 2.00",
+      "basis": "夹紧力需大于切削力的倍数",
+      "status": "启用"
+    }
+  ],
+  "quota": [
+    {
+      "key": "version",
+      "name": "定额版本",
+      "value": "V2026.1",
+      "range": "—",
+      "basis": "2026-07-01 起生效，历史任务按创建日期取版本",
+      "status": "启用"
+    },
+    {
+      "key": "batchSize",
+      "name": "准终工时分摊批量",
+      "value": "50",
+      "range": "10 - 200",
+      "basis": "单件成本按 50 件摊准终工时",
+      "status": "启用"
+    },
+    {
+      "key": "rate",
+      "name": "综合工时费率（元/小时）",
+      "value": "86",
+      "range": "60 - 150",
+      "basis": "含设备折旧与人工",
+      "status": "启用"
+    }
+  ],
+  "validators": [
+    {
+      "key": "orderCheck",
+      "name": "工序顺序约束校验",
+      "algo": "F19",
+      "value": "开启",
+      "basis": "热处理须在精加工前、磨削须在精车后",
+      "status": "启用"
+    },
+    {
+      "key": "structureCheck",
+      "name": "结构工艺性审查",
+      "algo": "D13",
+      "value": "开启",
+      "basis": "按规则库条款在路线生成前拦截",
+      "status": "启用"
+    },
+    {
+      "key": "projection",
+      "name": "工序简图输出",
+      "algo": "—",
+      "value": "关闭",
+      "basis": "依赖 CAD 出图服务，暂未接入",
+      "status": "停用"
+    }
+  ]
+}

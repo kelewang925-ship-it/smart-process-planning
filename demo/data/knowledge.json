@@ -14,7 +14,17 @@
       "决策 D-18",
       "规则 R-018"
     ],
-    "usedCount": 6
+    "usedCount": 6,
+    "conditions": {
+      "grade": "40Cr / 45",
+      "operation": "40 精车",
+      "sizeBand": "D≤50"
+    },
+    "effectiveFrom": "2026-03-01",
+    "effectiveTo": "",
+    "caseType": "正面",
+    "counterExample": "GY-2026-007 中薄壁段精车后直接并入终检，让刀量 0.04 mm 未被拦截，返修 2 件。",
+    "replacedBy": ""
   },
   {
     "id": "K-107",
@@ -30,7 +40,17 @@
     "refs": [
       "规程 §3.2"
     ],
-    "usedCount": 11
+    "usedCount": 11,
+    "conditions": {
+      "grade": "40Cr",
+      "operation": "50 铣键槽",
+      "sizeBand": "槽宽 6-10"
+    },
+    "effectiveFrom": "2026-04-15",
+    "effectiveTo": "",
+    "caseType": "正面",
+    "counterExample": "按键槽立铣刀上限 0.15 mm/r 加工 40Cr 调质件，刀具寿命由 45 min 降到 22 min。",
+    "replacedBy": ""
   },
   {
     "id": "K-103",
@@ -46,7 +66,17 @@
     "refs": [
       "作业说明 §1.3"
     ],
-    "usedCount": 9
+    "usedCount": 9,
+    "conditions": {
+      "grade": "不限",
+      "operation": "路线变更",
+      "sizeBand": "—"
+    },
+    "effectiveFrom": "2026-02-10",
+    "effectiveTo": "",
+    "caseType": "正面",
+    "counterExample": "",
+    "replacedBy": ""
   },
   {
     "id": "K-112",
@@ -62,7 +92,17 @@
     "refs": [
       "作业说明 §2.2"
     ],
-    "usedCount": 14
+    "usedCount": 14,
+    "conditions": {
+      "grade": "不限",
+      "operation": "特征补录",
+      "sizeBand": "—"
+    },
+    "effectiveFrom": "2026-05-06",
+    "effectiveTo": "",
+    "caseType": "正面",
+    "counterExample": "",
+    "replacedBy": ""
   },
   {
     "id": "K-115",
@@ -78,7 +118,17 @@
     "refs": [
       "决策 D-09"
     ],
-    "usedCount": 4
+    "usedCount": 4,
+    "conditions": {
+      "grade": "不限",
+      "operation": "量具选用",
+      "sizeBand": "IT6-IT8"
+    },
+    "effectiveFrom": "2026-05-20",
+    "effectiveTo": "",
+    "caseType": "正面",
+    "counterExample": "",
+    "replacedBy": ""
   },
   {
     "id": "K-118",
@@ -94,7 +144,17 @@
     "refs": [
       "个人记录"
     ],
-    "usedCount": 0
+    "usedCount": 0,
+    "conditions": {
+      "grade": "40Cr",
+      "operation": "70 终检",
+      "sizeBand": "槽宽 8"
+    },
+    "effectiveFrom": "2026-11-20",
+    "effectiveTo": "",
+    "caseType": "正面",
+    "counterExample": "",
+    "replacedBy": ""
   },
   {
     "id": "K-120",
@@ -110,6 +170,42 @@
     "refs": [
       "场景 S-01"
     ],
-    "usedCount": 0
+    "usedCount": 0,
+    "conditions": {
+      "grade": "不限",
+      "operation": "表面质量",
+      "sizeBand": "Ra0.8 以下"
+    },
+    "effectiveFrom": "2026-11-24",
+    "effectiveTo": "",
+    "caseType": "正面",
+    "counterExample": "",
+    "replacedBy": ""
+  },
+  {
+    "id": "K-121",
+    "title": "精加工后独立检验（2025 版）",
+    "table": "检验与质量",
+    "scope": "场景级",
+    "scene": "航空装配",
+    "source": "旧版厂内规程 §2.1",
+    "status": "已失效",
+    "updatedAt": "06-30",
+    "content": "精加工后的检验原则上并入终检工序，由终检一并覆盖配合尺寸与粗糙度。",
+    "parts": "非回转体活塞杆",
+    "refs": [
+      "规则 R-018（2025 版）"
+    ],
+    "usedCount": 0,
+    "conditions": {
+      "grade": "40Cr / 45",
+      "operation": "40 精车",
+      "sizeBand": "D≤50"
+    },
+    "effectiveFrom": "2025-01-01",
+    "effectiveTo": "2026-06-30",
+    "caseType": "正面",
+    "counterExample": "",
+    "replacedBy": "K-104"
   }
 ]

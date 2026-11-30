@@ -7,7 +7,14 @@
     "capability": "外圆、端面、螺纹车削；重复定位精度 0.005 mm",
     "compatibility": "三爪卡盘 / 软爪 / 中心架",
     "status": "可用",
-    "updatedAt": "11-20"
+    "updatedAt": "11-20",
+    "capabilities": {
+      "maxPower": "11 kW",
+      "spindle": "60-4000 r/min",
+      "tableSize": "—",
+      "positionAccuracy": "0.005 mm",
+      "roughness": "Ra0.8"
+    }
   },
   {
     "id": "EQ-XK714-01",
@@ -17,7 +24,14 @@
     "capability": "键槽、平面、孔系铣削",
     "compatibility": "平口钳 / 对刀块 / 分度头",
     "status": "可用",
-    "updatedAt": "11-20"
+    "updatedAt": "11-20",
+    "capabilities": {
+      "maxPower": "7.5 kW",
+      "spindle": "80-8000 r/min",
+      "tableSize": "800 × 400 mm",
+      "positionAccuracy": "0.008 mm",
+      "roughness": "Ra1.6"
+    }
   },
   {
     "id": "TO-CNMG120408",
@@ -27,7 +41,8 @@
     "capability": "钢件粗车，切深 1–3 mm",
     "compatibility": "配套刀杆 PCLNR2525",
     "status": "可用",
-    "updatedAt": "11-18"
+    "updatedAt": "11-18",
+    "capabilities": null
   },
   {
     "id": "TO-EM8",
@@ -37,7 +52,8 @@
     "capability": "8N9 键槽一次成型，切深 ≤ 4 mm",
     "compatibility": "弹簧夹头 ER20",
     "status": "可用",
-    "updatedAt": "11-18"
+    "updatedAt": "11-18",
+    "capabilities": null
   },
   {
     "id": "FI-SC-01",
@@ -47,7 +63,8 @@
     "capability": "圆棒料装夹，定心精度 0.02 mm",
     "compatibility": "CK6150",
     "status": "可用",
-    "updatedAt": "11-12"
+    "updatedAt": "11-12",
+    "capabilities": null
   },
   {
     "id": "FI-VB-01",
@@ -57,7 +74,8 @@
     "capability": "铣削装夹",
     "compatibility": "XK714",
     "status": "可用",
-    "updatedAt": "11-12"
+    "updatedAt": "11-12",
+    "capabilities": null
   },
   {
     "id": "GA-MIC-25",
@@ -67,7 +85,8 @@
     "capability": "IT6 级外径测量",
     "compatibility": "—",
     "status": "可用",
-    "updatedAt": "11-08"
+    "updatedAt": "11-08",
+    "capabilities": null
   },
   {
     "id": "GA-CAL-150",
@@ -77,7 +96,8 @@
     "capability": "键槽宽度与深度测量",
     "compatibility": "—",
     "status": "待补录",
-    "updatedAt": "11-29"
+    "updatedAt": "11-29",
+    "capabilities": null
   },
   {
     "id": "GA-ROUGH-01",
@@ -87,6 +107,7 @@
     "capability": "表面粗糙度测量",
     "compatibility": "—",
     "status": "停用",
-    "updatedAt": "11-02"
+    "updatedAt": "11-02",
+    "capabilities": null
   }
 ]
