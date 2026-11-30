@@ -15,13 +15,19 @@
 | `workflows.json` | `workflows` | `id`、`name`、`code`、`partType`、`publishedVersion`、`draftVersion`、`nodeCount`、`maintainer` | 03 工作流管理 |
 | `workflow-versions.json` | `workflow_versions` | `workflowId`、`version`、`status`、`nodeCount`、`createdBy`、`createdAt` | 03 / 04 |
 | `workflow-nodes.json` | `NodeDefinition` | `key`、`label`、`executor`、`viewKey`、`inputRefs[]`、`toolIds[]`、`skillIds[]`、`allowedCatalogs[]`、`outputSchema`、`transitions[]`、`confirmPoint` | 04 工作流编排 |
-| `knowledge.json` | `knowledge_entries` | `id`、`title`、`table`、`scope`、`scene`、`source`、`status`、`content`、`refs[]`、`usedCount` | 05 知识库 |
-| `knowledge-reviews.json` | `knowledge_reviews` | `id`、`title`、`scope`、`taskId`、`nodeKey`、`submittedBy`、`status`、`content`、`similar`、`memo` | 06 知识审核 |
-| `rules.json` | `rules` | `id`、`title`、`scope`、`scene`、`partType`、`requirementLevel`、`condition`、`sourceClause`、`excerpt` | 07 规则库 |
-| `resources.json` | `resources` | `id`、`name`、`kind`、`spec`、`capability`、`compatibility`、`status` | 08 工艺资源库 |
+| `knowledge.json` | `knowledge_entries` | `id`、`title`、`table`、`scope`、`scene`、`source`、`status`、`content`、`conditions{}`、`effectiveFrom`、`effectiveTo`、`caseType`、`counterExample`、`replacedBy`、`refs[]`、`usedCount` | 05 知识库 |
+| `knowledge-reviews.json` | `knowledge_reviews` | `id`、`title`、`scope`、`taskId`、`nodeKey`、`submittedBy`、`status`、`content`、`similar`、`conflicts[]`、`cfDecision`、`memo` | 06 知识审核 |
+| `rules.json` | `rules` | `id`、`title`、`ruleType`、`scope`、`scene`、`partType`、`requirementLevel`、`condition`、`sourceClause`、`excerpt`、`order{}` | 07 规则库 |
+| `resources.json` | `resources` | `id`、`name`、`kind`、`spec`、`capability`、`capabilities{}`、`compatibility`、`status` | 08 工艺资源库 |
+| `blanks.json` | `blanks`（毛坯库） | `id`、`type`、`grade`、`spec`、`weight`、`radialAllowance`、`faceAllowance`、`supply`、`supplier`、`status` | 14 工艺基础数据 |
+| `cutting-params.json` | `cutting_params`（参数矩阵） | `id`、`grade`、`hardness`、`tool`、`operation`、`vc`、`feed`、`ap`、`coolant`、`source`、`version`、`effectiveFrom`、`effectiveTo`、`status` | 14 工艺基础数据 |
+| `time-quotas.json` | `time_quotas`（工时定额） | `id`、`operation`、`sizeBand`、`clampTimes`、`unitMinutes`、`setupMinutes`、`standard`、`version`、`effectiveFrom`、`status` | 14 工艺基础数据 |
+| `feature-capabilities.json` | `feature_capabilities`（精度能力） | `id`、`feature`、`toleranceGrade`、`roughness`、`methods`、`allowance`、`limit`、`status` | 14 工艺基础数据 |
+| `instances.json` | `process_instances`（工艺实例） | `id`、`sourceTask`、`part`、`material`、`scene`、`opCount`、`totalHours`、`credibility`、`route[]`、`deviations[]`、`actualHours`、`firstPassYield`、`refs[]` | 13 工艺实例库 |
+| `algorithm-settings.json` | `algorithm_settings` | `margin[]`、`check[]`、`quota[]`、`validators[]`，每项含 `key`、`name`、`value`、`range`、`basis`、`status` | 12 系统管理 · 算法与阈值 |
 | `tools.json` | `tool_configs` | `id`、`name`、`kind`、`endpoint`、`inputSchema`、`outputSchema`、`refNodes[]` | 09 工具管理 |
 | `skills.json` | `skill_configs` | `id`、`name`、`purpose`、`inputRequirement`、`outputFormat`、`refNodes[]` | 10 技能管理 |
-| `scenes.json` | `scenes` | `id`、`code`、`name`、`status`、`description`、`workflowIds[]` | 11 工艺场景 |
+| `scenes.json` | `scenes` | `id`、`code`、`name`、`status`、`description`、`workflowIds[]`、`validators[]` | 11 工艺场景 |
 | `part-types.json` | `part_types` | `id`、`code`、`name`、`status`、`workflowIds[]` | 11 工艺场景 |
 | `users.json` | `users` | `id`、`name`、`account`、`role`、`scope`、`status` | 12 系统管理 |
 | `settings.json` | 角色权限、接口连接、字段映射 | `roles[]`、`permissionMatrix[]`、`connections[]`、`fieldMappings[]` | 12 系统管理 |
@@ -52,6 +58,9 @@ d.taskDetails;  // task-details.json
 | `loadData(['tasks'])` | `GET /api/v1/tasks` |
 | `task-details` + `features` + `route-operations` + `operation-details` | `GET /api/v1/tasks/:id`、`GET /api/v1/tasks/:id/nodes/:nodeKey` |
 | `knowledge` / `rules` / `resources` | 各库 `GET` 列表接口，返回分页 `items` + `total` |
+| `blanks` / `cutting-params` / `time-quotas` / `feature-capabilities` | `GET /api/v1/master-data/:kind`，`kind` 取 `blanks` / `cutting-params` / `time-quotas` / `feature-capabilities`；写操作改为新增版本记录 |
+| `instances` | `GET /api/v1/instances`，只读；实例在任务发送成功后由服务端写入快照 |
+| `algorithm-settings` | `GET /api/v1/admin/algorithm-settings`，按 `margin` / `check` / `quota` / `validators` 分组返回 |
 | `workflow-nodes` | `GET /api/v1/workflow-versions/:id` |
 | `settings` | `GET /api/v1/admin/roles`、`/admin/mappings/:key`、`/admin/connections/:key` |
 

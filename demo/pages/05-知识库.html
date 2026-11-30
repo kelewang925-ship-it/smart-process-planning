@@ -373,6 +373,11 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
 .filters.cmp .search{min-width:168px}
 .ws-tb .cell-sub{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .ws-tb td.nowrap{white-space:nowrap}
+.cond-box{margin-top:14px;border:1px solid var(--line);border-radius:6px;padding:11px 13px;background:#fcfdff}
+.cond-box .ch{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--subtle);margin-bottom:8px}
+.cond-box .cg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cond-box .cg dt{font-size:11.5px;color:var(--subtle);margin-bottom:2px}
+.cond-box .cg dd{margin:0;font-size:13px}
 @media (min-width:1181px) and (max-width:1400px){
   .ws{grid-template-columns:248px 180px minmax(0,1fr)}
   .ws.off{grid-template-columns:46px 180px minmax(0,1fr)}
@@ -384,6 +389,17 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
 
 .search-mini{height:30px;font-size:12.5px;width:190px}
 .k-content{font-size:13.5px;line-height:1.85;color:#2c3e56;background:#fbfdff;border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.counter{margin-top:12px;border:1px solid var(--red-bd);background:var(--red-bg);border-radius:6px;padding:11px 13px;font-size:13px;line-height:1.75;color:#963326}
+.counter b{display:block;font-size:12.5px;margin-bottom:3px}
+.cond-box{margin-top:14px;border:1px solid var(--line);border-radius:6px;padding:11px 13px;background:#fcfdff}
+.cond-box .ch{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--subtle);margin-bottom:8px}
+.cond-box .cg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cond-box .cg dt{font-size:11.5px;color:var(--subtle);margin-bottom:2px}
+.cond-box .cg dd{margin:0;font-size:13px}
+.valid-row{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-top:9px;padding-top:9px;border-top:1px dashed #e7edf5}
+tr.off td{background:#fbfcfd}
+tr.off .cell-title{color:#7b8797}
+@media (max-width:420px){.cond-box .cg{grid-template-columns:minmax(0,1fr)}}
 .wizard{display:flex;gap:8px;margin-bottom:16px}
 .wizard .stp{display:block;flex:1;font-size:11.5px;color:var(--subtle);border-top:2px solid var(--line);padding-top:7px}
 .wizard .stp.on{border-top-color:var(--primary);color:var(--primary-ink);font-weight:600}
@@ -393,7 +409,7 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
 <body data-role="engineer">
 <aside class="side">
   <div class="brand"><span class="brand-mark">智</span><span>智能工艺系统</span></div>
-  <nav class="nav" aria-label="主导航"><div class="nav-group">工艺编制</div><a class="nav-link" href="01-智能工艺任务.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>智能工艺任务</span><span class="nav-badge">5</span></a><a class="nav-link" href="02-工艺编制工作台.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M9 10h12"/></svg><span>工艺编制工作台</span></a><a class="nav-link" href="03-工作流管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8.2 6H13a4 4 0 0 1 4 4v5.8"/></svg><span>工作流管理</span></a><a class="nav-link" href="04-工作流编排.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-6M4 11V3M12 21v-9M12 8V3M20 21v-4M20 13V3"/><path d="M1 13h6M9 8h6M17 15h6"/></svg><span>工作流编排</span></a><div class="nav-group">工艺数据</div><a class="nav-link on" href="05-知识库.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>知识库</span></a><a class="nav-link" href="06-知识审核.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.6 2.6 4.6-5.6"/></svg><span>知识审核</span><span class="nav-badge">3</span></a><a class="nav-link" href="07-规则库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5.5L12 2 4 5.5V12c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg><span>规则库</span></a><a class="nav-link" href="08-工艺资源库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8l-9-4.5L3 8v8l9 4.5z"/><path d="M3.3 7.8L12 12.3l8.7-4.5M12 21.3v-9"/></svg><span>工艺资源库</span></a><div class="nav-group">系统配置</div><a class="nav-link" href="09-工具管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l7.5-7.5"/><path d="M14 4.5a4.5 4.5 0 0 0 5.5 5.5l-2 2-3.5-3.5z"/><path d="M12.5 8L5 15.5 8.5 19 16 11.5z"/></svg><span>工具管理</span></a><a class="nav-link" href="10-技能管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21.5h4"/><path d="M12 2a6 6 0 0 0-3.5 10.9V16h7v-3.1A6 6 0 0 0 12 2z"/></svg><span>技能管理</span></a><a class="nav-link" href="11-工艺场景.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span>工艺场景</span></a><a class="nav-link" href="12-系统管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/></svg><span>系统管理</span></a></nav>
+  <nav class="nav" aria-label="主导航"><div class="nav-group">工艺编制</div><a class="nav-link" href="01-智能工艺任务.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>智能工艺任务</span><span class="nav-badge">5</span></a><a class="nav-link" href="02-工艺编制工作台.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M9 10h12"/></svg><span>工艺编制工作台</span></a><a class="nav-link" href="03-工作流管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8.2 6H13a4 4 0 0 1 4 4v5.8"/></svg><span>工作流管理</span></a><a class="nav-link" href="04-工作流编排.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-6M4 11V3M12 21v-9M12 8V3M20 21v-4M20 13V3"/><path d="M1 13h6M9 8h6M17 15h6"/></svg><span>工作流编排</span></a><div class="nav-group">工艺数据</div><a class="nav-link on" href="05-知识库.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>知识库</span></a><a class="nav-link" href="06-知识审核.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.6 2.6 4.6-5.6"/></svg><span>知识审核</span><span class="nav-badge">3</span></a><a class="nav-link" href="07-规则库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5.5L12 2 4 5.5V12c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg><span>规则库</span></a><a class="nav-link" href="08-工艺资源库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8l-9-4.5L3 8v8l9 4.5z"/><path d="M3.3 7.8L12 12.3l8.7-4.5M12 21.3v-9"/></svg><span>工艺资源库</span></a><a class="nav-link" href="13-工艺实例库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5L12 3l9 4.5-9 4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/></svg><span>工艺实例库</span></a><a class="nav-link" href="14-工艺基础数据.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg><span>工艺基础数据</span></a><div class="nav-group">系统配置</div><a class="nav-link" href="09-工具管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l7.5-7.5"/><path d="M14 4.5a4.5 4.5 0 0 0 5.5 5.5l-2 2-3.5-3.5z"/><path d="M12.5 8L5 15.5 8.5 19 16 11.5z"/></svg><span>工具管理</span></a><a class="nav-link" href="10-技能管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21.5h4"/><path d="M12 2a6 6 0 0 0-3.5 10.9V16h7v-3.1A6 6 0 0 0 12 2z"/></svg><span>技能管理</span></a><a class="nav-link" href="11-工艺场景.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span>工艺场景</span></a><a class="nav-link" href="12-系统管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/></svg><span>系统管理</span></a></nav>
   <div class="side-foot"><b>离线演示</b>数据与工艺依据均为模拟<br>刷新后重置 · v0.1</div>
 </aside>
 <header class="top">
@@ -700,14 +716,15 @@ const AGENT={
     return p.length?p.join(' · '):'全部知识';
   },
   reply(q){
-    const beam=KS.filter(k=>(table==='全部知识'||k.table===table)&&(!scope||k.scope===scope));
+    const live=KS.filter(k=>k.status!=='已失效');
+    const beam=live.filter(k=>(table==='全部知识'||k.table===table)&&(!scope||k.scope===scope));
     let hit=wsMatch(beam,q,k=>k.title+' '+k.content+' '+k.table+' '+k.source+' '+k.parts+' '+k.scene);
     let wide=false;
-    if(!hit.length&&beam.length<KS.length){
-      hit=wsMatch(KS,q,k=>k.title+' '+k.content+' '+k.table+' '+k.source+' '+k.parts+' '+k.scene);
+    if(!hit.length&&beam.length<live.length){
+      hit=wsMatch(live,q,k=>k.title+' '+k.content+' '+k.table+' '+k.source+' '+k.parts+' '+k.scene);
       wide=hit.length>0;
     }
-    const steps=['范围：'+(wide?'全库（当前范围无命中）':this.ctx()),'命中 '+hit.length+' 条','核对生效状态'];
+    const steps=['范围：'+(wide?'全库（当前范围无命中）':this.ctx()),'命中 '+hit.length+' 条','排除已失效 '+KS.filter(k=>k.status==='已失效').length+' 条'];
     if(!hit.length){
       return {steps:steps,
         body:'<b>没有检索到直接匹配的知识</b>本库现有 '+KS.length+' 条，覆盖'+TABLES.join('、')+'。可以换个说法，或把这段描述沉淀为新知识。',
@@ -718,10 +735,11 @@ const AGENT={
     body+='<div class="ans">'+top.map((k,i)=>'<div class="ans-i"><span class="n">'+(i+1)+'</span><div>'
       +'<b>'+esc(k.title)+'</b><span class="txt">'+esc(k.content)+'</span>'
       +'<em>'+esc(k.table)+' · '+esc(k.scope)+(k.scope==='场景级'?' · '+esc(k.scene):'')+' · '+esc(k.status)+' · 引用 '+k.usedCount+' 次</em>'
+      +'<em>命中理由：'+esc(hitWhy(k,q))+(k.counterExample?' · 附 1 条反例':'')+'</em>'
       +'</div></div>').join('')+'</div>';
     if(/规则|强制|必须|应当|依据/.test(q))body+='<div class="ans-tip">涉及强制要求时以规则库条款为准，本回答只作知识参考。</div>';
     return {steps:steps,body:body,
-      cites:top.map(k=>({id:k.id,title:k.title,meta:k.table+' · '+k.scope+(k.scope==='场景级'?' '+k.scene:'')+' · '+k.status})),
+      cites:top.map(k=>({id:k.id,title:k.title,meta:k.table+' · '+k.status+' · '+hitWhy(k,q)})),
       acts:[{label:'只看这几条',act:'filter',arg:top.map(k=>k.id).join(','),pri:1},
             {label:'沉淀为新知识',act:'intake',arg:q},
             {label:'去规则库核对',act:'rules'}]};
@@ -766,9 +784,23 @@ function scopePill(s){
   const c=s==='个人级'?'n':s==='企业级'?'b':'o';
   return '<span class="pill '+c+'">'+esc(s)+'</span>';
 }
+
+/* 命中理由：优先看标题，再看结构化适用条件，最后落到正文 */
+function hitWhy(k,q){
+  const t=String(q||'').toLowerCase().replace(/[^\u4e00-\u9fa5a-z0-9]/g,'');
+  const g=[];for(let i=0;i<t.length-1;i++){const x=t.slice(i,i+2);if(g.indexOf(x)<0)g.push(x);}
+  const inTitle=g.find(x=>String(k.title).toLowerCase().indexOf(x)>=0);
+  if(inTitle)return '标题命中「'+inTitle+'」';
+  const cond=JSON.stringify(k.conditions||{});
+  const inCond=g.find(x=>cond.indexOf(x)>=0);
+  if(inCond)return '适用条件命中「'+inCond+'」';
+  const inBody=g.find(x=>String(k.content).toLowerCase().indexOf(x)>=0);
+  return inBody?'正文命中「'+inBody+'」':'相近表述';
+}
 function statusPill(s){
   return s==='生效'?'<span class="pill g"><span class="dot"></span>生效</span>'
     :s==='待审核'?'<span class="pill o"><span class="dot"></span>待审核</span>'
+    :s==='已失效'?'<span class="pill r"><span class="dot"></span>已失效</span>'
     :'<span class="pill n"><span class="dot"></span>候选</span>';
 }
 
@@ -789,7 +821,7 @@ function renderList(){
   const list=KS.filter(k=>(table==='全部知识'||k.table===table)&&(!scope||k.scope===scope)
     &&(!pinned||pinned.indexOf(k.id)>=0)
     &&(!q||(k.title+k.id+k.content).toLowerCase().indexOf(q)>=0));
-  $('#rows').innerHTML=list.length?list.map(k=>'<tr>'
+  $('#rows').innerHTML=list.length?list.map(k=>'<tr class="'+(k.status==='已失效'?'off':'')+'">'
     +'<td><span class="cell-title">'+esc(k.title)+'</span><span class="cell-sub mono">'+esc(k.id)+' · '+esc(k.source)+'</span></td>'
     +'<td class="col-opt">'+esc(k.table)+'</td>'
     +'<td class="nowrap">'+scopePill(k.scope)+'</td>'
@@ -797,15 +829,33 @@ function renderList(){
     +'<td><button class="link" onclick="detail(\''+k.id+'\')">查看</button></td></tr>').join('')
     :'<tr><td colspan="5"><div class="empty"><b>没有符合条件的知识</b>可切换范围或清除对话定位。</div></td></tr>';
   $('#count').textContent='共 '+list.length+' 条知识';
+  const dead=KS.filter(k=>k.status==='已失效').length;
+  if(dead)$('#count').textContent+=' · 其中 '+dead+' 条已失效，不参与推理召回';
 }
 
 function detail(id){
   const k=KS.find(x=>x.id===id);
+  const c=k.conditions||{};
+  const dead=k.status==='已失效';
+  const expired=!!(k.effectiveTo&&k.effectiveTo<'2026-11-30');
   drawer('知识详情',
     '<h3 style="font-size:16px;margin-bottom:8px">'+esc(k.title)+'</h3>'
     +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">'+statusPill(k.status)
-    +'<span class="pill b">'+esc(k.scope)+'</span><span class="pill n">'+esc(k.table)+'</span></div>'
+    +'<span class="pill b">'+esc(k.scope)+'</span><span class="pill n">'+esc(k.table)+'</span>'
+    +(k.counterExample?'<span class="pill r"><span class="dot"></span>含反例</span>':'')+'</div>'
+    +(dead?'<div class="notice r" style="margin-bottom:12px"><b>本条已失效</b>有效期至 '
+      +esc(k.effectiveTo||'—')+'，已被 <code>'+esc(k.replacedBy||'新条目')+'</code> 替代。'
+      +'推理召回会自动跳过失效条目，历史任务仍保留当时的引用记录。</div>':'')
     +'<div class="k-content">'+esc(k.content)+'</div>'
+    +'<div class="cond-box"><div class="ch"><span>适用条件</span><span>结构化字段，用于召回时精确匹配</span></div>'
+    +'<dl class="cg"><div><dt>材料</dt><dd>'+esc(c.grade||'不限')+'</dd></div>'
+    +'<div><dt>工序</dt><dd>'+esc(c.operation||'—')+'</dd></div>'
+    +'<div><dt>尺寸档</dt><dd>'+esc(c.sizeBand||'—')+'</dd></div></dl>'
+    +'<div class="valid-row"><span>有效期</span><span class="mono">'+esc(k.effectiveFrom||'—')+' 至 '+esc(k.effectiveTo||'长期')+'</span>'
+    +(expired?'<span class="pill r" style="margin-left:auto"><span class="dot"></span>已过期</span>'
+            :'<span class="pill g" style="margin-left:auto"><span class="dot"></span>有效</span>')+'</div></div>'
+    +(k.counterExample?'<div class="counter"><b>反例 · 同一条件下的失败记录</b>'+esc(k.counterExample)
+      +'<div class="aux" style="margin-top:6px;color:#a4543f">反例与正面条款一起召回，避免在相似场景下重复同一做法。</div></div>':'')
     +'<dl class="desc" style="margin-top:16px">'
     +'<div><dt>编号</dt><dd class="mono">'+esc(k.id)+'</dd></div>'
     +'<div><dt>适用零件</dt><dd>'+esc(k.parts)+'</dd></div>'

@@ -11,3 +11,4 @@ frontend/.env.local
 frontend/src/api/data/agent-conversations.json
 backend/target/
 backend/.env
+frontend/shots/

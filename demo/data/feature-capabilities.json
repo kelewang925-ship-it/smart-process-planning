@@ -1,0 +1,72 @@
+[
+  {
+    "id": "FC-01",
+    "feature": "外圆",
+    "toleranceGrade": "IT6-IT7",
+    "roughness": "Ra0.8-1.6",
+    "methods": "粗车 → 半精车 → 精车 → 磨削",
+    "allowance": "2.5 / 0.6 / 0.3 / 0.1",
+    "limit": "长径比 > 8 需跟刀架",
+    "status": "生效"
+  },
+  {
+    "id": "FC-02",
+    "feature": "端面",
+    "toleranceGrade": "IT7",
+    "roughness": "Ra1.6",
+    "methods": "粗车 → 精车",
+    "allowance": "2.0 / 0.3",
+    "limit": "端面垂直度需与基准面同序加工",
+    "status": "生效"
+  },
+  {
+    "id": "FC-03",
+    "feature": "键槽",
+    "toleranceGrade": "IT8",
+    "roughness": "Ra3.2",
+    "methods": "粗铣 → 精铣",
+    "allowance": "3.0 / 0.5",
+    "limit": "对称度 ≤0.05 时须独立检验",
+    "status": "生效"
+  },
+  {
+    "id": "FC-04",
+    "feature": "花键",
+    "toleranceGrade": "IT7",
+    "roughness": "Ra1.6",
+    "methods": "滚齿 → 精滚",
+    "allowance": "2.0 / 0.4",
+    "limit": "需专用检具，量具台账无记录时提示补录",
+    "status": "生效"
+  },
+  {
+    "id": "FC-05",
+    "feature": "螺纹",
+    "toleranceGrade": "IT6",
+    "roughness": "Ra1.6",
+    "methods": "车螺纹 → 磨螺纹",
+    "allowance": "1.5 / 0.2",
+    "limit": "M20 以下不设磨螺纹",
+    "status": "生效"
+  },
+  {
+    "id": "FC-06",
+    "feature": "中心孔",
+    "toleranceGrade": "IT8",
+    "roughness": "Ra3.2",
+    "methods": "钻中心孔 → 研磨",
+    "allowance": "1.0 / 0.1",
+    "limit": "作为定位基准时须在粗车首序加工",
+    "status": "生效"
+  },
+  {
+    "id": "FC-07",
+    "feature": "深孔",
+    "toleranceGrade": "IT9",
+    "roughness": "Ra3.2",
+    "methods": "钻 → 铰 → 珩磨",
+    "allowance": "2.0 / 0.3 / 0.05",
+    "limit": "L/D > 5 需内冷与分段退刀",
+    "status": "生效"
+  }
+]

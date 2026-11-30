@@ -1,0 +1,80 @@
+[
+  {
+    "id": "BL-40CR-001",
+    "type": "棒料",
+    "grade": "40Cr",
+    "spec": "φ45 × 120",
+    "weight": 1.42,
+    "radialAllowance": 2.5,
+    "faceAllowance": 2.0,
+    "supply": "外购",
+    "supplier": "兴澄特钢",
+    "status": "启用",
+    "note": "活塞杆主力规格，余量按 φ40h6 反推"
+  },
+  {
+    "id": "BL-40CR-002",
+    "type": "棒料",
+    "grade": "40Cr",
+    "spec": "φ50 × 130",
+    "weight": 1.85,
+    "radialAllowance": 3.0,
+    "faceAllowance": 2.5,
+    "supply": "外购",
+    "supplier": "兴澄特钢",
+    "status": "启用",
+    "note": "大直径活塞杆，粗车分两次走刀"
+  },
+  {
+    "id": "BL-40CR-003",
+    "type": "棒料",
+    "grade": "40Cr",
+    "spec": "φ42 × 110",
+    "weight": 1.18,
+    "radialAllowance": 2.0,
+    "faceAllowance": 1.5,
+    "supply": "外购",
+    "supplier": "兴澄特钢",
+    "status": "停用",
+    "note": "旧规格，已由 BL-40CR-001 替代"
+  },
+  {
+    "id": "BL-45-001",
+    "type": "锻件",
+    "grade": "45",
+    "spec": "160 × 90 × 55",
+    "weight": 4.6,
+    "radialAllowance": 4.0,
+    "faceAllowance": 3.5,
+    "supply": "外购",
+    "supplier": "常林锻造",
+    "status": "启用",
+    "note": "连接支座用，锻件余量与飞边需单独说明"
+  },
+  {
+    "id": "BL-2A12-001",
+    "type": "棒料",
+    "grade": "2A12",
+    "spec": "φ60 × 140",
+    "weight": 1.02,
+    "radialAllowance": 2.5,
+    "faceAllowance": 2.0,
+    "supply": "外购",
+    "supplier": "西南铝",
+    "status": "启用",
+    "note": "定位轴用，铝合金切削性差异大，参数另取"
+  },
+  {
+    "id": "BL-Q235-001",
+    "type": "板材",
+    "grade": "Q235B",
+    "spec": "20 × 210 × 310",
+    "weight": 10.1,
+    "radialAllowance": 0,
+    "faceAllowance": 2.5,
+    "supply": "外购",
+    "supplier": "宝钢",
+    "status": "启用",
+    "note": "底板类零件，仅端面留余量"
+  }
+]
