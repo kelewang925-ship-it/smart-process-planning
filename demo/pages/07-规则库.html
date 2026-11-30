@@ -258,6 +258,130 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
   .steps{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(2,1fr);gap:2px}
 }
 
+/* ---------- 三栏工作区 ---------- */
+.ws{display:grid;grid-template-columns:286px 206px minmax(0,1fr);gap:12px;align-items:start}
+.ws > .panel + .panel{margin-top:0}
+.ws.off{grid-template-columns:46px 206px minmax(0,1fr)}
+.ws .rail{display:none}
+
+/* 智能体面板 */
+.agent{display:flex;flex-direction:column;height:calc(100vh - 204px);min-height:520px;position:sticky;top:calc(var(--head) + 16px);overflow:hidden}
+.agent-h{display:flex;align-items:center;gap:9px;padding:11px 12px;border-bottom:1px solid var(--line)}
+.ai-mark{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#1677ff,#5b9dff);color:#fff;display:grid;place-items:center;font-size:10.5px;font-weight:700;letter-spacing:.02em;flex:0 0 auto}
+.agent-h .who{min-width:0;flex:1}
+.agent-h .who b{display:block;font-size:13.5px;line-height:1.3}
+.agent-h .who span{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--subtle);margin-top:1px}
+.live{width:6px;height:6px;border-radius:50%;background:#2f9e5f;box-shadow:0 0 0 2px rgba(47,158,95,.16);flex:0 0 auto}
+.ibtn{border:1px solid transparent;background:none;color:var(--subtle);width:24px;height:24px;border-radius:5px;display:grid;place-items:center;font-size:13px;line-height:1;flex:0 0 auto}
+.ibtn:hover{background:#f2f5f9;color:var(--text);border-color:var(--line)}
+.agent-ctx{display:flex;align-items:center;gap:6px;padding:7px 12px;background:#f7faff;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--subtle)}
+.agent-ctx .ctx-val{color:var(--primary-ink);font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agent-ctx .link{font-size:11.5px}
+.agent-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fcfdff;border-bottom:1px solid var(--line)}
+.agent-stats div{padding:7px 2px 8px;text-align:center;border-right:1px dashed #eef2f7}
+.agent-stats div:last-child{border-right:0}
+.agent-stats b{display:block;font-size:14.5px;line-height:1.25;font-variant-numeric:tabular-nums}
+.agent-stats span{font-size:10.5px;color:var(--subtle)}
+.agent-msgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.msg{display:flex;gap:7px;align-items:flex-start;min-width:0}
+.msg.me{justify-content:flex-end}
+.msg .ava{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,#1677ff,#5b9dff);color:#fff;font-size:9px;font-weight:700;display:grid;place-items:center;flex:0 0 auto;margin-top:1px}
+.msg .bub{background:#f5f8fc;border:1px solid #eaeff6;border-radius:2px 9px 9px 9px;padding:8px 10px;font-size:12.5px;line-height:1.72;color:#25384f;min-width:0;max-width:calc(100% - 29px);overflow-wrap:anywhere}
+.msg .bub > b{display:block;font-size:12.5px;font-weight:600;margin-bottom:2px;color:#1c2f47}
+.msg.me .bub{background:#eaf3ff;border-color:#d8e8fe;border-radius:9px 2px 9px 9px;color:#123a6b;max-width:88%}
+.bub .ans{margin-top:7px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.ans-i{display:grid;grid-template-columns:16px minmax(0,1fr);gap:6px;min-width:0}
+.ans-i .n{width:16px;height:16px;border-radius:50%;background:#e6f0ff;color:var(--primary-ink);font-size:10px;display:grid;place-items:center;margin-top:2px;font-weight:600}
+.ans-i b{display:block;font-size:12px;color:#1b3350;font-weight:600;line-height:1.5}
+.ans-i .txt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:11.8px;color:#4c5f77;line-height:1.65;margin-top:1px}
+.ans-i em{display:block;font-style:normal;font-size:10.8px;color:var(--subtle);margin-top:3px}
+.ans-tip{margin-top:7px;font-size:11.3px;color:#7a4a08;background:#fff9ec;border:1px solid var(--o-bd);border-radius:5px;padding:5px 7px;line-height:1.6}
+.cites{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin-top:8px}
+.cite{text-align:left;border:1px solid #e2eaf4;background:#fff;border-radius:6px;padding:6px 8px;width:100%;min-width:0;display:block}
+.cite:hover{border-color:#a9c8ff;background:#fbfdff}
+.cite b{display:block;font-size:11.5px;color:#1b3350;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cite span{display:block;font-size:10.6px;color:var(--subtle);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acts{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:11.5px;border:1px solid #d7e3f1;background:#fff;border-radius:12px;padding:2px 9px;color:#2f527d;line-height:18px}
+.chip:hover{border-color:var(--primary);color:var(--primary-ink);background:#f7fbff}
+.chip.pri{background:#f2f7ff;border-color:#c9defb;color:var(--primary-ink);font-weight:500}
+.agent-hint{margin:auto 6px;text-align:center;font-size:11px;color:#a2b0c1;line-height:1.9}
+.agent-hint span{display:block;font-size:12px;color:#7c8ea4;margin-bottom:2px}
+.agent-hint:before{content:'';display:block;width:28px;height:1px;background:#e2e9f2;margin:0 auto 10px}
+.steps-mini{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px}
+.steps-mini span{font-size:10.3px;color:#5b6f88;background:#eef3f9;border-radius:10px;padding:1px 6px;line-height:16px}
+.dots{display:inline-flex;gap:3px;padding:3px 0}
+.dots i{width:5px;height:5px;border-radius:50%;background:#96a8bd;animation:wblink 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes wblink{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+.agent-quick{display:flex;gap:5px;flex-wrap:wrap;padding:0 12px 9px}
+.qchip{font-size:11px;color:#3b5372;background:#fff;border:1px solid #dbe6f2;border-radius:11px;padding:2px 8px;line-height:17px;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qchip:hover{border-color:var(--primary);color:var(--primary-ink)}
+.agent-in{border-top:1px solid var(--line);padding:9px 12px 11px;background:#fff}
+.agent-in textarea{width:100%;min-height:56px;max-height:110px;border:1px solid #d3dfec;border-radius:7px;padding:8px 9px;font-size:12.5px;line-height:1.6;resize:none;outline:none;display:block}
+.agent-in textarea:focus{border-color:var(--primary);box-shadow:0 0 0 2px rgba(22,119,255,.1)}
+.agent-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:7px}
+.agent-foot .aux{font-size:10.3px;line-height:1.5}
+
+/* 收起后的窄条 */
+.rail{flex-direction:column;align-items:center;gap:10px;padding:10px 0;height:calc(100vh - 204px);min-height:520px;position:sticky;top:calc(var(--head) + 16px);background:#fff;color:var(--subtle)}
+.rail:hover{border-color:#a9c8ff}
+.rail b{writing-mode:vertical-rl;letter-spacing:.18em;font-size:11.5px;font-weight:600;color:#4a5c72}
+.ws.off .agent{display:none}
+.ws.off .rail{display:flex}
+
+/* 树结构 */
+.tree-pane{position:sticky;top:calc(var(--head) + 16px);display:flex;flex-direction:column;height:calc(100vh - 204px);min-height:420px;overflow:hidden}
+.tree-q{padding:8px 10px;border-bottom:1px solid var(--line)}
+.tree-q .inp{height:28px;font-size:12px}
+.tree{flex:1;overflow:auto;padding:5px 7px 8px}
+.tnode{display:flex;align-items:center;gap:5px;width:100%;border:0;background:none;border-radius:5px;padding:5px 6px;font-size:12.3px;color:#35455c;text-align:left;line-height:1.45}
+.tnode:hover{background:#f4f7fb}
+.tnode.on{background:#eaf3ff;color:var(--primary-ink);font-weight:600}
+.tnode .car{width:11px;font-size:8px;color:#8b9aab;flex:0 0 auto;transition:transform .15s;display:inline-block;text-align:center}
+.tnode .car[data-open="1"]{transform:rotate(90deg)}
+.tnode .car.leaf{color:#c2cedb;font-size:11px}
+.tlabel{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tnode .cnt{font-size:10.5px;color:var(--subtle);flex:0 0 auto}
+.tnode.on .cnt{color:var(--primary-ink)}
+
+/* 列表 */
+.list-pane{overflow:hidden}
+.list-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.list-tools .inp{height:30px;font-size:12.5px}
+.pinbar{display:none;align-items:center;gap:8px;padding:7px 16px;background:#f7fbff;border-bottom:1px solid #dfeaf8;font-size:12px;color:#2f527d}
+.pinbar.on{display:flex}
+.pinbar b{color:var(--primary-ink)}
+.pinbar .link{font-size:12px;margin-left:auto}
+.ws-tb th{padding:9px 12px}
+.ws-tb td{padding:10px 12px}
+
+@media (max-width:1440px){
+  .ws{grid-template-columns:262px 190px minmax(0,1fr)}
+  .ws.off{grid-template-columns:46px 190px minmax(0,1fr)}
+}
+@media (max-width:1180px){
+  .ws,.ws.off{grid-template-columns:minmax(0,1fr)}
+  .ws .agent,.ws .tree-pane,.ws .rail{position:static;height:auto;min-height:0}
+  .agent{height:460px}
+  .tree-pane{max-height:340px}
+  .ws.off .rail{display:none}
+}
+
+.filters.cmp{padding:10px 16px;gap:10px}
+.filters.cmp .field{min-width:132px;margin:0}
+.filters.cmp .search{min-width:168px}
+.ws-tb .cell-sub{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.ws-tb td.nowrap{white-space:nowrap}
+@media (min-width:1181px) and (max-width:1400px){
+  .ws{grid-template-columns:248px 180px minmax(0,1fr)}
+  .ws.off{grid-template-columns:46px 180px minmax(0,1fr)}
+  .ws-tb th,.ws-tb td{padding:9px 10px}
+  .ws-tb .col-opt{display:none}
+  .filters.cmp .field{min-width:108px}
+  .filters.cmp .search{min-width:130px}
+}
+
 .rule-text{font-size:13.5px;line-height:1.85;color:#2c3e56;background:#fbfdff;border-left:3px solid #cfe3fb;border-radius:0 6px 6px 0;padding:11px 14px}
 .cond{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 </style>
@@ -285,43 +409,221 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
 <div class="head">
   <div>
     <h1>规则库</h1>
-    <p>维护企业级与场景级工艺规则，供节点判断使用；冲突会转为可定位到工序的人工待办。</p>
+    <p>左侧对话按场景、要求程度检索条款，中间按范围与场景展开，右侧查看规则原文与引用记录。</p>
   </div>
   <div class="actions"><button class="btn pri" onclick="openIntake()">智能录入</button></div>
 </div>
 
-<section class="panel">
-  <form class="filters" onsubmit="event.preventDefault();renderList()">
-    <label class="field"><span>规则范围</span>
-      <select class="inp" id="fScope"><option value="">全部范围</option><option>企业级</option><option>场景级</option></select>
-    </label>
-    <label class="field"><span>装配场景</span>
-      <select class="inp" id="fScene"><option value="">全部场景</option><option>航空装配</option><option>常规装配</option></select>
-    </label>
-    <label class="field"><span>适用零件</span>
-      <select class="inp" id="fPart"><option value="">全部零件</option><option>非回转体活塞杆</option><option>通用</option></select>
-    </label>
-    <label class="field search"><span>关键词</span><input class="inp" id="fq" placeholder="规则名称、条款编号"></label>
-    <button class="btn pri" type="submit">查询</button>
-    <button class="btn" type="button" onclick="resetFilters()">重置</button>
-  </form>
-  <div class="tw">
-    <table>
-      <thead><tr>
-        <th style="width:90px">编号</th><th style="min-width:230px">规则名称</th>
-        <th style="width:110px">范围</th><th style="min-width:200px">适用条件</th>
-        <th style="width:92px">要求程度</th><th style="width:180px">来源条款</th>
-        <th style="width:86px">状态</th><th style="width:64px">操作</th>
-      </tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
+<div class="ws" id="ws">
+<aside class="panel agent" aria-label="智能体对话">
+  <div class="agent-h">
+    <span class="ai-mark">AI</span>
+    <div class="who"><b>规则助手</b><span><i class="live"></i>已接入规则库 · 演示数据</span></div>
+    <button class="ibtn" onclick="wsToggle()" title="收起对话" aria-label="收起对话">‹</button>
   </div>
-  <div class="p-f"><span class="aux" id="count">加载中…</span><span class="aux">规则仅由具备权限的人员依据厂内文件录入</span></div>
-</section>
+  <div class="agent-ctx"><span>检索范围</span><span class="ctx-val" id="wsCtx">全部</span>
+    <button class="link" data-act="reset">重置</button></div>
+  <div class="agent-stats" id="wsStats"></div>
+  <div class="agent-msgs" id="wsMsgs" role="log" aria-live="polite"></div>
+  <div class="agent-quick" id="wsQuick"></div>
+  <div class="agent-in">
+    <textarea id="wsIn" placeholder="问场景、条款或强制要求，例如：航空装配有哪些强制规则" aria-label="向智能体提问"></textarea>
+    <div class="agent-foot"><span class="aux">只检索本库条款，不替代工艺签审</span>
+      <button class="btn pri sm" id="wsSend" onclick="wsSend()">发送</button></div>
+  </div>
+</aside>
+<button class="panel rail" onclick="wsToggle()" title="展开智能对话" aria-label="展开智能对话">
+  <span class="ai-mark">AI</span><b>智能对话</b>
+</button>
+  <aside class="panel tree-pane">
+    <div class="p-h"><h2>规则结构</h2><span class="aux" id="treeCnt">—</span></div>
+    <div class="tree-q"><input class="inp" id="wsTreeQ" placeholder="筛选范围、场景或规则" oninput="wsRenderTree()"></div>
+    <div class="tree" id="wsTree"></div>
+    <div class="p-f"><span class="aux">强制 / 建议 / 参考</span></div>
+  </aside>
+
+  <section class="panel list-pane">
+    <form class="filters cmp" onsubmit="event.preventDefault();renderList()">
+      <label class="field"><span>装配场景</span>
+        <select class="inp" id="fScene" onchange="syncFilters()"><option value="">全部场景</option><option>航空装配</option><option>常规装配</option><option>通用</option></select>
+      </label>
+      <label class="field"><span>要求程度</span>
+        <select class="inp" id="fLevel" onchange="syncFilters()"><option value="">全部</option><option>强制</option><option>建议</option><option>参考</option></select>
+      </label>
+      <label class="field search"><span>关键词</span><input class="inp" id="fq" placeholder="名称、条款编号" oninput="renderList()"></label>
+      <button class="btn sm" type="button" onclick="resetFilters()">重置</button>
+    </form>
+    <div class="pinbar" id="pinBar"></div>
+    <div class="tw">
+      <table class="ws-tb">
+        <thead><tr>
+          <th style="width:78px">编号</th><th style="min-width:212px">规则名称</th>
+          <th class="col-opt" style="width:104px">范围</th><th style="width:86px">要求程度</th>
+          <th style="width:78px">状态</th><th style="width:56px">操作</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="p-f"><span class="aux" id="count">加载中…</span><span class="aux">冲突会转为可定位到工序的待办</span></div>
+  </section>
+</div>
 </main>
 <div id="layer" class="layer"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="../data/loader.js"></script>
+<script>
+/* ================= 三栏工作区：智能体对话 + 树结构 + 列表 ================= */
+let __wsOpen={},__wsBooted=false;
+
+function wsToggle(){document.getElementById('ws').classList.toggle('off');}
+
+function wsMsg(role,html){
+  const box=document.getElementById('wsMsgs');if(!box)return null;
+  const el=document.createElement('div');
+  el.className='msg '+(role==='me'?'me':'ai');
+  el.innerHTML=(role==='me'?'':'<span class="ava">AI</span>')+'<div class="bub">'+html+'</div>';
+  box.appendChild(el);box.scrollTop=box.scrollHeight;return el;
+}
+
+function wsStats(){
+  const el=document.getElementById('wsStats');
+  if(!el||typeof AGENT==='undefined')return;
+  let arr=[];
+  try{arr=AGENT.stats?AGENT.stats():[];}catch(e){arr=[];}
+  if(!arr||!arr.length){el.style.display='none';el.innerHTML='';return;}
+  el.style.display='grid';
+  el.innerHTML=arr.map(function(s){
+    return '<div><b>'+esc(s[0])+'</b><span>'+esc(s[1])+'</span></div>';
+  }).join('');
+}
+
+function wsSyncCtx(){
+  const el=document.getElementById('wsCtx');
+  if(!el)return;
+  let v='全部';
+  try{v=AGENT.ctx?AGENT.ctx():'全部';}catch(e){}
+  el.textContent=v;
+}
+
+function wsOpenNode(k){if(k)__wsOpen[k]=1;}
+
+function wsSend(preset){
+  if(typeof AGENT==='undefined')return;
+  const ta=document.getElementById('wsIn');
+  const q=(preset==null?ta.value:preset).trim();
+  if(!q)return;
+  if(preset==null)ta.value='';
+  const hint=document.getElementById('wsHint');if(hint)hint.remove();
+  wsMsg('me',esc(q));
+  const think=wsMsg('ai','<span class="dots"><i></i><i></i><i></i></span>');
+  const btn=document.getElementById('wsSend');if(btn)btn.disabled=true;
+  setTimeout(function(){
+    if(think)think.remove();
+    let r;
+    try{r=AGENT.reply(q)||{body:'没有结果'};}catch(e){r={body:'<b>助手暂不可用</b>数据可能未加载完成，请稍后再试。'};}
+    let h=r.body||'';
+    if(r.steps&&r.steps.length)h+='<div class="steps-mini">'+r.steps.map(function(s){return '<span>'+esc(s)+'</span>';}).join('')+'</div>';
+    if(r.cites&&r.cites.length)h+='<div class="cites">'+r.cites.map(function(c){
+      return '<button class="cite" data-act="open" data-arg="'+esc(c.id)+'"><b>'+esc(c.id)+' · '+esc(c.title)+'</b><span>'+esc(c.meta)+'</span></button>';
+    }).join('')+'</div>';
+    if(r.acts&&r.acts.length)h+='<div class="acts">'+r.acts.map(function(a){
+      return '<button class="chip'+(a.pri?' pri':'')+'" data-act="'+esc(a.act)+'" data-arg="'+esc(a.arg||'')+'">'+esc(a.label)+'</button>';
+    }).join('')+'</div>';
+    wsMsg('ai',h);
+    if(btn)btn.disabled=false;
+  },560);
+}
+
+function wsRenderTree(){
+  const box=document.getElementById('wsTree');
+  if(!box||typeof AGENT==='undefined')return;
+  const qi=document.getElementById('wsTreeQ');
+  const tq=(qi&&qi.value?qi.value:'').trim().toLowerCase();
+  const hit=function(n){
+    if(!tq)return true;
+    if(String(n.label).toLowerCase().indexOf(tq)>=0)return true;
+    return (n.children||[]).some(hit);
+  };
+  const walk=function(arr,d){
+    return arr.filter(hit).map(function(n){
+      const kids=(n.children||[]).filter(hit);
+      let h='<button class="tnode'+(n.key===AGENT.selKey?' on':'')+'" data-tk="'+esc(n.key)+'" style="padding-left:'+(6+d*12)+'px" title="'+esc(n.label)+'">'
+        +(kids.length?'<span class="car"'+(__wsOpen[n.key]?' data-open="1"':'')+'>▶</span>':'<span class="car leaf">·</span>')
+        +'<span class="tlabel">'+esc(n.label)+'</span>'
+        +(n.count!=null?'<span class="cnt">'+n.count+'</span>':'')+'</button>';
+      if(kids.length&&__wsOpen[n.key])h+=walk(kids,d+1);
+      return h;
+    }).join('');
+  };
+  box.innerHTML=walk(AGENT.tree||[],0)||'<div class="aux" style="padding:10px 6px">没有匹配的节点</div>';
+}
+
+function wsReset(){
+  if(typeof AGENT!=='undefined'&&AGENT.reset)AGENT.reset();
+  wsRenderTree();wsSyncCtx();wsStats();
+}
+
+function wsPin(html){
+  const el=document.getElementById('pinBar');
+  if(!el)return;
+  el.innerHTML=html;
+  el.classList.toggle('on',!!html);
+}
+
+/* 简易中文匹配：按二元字组打分，足够演示用 */
+function wsMatch(list,q,textOf){
+  const t=String(q||'').toLowerCase().replace(/\s+/g,' ');
+  const han=t.replace(/[^\u4e00-\u9fa5a-z0-9]/g,'');
+  const grams=[];const seen={};
+  for(let i=0;i<han.length-1;i++){
+    const g=han.slice(i,i+2);
+    if(!seen[g]){seen[g]=1;grams.push(g);}
+  }
+  const scored=list.map(function(x){
+    const s=String(textOf(x)||'').toLowerCase();let sc=0;
+    grams.forEach(function(g){if(s.indexOf(g)>=0)sc++;});
+    if(t.length>1&&s.indexOf(t)>=0)sc+=2;
+    return {x:x,sc:sc};
+  }).filter(function(o){return o.sc>0;});
+  scored.sort(function(a,b){return b.sc-a.sc;});
+  return scored.map(function(o){return o.x;});
+}
+
+function wsInit(){
+  if(__wsBooted||typeof AGENT==='undefined')return;
+  __wsBooted=true;
+  (AGENT.openDefault||[]).forEach(wsOpenNode);
+  if(AGENT.hello)wsMsg('ai',AGENT.hello);
+  const box0=document.getElementById('wsMsgs');
+  if(box0&&!document.getElementById('wsHint')){
+    const hint=document.createElement('div');
+    hint.className='agent-hint';hint.id='wsHint';
+    hint.innerHTML=AGENT.hint||'<span>从一句话开始</span>描述你要查的内容';
+    box0.appendChild(hint);
+  }
+  const qb=document.getElementById('wsQuick');
+  if(qb)qb.innerHTML=(AGENT.quicks||[]).map(function(s){
+    return '<button class="qchip" data-act="ask" data-arg="'+esc(s)+'">'+esc(s)+'</button>';
+  }).join('');
+  const ta=document.getElementById('wsIn');
+  if(ta)ta.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();wsSend();}
+  });
+  wsRenderTree();wsSyncCtx();wsStats();
+}
+
+document.addEventListener('click',function(e){
+  const act=e.target.closest('[data-act]');
+  if(act&&act.closest('.ws')&&typeof AGENT!=='undefined'&&AGENT.act){AGENT.act(act.dataset.act,act.dataset.arg||'');return;}
+  const tk=e.target.closest('[data-tk]');
+  if(tk&&typeof AGENT!=='undefined'&&AGENT.treeClick){
+    const k=tk.dataset.tk;
+    __wsOpen[k]=__wsOpen[k]?0:1;
+    AGENT.treeClick(k);
+    wsRenderTree();wsSyncCtx();
+  }
+});
+</script>
 <script>
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
@@ -367,30 +669,128 @@ document.addEventListener('click',e=>{
 })();
 </script>
 <script>
-let RULES=[],draft=null,step=1;
+let RULES=[],scope='',scene='',level='',pinned=null,draft=null,step=1;
 
 const LV={'强制':'r','建议':'o','参考':'n'};
-
 function levelPill(v){return '<span class="pill '+(LV[v]||'n')+'">'+esc(v)+'</span>';}
 
+const AGENT={
+  foot:'引用本库条款 · 演示条款不作为审核依据',
+  hint:'<span>从一句话开始</span>例如「航空装配有哪些强制规则」',
+  stats(){
+    return [[RULES.length,'条规则'],
+            [RULES.filter(r=>r.requirementLevel==='强制').length,'强制'],
+            [RULES.filter(r=>r.status!=='生效').length,'待核对']];
+  },
+  hello:'<b>我是规则助手</b>可以按装配场景、要求程度查条款，也可以核对某条要求是强制还是建议。<br>规则的写入与废止需要维护权限。',
+  quicks:['航空装配有哪些强制规则','精加工后检验的条款在哪','键槽加工的进给要求'],
+  openDefault:['all'],
+  tree:[],
+  selKey:'all',
+  ctx(){
+    const p=[];
+    if(scope)p.push(scope);
+    if(scene)p.push(scene);
+    if(level)p.push(level);
+    if(pinned)p.push('对话定位 '+pinned.length+' 条');
+    return p.length?p.join(' · '):'全部规则';
+  },
+  reply(q){
+    const beam=RULES.filter(r=>(!scope||r.scope===scope)&&(!scene||r.scene===scene));
+    let hit=wsMatch(beam,q,r=>r.title+' '+r.excerpt+' '+r.condition+' '+r.sourceClause+' '+r.partType+' '+r.scene);
+    let wide=false;
+    if(!hit.length&&beam.length<RULES.length){
+      hit=wsMatch(RULES,q,r=>r.title+' '+r.excerpt+' '+r.condition+' '+r.sourceClause+' '+r.partType+' '+r.scene);
+      wide=hit.length>0;
+    }
+    const steps=['范围：'+(wide?'全库（当前范围无命中）':this.ctx()),'命中 '+hit.length+' 条','标注要求程度'];
+    if(!hit.length){
+      return {steps:steps,
+        body:'<b>没有匹配的条款</b>当前范围内共 '+RULES.length+' 条规则。可以放宽场景筛选，或先把要求登记为待核对规则。',
+        acts:[{label:'查看全部规则',act:'reset',pri:1},{label:'新增规则',act:'intake'}]};
+    }
+    const top=hit.slice(0,3);
+    let body='<b>找到 '+hit.length+' 条，其中强制 '+top.filter(r=>r.requirementLevel==='强制').length+' 条</b>';
+    body+='<div class="ans">'+top.map((r,i)=>'<div class="ans-i"><span class="n">'+(i+1)+'</span><div>'
+      +'<b>'+esc(r.title)+'</b><span class="txt">'+esc(r.excerpt)+'</span>'
+      +'<em>'+esc(r.requirementLevel)+' · '+esc(r.scope)+(r.scope==='场景级'?' '+esc(r.scene):'')+' · '+esc(r.sourceClause)+'</em>'
+      +'</div></div>').join('')+'</div>';
+    body+='<div class="ans-tip">条款摘录仅供检索定位，实际执行以厂内文件原文为准。</div>';
+    return {steps:steps,body:body,
+      cites:top.map(r=>({id:r.id,title:r.title,meta:r.requirementLevel+' · '+r.sourceClause+' · 引用 '+r.usageCount+' 次'})),
+      acts:[{label:'只看这几条',act:'filter',arg:top.map(r=>r.id).join(','),pri:1},
+            {label:'去知识库看做法',act:'knowledge'},
+            {label:'新增规则',act:'intake'}]};
+  },
+  act(kind,arg){
+    if(kind==='open')detail(arg);
+    else if(kind==='ask')wsSend(arg);
+    else if(kind==='filter')setPinned(arg.split(','));
+    else if(kind==='intake')openIntake();
+    else if(kind==='reset')wsReset();
+    else if(kind==='knowledge')location.href='05-知识库.html';
+  },
+  reset(){scope='';scene='';level='';pinned=null;
+    $('#fScene').value='';$('#fLevel').value='';$('#fq').value='';
+    paintPin();buildTree();renderList();wsSyncCtx();},
+  treeClick(key){
+    pinned=null;paintPin();
+    if(key==='all'){scope='';scene='';}
+    else if(key.indexOf('sc:')===0){scope=key.slice(3);scene='';}
+    else if(key.indexOf('sn:')===0){scope='场景级';scene=key.slice(3);}
+    else if(key.indexOf('r:')===0){
+      const r=RULES.find(x=>x.id===key.slice(2));
+      if(r){scope=r.scope;scene=r.scope==='场景级'?r.scene:'';pinned=[r.id];paintPin();detail(r.id);}
+    }
+    $('#fScene').value=scene||'';
+    buildTree();renderList();wsSyncCtx();
+  }
+};
+
+function buildTree(){
+  const lvl=(arr,pre)=>arr.map(r=>({key:'r:'+r.id,label:r.id+' '+r.title}));
+  const byScene={};
+  RULES.filter(r=>r.scope==='场景级').forEach(r=>{const s=r.scene||'通用';(byScene[s]=byScene[s]||[]).push(r);});
+  const sceneNodes=Object.keys(byScene).map(s=>({key:'sn:'+s,label:s,count:byScene[s].length,children:lvl(byScene[s])}));
+  const ent=RULES.filter(r=>r.scope==='企业级');
+  AGENT.tree=[{key:'all',label:'全部规则',count:RULES.length,children:[
+    {key:'sc:企业级',label:'企业级',count:ent.length,children:lvl(ent)},
+    {key:'sc:场景级',label:'场景级',count:RULES.length-ent.length,children:sceneNodes}
+  ]}];
+  AGENT.selKey=scene?'sn:'+scene:scope?'sc:'+scope:'all';
+  const root=$('#treeCnt');if(root)root.textContent=RULES.length+' 条 / 2 个范围';
+  wsOpenNode('all');
+  if(scope)wsOpenNode('sc:'+scope);
+  if(scene)wsOpenNode('sn:'+scene);
+  if(typeof wsStats==='function')wsStats();
+}
+
+function paintPin(){
+  if(!pinned){wsPin('');return;}
+  wsPin('<span>已按对话结果定位 <b>'+pinned.length+'</b> 条</span><button class="link" onclick="clearPin()">清除定位</button>');
+}
+function clearPin(){pinned=null;paintPin();renderList();wsSyncCtx();}
+function setPinned(ids){pinned=ids&&ids.length?ids:null;paintPin();renderList();wsSyncCtx();}
+
 function renderList(){
-  const sc=$('#fScope').value,se=$('#fScene').value,pt=$('#fPart').value,q=$('#fq').value.trim().toLowerCase();
-  const list=RULES.filter(r=>(!sc||r.scope===sc)&&(!se||r.scene===se)&&(!pt||r.partType===pt)
-    &&(!q||(r.title+r.id).toLowerCase().indexOf(q)>=0));
+  const q=($('#fq').value||'').trim().toLowerCase();
+  const list=RULES.filter(r=>(!scope||r.scope===scope)&&(!scene||r.scene===scene)&&(!level||r.requirementLevel===level)
+    &&(!pinned||pinned.indexOf(r.id)>=0)
+    &&(!q||(r.title+r.id+r.sourceClause).toLowerCase().indexOf(q)>=0));
   $('#rows').innerHTML=list.length?list.map(r=>'<tr>'
-    +'<td class="mono strong">'+esc(r.id)+'</td>'
-    +'<td><span class="cell-title">'+esc(r.title)+'</span><span class="cell-sub">适用 '+esc(r.partType)+' · 引用 '+r.usageCount+' 次</span></td>'
-    +'<td>'+esc(r.scope)+(r.scope==='场景级'?' · '+esc(r.scene):'')+'</td>'
-    +'<td class="aux">'+esc(r.condition)+'</td><td>'+levelPill(r.requirementLevel)+'</td>'
-    +'<td class="aux">'+esc(r.sourceClause)+'</td>'
+    +'<td class="mono strong nowrap">'+esc(r.id)+'</td>'
+    +'<td><span class="cell-title">'+esc(r.title)+'</span><span class="cell-sub">'+esc(r.condition)+' · '+esc(r.sourceClause)+'</span></td>'
+    +'<td class="col-opt nowrap">'+esc(r.scope)+(r.scope==='场景级'?'<span class="cell-sub">'+esc(r.scene)+'</span>':'')+'</td>'
+    +'<td>'+levelPill(r.requirementLevel)+'</td>'
     +'<td>'+(r.status==='生效'?'<span class="pill g"><span class="dot"></span>生效</span>'
       :'<span class="pill o"><span class="dot"></span>待核对</span>')+'</td>'
     +'<td><button class="link" onclick="detail(\''+r.id+'\')">查看</button></td></tr>').join('')
-    :'<tr><td colspan="8"><div class="empty"><b>没有符合条件的规则</b>可放宽筛选条件。</div></td></tr>';
+    :'<tr><td colspan="6"><div class="empty"><b>没有符合条件的规则</b>可放宽筛选条件或清除对话定位。</div></td></tr>';
   $('#count').textContent='共 '+list.length+' 条规则';
 }
 
-function resetFilters(){$('#fScope').value='';$('#fScene').value='';$('#fPart').value='';$('#fq').value='';renderList();}
+function syncFilters(){scene=$('#fScene').value;level=$('#fLevel').value;renderList();wsSyncCtx();}
+function resetFilters(){scene='';level='';$('#fScene').value='';$('#fLevel').value='';$('#fq').value='';renderList();wsSyncCtx();}
 
 function detail(id){
   const r=RULES.find(x=>x.id===id);
@@ -423,7 +823,7 @@ function paint(){
       +'<label class="field"><span>规则描述<span class="req">*</span></span>'
       +'<textarea class="inp" id="rdesc" rows="5" placeholder="例如：航空装配的活塞杆，精加工后必须安排独立检验，依据厂内规程 2.1 条"></textarea></label>'
       +'<div class="hint">录入后需核对来源条款与要求程度，规则写入需要维护权限</div>'
-    :'<div class="notice"><b>推荐目标：企业级 / 场景级规则</b>描述中包含场景与强制要求，建议写入场景级规则。</div>'
+    :'<div class="notice"><b>推荐目标：场景级规则</b>描述中包含场景与强制要求，建议写入场景级规则。</div>'
       +'<div class="form">'
       +'<label class="field"><span>规则名称<span class="req">*</span></span><input class="inp" id="rtitle" value="'+esc(draft.title)+'"></label>'
       +'<label class="field"><span>范围</span><select class="inp" id="rscope"><option>企业级</option><option selected>场景级</option></select></label>'
@@ -453,13 +853,13 @@ function commit(){
     scene:$('#rscene').value,partType:'非回转体活塞杆',requirementLevel:$('#rlevel').value,
     condition:$('#rcond').value,sourceClause:source,status:'生效',updatedAt:'刚刚',
     excerpt:$('#rexcerpt').value,applicableOperations:[],usageCount:0});
-  closeLayer();renderList();toast('规则已新增（演示，写入需维护权限）');
+  closeLayer();buildTree();renderList();toast('规则已新增（演示，写入需维护权限）');
 }
 
 (async function boot(){
   try{
     const d=await loadData(['rules']);
-    RULES=d.rules;renderList();
+    RULES=d.rules;buildTree();renderList();wsInit();
   }catch(e){showLoadError(e);$('#count').textContent='数据未加载';}
 })();
 </script>

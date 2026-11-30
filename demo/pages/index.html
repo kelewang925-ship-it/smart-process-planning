@@ -301,7 +301,7 @@ a.card:hover{border-color:#9cc7ff;box-shadow:0 6px 18px rgba(22,119,255,.08);tra
 <main class="main">
 <div class="hero">
   <h1>智能工艺系统 · 页面 Demo</h1>
-  <p>12 个页面原型，按开发文档的页面清单与 UI 规范制作。每页独立可打开，只做前端交互，数据来自 <code>demo/data/*.json</code>，不连接后端。</p>
+  <p>12 个页面原型，按开发文档的页面清单与 UI 规范制作。每页独立可打开，只做前端交互，数据来自 <code>demo/data/*.json</code>，不连接后端。知识库、规则库、资源库为「智能体对话 + 树结构 + 列表」三栏工作区。</p>
   <div class="meta">
     <span class="pill b">React / Ant Design Pro 风格</span>
     <span class="pill n">离线演示</span>
@@ -325,13 +325,13 @@ a.card:hover{border-color:#9cc7ff;box-shadow:0 6px 18px rgba(22,119,255,.08);tra
 <div class="group-title">工艺数据</div>
 <div class="grid">
   <a class="card" href="05-知识库.html"><span class="no">05</span><h3>知识库</h3>
-    <p>知识表目录、范围筛选、知识详情、共享申请与三步智能录入。</p><span class="route">/knowledge</span></a>
+    <p>三栏工作区：左侧智能对话检索定位，中间按知识表展开，右侧列表与详情；含共享申请、三步智能录入。</p><span class="route">/knowledge</span></a>
   <a class="card" href="06-知识审核.html"><span class="no">06</span><h3>知识审核</h3>
     <p>待审核 / 已通过 / 已退回队列，审核抽屉与角色权限差异。</p><span class="route">/knowledge-reviews</span></a>
   <a class="card" href="07-规则库.html"><span class="no">07</span><h3>规则库</h3>
-    <p>按范围与场景筛选，条款来源、适用条件、要求程度，缺项录入。</p><span class="route">/rules</span></a>
+    <p>三栏工作区：对话按场景与要求程度查条款，中间按范围/场景展开，右侧条款详情与引用记录。</p><span class="route">/rules</span></a>
   <a class="card" href="08-工艺资源库.html"><span class="no">08</span><h3>工艺资源库</h3>
-    <p>设备 / 刀具 / 夹具 / 量具，能力与配套条件，台账导入四步向导。</p><span class="route">/resources</span></a>
+    <p>三栏工作区：描述加工需求由对话匹配台账，中间按类别展开，右侧规格与配套；含四步导入向导。</p><span class="route">/resources</span></a>
 </div>
 
 <div class="group-title">系统配置</div>
@@ -360,6 +360,7 @@ a.card:hover{border-color:#9cc7ff;box-shadow:0 6px 18px rgba(22,119,255,.08);tra
 <div id="layer" class="layer"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="../data/loader.js"></script>
+<script></script>
 <script>
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
