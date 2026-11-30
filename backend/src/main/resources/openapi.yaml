@@ -1,0 +1,33 @@
+openapi: 3.0.3
+info: {title: '智能工艺 DEV-01 API', version: '0.1.0', description: '演示接口仅在 dev/test profile 可用，不是正式业务契约。'}
+servers: [{url: /api/v1}]
+paths:
+  /auth/me:
+    get:
+      summary: 当前模拟人员、操作和访问范围
+      parameters: [{in: header, name: X-Demo-Role, required: true, schema: {type: string, enum: [planner, maintainer]}}]
+      responses:
+        '200': {description: 当前人员及授权, content: {application/json: {schema: {type: object, required: [person, allowedActions, accessScope, simulated], properties: {person: {type: object}, allowedActions: {type: array, items: {type: string}}, accessScope: {type: string}, simulated: {type: boolean}}}}}}
+        '401': {$ref: '#/components/responses/Error'}
+  /demo/writes:
+    post:
+      summary: 仅开发测试使用的授权写入示例
+      parameters: [{in: header, name: X-Demo-Role, required: true, schema: {type: string, enum: [planner, maintainer]}}]
+      requestBody: {$ref: '#/components/requestBodies/Note'}
+      responses: {'200': {description: 写入成功}, '403': {$ref: '#/components/responses/Error'}, '422': {$ref: '#/components/responses/Error'}}
+  /demo/writes/count:
+    get:
+      summary: 查询演示记录数以验证未授权请求没有写入
+      parameters: [{in: header, name: X-Demo-Role, required: true, schema: {type: string, enum: [planner, maintainer]}}]
+      responses: {'200': {description: 演示记录数}}
+  /demo/ai:
+    post:
+      summary: 模拟 AI，输入 FAIL 固定返回失败
+      parameters: [{in: header, name: X-Demo-Role, required: true, schema: {type: string, enum: [planner, maintainer]}}]
+      requestBody: {$ref: '#/components/requestBodies/Note'}
+      responses: {'200': {description: 标明模拟来源的确定性结果}, '502': {$ref: '#/components/responses/Error'}}
+components:
+  requestBodies:
+    Note: {required: true, content: {application/json: {schema: {type: object, required: [note], properties: {note: {type: string, minLength: 1, maxLength: 120}}}}}}
+  responses:
+    Error: {description: 错误, content: {application/json: {schema: {type: object, required: [error, requestId], properties: {requestId: {type: string}, error: {type: object, required: [code, message], properties: {code: {type: string}, message: {type: string}, fields: {type: array, items: {type: object}}}}}}}}}

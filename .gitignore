@@ -1,0 +1,12 @@
+.local-node/
+.maven-cache/
+.m2/
+.npm-cache/
+frontend/node_modules/
+frontend/.npm-cache/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+frontend/.env.local
+backend/target/
+backend/.env

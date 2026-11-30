@@ -1,0 +1,29 @@
+import { matchPath } from 'react-router-dom';
+
+// Permission names reflect the current /auth/me contract; unknown grants fail closed.
+export const routes = [
+  { path: '/tasks', title: '智能工艺任务', group: '工艺编制', icon: 'UnorderedListOutlined', permission: 'task.read' },
+  { path: '/tasks/:taskId', title: '工艺编制工作台', permission: 'task.read', hidden: true, menuKey: '/tasks' },
+  { path: '/workflows', title: '工作流管理', group: '工艺编制', icon: 'ApartmentOutlined', permission: 'workflow.edit' },
+  { path: '/workflows/:id/versions/:versionId', title: '工作流编排', permission: 'workflow.edit', hidden: true, menuKey: '/workflows' },
+  { path: '/knowledge', title: '知识库', group: '工艺数据', icon: 'BookOutlined', permission: 'knowledge.read' },
+  { path: '/knowledge-reviews', title: '知识审核', group: '工艺数据', icon: 'AuditOutlined', permission: 'knowledge.review' },
+  { path: '/rules', title: '规则库', group: '工艺数据', icon: 'SafetyCertificateOutlined', permission: 'rule.write' },
+  { path: '/resources', title: '工艺资源库', group: '工艺数据', icon: 'DatabaseOutlined', permission: 'resource.write' },
+  { path: '/tools', title: '工具管理', group: '系统配置', icon: 'ToolOutlined', permission: 'tool.read' },
+  { path: '/skills', title: '技能管理', group: '系统配置', icon: 'BulbOutlined', permission: 'skill.read' },
+  { path: '/scenes', title: '工艺场景', group: '系统配置', icon: 'AppstoreOutlined', permission: 'scene.read' },
+  { path: '/settings', title: '系统管理', group: '系统配置', icon: 'SettingOutlined', permission: 'settings.read' },
+];
+
+export function resolveRoute(path) {
+  return routes.find(route => matchPath({ path: route.path, end: true }, path)) || null;
+}
+
+export function canAccess(route, user) {
+  return Boolean(route && Array.isArray(user?.allowedActions) && user.allowedActions.includes(route.permission));
+}
+
+export function firstAccessible(user) {
+  return routes.find(route => !route.hidden && canAccess(route, user)) || null;
+}

@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>智能工艺系统 · 页面原型</title>
+<style>
+:root{color-scheme:light;--primary:#1677ff;--primary-ink:#0958d9;--bg:#f5f7fa;--line:#e5eaf0;--text:#17253a;--muted:#526178;--subtle:#6d7b90;--white:#fff;--nav:224px;--head:58px;--radius:8px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--text)}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.55}a{color:inherit}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.side{position:fixed;inset:0 auto 0 0;width:var(--nav);border-right:1px solid var(--line);background:#fff;z-index:12;display:flex;flex-direction:column}
+.brand{height:var(--head);display:flex;align-items:center;gap:11px;padding:0 19px;font-size:19px;font-weight:730;border-bottom:1px solid var(--line);white-space:nowrap}
+.brand-mark{height:27px;width:27px;border-radius:7px;background:#1677ff;display:grid;place-items:center;color:white;font-size:17px;line-height:1}
+.nav{padding:13px 12px}.nav-title{padding:10px 9px 7px;color:var(--subtle);font-size:12px}.nav-link{width:100%;display:flex;align-items:center;gap:11px;text-align:left;background:transparent;border:0;border-radius:6px;min-height:41px;padding:7px 10px;margin:2px 0;color:#35455c;white-space:nowrap}.nav-link:hover{background:#f4f6f9}.nav-link.active{color:#0958d9;background:#eaf3ff;font-weight:650}.nav-count{margin-left:auto;color:#824600;background:#fff1d8;padding:0 6px;border-radius:9px;font-size:12px}.nav-icon{width:18px;text-align:center;font-size:15px}
+.icon-button{border:0;background:transparent;color:var(--muted);border-radius:5px;padding:5px 8px}.icon-button:hover{background:#edf2f8}.side-footer{margin-top:auto;padding:12px 14px;border-top:1px solid var(--line)}
+body.folded{--nav:68px}body.folded .brand{padding:0;justify-content:center}body.folded .brand-name,body.folded .nav-title,body.folded .nav-label,body.folded .nav-count{display:none}body.folded .nav-link{justify-content:center;padding-inline:0}
+.top{height:var(--head);margin-left:var(--nav);display:flex;justify-content:space-between;align-items:center;padding:0 24px;background:#fff;border-bottom:1px solid var(--line);gap:12px}
+.crumb{display:flex;align-items:center;gap:10px;color:var(--muted);min-width:0}.crumb b{color:var(--text);font-weight:600;white-space:nowrap}.top-end{display:flex;gap:16px;align-items:center}.session{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 8px;min-width:85px}.demo{white-space:nowrap;color:var(--subtle);font-size:12px}.main{margin-left:var(--nav);padding:24px;max-width:1950px}
+.heading{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:20px}.heading h1{font-size:27px;line-height:1.3;margin:0;font-weight:680;letter-spacing:.01em}.heading p{margin:7px 0 0;color:var(--muted)}.title-line{display:flex;align-items:center;gap:11px;flex-wrap:wrap}.toolbar,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.heading .toolbar{padding-top:2px}
+button.btn{min-height:33px;padding:6px 12px;border:1px solid #d9e1eb;border-radius:6px;background:#fff;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px}button.btn:hover{border-color:var(--primary);color:var(--primary-ink)}button.primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:570}button.primary:hover{background:#0958d9;border-color:#0958d9;color:white}.link{border:0;background:none;color:var(--primary-ink);padding:3px 0;white-space:nowrap}.link:hover{text-decoration:underline}.danger{color:#b42318!important}.back{margin:0 0 10px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:17px}.metric{display:block;text-align:left;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:13px 16px}.metric:hover,.metric.active{border-color:#98c5ff;background:#fbfdff}.metric-label{display:flex;gap:7px;align-items:center;color:var(--muted)}.metric b{display:block;font-size:24px;color:#172d4a;line-height:1.25;margin-top:5px;font-variant-numeric:tabular-nums}.dot{display:inline-block;width:7px;height:7px;background:#1677ff;border-radius:100%}.dot.orange{background:#c57000}.dot.green{background:#198149}.dot.gray{background:#718198}
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--radius);min-width:0}.panel+.panel{margin-top:14px}.panel-in{padding:17px}.panel-h,.panel-f{min-height:54px;padding:12px 17px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.panel-h{border-bottom:1px solid var(--line)}.panel-f{border-top:1px solid var(--line)}.panel-h h2,.section-title{font-weight:650;font-size:16px;margin:0}.muted{color:var(--muted)}.aux{color:var(--subtle);font-size:12px}.mono{font-variant-numeric:tabular-nums;letter-spacing:.025em}.bold{font-weight:650}.one-line{white-space:nowrap}
+.filters{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:15px 16px;border-bottom:1px solid var(--line)}.filters .field{margin:0;min-width:140px}.filters .search{min-width:247px}.field{display:block;margin:0 0 13px;min-width:0}.field>span{display:block;margin-bottom:5px;font-weight:570}.req{color:#b42318;font-size:13px}.control{display:block;width:100%;background:#fff;border:1px solid #cfdae6;border-radius:6px;padding:6px 9px;min-height:33px}.control:hover{border-color:#83b8ff}.control::placeholder{color:#798699}.field small{display:block;color:var(--muted);margin-top:5px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}.fields .wide{grid-column:1/-1}textarea{resize:vertical}.check-label{display:flex;align-items:center;gap:7px;margin:8px 0}
+.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:11px 13px;border-bottom:1px solid #edf0f4;vertical-align:middle}th{background:#f7f9fc;color:#35455c;font-weight:630;white-space:nowrap}td{font-size:13px}tbody tr:last-child td{border-bottom:none}tbody tr:hover td{background:#fbfdff}.data-title{display:block;font-weight:630;font-size:14px}.data-sub{display:block;font-size:12px;color:var(--subtle);margin-top:2px}.empty{text-align:center;padding:36px 12px;color:var(--muted)}.table-tasks{min-width:760px}.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border:1px solid transparent;border-radius:5px;font-size:12px;white-space:nowrap;font-weight:580}.pill.wait{color:#824700;background:#fff5e5;border-color:#f6dfb9}.pill.blue{color:#0958d9;background:#edf5ff;border-color:#d3e6ff}.pill.good{color:#13623c;background:#edf8f1;border-color:#d3eadb}.pill.fail{color:#ad2b1d;background:#fff0ec;border-color:#fedcd5}.pill.gray{color:#384b63;background:#f1f4f8;border-color:#e1e8f0}
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;padding:14px 12px;margin-bottom:14px}.step{border:0;background:none;text-align:left;display:grid;grid-template-columns:23px 1fr;align-items:start;gap:6px;color:var(--muted);padding:8px 7px;border-radius:6px;white-space:normal}.step:disabled{opacity:1;cursor:default;color:#718097}.step.active{color:#0958d9;background:#edf5ff;font-weight:650}.step.done{color:#384b62}.step-marker{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid #d9e2ec;font-size:12px;background:white}.step.active .step-marker{background:#1677ff;color:white;border-color:#1677ff}.step.done .step-marker{color:#0958d9;border-color:#b5d4fe}
+.notice{padding:11px 13px;border:1px solid #cedeef;background:#f0f7ff;border-radius:6px;margin:0 0 13px;color:#204064}.notice.wait{background:#fff8ea;border-color:#f5dfb5;color:#754609}.notice.good{background:#edf8f1;border-color:#d3eadb;color:#13623c}.notice.fail{background:#fff1ed;border-color:#fbd6ce;color:#963326}.notice b{display:block;margin-bottom:2px}.section-gap{margin-top:15px}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.compare{padding:11px 12px;border:1px solid var(--line);border-radius:6px}.compare h3{font-size:14px;margin:0 0 7px}.compare ol{margin:0;padding-left:23px}.compare li{padding:6px 4px}.compare li.new{background:#eaf6ef;color:#13623c;border-radius:4px}.facts{display:flex;gap:20px;flex-wrap:wrap;color:var(--muted);margin-top:8px}.facts strong{color:var(--text);font-weight:600}.detail-grid{display:grid;grid-template-columns:185px minmax(0,1fr);gap:12px}.catalog{padding:9px}.catalog h2{font-size:14px;margin:5px 7px 8px}.catalog .nav-link{margin:3px 0}.state-tabs{display:flex;gap:16px;border-bottom:1px solid var(--line);padding:0 16px;overflow:auto}.tab{border:0;border-bottom:2px solid transparent;background:none;padding:9px 1px;color:var(--muted);white-space:nowrap}.tab.current{border-bottom-color:var(--primary);color:var(--primary-ink);font-weight:650}
+.layer{position:fixed;inset:0;z-index:30;background:#1323404d;display:flex;justify-content:flex-end;align-items:stretch}.layer.modal{justify-content:center;align-items:center;padding:12px}.dialog{background:#fff;display:flex;flex-direction:column;width:min(530px,100%);box-shadow:-8px 0 32px #182e581f}.modal .dialog{border-radius:10px;width:min(560px,100%);max-height:94vh;box-shadow:0 12px 55px #0b204044}.dialog-h,.dialog-f{display:flex;align-items:center;gap:9px;justify-content:space-between;padding:13px 17px}.dialog-h{border-bottom:1px solid var(--line)}.dialog-h h2{margin:0;font-size:17px}.dialog-f{border-top:1px solid var(--line);justify-content:flex-end;flex-wrap:wrap}.dialog-body{flex:1;overflow:auto;padding:15px 17px}.dialog-form{display:flex;flex:1;min-height:0;flex-direction:column}.dialog .table-wrap{margin-bottom:10px}.feedback{position:fixed;top:70px;right:19px;z-index:45;padding:10px 14px;border:1px solid #bddbcc;border-radius:6px;background:#f0faf4;box-shadow:0 3px 14px #223f271a;color:#13623c;max-width:calc(100vw - 38px)}.feedback[hidden]{display:none}
+@media(max-width:1180px){:root{--nav:188px}.main{padding:19px}.top{padding:0 19px}.detail-grid{grid-template-columns:160px minmax(0,1fr)}.flow{padding-inline:7px}.step{font-size:12px}}
+@media(max-width:850px){:root,body.folded{--nav:62px}.brand{padding:0;justify-content:center}.brand-name,.nav-title,.nav-label,.nav-count{display:none}.nav-link{justify-content:center;padding-inline:0}.main{padding:15px}.top{padding:0 13px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.flow{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:5px}.detail-grid{grid-template-columns:minmax(0,1fr)}.catalog{display:flex;align-items:center;overflow:auto;gap:6px}.catalog h2{white-space:nowrap}.catalog .nav-link{width:auto;padding-inline:8px}}
+@media(max-width:530px){:root,body.folded{--nav:0px}.side{inset:0 0 auto;width:auto;height:43px;border-right:none;border-bottom:1px solid var(--line);display:flex;flex-direction:row}.brand{height:42px;width:40px;flex-shrink:0;border-bottom:0}.brand-mark{height:23px;width:23px}.nav{display:flex;padding:0 2px;gap:2px;align-items:center;overflow:auto}.nav-link{width:33px;min-height:33px;margin:0}.side-footer{margin:0 0 0 auto;border:0;padding:4px}.top{margin-top:43px;height:48px}.top-end{gap:7px}.crumb{gap:5px;font-size:12px}.main{padding:12px}.heading h1{font-size:22px}.fields,.split{grid-template-columns:minmax(0,1fr)}.filters .search{min-width:100%}.heading{flex-wrap:wrap}.facts{gap:6px 12px}.demo{display:none}.catalog .nav-link{width:auto}.back{margin-bottom:6px}}
+</style>
+</head>
+<body>
+<aside class="side" id="sidebar"></aside>
+<header class="top" id="top"></header>
+<main class="main" id="main"></main>
+<div id="overlay"></div>
+<div class="feedback" id="feedback" aria-live="polite" hidden></div>
+<script>
+'use strict';
+const menu = [
+  {key:'tasks', label:'智能工艺任务', icon:'▤'},
+  {key:'knowledge', label:'知识库', icon:'▥'},
+  {key:'reviews', label:'知识审核', icon:'✓'},
+  {key:'rules', label:'规则库', icon:'≡'},
+  {key:'resources', label:'工艺资源库', icon:'◇'},
+];
+const stages = ['解析文件与特征','生成候选路线','路线确认','工序与工步','参数与检验','最终确认'];
+const stateNames = {waiting:'等待补录',review:'路线待复核',edit:'工序编辑中',done:'已完成',final:'待最终确认'};
+const taskFixtures = [
+  {id:'GC-2026-004',scene:'常规装配',part:'HSG-04',status:'waiting',stage:0,when:'11-28 14:32',source:'样件 04 解析文件',version:'V1.0'},
+  {id:'GC-2026-003',scene:'航空装配',part:'HSG-03',status:'review',stage:2,when:'11-28 13:52',source:'样件 03 解析文件',version:'V1.0',needsRecheck:true},
+  {id:'GC-2026-002',scene:'常规装配',part:'HSG-02',status:'edit',stage:3,when:'11-28 11:20',source:'样件 02 解析文件',version:'V1.0'},
+  {id:'GC-2026-001',scene:'航空装配',part:'HSG-01',status:'done',stage:5,when:'11-28 09:46',source:'样件 01 解析文件',version:'V1.0',sent:'idle',simulateFailure:true,approvedInspection:true}
+];
+const seedKnowledge = [
+  {id:'K-101',title:'精加工后独立检验的适用条件',category:'检验与质量',scope:'场景级',scene:'航空装配',source:'演示工艺规程',note:'适用条件和具体检验项目以当前任务依据为准。'},
+  {id:'K-102',title:'特征缺少技术条件时的补录方式',category:'特征分析',scope:'企业级',scene:'通用',source:'演示作业说明',note:'记录受影响特征和实际补充来源。'},
+  {id:'K-103',title:'工序变更后的路线复核记录',category:'工艺路线',scope:'企业级',scene:'通用',source:'演示工艺规程',note:'保留原路线，记录变化及其原因。'},
+  {id:'K-104',title:'检验项目与工序的关联记录',category:'检验与质量',scope:'个人级',scene:'通用',source:'个人试跑记录',note:'工序和检验项目在同一任务中对应。',ownerRole:'engineer'}
+];
+const seedReviews = [
+  {id:'A-021',title:'装配面检验的独立工序建议',category:'检验与质量',scope:'场景级',scene:'航空装配',source:'GC-2026-003 · 路线决策',note:'演示记录。确认适用场景和场景规程后生效。',status:'待审核'},
+  {id:'A-020',title:'缺项补录须引用原始技术条件',category:'特征分析',scope:'企业级',scene:'通用',source:'演示工艺规程',note:'已有审核结论。',status:'已通过'}
+];
+const seedRules = [
+  {id:'R-012',title:'检验节点的适用范围',scope:'场景级',scene:'航空装配',source:'演示规程 §2.1',requirement:'按场景判断'},
+  {id:'R-011',title:'记录路线调整的依据',scope:'企业级',scene:'通用',source:'演示规程 §1.3',requirement:'记录理由'}
+];
+const seedResources = [
+  {id:'EQ-DEMO-01',title:'加工设备 A',type:'设备',spec:'示例设备型号 A',capability:'用于演示按编号匹配'},
+  {id:'TO-DEMO-01',title:'刀具 A',type:'刀具',spec:'示例刀具规格 A',capability:'用于演示工步配套'},
+  {id:'FI-DEMO-01',title:'夹具 A',type:'工装夹具',spec:'示例夹具规格 A',capability:'用于演示装夹信息'},
+  {id:'GA-DEMO-01',title:'检验量具 A',type:'量具',spec:'示例量具规格 A',capability:'用于演示按规格选用'}
+];
+const clone = o => JSON.parse(JSON.stringify(o));
+const filtersDefault = () => ({search:'',scene:'',status:''});
+const state={screen:'tasks',role:'engineer',folded:false,taskId:'',peek:null,tasks:clone(taskFixtures),knowledge:clone(seedKnowledge),reviews:clone(seedReviews),rules:clone(seedRules),resources:clone(seedResources),filters:filtersDefault(),knowledgeTab:'全部',category:'全部知识',reviewTab:'待审核',resourceTab:'全部资源',modal:null,nextTask:5};
+const out = id => document.getElementById(id);
+const task = () => state.tasks.find(item=>item.id===state.taskId);
+const reviewer = () => state.role==='maintainer';
+const labelFor = t => t.status==='review'&&!t.needsRecheck?'待确认路线':stateNames[t.status];
+const stageFor = t => stages[t.stage];
+const e = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pig = (text, color='blue') => `<span class="pill ${color}">${e(text)}</span>`;
+const pill = t => pig(labelFor(t),({waiting:'wait',review:'blue',edit:'blue',done:'good',final:'blue'}[t.status]));
+const btn = (caption, act, cls='btn', id='') => `<button type="button" class="${cls}" data-act="${act}" ${id?'data-id="'+e(id)+'"':''}>${caption}</button>`;
+const submit = (caption, cls='btn primary') => `<button class="${cls}" type="submit">${caption}</button>`;
+const field = (label, input, help='', mandatory=false) => `<label class="field"><span>${e(label)} ${mandatory?'<b class="req">*</b>':''}</span>${input}${help?'<small>'+e(help)+'</small>':''}</label>`;
+const input = (name, value='', place='', req=false) => `<input class="control" name="${name}" value="${e(value)}" placeholder="${e(place)}" ${req?'required':''}>`;
+const area = (name,value='',place='',req=false,rows=3) => `<textarea class="control" name="${name}" rows="${rows}" placeholder="${e(place)}" ${req?'required':''}>${e(value)}</textarea>`;
+const select = (name,values,chosen='',attrs='') => `<select class="control" name="${name}" ${attrs}>${values.map(v=>{
+  const [key,label]=Array.isArray(v)?v:[v,v];return `<option value="${e(key)}" ${key===chosen?'selected':''}>${e(label)}</option>`;}).join('')}</select>`;
+const table = (heads,rows,empty='没有符合条件的记录',css='') => `<div class="table-wrap"><table class="${css}"><thead><tr>${heads.map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${heads.length}" class="empty">${e(empty)}</td></tr>`}</tbody></table></div>`;
+const panel = (title,body,foot='',right='') => `<section class="panel">${title?`<header class="panel-h"><h2>${title}</h2>${right}</header>`:''}${body}${foot?`<footer class="panel-f">${foot}</footer>`:''}</section>`;
+const note = (title,body,kind='') => `<div class="notice ${kind}"><b>${e(title)}</b>${e(body)}</div>`;
+const title = (name,desc='',actions='')=>`<div class="heading"><div><h1>${name}</h1>${desc?`<p>${desc}</p>`:''}</div><div class="toolbar">${actions}</div></div>`;
+let timer;
+function notify(message){
+  clearTimeout(timer);
+  const node=out('feedback');node.textContent=message;node.hidden=false;
+  timer=setTimeout(()=>{node.hidden=true;},3300);
+}
+function renderChrome(){
+  const here=state.screen==='detail'?'tasks':state.screen;
+  const row = item => `<button title="${item.label}" class="nav-link ${here===item.key?'active':''}" data-act="nav" data-id="${item.key}" ${here===item.key?'aria-current="page"':''}>
+    <span class="nav-icon" aria-hidden="true">${item.icon}</span><span class="nav-label">${item.label}</span>${item.key==='reviews'&&state.reviews.some(r=>r.status==='待审核')?`<span class="nav-count">${state.reviews.filter(r=>r.status==='待审核').length}</span>`:''}</button>`;
+  out('sidebar').innerHTML=`<div class="brand"><span class="brand-mark" aria-hidden="true">▰</span><span class="brand-name">智能工艺</span></div><nav class="nav" aria-label="系统导航"><div class="nav-title">工艺编制</div>${row(menu[0])}<div class="nav-title">工艺数据</div>${menu.slice(1).map(row).join('')}</nav><div class="side-footer"><button type="button" class="icon-button" data-act="fold" aria-label="折叠菜单" title="折叠菜单">⇤</button></div>`;
+  const name=menu.find(m=>m.key===here).label;
+  out('top').innerHTML=`<div class="crumb"><span>${here==='tasks'?'工艺编制':'工艺数据'}</span><span aria-hidden="true">/</span><b>${state.screen==='detail'?'任务详情':name}</b></div><div class="top-end"><span class="demo">演示数据</span><label><span class="aux" style="margin-right:5px">角色</span><select class="session" id="role" aria-label="演示角色"><option value="engineer" ${!reviewer()?'selected':''}>工艺员</option><option value="maintainer" ${reviewer()?'selected':''}>维护人员</option></select></label></div>`;
+}
+function tasksView(){
+  const waitStates=['waiting','review','final'];
+  const stats=[
+    ['全部任务',state.tasks.length,'','gray'],
+    ['待我处理',state.tasks.filter(t=>waitStates.includes(t.status)).length,'attention','orange'],
+    ['编制中',state.tasks.filter(t=>t.status==='edit').length,'edit',''],
+    ['已完成',state.tasks.filter(t=>t.status==='done').length,'done','green']
+  ];
+  const {search,scene,status}=state.filters;
+  const values=state.tasks.filter(t=>{
+    const haystack=t.id+' '+t.part+' 非回转体活塞杆';
+    return (!search||haystack.toLowerCase().includes(search.toLowerCase()))&&(!scene||t.scene===scene)&&(!status||(status==='attention'?waitStates.includes(t.status):t.status===status));
+  });
+  const rows=values.map(t=>[`<span class="mono bold">${e(t.id)}</span>`,`<span class="data-title">非回转体活塞杆</span><span class="data-sub">${e(t.part)} · ${e(t.version)}</span>`,e(t.scene),e(stageFor(t)),pill(t),e(t.when),btn(t.status==='done'?'查看':'打开','open','link',t.id)]);
+  const filters=`<form class="filters" data-form="filter"><label class="field search"><span>任务搜索</span>${input('search',search,'输入任务编号或零件')}</label>${field('装配场景',select('scene',[['','全部场景'],'常规装配','航空装配'],scene))}${field('任务状态',select('status',[['','全部状态'],['attention','待我处理'],['waiting','等待补录'],['review','路线待确认'],['edit','编制中'],['final','待最终确认'],['done','已完成']],status))}${submit('查询')}${btn('重置','reset')}</form>`;
+  return title('智能工艺任务','查看工艺编制进度和待处理事项。',btn('＋ 创建任务','create','btn primary'))+`<section class="cards" aria-label="任务状态">${stats.map(([name,num,key,color])=>`<button class="metric ${status===key?'active':''}" data-act="metric" data-id="${key}" type="button"><span class="metric-label"><span class="dot ${color}"></span>${name}</span><b>${num}</b></button>`).join('')}</section>`+panel('',filters+table(['任务编号','零件 / 版本','装配场景','当前节点','状态','更新时间','操作'],rows,'没有符合条件的任务，可调整筛选条件。','table-tasks'),`<span class="aux">共 ${values.length} 条任务</span>`);
+}
+const baseRoute=['准备毛坯','粗加工','精加工'];
+const operations = t => [
+  {key:'op10',code:'10',name:'准备毛坯',step:t.edits?.op10?.step||'核对样件与原始文件',device:'—',inspection:'核对来料信息'},
+  {key:'op20',code:'20',name:'粗加工',step:t.edits?.op20?.step||'核对工步和装夹条件',device:'EQ-DEMO-01',inspection:'查看工步依据'},
+  {key:'op30',code:'30',name:'精加工',step:t.edits?.op30?.step||'完成示例特征加工',device:'EQ-DEMO-01',inspection:'核对装配面'},
+  ...(t.approvedInspection?[{key:'op40',code:'40',name:'独立检验',step:t.edits?.op40?.step||'按任务要求核对检验项',device:'量具 A · 规格',inspection:'复核示例检验记录'}]:[])
+];
+function operationsTable(t,editable=false){
+  return table(['工序','工步','设备或量具','检验','操作'],operations(t).map(r=>[`<span class="mono bold">${r.code}</span><span class="data-sub">${r.name}</span>`,e(r.step),e(r.device),e(r.inspection),btn(editable?'编辑工步':'查看','op','link',r.key)]));
+}
+function detailView(){
+  const t=task();
+  const peek=state.peek;
+  const head=`<div class="back">${btn('‹ 返回任务列表','nav','link','tasks')}</div><div class="heading"><div><div class="title-line"><h1>非回转体活塞杆</h1>${pill(t)}</div><div class="facts"><span>任务 <strong>${e(t.id)}</strong></span><span>零件 <strong>${e(t.part)}</strong></span><span>装配场景 <strong>${e(t.scene)}</strong></span><span>工作流 <strong>${e(t.version)}</strong></span></div></div><div class="toolbar">${btn('查看推理记录','basis')}</div></div>`;
+  const steps=`<nav class="panel flow" aria-label="工艺工作流">${stages.map((name,i)=>{
+    const selected=i===(peek??t.stage), done=i<t.stage||t.status==='done';
+    return `<button class="step ${selected?'active':''} ${done&&!selected?'done':''}" aria-current="${selected?'step':'false'}" type="button" data-act="peek" data-id="${i}" ${i>t.stage?'disabled':''}><span class="step-marker">${done&&!selected?'✓':i+1}</span><span>${name}</span></button>`;
+  }).join('')}</nav>`;
+  let content='';
+  if(peek!==null&&peek!==t.stage){
+    const previousOutput = peek===0
+      ? table(['特征','识别结果','来源'],[['F-01','外形特征（演示）',e(t.source)],['F-02','孔特征（演示）',t.supplement?'已补录技术条件':'已识别的样件特征']])
+      : peek===1||peek===2?table(['工序','工序名称'],operations(t).map(x=>[e(x.code),e(x.name)])):operationsTable(t);
+    content=panel(stages[peek]+' · 历史查看',previousOutput,btn('返回当前节点','peek','btn',String(t.stage)));
+  }else if(t.status==='waiting'){
+    content=panel('特征分析 · 待补录',`<div class="panel-in">${note('需要补充 2 项关键信息','两项来自同一次节点检查。补齐后继续生成候选路线。','wait')}<form data-form="supplement"><div class="fields">${field('材料牌号',input('material','','示例：填入厂内材料牌号',true),'影响工艺路线和资源筛选。',true)}${field('孔 F-02 技术条件',input('tolerance','','填写图纸字段或检验要求',true),'影响独立检验判断和量具选择。',true)}</div><div class="actions">${submit('提交补录并继续')}</div></form></div>`,`<span class="aux">原始文件 · ${e(t.source)}</span>`);
+  }else if(t.status==='review'){
+    const wantsNew=t.proposedInspection??t.needsRecheck;
+    const after=wantsNew?[...baseRoute,'独立检验']:baseRoute;
+    content=panel(t.needsRecheck?'路线复核':'工艺路线确认',`<div class="panel-in">${note(t.needsRecheck?'新信息可能影响已确认路线':'候选路线已生成',t.needsRecheck?'孔 F-02 的补录信息触发检验条件复核。请核对变化再继续。':'请核对工序顺序和建议内容，再进入工序与工步。',t.needsRecheck?'wait':'')}<div class="split"><div class="compare"><h3>${t.needsRecheck?'原确认路线':'系统候选路线'}</h3><ol>${baseRoute.map(x=>`<li>${x}</li>`).join('')}</ol></div><div class="compare"><h3>${t.needsRecheck?'建议调整':'本次拟确认路线'}</h3><ol>${after.map(x=>`<li class="${x==='独立检验'?'new':''}">${x} ${x==='独立检验'?'<span class="aux">新增工序</span>':''}</li>`).join('')}</ol></div></div>${t.routeReason?`<p class="muted">人工调整理由 · ${e(t.routeReason)}</p>`:''}</div>`,`<span class="aux">依据 · 场景检验示例规则（演示）</span><div class="actions">${btn('调整工序','route-edit')}${btn(t.needsRecheck?'确认新版路线':'确认路线','route-confirm','btn primary')}</div>`);
+  }else if(t.status==='edit'){
+    content=t.stage===3
+      ?panel('工序与工步',operationsTable(t,true),`<span class="aux">工步修改须填写理由</span><div class="actions">${btn('对话修改','chat-edit')}${btn('进入参数与检验','to-params','btn primary')}</div>`)
+      :panel('参数与检验',`<div class="panel-in">${note('待工艺员处理 1 项建议','可以采纳 AI 的示例建议，或直接填写自己的内容。示例参数仅用来演示界面。','wait')}<form data-form="params">${field('参数处理方式',select('method',[['adopt','采纳建议（示例参数组 A）'],['manual','自行填写']],'adopt'))}${field('手填参数',input('params','','选择自行填写时必填'))}${field('处理说明',input('reason','','填写采用或调整的依据',true),'依赖当前任务技术文件。',true)}${submit('保存并进入最终确认')}</form></div>`);
+  }else if(t.status==='final'){
+    content=panel('最终工艺确认',`<div class="panel-in">${note('当前工艺可确认','已确认路线和工序明细将保存为最终版本。任务创建人完成最终确认。')}</div>${operationsTable(t)}`,`<span class="aux">参数来源 · ${e(t.parameter?.source||'演示记录')}</span><div class="actions">${btn('返回工序编辑','back-to-ops')}${btn('确认最终工艺','final-prompt','btn primary')}</div>`);
+  }else{
+    const sendStatus=t.sent||'idle';
+    const msg=sendStatus==='failed'?note('发送失败','演示接口暂未接收。可重试发送同一份已确认工艺。','fail'):sendStatus==='success'?note('发送成功','接收回执 DEMO-RECEIPT-001 · 模拟。','good'):note('工艺已确认','当前工艺为只读，可手动发送到现有工艺系统。','good');
+    content=panel('已确认工艺',`<div class="panel-in">${msg}</div>${operationsTable(t)}`,`<span class="aux">发送状态 · ${sendStatus==='success'?'发送成功':sendStatus==='failed'?'发送失败':'待发送'}</span>${sendStatus==='success'?'':btn(sendStatus==='failed'?'重试发送':'发送到工艺系统','send','btn primary')}`);
+  }
+  return head+steps+content;
+}
+function tabs(values,chosen,action){
+  return `<div class="state-tabs" aria-label="列表筛选">${values.map(x=>`<button type="button" class="tab ${x===chosen?'current':''}" aria-pressed="${x===chosen}" data-act="${action}" data-id="${e(x)}">${e(x)}</button>`).join('')}</div>`;
+}
+function knowledgeView(){
+  const cats=['全部知识','工艺路线','特征分析','检验与质量'];
+  const items=state.knowledge.filter(k=>(state.category==='全部知识'||k.category===state.category)&&(state.knowledgeTab==='全部'||k.scope===state.knowledgeTab)&&(k.scope!=='个人级'||k.ownerRole===state.role));
+  return title('知识库','管理工艺知识和适用范围。',btn('智能录入','intake','btn primary','knowledge'))+`<div class="detail-grid"><section class="panel catalog"><h2>知识表</h2>${cats.map(x=>btn(e(x),'category',state.category===x?'nav-link active':'nav-link',x)).join('')}</section>${panel('',tabs(['全部','企业级','场景级','个人级'],state.knowledgeTab,'scope')+table(['知识名称','知识类型','适用范围','来源','操作'],items.map(k=>[`<span class="data-title">${e(k.title)}</span>`,e(k.category),pig(k.scope+(k.scope==='场景级'?' · '+k.scene:''),'gray'),e(k.source),btn('查看','knowledge-details','link',k.id)])),`<span class="aux">共 ${items.length} 条知识</span>`)}</div>`;
+}
+function reviewsView(){
+  const items=state.reviews.filter(k=>state.reviewTab==='全部'||k.status===state.reviewTab);
+  const actions=reviewer()?'<span class="aux">审核权限已启用</span>':'<span class="aux">切换为维护人员可试用审核操作</span>';
+  return title('知识审核','核对共享知识的来源、场景及适用条件。',actions)+panel('',tabs(['待审核','已通过','已退回','全部'],state.reviewTab,'review-tab')+table(['申请编号','知识名称','申请范围','来源','状态','操作'],items.map(k=>[`<span class="mono">${e(k.id)}</span>`,e(k.title),e(k.scope+(k.scope==='场景级'?' · '+k.scene:'')),e(k.source),pig(k.status,k.status==='待审核'?'wait':k.status==='已通过'?'good':'gray'),btn(reviewer()&&k.status==='待审核'?'审核':'查看','audit','link',k.id)])),`<span class="aux">共 ${items.length} 条申请</span>`);
+}
+function rulesView(){
+  return title('规则库','查看企业级及场景级工艺规则。',btn('智能录入','intake','btn primary','rules'))+panel('规则列表',table(['规则编号','规则名称','适用范围','厂内依据','要求'],state.rules.map(r=>[e(r.id),e(r.title),e(r.scope+' · '+r.scene),e(r.source),e(r.requirement)])));
+}
+function resourcesView(){
+  const items=state.resources.filter(r=>state.resourceTab==='全部资源'||r.type===state.resourceTab);
+  return title('工艺资源库','查看设备、刀具、工装夹具和量具。',btn('智能录入','intake','btn primary','resources'))+panel('',tabs(['全部资源','设备','刀具','工装夹具','量具'],state.resourceTab,'resource-tab')+table(['资源编号','资源名称','类别','型号或规格','能力说明'],items.map(r=>[e(r.id),e(r.title),e(r.type),e(r.spec),e(r.capability)])),`<span class="aux">共 ${items.length} 项资源</span>`);
+}
+const targets={knowledge:'知识库',rules:'规则库',resources:'工艺资源库'};
+function focusDialog(){
+  const box=out('overlay');
+  const first=box.querySelector('input:not([type=hidden]):not([type=checkbox]),textarea,select')||box.querySelector('button');
+  if(first)first.focus();
+}
+function openModal(type,data={}){state.modal={type,...data};render();focusDialog();}
+function dialog(caption,content,actions,form='',center=false){
+  const body=`<div class="dialog-body">${content}</div><div class="dialog-f">${actions}</div>`;
+  return `<div class="layer ${center?'modal':''}" data-action="shade"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><header class="dialog-h"><h2 id="dialog-title">${caption}</h2><button type="button" class="icon-button" data-act="close" aria-label="关闭">✕</button></header>${form?`<form class="dialog-form" data-form="${form}">${body}</form>`:body}</section></div>`;
+}
+function modalView(){
+  const m=state.modal,t=task(),close=btn('取消','close');
+  if(!m)return '';
+  if(m.type==='create'){
+    return dialog('创建工艺任务',`<div class="fields">${field('零件类型',select('partType',['非回转体活塞杆']))}${field('装配场景',select('scene',['常规装配','航空装配']))}${field('工作流及版本',select('version',['V1.0']))}${field('零件编号',input('part','','填写零件编号',true),'',true)}<div class="wide">${field('解析文件','<input class="control" name="file" type="file">')}<label class="check-label"><input type="checkbox" name="demo" checked>使用原型的演示解析文件</label></div></div>`,close+submit('创建并开始'), 'create',true);
+  }
+  if(m.type==='basis')return dialog('节点依据与推理记录',`<div class="facts"><span>任务 <strong>${e(t.id)}</strong></span><span>版本 <strong>${e(t.version)}</strong></span></div><p>文件 · ${e(t.source)}</p>${table(['阶段','记录'],[['特征分析','识别到样例特征 F-01、F-02'],['路线判断',t.needsRecheck?'补录条件触发检验复核':'按所选场景生成演示路线'],['人工记录',e(t.routeReason||'暂无调整理由')]])}`,btn('关闭','close'));
+  if(m.type==='route-edit')return dialog('调整建议路线',`<p class="muted">本原型可调整是否设置独立检验工序。</p><label class="check-label"><input type="checkbox" name="inspection" ${(t.proposedInspection??t.needsRecheck)?'checked':''}>加入独立检验工序</label>${field('调整理由',area('reason',t.routeReason||'','填写调整原因',true),'',true)}`,close+submit('应用修改'),'route-edit');
+  if(m.type==='op'||m.type==='chat-edit'){
+    const r=operations(t).find(o=>o.key===m.id)||operations(t)[1];
+    if(t.status==='done'||t.status==='final'||state.peek!==null)return dialog('工步详情',`<div class="facts"><span>${e(r.code)} · ${e(r.name)}</span></div><p>${e(r.step)}</p><p>设备或量具 · ${e(r.device)}</p><p>检验 · ${e(r.inspection)}</p>`,btn('关闭','close'));
+    if(m.type==='chat-edit'&&!m.preview)return dialog('对话修改',`<p class="muted">说明要怎么调整粗加工工步，先查看差异。</p>${field('希望如何修改',area('instruction','','例如：核对工步和装夹后记录装夹确认结果',true),'',true)}`,close+submit('生成改动预览'),'chat-preview');
+    return dialog(m.type==='chat-edit'?'确认对话修改':'编辑工步',`<p class="muted">${e(r.code)} · ${e(r.name)} · 当前工步：${e(r.step)}</p>${field(m.preview?'拟修改为':'工步描述',area('step',m.preview||r.step,'填写工步描述',true),'',true)}${field('修改理由',input('reason','','填写修改依据',true),'',true)}<input type="hidden" name="opKey" value="${r.key}">`,close+submit('保存修改'),'op-edit');
+  }
+  if(m.type==='final')return dialog('确认最终工艺',`<p>确认后的工艺将保存为只读版本。</p><p class="muted">发送可以在任务完成后手动操作。</p>`,close+btn('确认并完成','finalize','btn primary'),'',true);
+  if(m.type==='knowledge-details'){
+    const k=state.knowledge.find(x=>x.id===m.id);
+    return dialog('知识详情',`<h3>${e(k.title)}</h3><p>${e(k.category)} · ${e(k.scope)} · ${e(k.scene)}</p><p>${e(k.note)}</p><p class="muted">来源 · ${e(k.source)}</p>`,btn('关闭','close'));
+  }
+  if(m.type==='audit'){
+    const k=state.reviews.find(x=>x.id===m.id);
+    const can=reviewer()&&k.status==='待审核';
+    const form=can?field('审核说明',area('memo','','通过可留空，退回时必填')):'';
+    return dialog('知识审核详情',`<h3>${e(k.title)}</h3><p>${pig(k.status,k.status==='已通过'?'good':'wait')} ${e(k.scope)} · ${e(k.scene)}</p><p>适用内容 · ${e(k.note)}</p><p class="muted">来源 · ${e(k.source)}</p>${k.memo?'<p>审核说明 · '+e(k.memo)+'</p>':''}${form}`,can?close+`<button type="submit" name="decision" value="reject" class="btn danger">退回补充</button><button type="submit" name="decision" value="approve" class="btn primary">通过并生效</button>`:btn('关闭','close'),can?'audit':'');
+  }
+  if(m.type==='intake'&&!m.draft)return dialog('智能录入',`<p class="muted">来自${targets[m.entry]}。用一句话描述要新增的知识、规则或工艺资源。</p>${field('录入说明',area('description','','例如：想添加一条关于装配面独立检验的工艺经验',true,5),'',true)}`,close+submit('分析并生成草稿'),'intake-start');
+  if(m.type==='intake'){
+    const d=m.draft;
+    const typeField=d.target==='resources'
+      ?field('资源类型',select('category',['设备','刀具','工装夹具','量具'],d.category))
+      :d.target==='knowledge'
+      ?field('目标知识表',select('category',['工艺路线','特征分析','检验与质量'],d.category))
+      :field('适用范围',select('scope',['企业级','场景级'],d.scope));
+    const canWrite=d.target==='knowledge'||reviewer();
+    const overlayBody=`${note('请核对拟写入的数据','页面显示模拟分析生成的草稿，必填信息须补齐。')}<p class="aux">原文 · ${e(d.original)}</p><div class="fields">${field('目标库',select('target',Object.entries(targets),d.target,'id="target-library"'))}${typeField}<div class="wide">${field('标题或名称',input('title',d.title,'填写可检索的名称',true),'',true)}</div>${d.target==='knowledge'?field('共享范围',select('scope',['个人级','企业级','场景级'],d.scope)):''}${d.target!=='resources'?field('具体场景',select('scene',['通用','航空装配','常规装配'],d.scene),'场景级共享时选择具体场景。'):''}${d.target==='resources'?field('型号或规格',input('spec',d.spec,'依据台账填写',true),'',true):field('来源或条款',input('source',d.source,'填写来源文档或任务',true),'',true)}${d.target==='resources'?field('资源编号',input('asset',d.asset,'有明确编号时填写')):''}<div class="wide">${field(d.target==='resources'?'能力说明':'适用条件与内容',area('note',d.note,'请根据实际情况确认文字',true),'',true)}</div></div>${canWrite?'':note('需要维护权限','切换到维护人员角色可试用该库的写入。','wait')}`;
+    return dialog('智能录入 · 字段确认',overlayBody,close+(canWrite?submit(d.target==='knowledge'?'确认并保存或送审':'确认新增'):btn('切换演示角色','intake-role')),'intake-save');
+  }
+  return '';
+}
+function render(){
+  document.body.classList.toggle('folded',state.folded);
+  renderChrome();
+  const views={tasks:tasksView,detail:detailView,knowledge:knowledgeView,reviews:reviewsView,rules:rulesView,resources:resourcesView};
+  out('main').innerHTML=views[state.screen]();
+  out('overlay').innerHTML=modalView();
+}
+function go(screen){
+  state.screen=screen;state.peek=null;state.modal=null;render();window.scrollTo(0,0);
+}
+const closeDialog=()=>{state.modal=null;render();};
+function evolve(t,status,stage,message){
+  t.status=status;t.stage=stage;state.peek=null;state.modal=null;render();notify(message);
+}
+function captureDraft(form){
+  const data=Object.fromEntries(new FormData(form));
+  Object.assign(state.modal.draft,data);
+  return data;
+}
+document.addEventListener('click', event=>{
+  if(event.target.classList.contains('layer')){closeDialog();return;}
+  const control=event.target.closest('[data-act]');
+  if(!control||control.disabled)return;
+  const {act,id}=control.dataset;
+  const t=task();
+  switch(act){
+    case 'nav':go(id);break;
+    case 'fold':state.folded=!state.folded;render();break;
+    case 'metric':state.filters.status=id||'';render();break;
+    case 'reset':state.filters=filtersDefault();render();break;
+    case 'create':openModal('create');break;
+    case 'open':state.taskId=id;go('detail');break;
+    case 'peek':state.peek=Number(id)===t.stage?null:Number(id);render();break;
+    case 'basis':openModal('basis');break;
+    case 'close':closeDialog();break;
+    case 'route-edit':openModal('route-edit');break;
+    case 'route-confirm':t.approvedInspection=Boolean(t.proposedInspection??t.needsRecheck);evolve(t,'edit',3,'路线已确认，进入工序编制。');break;
+    case 'op':openModal('op',{id});break;
+    case 'chat-edit':openModal('chat-edit',{id:'op20'});break;
+    case 'to-params':evolve(t,'edit',4,'请处理参数建议。');break;
+    case 'back-to-ops':evolve(t,'edit',3,'已回到工序编辑。');break;
+    case 'final-prompt':openModal('final');break;
+    case 'finalize':t.sent='idle';evolve(t,'done',5,'最终工艺已确认。');break;
+    case 'send':
+      if(t.simulateFailure&&t.sent==='idle'){t.sent='failed';notify('模拟发送失败，可重试。');}
+      else{t.sent='success';notify('收到模拟接收回执。');}
+      render();break;
+    case 'category':state.category=id;render();break;
+    case 'scope':state.knowledgeTab=id;render();break;
+    case 'review-tab':state.reviewTab=id;render();break;
+    case 'resource-tab':state.resourceTab=id;render();break;
+    case 'knowledge-details':openModal('knowledge-details',{id});break;
+    case 'audit':openModal('audit',{id});break;
+    case 'intake':openModal('intake',{entry:id});break;
+    case 'intake-role':captureDraft(out('overlay').querySelector('form'));state.role='maintainer';render();focusDialog();break;
+  }
+});
+document.addEventListener('change',event=>{
+  if(event.target.id==='role'){
+    if(state.modal?.type==='intake'&&state.modal.draft){
+      captureDraft(out('overlay').querySelector('form'));
+    }
+    state.role=event.target.value;render();
+  }
+  if(event.target.id==='target-library'){
+    const d=state.modal.draft;
+    const oldTarget=d.target;
+    captureDraft(event.target.closest('form'));
+    if(d.target!==oldTarget){d.category=d.target==='resources'?'设备':'工艺路线';d.scope=d.target==='knowledge'?'个人级':'企业级';d.scene='通用';}
+    render();
+  }
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&state.modal)closeDialog();
+});
+document.addEventListener('input',event=>{
+  if(event.target.matches('input,textarea'))event.target.setCustomValidity('');
+});
+function requiredText(form,name,text){
+  const target=form.elements.namedItem(name);
+  if(!target.value.trim()){target.setCustomValidity(text);target.reportValidity();return false;}
+  return true;
+}
+document.addEventListener('submit',event=>{
+  const form=event.target;
+  const type=form.dataset.form;
+  if(!type)return;
+  event.preventDefault();
+  const d=Object.fromEntries(new FormData(form));
+  const t=task();
+  switch(type){
+    case 'filter':
+      state.filters={search:d.search.trim(),scene:d.scene,status:d.status};render();break;
+    case 'create':{
+      if(!requiredText(form,'part','请输入零件编号。'))return;
+      const file=form.elements.file;
+      if(!d.demo&&!file.files.length){file.setCustomValidity('请选择解析文件或使用演示文件。');file.reportValidity();return;}
+      file.setCustomValidity('');
+      const id='GC-2026-'+String(state.nextTask++).padStart(3,'0');
+      state.tasks.unshift({id,scene:d.scene,part:d.part.trim(),status:'waiting',stage:0,when:'刚刚',source:d.demo?'演示解析文件':file.files[0].name,version:d.version});
+      state.taskId=id;state.filters=filtersDefault();go('detail');notify('任务已创建。');break;
+    }
+    case 'supplement':
+      if(!requiredText(form,'material','请补充材料牌号。')||!requiredText(form,'tolerance','请补充技术条件。'))return;
+      t.supplement=d;evolve(t,'review',2,'补录已通过，候选路线可确认。');break;
+    case 'route-edit':
+      if(!requiredText(form,'reason','请填写调整理由。'))return;
+      t.proposedInspection=Boolean(d.inspection);t.routeReason=d.reason.trim();closeDialog();notify('建议路线已更新。');break;
+    case 'chat-preview':
+      if(!requiredText(form,'instruction','请输入修改方向。'))return;
+      state.modal.preview=d.instruction.trim();render();break;
+    case 'op-edit':
+      if(!requiredText(form,'step','请填写工步描述。')||!requiredText(form,'reason','请填写修改理由。'))return;
+      t.edits??={};t.edits[d.opKey]={step:d.step.trim(),reason:d.reason.trim()};closeDialog();notify('已保存工步修改及理由。');break;
+    case 'params':
+      if(!requiredText(form,'reason','请填写处理说明。')||(d.method==='manual'&&!requiredText(form,'params','请填写你采用的参数。')))return;
+      t.parameter={source:d.method==='manual'?'工艺员手填':'采纳 AI 示例建议',value:d.method==='manual'?d.params:'示例参数组 A',reason:d.reason};evolve(t,'final',5,'参数已保存。');break;
+    case 'audit':{
+      if(!reviewer())return;
+      const item=state.reviews.find(x=>x.id===state.modal.id);
+      if(item.status!=='待审核')return;
+      const approved=event.submitter?.value==='approve';
+      if(!approved&&!requiredText(form,'memo','退回时请填写原因。'))return;
+      item.memo=d.memo;item.status=approved?'已通过':'已退回';
+      if(approved)state.knowledge.unshift({...item,id:'K-'+item.id});
+      closeDialog();notify(approved?'审核通过，知识已生效。':'已退回补充。');break;
+    }
+    case 'intake-start':{
+      if(!requiredText(form,'description','请输入录入说明。'))return;
+      const original=d.description.trim();
+      const target=/条款|厂内规定|录入规则/.test(original)?'rules':/设备|刀具|量具|夹具/.test(original)?'resources':state.modal.entry;
+      const category=target==='knowledge'?(/检验|量具/.test(original)?'检验与质量':/特征/.test(original)?'特征分析':'工艺路线'):/量具/.test(original)?'量具':/夹具/.test(original)?'工装夹具':/刀具/.test(original)?'刀具':'设备';
+      state.modal.draft={target,category,scope:target==='knowledge'?'个人级':'企业级',scene:'通用',title:original.slice(0,32),source:'',spec:'',asset:'',note:original,original};
+      render();focusDialog();break;
+    }
+    case 'intake-save':{
+      captureDraft(form);
+      const p=state.modal.draft;
+      if(!requiredText(form,'title','请输入标题或名称。')||!requiredText(form,'note','请确认适用内容。'))return;
+      if(p.target!=='knowledge'&&!reviewer())return;
+      if(p.target!=='resources'&&!requiredText(form,'source','请填写来源依据。'))return;
+      if(p.target==='resources'&&!requiredText(form,'spec','请填写型号或规格。'))return;
+      if(p.target!=='resources'&&p.scope==='场景级'&&p.scene==='通用'){
+        const scene=form.elements.scene;scene.setCustomValidity('场景级记录须选择具体场景。');scene.reportValidity();return;
+      }
+      const key=String(Date.now()).slice(-7);
+      let message='已确认新增演示记录。';
+      if(p.target==='knowledge'){
+        const record={id:'K-'+key,title:p.title,category:p.category,scope:p.scope,scene:p.scene,source:p.source,note:p.note};
+        if(p.scope==='个人级'){state.knowledge.unshift({...record,ownerRole:state.role});message='个人知识已保存。';}
+        else{state.reviews.unshift({...record,id:'A-'+key,status:'待审核'});message='已提交共享审核。';}
+      }else if(p.target==='rules'){
+        state.rules.unshift({id:'R-'+key,title:p.title,scope:p.scope,scene:p.scene,source:p.source,requirement:p.note});
+      }else{
+        state.resources.unshift({id:p.asset.trim()||'—',title:p.title,type:p.category,spec:p.spec,capability:p.note});
+        state.resourceTab='全部资源';
+      }
+      const screen=p.target;go(screen);notify(message);break;
+    }
+  }
+});
+document.addEventListener('change',event=>{
+  if(event.target.matches('select,input'))event.target.setCustomValidity('');
+  if(event.target.name==='scope'&&event.target.form.elements.scene)event.target.form.elements.scene.setCustomValidity('');
+  if(event.target.name==='demo'){
+    const file=event.target.form.elements.file;if(file)file.setCustomValidity('');
+  }
+});
+render();
+</script>
+</body>
+</html>
