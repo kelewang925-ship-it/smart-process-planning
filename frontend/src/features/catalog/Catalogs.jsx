@@ -1,10 +1,12 @@
 import { endpoints } from '../../api/endpoints';
-import { filterCatalogRows } from '../../api/catalogSearch';
+import { filterCatalogRows, knowledgeValidity } from '../../api/catalogSearch';
 import { useState } from 'react';
-import { Alert, Button, Descriptions, Drawer, Form, Input, Modal, Select, Space, Steps, Tag } from 'antd';
+import { useSearchParams } from 'react-router-dom';
+import { Alert, Button, Descriptions, Drawer, Form, Input, Modal, Popconfirm, Select, Space, Steps, Tag } from 'antd';
 import { DownloadOutlined, PlusOutlined } from '@ant-design/icons';
 import { DataTable, fields, listOf, Resource, selectOptions, StateTag, useBusiness, useCommand, useResource } from '../shared/business';
 import RecordForm, { fieldDef } from '../shared/RecordForm';
+import CatalogDetails, { catalogFormFields } from './CatalogDetails';
 import CatalogWorkspace from './CatalogWorkspace';
 import './catalog.css';
 
@@ -163,23 +165,36 @@ function CatalogPage({ area, business }) {
   const [filter, setFilter] = useState({});
   const [selection, setSelection] = useState('all');
   const [pinned, setPinned] = useState(null);
-  const [drawer, setDrawer] = useState(null);
+  const [drawerState, setDrawer] = useState(null);
+  const [params, setParams] = useSearchParams();
   const rows = listOf(resource);
+  const referenced = rows.find(item => item.id === params.get('record'));
+  const drawer = drawerState ?? (referenced && { type: 'details', row: referenced });
   const scopedRows = filterCatalogRows(area, rows, filter);
   const visible = pinned ? rows.filter(row => pinned.includes(row.id)) : scopedRows;
   const setField = (key, value) => setFilter(filter => ({ ...filter, [key]: value }));
   const writable = can(config.permission);
   const capabilities = authorization.data?.capabilities ?? [];
   const canCreate = writable && capabilities.includes('create');
-  const canModify = item => writable && capabilities.includes('update') && (area !== 'knowledge'
+  const canEdit = item => writable && (area !== 'knowledge'
     || (item.scope === '个人级' ? (item.owner ?? '林工') === user.person.name : can('knowledge.review')));
+  const canModify = item => canEdit(item) && capabilities.includes('update');
+  const invalidCount = area === 'knowledge' ? visible.filter(item => knowledgeValidity(item) === '已失效').length : 0;
+  const orderCount = area === 'rules' ? visible.filter(item => item.ruleType === 'order').length : 0;
   const shareable = area === 'knowledge' && can('knowledge.submit')
     ? rows.filter(item => item.scope === '个人级' && (item.owner ?? '林工') === user.person.name) : [];
   const row = drawer?.row;
   const creating = ['intake', 'import', 'share'].includes(drawer?.type) || (drawer?.type === 'edit' && !row);
   const Dialog = creating ? Modal : Drawer;
-  const close = () => setDrawer(null);
-  const saved = () => { setDrawer(null); resource.refresh(); };
+  const close = () => {
+    setDrawer(null);
+    if (params.has('record')) setParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.delete('record');
+      return next;
+    }, { replace: true });
+  };
+  const saved = () => { close(); resource.refresh(); };
   const openIntake = description => setDrawer({ type: 'intake', description });
   const openUpdate = (row, description) => setDrawer({ type: 'intake', row, description });
   const openDetail = item => setDrawer({ type: 'details', row: item });
@@ -209,6 +224,7 @@ function CatalogPage({ area, business }) {
   }
 
   const listColumns = config.columns.filter(column => config.listFields.includes(column.dataIndex)).map(column => {
+    if (area === 'knowledge' && column.dataIndex === 'status') return { ...column, render: (_, record) => <StateTag value={knowledgeValidity(record)} /> };
     if (column.dataIndex !== config.title) return column;
     return area === 'resources' ? {
       ...column, title: '名称 / 规格',
@@ -217,7 +233,8 @@ function CatalogPage({ area, business }) {
     } : {
       ...column,
       render: (value, item) => <div className="catalog-record-name"><strong>{value}</strong>
-        {area === 'knowledge' && <small className="muted">{item.id}</small>}</div>,
+        {area === 'knowledge' && <small className="muted">{item.id}{item.counterExample && ' · 含反例'}</small>}
+        {item.ruleType === 'order' && <><Tag color="purple">顺序约束</Tag><small>{item.order?.before} → {item.order?.after}</small></>}</div>,
     };
   });
 
@@ -229,7 +246,7 @@ function CatalogPage({ area, business }) {
         {writable && <>
           {area === 'resources' && <Button onClick={() => setDrawer({ type: 'import' })}>导入台账</Button>}
           {canCreate && <Button type={area === 'resources' ? 'default' : 'primary'} onClick={() => openIntake()}>智能录入</Button>}
-          {area === 'resources' && <Button type="primary" icon={<PlusOutlined />} onClick={() => setDrawer({ type: 'edit' })}>补录资源</Button>}
+          {<Button type="primary" icon={<PlusOutlined />} onClick={() => setDrawer({ type: 'edit' })}>{area === 'resources' ? '补录资源' : '新增记录'}</Button>}
         </>}
       </Space>
     </header>
@@ -270,7 +287,7 @@ function CatalogPage({ area, business }) {
         </div>}
         <div className="catalog-table"><Resource resource={resource}>{() =>
           <DataTable rows={visible} size="small" onRow={item => ({
-            className: 'catalog-clickable-row', onClick: () => openDetail(item),
+            className: area === 'knowledge' && knowledgeValidity(item) === '已失效' ? 'catalog-clickable-row catalog-record-inactive' : 'catalog-clickable-row', onClick: () => openDetail(item),
           })} columns={[...listColumns, {
             title: '操作', render: (_, item) => <Button size="small" type="link" onClick={event => {
               event.stopPropagation();
@@ -278,13 +295,15 @@ function CatalogPage({ area, business }) {
             }}>查看</Button>,
           }]} />}
         </Resource></div>
+        {invalidCount > 0 && <div className="catalog-records-footer muted">含 {invalidCount} 条已失效知识，检索时排除。</div>}
+        {orderCount > 0 && <div className="catalog-records-footer muted">顺序约束 {orderCount} 条</div>}
         {area === 'resources' && writable && <div className="catalog-records-footer">
           <Button size="small" icon={<DownloadOutlined />} onClick={downloadResourceTemplate}>下载导入模板</Button>
         </div>}
       </section>
     </CatalogWorkspace>
     <Dialog width={creating ? 640 : 'min(760px, 100vw)'} title={drawer?.type === 'intake' ? row ? '智能修改' : '智能录入' : drawer?.type === 'import' ? '资源导入'
-      : drawer?.type === 'share' ? '申请共享' : drawer?.type === 'edit' ? row ? '编辑资源' : '补录资源' : row?.[config.title]}
+      : drawer?.type === 'share' ? '申请共享' : drawer?.type === 'edit' ? row ? '编辑记录' : '新增记录' : row?.[config.title]}
       open={Boolean(drawer)} {...(creating ? { onCancel: close, footer: null } : { onClose: close })} destroyOnHidden>
       {drawer?.type === 'intake' && <Intake initialTarget={area} initialDescription={drawer.description} initialRecord={row}
         api={api} can={can} onSaved={saved} />}
@@ -298,11 +317,20 @@ function CatalogPage({ area, business }) {
               {Array.isArray(row[key]) ? row[key].join('、') : row[key]}
             </span> })),
         ]} />
+        <CatalogDetails area={area} row={row} onOpen={openCitation} />
         {shareable.some(item => item.id === row.id) &&
           <Button className="business-form" type="primary" onClick={() => setDrawer({ type: 'share', row })}>申请共享</Button>}
-        {area === 'resources' && writable &&
-          <Button className="business-form" type="primary" onClick={() => setDrawer({ type: 'edit', row })}>编辑资源</Button>}
-        {canModify(row) && <Button className="business-form" onClick={() => openUpdate(row)}>智能修改</Button>}
+        <Space wrap className="business-form">
+          {canEdit(row) && <Button onClick={() => setDrawer({ type: 'edit', row })}>编辑记录</Button>}
+          {canModify(row) && <Button onClick={() => openUpdate(row)}>智能修改</Button>}
+          {canEdit(row) && <Popconfirm title="确认删除这条记录？" description="删除后无法恢复。" okText="删除" cancelText="取消"
+            onConfirm={() => run(async () => {
+              await api(endpoints.deleteRecord(area, row.id));
+              saved();
+            }, '记录已删除')}>
+            <Button danger loading={busy}>删除</Button>
+          </Popconfirm>}
+        </Space>
       </>}
       {drawer?.type === 'share' && <RecordForm busy={busy} definition={[
         ...(!row ? [fieldDef('个人知识', 'knowledgeId', { options: shareable.map(item => ({ value: item.id, label: item.title })) })] : []),
@@ -312,13 +340,14 @@ function CatalogPage({ area, business }) {
         await api(endpoints.requestKnowledgeReview(row?.id ?? knowledgeId), { data: values });
         saved();
       }, '共享申请已提交')} />}
-      {drawer?.type === 'edit' && <RecordForm initialValues={row} busy={busy}
-        definition={[...(!row ? [fieldDef('资源编号', 'id')] : []), ...config.definition]} onSave={values => run(async () => {
+      {drawer?.type === 'edit' && <RecordForm initialValues={row ?? (area === 'knowledge' ? { scope: '个人级' } : undefined)} busy={busy}
+        definition={[...(!row && area === 'resources' ? [fieldDef('资源编号', 'id')] : []),
+          ...config.definition.map(field => row && area === 'knowledge' && field.name === 'scope' ? { ...field, readOnly: true } : field), ...catalogFormFields(area)]} onSave={values => run(async () => {
           await api(endpoints.saveRecord(area, row?.id), {
-            data: { ...values, status: row?.status ?? '可用' },
+            data: { ...values, status: row?.status ?? (area === 'resources' ? '可用' : '生效') },
           });
           saved();
-        }, '资源已保存')} />}
+        }, area === 'knowledge' && !row ? '知识录入结果已保存' : '记录已保存')} />}
     </Dialog>
   </>;
 }

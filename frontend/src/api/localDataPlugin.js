@@ -7,7 +7,7 @@ import { createLocalAgentRoutes } from './localAgentRoutes.js';
 
 const prefix = '/api/v1';
 const maxBytes = 8 * 1024 * 1024;
-const methods = new Set(['GET', 'POST', 'PATCH', 'PUT']);
+const methods = new Set(['GET', 'POST', 'PATCH', 'PUT', 'DELETE']);
 
 async function readBody(req, url) {
   const chunks = [];

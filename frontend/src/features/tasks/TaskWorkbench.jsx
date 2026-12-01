@@ -10,6 +10,26 @@ const ROUTE_COLS = fields(['工序号', 'code'], ['工序', 'name'], ['类型', 
 const OPERATIONS_COLS = fields(['工序号', 'code'], ['工序', 'name'], ['设备', 'device'], ['刀具', 'tool'], ['工装', 'fixture'], ['参数', 'parameters']);
 const FEATURE_COLS = fields(['特征', 'id'], ['类型', 'type'], ['名称与要求', 'label', (label, feature) =>
   <div className="workbench-feature-name"><strong>{label}</strong><small>{feature.requirement}</small></div>]);
+function CheckTag({ check }) {
+  if (!check) return '—';
+  return <Tag color={check.status === 'pass' ? 'green' : 'orange'}>{check.status === 'pass' ? '通过' : '超限'}</Tag>;
+}
+
+function QuotaSummary({ summary }) {
+  if (!summary) return null;
+  if (summary.missing?.length) return <Alert type="warning" showIcon message="以下工序缺少相应的定额"
+    description={summary.missing.join('、')} />;
+  return <PageCard title="定额工时与成本">
+    <Descriptions column={2} items={[
+      { key: 'minutes', label: '定额工时', children: `${summary.minutes.toFixed(1)} min` },
+      { key: 'cost', label: '单件成本', children: `¥${summary.cost.toFixed(1)}` },
+    ]} />
+    {summary.items?.length > 0 && <p>{summary.items.map(item =>
+      `${item.operation} ${item.minutes.toFixed(1)} + 准终摊销 ${item.setup.toFixed(2)} min（${item.version}）`).join('；')}</p>}
+    <p className="muted">{summary.note ?? `按 ${summary.batchSize} 件摊销准终工时，综合工时费率 ${summary.rate} 元/小时。`}</p>
+  </PageCard>;
+}
+
 const PARAMETER_RESOLUTIONS = { adopt: 'ACCEPT_SUGGESTION', manual: 'MANUAL_VALUE', accept: 'ACCEPT_SPEC', wait: 'WAIT_FOR_RESOURCE' };
 
 function RouteComparison({ original, proposed }) {
@@ -37,6 +57,7 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
   const features = node.features ?? node.output?.features ?? [];
   const operations = node.operations ?? node.output?.operations ?? [];
   const suggestions = node.suggestions ?? node.output?.suggestions ?? [];
+  const exceeded = suggestions.filter(item => item.check?.status === 'warn');
   const missing = node.missing ?? node.items ?? [];
 
   function send(endpoint, data, message) {
@@ -127,7 +148,16 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
       break;
     case 'parameters':
     case 'parametersAndInspection':
-      result = <Form layout="vertical" initialValues={Object.fromEntries((node.answers ?? []).flatMap(answer => [
+      result = <Space direction="vertical" className="business-stack">
+      <DataTable size="small" rowKey="key" rows={suggestions} columns={fields(['参数项', 'title'], ['工序', 'operation'],
+        ['建议值', 'suggestedValue'], ['能力校核', 'check', check => <CheckTag check={check} />])} />
+      {exceeded.length > 0 && <Alert type="warning" showIcon message={`能力校核发现 ${exceeded.length} 项超限`}
+        description={exceeded.map(item => <div key={item.key}>{item.title} · {item.check.text}。{item.check.advice}</div>)} />}
+      {!!node.cuttingParameters?.length && <PageCard title="适用切削参数区间">
+        <DataTable rows={node.cuttingParameters} columns={fields(['记录', 'id'], ['工序类型', 'operation'], ['刀具材质', 'tool'],
+          ['切削速度 (m/min)', 'vc'], ['进给 (mm/r)', 'feed'], ['切深 (mm)', 'ap'], ['版本', 'version'])} />
+      </PageCard>}
+      <Form layout="vertical" initialValues={Object.fromEntries((node.answers ?? []).flatMap(answer => [
         [answer.itemKey, answer.choiceId], [`${answer.itemKey}-manual`, answer.value],
       ]))} onFinish={values => continueNode(suggestions.map(item => {
         const choice = values[item.key];
@@ -137,6 +167,7 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
         {suggestions.map(item => <PageCard key={item.key} title={item.title}>
           <p>{item.operation} · 建议 {item.suggestedValue}</p>
           <p className="muted">{item.basis}</p>
+          {item.check && <p><CheckTag check={item.check} />{item.check.text} {item.check.advice}</p>}
           {!canAct && (node.answers ?? []).find(answer => answer.itemKey === item.key)?.value &&
             <Tag color="blue">采用值 {(node.answers ?? []).find(answer => answer.itemKey === item.key).value}</Tag>}
           {canAct && <>
@@ -152,11 +183,12 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
           </>}
         </PageCard>)}
         {canAct && <Button type="primary" htmlType="submit" loading={busy}>提交参数与检验</Button>}
-      </Form>;
+      </Form></Space>;
       break;
     default:
       result = <Space direction="vertical" className="business-stack">
         <DataTable rows={operations} columns={OPERATIONS_COLS} rowKey="code" />
+        {node.viewKey === 'finalReview' && <QuotaSummary summary={node.summary ?? task.summary} />}
         {task.status === 'COMPLETED' ? delivery : canAct && node.viewKey === 'finalReview' && (
           <Button type="primary" onClick={() => setAction('final')}>最终确认并锁定</Button>
         )}
@@ -164,6 +196,8 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
   }
 
   return <>
+    {!!node.orderWarnings?.length && <Alert type="warning" showIcon message="工序顺序校核提示"
+      description={node.orderWarnings.map(item => `${item.id} ${item.title}`).join('；')} />}
     {current && task.status === 'FAILED' ? <Alert type="error" showIcon message="当前节点执行失败"
       action={canAct && <Button loading={busy} onClick={() => send(endpoints.retryNode(id, node.key), {}, '已重试')}>重试节点</Button>} /> : result}
     <Modal title="确认工艺路线" open={action === 'route'} onCancel={() => setAction(null)} onOk={form.submit}
@@ -283,6 +317,7 @@ function Workbench({ task, api, refresh, can }) {
         <div className="workbench-task-tags">
           {task.workflow && <Tag>{[task.workflow, task.workflowVersion].filter(Boolean).join(' ')}</Tag>}
           {task.owner && <Tag>{task.owner}</Tag>}
+          {task.referenceInstanceId && <Tag color="blue">参考实例 {task.referenceInstanceId}</Tag>}
         </div>
       </PageCard>
       <PageCard>

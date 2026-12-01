@@ -101,11 +101,12 @@ function restoreTurns(key) {
   }
 }
 
-function CatalogMatches({ items, onOpen, onLocate, onUpdate, canModify, question }) {
+function CatalogMatches({ items, onOpen, onLocate, onUpdate, canModify, question, matchReasons }) {
   return <>
     <ul className="catalog-citations">{items.map(item => <li key={item.id}>
       <Button type="link" onClick={() => onOpen(item.id)}>{item.title ?? item.name}</Button>
       <div className="catalog-citation-meta"><span>{item.id}</span>{item.status && <StateTag value={item.status} />}</div>
+      {matchReasons?.[item.id] && <small className="muted">命中理由 {matchReasons[item.id]}</small>}
       <p>{item.content ?? item.excerpt ?? item.capability ?? item.condition ?? item.spec}</p>
       {(item.source ?? item.sourceClause) && <small className="muted">{item.source ?? item.sourceClause}</small>}
       {canModify(item) && <div><Button size="small" type="link" onClick={() => onUpdate(item, question)}>生成修改预览</Button></div>}
@@ -154,8 +155,8 @@ function CatalogAssistant({ area, historyKey, api, rows, filters, count, onReset
       const update = patch => setTurns(previous => previous.map(turn => turn.id === id ? { ...turn, ...patch } : turn));
       const controller = new window.AbortController();
       request.current = controller;
-      const applyResult = ({ items = [], answer, answerError, agentName, source, total }) => {
-        update({ itemIds: items.map(item => item.id), total, answer, answerError, agentName, source, pending: false });
+      const applyResult = ({ items = [], answer, answerError, agentName, source, total, excludedCount }) => {
+        update({ itemIds: items.map(item => item.id), matchReasons: Object.fromEntries(items.map(item => [item.id, item.matchReason])), excludedCount, total, answer, answerError, agentName, source, pending: false });
       };
       try {
         const response = await api(endpoints.catalogAssistant(area), {
@@ -203,13 +204,13 @@ function CatalogAssistant({ area, historyKey, api, rows, filters, count, onReset
     <div ref={transcript} className="catalog-turns" role="log" aria-live="polite" onScroll={viewport.onScroll}>
       {turns.length === 0 && <p className="catalog-answer">{config.intro}</p>}
       {turns.map(turn => {
-        const { id, question, scope: turnScope, itemIds, pending, total, source, answer, answerError, agentName } = turn;
+        const { id, question, scope: turnScope, itemIds, pending, total, source, answer, answerError, agentName, matchReasons, excludedCount } = turn;
         const items = pending ? [] : (itemIds ?? []).map(itemId => rows.find(row => row.id === itemId)).filter(Boolean);
         const mentionedIds = new Set(answer?.toUpperCase().match(/[A-Z0-9_-]+/g) ?? []);
         const cited = source === 'AGENT'
           ? items.filter(item => item.scope !== '个人级' && mentionedIds.has(item.id.toUpperCase())) : [];
         const candidates = items.filter(item => !cited.includes(item));
-        const matchActions = { onOpen, onLocate, onUpdate, canModify, question };
+        const matchActions = { onOpen, onLocate, onUpdate, canModify, question, matchReasons };
         return <div className="catalog-turn" key={id}>
         <p className="catalog-question">{question}</p>
         <div className="catalog-answer">
@@ -218,7 +219,7 @@ function CatalogAssistant({ area, historyKey, api, rows, filters, count, onReset
           {answerError && <p className="catalog-agent-answer" role="status">智能体回复失败。{answerError}</p>}
           {source === 'SEARCH' && !answerError && <p className="catalog-agent-answer muted">当前库未绑定智能体，已返回库内检索结果。</p>}
           {!pending && source === 'SEARCH' && !total && <div className="catalog-answer-heading">当前范围没有直接匹配的条目</div>}
-          <small className="muted">{turnScope}</small>
+          <small className="muted">{turnScope}{excludedCount > 0 && ` · 排除 ${excludedCount} 条已失效或未生效知识`}</small>
           {cited.length > 0 && <details className="catalog-match-group">
             <summary>查看回复引用 · {cited.length} 条</summary>
             <CatalogMatches items={cited} {...matchActions} />

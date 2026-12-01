@@ -16,6 +16,7 @@ export const INTAKE_CATALOGS = {
   knowledge: '知识库',
   rules: '规则库',
   resources: '工艺资源库',
+  'master-data': '工艺基础数据',
 };
 
 export const INTAKE_CAPABILITIES = {

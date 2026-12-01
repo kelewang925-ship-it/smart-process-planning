@@ -3,6 +3,9 @@ import { LocalApiError, localTime, newId, requireAction, requiredRow, upsert } f
 import { catalogReadActions, filterCatalogRows, searchCatalog } from './catalogSearch.js';
 import { INTAKE_ENUMS, intakeCapabilities } from './agentConfig.js';
 
+const READ_ACTIONS = { ...catalogReadActions, tools: 'tool.read', skills: 'skill.read',
+  scenes: 'scene.read', 'part-types': 'scene.read' };
+
 const CATALOGS = {
   knowledge: { prefix: 'K', write: 'knowledge.write', fields: ['title', 'table', 'scope', 'scene', 'source', 'content'] },
   rules: { prefix: 'R', write: 'rule.write', fields: ['title', 'scope', 'scene', 'partType', 'requirementLevel', 'condition', 'sourceClause'] },
@@ -24,6 +27,7 @@ function submitReview(db, data, user) {
 export function intakeFields(target, user) {
   const config = CATALOGS[target];
   if (!config?.fields) throw new LocalApiError(422, 'INVALID_INTAKE_TARGET', '请选择录入目标');
+  requireAction(user, catalogReadActions[target]);
   requireAction(user, config.write);
   return config.fields;
 }
@@ -115,6 +119,7 @@ function intake(db, id, action, method, data, user) {
 }
 
 function importResources(db, child, action, method, data, user) {
+  requireAction(user, 'resource.read');
   requireAction(user, 'resource.write');
   if (!child) {
     if (!Array.isArray(data.rows) || !data.rows.length) throw new Error('台账必须是非空 JSON 数组');
@@ -127,11 +132,12 @@ function importResources(db, child, action, method, data, user) {
       if (code) seen.add(code.toLowerCase());
       return { index: index + 1, id: code, name: item?.name, error, values: item };
     });
-    const batch = { id: newId('IM'), rows };
+    const batch = { id: newId('IM'), ownerId: user.person.id, rows };
     (db.imports ??= []).push(batch);
     return batch;
   }
   const batch = requiredRow(db.imports ?? [], 'id', child);
+  if (batch.ownerId && batch.ownerId !== user.person.id) throw new LocalApiError(403, 'FORBIDDEN', '只能操作本人的资源导入批次');
   if (method === 'GET') return batch;
   if (action !== 'commit') throw new Error('未知导入操作');
   if (batch.committed) return batch;
@@ -171,33 +177,51 @@ export function catalogRequest(db, [area, id, action, command], method, data, us
     requireAction(user, catalogReadActions[id]);
     return { capabilities: intakeCapabilities(db.settings.intakeAgent, id) };
   }
-  if (area === 'intake-drafts') return intake(db, id, action, method, data, user);
-  if (area === 'resources' && id === 'imports') return importResources(db, action, command, method, data, user);
+  if (area === 'intake-drafts' && ['POST', 'PATCH'].includes(method)) return intake(db, id, action, method, data, user);
+  if (area === 'resources' && id === 'imports' && ['GET', 'POST'].includes(method)) return importResources(db, action, command, method, data, user);
 
   if (area === 'knowledge-reviews') {
     requireAction(user, 'knowledge.review');
     if (method === 'GET') return db[area];
     const row = requiredRow(db[area], 'id', id);
     if (row.status !== '待审核') throw new Error('该申请已处理');
+    if (method !== 'POST' || action !== 'decision' || !['APPROVED', 'REJECTED'].includes(data.decision)) throw new LocalApiError(422, 'INVALID_REVIEW_DECISION', '请选择有效的审核结果');
     const approved = data.decision === 'APPROVED';
+    if (approved) requireAction(user, 'knowledge.write');
     if (!approved && !data.reason?.trim()) throw new Error('请填写退回理由');
+    const conflicts = row.conflicts ?? [];
+    if (approved && conflicts.length && data.cfDecision !== 'replace') {
+      throw new LocalApiError(422, 'CONFLICT_DECISION_REQUIRED', '存在冲突条款，通过前请选择替代既有条款');
+    }
+    const replacements = approved ? conflicts.map(conflict => {
+      const isRule = conflict.id.startsWith('R-');
+      if (isRule) requireAction(user, 'rule.write');
+      return requiredRow(isRule ? db.rules : db.knowledge, 'id', conflict.id);
+    }) : [];
+    let replacement;
     if (approved && row.catalogChange) {
       const change = row.catalogChange;
       const entry = requiredRow(db.knowledge, 'id', change.recordId);
       checkRecordVersion(entry, change.version);
-      upsert(db.knowledge, entry.id, change.patch, 'K');
+      replacement = upsert(db.knowledge, entry.id, change.patch, 'K');
     }
-    Object.assign(row, { status: approved ? '已通过' : '已退回', memo: data.reason, reviewedBy: user.person.name, reviewedAt: localTime() });
-    if (approved && !row.catalogChange) upsert(db.knowledge, null, {
+    if (approved && !row.catalogChange) replacement = upsert(db.knowledge, null, {
       title: row.title, table: row.table ?? '场景要求', scope: row.scope, scene: row.scene,
       source: row.id, status: '生效', content: row.content, refs: row.refs ?? [],
+      conditions: row.conditions, effectiveFrom: row.effectiveFrom, effectiveTo: row.effectiveTo, counterExample: row.counterExample,
     }, 'K');
+    for (const record of replacements.filter(entry => entry.id !== replacement?.id)) {
+      Object.assign(record, { status: '已失效', replacedBy: replacement.id, updatedAt: localTime() });
+    }
+    Object.assign(row, { status: approved ? '已通过' : '已退回', memo: data.reason, reviewedBy: user.person.name, reviewedAt: localTime(),
+      ...(conflicts.length && { cfDecision: approved ? '替代既有条款' : '保留既有条款并退回' }) });
     return row;
   }
 
   const config = CATALOGS[area];
   if (!config) throw new LocalApiError(404, 'NOT_FOUND', '接口不存在');
   const rows = db[area];
+  if (!(['scenes', 'part-types'].includes(area) && method === 'GET' && user.allowedActions.includes('task.read'))) requireAction(user, READ_ACTIONS[area]);
   if (method === 'GET') {
     const visible = visibleCatalogRows(db, area, user);
     if (area === 'tools' && action === 'references') return requiredRow(visible, 'id', id).refNodes ?? [];
@@ -227,7 +251,38 @@ export function catalogRequest(db, [area, id, action, command], method, data, us
     const tool = requiredRow(rows, 'id', id);
     return { status: 'SUCCEEDED', output: { sample: data.input, schema: tool.outputSchema, simulated: true } };
   }
+  if (id && catalogReadActions[area]) {
+    const record = requiredRow(visibleCatalogRows(db, area, user), 'id', id);
+    if (area === 'knowledge' && record.scope !== '个人级') requireAction(user, 'knowledge.review');
+    if (method === 'DELETE') {
+      rows.splice(rows.indexOf(record), 1);
+      return { id, deleted: true };
+    }
+    if (area === 'knowledge' && (data.scope && data.scope !== record.scope || Object.hasOwn(data, 'owner'))) {
+      throw new LocalApiError(422, 'INVALID_KNOWLEDGE_SCOPE', '编辑时请保留知识范围与所有人');
+    }
+  }
+  if (method !== (id ? 'PATCH' : 'POST') || action) throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作');
   const { id: proposedId, ...values } = data;
+  if (area === 'knowledge') {
+    const from = values.effectiveFrom;
+    const to = values.effectiveTo;
+    const validDate = value => !value || (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+      && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value);
+    if (!validDate(from) || !validDate(to) || (from && to && to < from)) {
+      throw new LocalApiError(422, 'INVALID_KNOWLEDGE_DATES', '请填写有效的知识起止日期');
+    }
+  }
+  if (area === 'rules' && values.ruleType === 'order' && (!values.order?.before?.trim() || !values.order?.after?.trim()
+    || values.order.before.trim() === values.order.after.trim())) {
+    throw new LocalApiError(422, 'INVALID_RULE_ORDER', '顺序约束须填写不同的前置和后置工序');
+  }
+  if (!id && area === 'knowledge') {
+    values.scope ??= '个人级';
+    values.owner = user.person.name;
+    values.status = '生效';
+    if (values.scope !== '个人级') return submitReview(db, values, user);
+  }
   if (!id && proposedId) {
     if (rows.some(row => row.id.toLowerCase() === proposedId.toLowerCase())) throw new Error('资源编号已存在');
     const record = { ...values, id: proposedId, updatedAt: localTime() };

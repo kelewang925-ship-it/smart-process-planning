@@ -78,5 +78,58 @@
         "ref": "快照 S-2026-014"
       }
     ]
+  },
+  {
+    "taskId": "GY-2026-012",
+    "stage": 4,
+    "status": "RUNNING",
+    "deliveryStatus": "NOT_SENT",
+    "missing": [],
+    "decisions": [
+      {
+        "at": "11-30 09:30",
+        "title": "路线确认",
+        "desc": "确认 7 道工序，含 65 独立检验",
+        "ref": "路线修订 #2"
+      },
+      {
+        "at": "11-30 10:15",
+        "title": "工序与工步已提交",
+        "desc": "18 条工步明细已确认，进入参数与检验",
+        "ref": "节点 edit_operations"
+      }
+    ]
+  },
+  {
+    "taskId": "GY-2026-015",
+    "stage": 5,
+    "status": "WAITING_FINAL_CONFIRMATION",
+    "deliveryStatus": "NOT_SENT",
+    "missing": [],
+    "decisions": [
+      {
+        "at": "11-29 16:20",
+        "title": "路线确认",
+        "desc": "确认 7 道工序，含 65 独立检验",
+        "ref": "路线修订 #2"
+      },
+      {
+        "at": "11-30 09:05",
+        "title": "工序与工步已提交",
+        "desc": "18 条工步明细已确认",
+        "ref": "节点 edit_operations"
+      },
+      {
+        "at": "11-30 10:40",
+        "title": "参数与检验已处理",
+        "desc": "采纳建议 2 项、接受规格 1 项；进入最终确认",
+        "ref": "节点 define_parameters_and_inspection"
+      }
+    ],
+    "summary": {
+      "minutes": 42.5,
+      "cost": 61,
+      "note": "演示定额 V2026.1，含加工与检验工时、辅助工时和准终摊销，按综合工时费率 86 元/小时估算。"
+    }
   }
 ]

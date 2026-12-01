@@ -3,10 +3,10 @@ import { localDataMode } from '../../api/business';
 import { endpoints } from '../../api/endpoints';
 import { useState } from 'react';
 import { Button, Card, Form, Input, Modal, Select, Space, Tag, Typography } from 'antd';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { DataTable, fields, listOf, Resource, selectOptions, StateTag, stateLabel, useBusiness, useCommand, useResource } from '../shared/business';
 
-function CreateTask({ close }) {
+function CreateTask({ close, reference, sizeBands }) {
   const { api } = useBusiness();
   const navigate = useNavigate();
   const [form] = Form.useForm();
@@ -26,16 +26,17 @@ function CreateTask({ close }) {
       const body = new window.FormData();
       body.append('file', file);
       const uploaded = await api(endpoints.uploadFile, { data: body });
-      const task = await api(endpoints.createTask, { data: { ...values, fileId: uploaded.fileId } });
+      const task = await api(endpoints.createTask, { data: { ...values, fileId: uploaded.fileId, ...(reference && { referenceId: reference.id }) } });
       close();
       navigate(`/tasks/${encodeURIComponent(task.taskId ?? task.id)}`);
     }, '任务已创建');
   }
 
   return <Form form={form} layout="vertical" onFinish={save}>
+    {reference && <p>参考实例 {reference.id} · {reference.part} · {reference.route?.map(step => step.name).join(' → ')}</p>}
     <Form.Item name="code" label="零件编号" rules={[{ required: true, whitespace: true }]}><Input maxLength={80} /></Form.Item>
     <Form.Item name="partTypeId" label="零件类型" rules={[{ required: true }]}>
-      <Select aria-label="零件类型" loading={types.loading} options={listOf(types).filter(item => item.status !== '停用').map(item => ({ label: item.name, value: item.id }))}
+      <Select aria-label="零件类型" loading={types.loading} options={listOf(types).filter(item => item.status !== '停用' && (!reference || item.name === reference.part)).map(item => ({ label: item.name, value: item.id }))}
         onChange={() => form.setFieldValue('workflowVersionId', undefined)} />
     </Form.Item>
     <Form.Item name="sceneId" label="装配场景" rules={[{ required: true }]}>
@@ -45,6 +46,9 @@ function CreateTask({ close }) {
       <Select aria-label="已发布版本" disabled={!partTypeId} loading={workflows.loading} options={versionOptions}
         notFoundContent={workflows.error?.message ?? '暂无可用的已发布版本'} />
     </Form.Item>
+    {sizeBands?.length > 0 && <Form.Item name="sizeBand" label="定额尺寸档">
+      <Select allowClear options={selectOptions(sizeBands)} />
+    </Form.Item>}
     <Form.Item label="解析文件" required>
       <Input type="file" aria-label="解析文件" accept=".json,application/json" onChange={event => setFile(event.target.files[0] ?? null)} />
     </Form.Item>
@@ -93,6 +97,18 @@ export default function TaskList() {
   const [form] = Form.useForm();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [open, setOpen] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const referenceId = can('task.create') && can('instance.read') ? params.get('reference') : null;
+  const reference = useResource(referenceId ? endpoints.instance(referenceId) : null, api);
+  const taskOptions = useResource(localDataMode && can('task.create') ? endpoints.taskOptions : null, api);
+  const close = () => {
+    setOpen(false);
+    if (referenceId) setParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.delete('reference');
+      return next;
+    }, { replace: true });
+  };
   const rows = listOf(resource);
   const search = filters.search?.trim().toLowerCase();
   const visible = rows.filter(row => (!filters.scene || row.scene === filters.scene)
@@ -127,7 +143,12 @@ export default function TaskList() {
     ['待办', 'todoCount', (value, row) => value ? <Link to={taskPath(row)} aria-label={`${taskId(row)} 待办 ${row.todoText || value}`}>
       <Tag color="orange" className="task-status">{row.todoText || `${value} 项`}</Tag>
     </Link> : '—'], ['更新时间', 'updatedAt', value => <span className="task-cell-sub">{value ?? '—'}</span>]),
-    { title: '操作', key: 'actions', render: (_, row) => <Link to={taskPath(row)}>{row.status === 'COMPLETED' ? '查看' : '打开'}</Link> },
+    { title: '操作', key: 'actions', width: 128, fixed: 'right', render: (_, row) => <Space>
+      <Link to={taskPath(row)}>{row.status === 'COMPLETED' ? '查看' : '打开'}</Link>
+      {can('instance.read') && row.similarInstances > 0 && <Link to={'/instances?' + new URLSearchParams({
+        part: row.part, scene: row.scene, exclude: taskId(row),
+      })}>实例 {row.similarInstances}</Link>}
+    </Space> },
   ];
 
   return <section className="task-list-page">
@@ -171,8 +192,9 @@ export default function TaskList() {
             {localDataMode && <span>样例数据 · 不作为车间工艺依据</span>}</div>} />
       </Card>
     </>}</Resource>
-    <Modal title="创建工艺任务" open={open} onCancel={() => setOpen(false)} footer={null} destroyOnHidden>
-      <CreateTask close={() => setOpen(false)} />
+    <Modal title="创建工艺任务" open={open || Boolean(referenceId)} onCancel={close} footer={null} destroyOnHidden>
+      {referenceId ? <Resource resource={reference}>{data => <CreateTask close={close} reference={data} sizeBands={taskOptions.data?.sizeBands} />}</Resource>
+        : <CreateTask close={close} sizeBands={taskOptions.data?.sizeBands} />}
     </Modal>
   </section>;
 }

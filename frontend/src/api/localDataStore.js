@@ -7,7 +7,8 @@ const tables = [
   'resources', 'route-operations', 'rules', 'scenes', 'settings', 'skills', 'task-details', 'tasks',
   'tools', 'users', 'workflow-nodes', 'workflow-versions', 'workflows',
 ];
-const optional = ['files', 'intake-drafts', 'imports', 'agent-conversations'];
+const optional = ['blanks', 'cutting-params', 'time-quotas', 'feature-capabilities', 'instances', 'algorithm-settings',
+  'master-imports', 'files', 'intake-drafts', 'imports', 'agent-conversations'];
 const allowed = [...tables, ...optional];
 
 async function tryRead(path) {

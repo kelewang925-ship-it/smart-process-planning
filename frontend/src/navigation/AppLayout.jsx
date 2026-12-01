@@ -25,9 +25,10 @@ export default function AppLayout() {
   const [role, setRole] = useState(() => {
     if (!selectableAccount) return null;
     const saved = sessionStorage.getItem('demoRole');
-    return ['planner', 'maintainer'].includes(saved) ? saved : 'planner';
+    return saved && (localDataMode || ['planner', 'maintainer'].includes(saved)) ? saved : 'planner';
   });
   const [user, setUser] = useState(null);
+  const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
@@ -47,7 +48,7 @@ export default function AppLayout() {
     setError('');
     setUser(null);
     businessRequest(endpoints.identity, { role })
-      .then(value => { if (active) setUser(value); })
+      .then(value => { if (active) { setUser(value); if (value.accounts) setAccounts(value.accounts); } })
       .catch(reason => { if (active) setError(reason.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -149,7 +150,7 @@ export default function AppLayout() {
                 value={role}
                 onChange={changeRole}
                 options={localDataMode
-                  ? [{ value: 'planner', label: '林工 · 工艺员' }, { value: 'maintainer', label: '陈工 · 维护人员' }]
+                  ? accounts
                   : [{ value: 'planner', label: '模拟工艺员' }, { value: 'maintainer', label: '模拟维护人员' }]}
                 style={{ width: 136 }}
               />
@@ -179,7 +180,7 @@ export default function AppLayout() {
                 <p className="muted">接口返回的授权操作</p>
                 <Space wrap>{user.allowedActions.map(action => <Tag key={action} color="blue">{action}</Tag>)}</Space>
               </div>}
-              <Outlet context={{ user, role }} />
+              <Outlet context={{ user, role, refreshIdentity: () => setReload(n => n + 1) }} />
             </>
           )}
         </Layout.Content>

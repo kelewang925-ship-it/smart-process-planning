@@ -15,7 +15,8 @@
       "40 精车",
       "70 终检"
     ],
-    "usageCount": 12
+    "usageCount": 12,
+    "ruleType": "condition"
   },
   {
     "id": "R-012",
@@ -33,7 +34,8 @@
       "20 粗车",
       "30 半精车"
     ],
-    "usageCount": 23
+    "usageCount": 23,
+    "ruleType": "condition"
   },
   {
     "id": "R-021",
@@ -50,7 +52,8 @@
     "applicableOperations": [
       "60 去毛刺"
     ],
-    "usageCount": 8
+    "usageCount": 8,
+    "ruleType": "condition"
   },
   {
     "id": "R-009",
@@ -67,7 +70,8 @@
     "applicableOperations": [
       "70 终检"
     ],
-    "usageCount": 5
+    "usageCount": 5,
+    "ruleType": "condition"
   },
   {
     "id": "R-024",
@@ -85,6 +89,53 @@
       "20 粗车",
       "40 精车"
     ],
-    "usageCount": 3
+    "usageCount": 3,
+    "ruleType": "condition"
+  },
+  {
+    "id": "R-025",
+    "title": "热处理须先于精加工",
+    "ruleType": "order",
+    "scope": "企业级",
+    "scene": "全部场景",
+    "partType": "全部",
+    "requirementLevel": "强制",
+    "condition": "路线含热处理与精加工工序",
+    "sourceClause": "演示规程 §3.4",
+    "status": "生效",
+    "updatedAt": "11-29",
+    "excerpt": "需热处理改变材料性能的零件，热处理应安排在精加工之前，避免精加工后变形。",
+    "applicableOperations": [
+      "20 热处理",
+      "40 精车"
+    ],
+    "usageCount": 9,
+    "order": {
+      "before": "20 热处理",
+      "after": "40 精车"
+    }
+  },
+  {
+    "id": "R-026",
+    "title": "磨削须在精车之后",
+    "ruleType": "order",
+    "scope": "企业级",
+    "scene": "全部场景",
+    "partType": "全部",
+    "requirementLevel": "强制",
+    "condition": "路线同时含精车与磨削",
+    "sourceClause": "演示规程 §3.6",
+    "status": "生效",
+    "updatedAt": "11-29",
+    "excerpt": "磨削用于保证尺寸精度与表面质量，必须安排在精车之后，否则余量不足。",
+    "applicableOperations": [
+      "40 精车",
+      "60 磨削"
+    ],
+    "usageCount": 11,
+    "order": {
+      "before": "40 精车",
+      "after": "60 磨削"
+    }
   }
 ]

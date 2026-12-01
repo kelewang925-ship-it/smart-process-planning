@@ -1,0 +1,98 @@
+[
+  {
+    "id": "TQ-001",
+    "operation": "粗车",
+    "sizeBand": "D≤50",
+    "clampTimes": 1,
+    "unitMinutes": 8.5,
+    "setupMinutes": 25,
+    "standard": "厂内定额 2026 版 · 车削类",
+    "version": "V2026.1",
+    "effectiveFrom": "2026-07-01",
+    "status": "生效"
+  },
+  {
+    "id": "TQ-002",
+    "operation": "精车",
+    "sizeBand": "D≤50",
+    "clampTimes": 1,
+    "unitMinutes": 6,
+    "setupMinutes": 20,
+    "standard": "厂内定额 2026 版 · 车削类",
+    "version": "V2026.1",
+    "effectiveFrom": "2026-07-01",
+    "status": "生效"
+  },
+  {
+    "id": "TQ-003",
+    "operation": "磨削",
+    "sizeBand": "D≤50",
+    "clampTimes": 1,
+    "unitMinutes": 9,
+    "setupMinutes": 30,
+    "standard": "厂内定额 2026 版 · 磨削类",
+    "version": "V2026.1",
+    "effectiveFrom": "2026-07-01",
+    "status": "生效"
+  },
+  {
+    "id": "TQ-004",
+    "operation": "钻孔",
+    "sizeBand": "D≤50",
+    "clampTimes": 1,
+    "unitMinutes": 3.2,
+    "setupMinutes": 12,
+    "standard": "厂内定额 2026 版 · 钻削类",
+    "version": "V2026.1",
+    "effectiveFrom": "2026-07-01",
+    "status": "生效"
+  },
+  {
+    "id": "TQ-005",
+    "operation": "铣削",
+    "sizeBand": "L≤80",
+    "clampTimes": 1,
+    "unitMinutes": 7.5,
+    "setupMinutes": 18,
+    "standard": "厂内定额 2026 版 · 铣削类",
+    "version": "V2026.1",
+    "effectiveFrom": "2026-07-01",
+    "status": "生效"
+  },
+  {
+    "id": "TQ-006",
+    "operation": "滚齿",
+    "sizeBand": "D≤50",
+    "clampTimes": 1,
+    "unitMinutes": 12,
+    "setupMinutes": 35,
+    "standard": "厂内定额 2026 版 · 齿加工",
+    "version": "V2026.1",
+    "effectiveFrom": "2026-07-01",
+    "status": "生效"
+  },
+  {
+    "id": "TQ-007",
+    "operation": "检验",
+    "sizeBand": "通用",
+    "clampTimes": 0,
+    "unitMinutes": 2.5,
+    "setupMinutes": 0,
+    "standard": "厂内定额 2026 版 · 检验类",
+    "version": "V2026.1",
+    "effectiveFrom": "2026-07-01",
+    "status": "生效"
+  },
+  {
+    "id": "TQ-008",
+    "operation": "钳工",
+    "sizeBand": "通用",
+    "clampTimes": 1,
+    "unitMinutes": 1.8,
+    "setupMinutes": 0,
+    "standard": "厂内定额 2026 版 · 钳工类",
+    "version": "V2026.1",
+    "effectiveFrom": "2026-07-01",
+    "status": "生效"
+  }
+]

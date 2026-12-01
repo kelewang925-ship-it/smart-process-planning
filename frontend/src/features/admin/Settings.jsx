@@ -6,33 +6,8 @@ import RecordForm, { fieldDef } from '../shared/RecordForm';
 import AgentSettings from './AgentSettings';
 import { DataTable, fields, listOf, PageCard, Resource, StateTag, useBusiness, useCommand, useResource } from '../shared/business';
 
-function Accounts({ api, editable }) {
-  const users = useResource(endpoints.users, api);
-  const roles = useResource(endpoints.roles, api);
-  const [selected, setSelected] = useState(null);
-  const { run, busy } = useCommand();
-  return <>
-    <Resource resource={users}>{() => <PageCard title="用户账号">
-      <DataTable rows={listOf(users)} columns={[
-        ...fields(['姓名', 'name'], ['账号', 'account'], ['角色', 'role'], ['访问范围', 'scope'], ['状态', 'status', value => <StateTag value={value} />]),
-        ...(editable ? [{ title: '操作', render: (_, row) => <Button type="link" onClick={() => setSelected(row)}>调整角色</Button> }] : []),
-      ]} />
-    </PageCard>}</Resource>
-    <Resource resource={roles}>{() => <PageCard title="角色授权">
-      <DataTable rows={listOf(roles)} rowKey="key" columns={fields(['角色', 'name'], ['授权操作', 'actions', value => (
-        <Space wrap>{value?.map(action => <Tag key={action}>{action}</Tag>)}</Space>
-      )])} />
-    </PageCard>}</Resource>
-    <Drawer title="调整账号角色" open={Boolean(selected)} onClose={() => setSelected(null)} width="min(378px, 100vw)" destroyOnHidden>
-      {selected && <RecordForm busy={busy} initialValues={{ role: listOf(roles).find(item => item.name === selected.role)?.key ?? selected.role }}
-        definition={[fieldDef('角色', 'role', { options: listOf(roles).map(item => ({ value: item.key, label: item.name })) })]} onSave={values => run(async () => {
-          await api(endpoints.updateRole(selected.id), { data: { roleId: values.role } });
-          setSelected(null);
-          users.refresh();
-        }, '角色已保存')} />}
-    </Drawer>
-  </>;
-}
+import AlgorithmSettings from './AlgorithmSettings';
+import Accounts from './Accounts';
 
 function Integrations({ api, editable }) {
   const connections = useResource(endpoints.connections, api);
@@ -95,17 +70,18 @@ function Mappings({ api, editable }) {
 }
 
 export default function Settings() {
-  const { api, can } = useBusiness();
+  const { api, can, refreshIdentity } = useBusiness();
   const location = useLocation();
   const navigate = useNavigate();
   const props = { api, editable: can('settings.write') };
   const section = new URLSearchParams(location.search).get('section');
-  const activeKey = location.pathname === '/settings/agents' ? 'agents' : ['connections', 'mappings'].includes(section) ? section : 'users';
+  const activeKey = location.pathname === '/settings/agents' ? 'agents' : ['connections', 'mappings', 'algorithms'].includes(section) ? section : 'users';
   return <Tabs activeKey={activeKey} onChange={key => navigate(key === 'agents' ? '/settings/agents'
     : key === 'users' ? '/settings' : `/settings?section=${key}`)} items={[
-    { key: 'users', label: '用户与权限', children: <Accounts {...props} /> },
+    { key: 'users', label: '用户与权限', children: <Accounts {...props} refreshIdentity={refreshIdentity} /> },
     { key: 'connections', label: '接口连接', children: <Integrations {...props} /> },
     { key: 'mappings', label: '字段映射', children: <Mappings {...props} /> },
+    { key: 'algorithms', label: '算法与阈值', children: <AlgorithmSettings {...props} /> },
     { key: 'agents', label: '智能体配置', children: <AgentSettings {...props} /> },
   ]} />;
 }

@@ -1,6 +1,6 @@
 # 智能工艺系统
 
-`frontend/` 当前注册 14 个业务路由，其中 11 个配置了侧边栏入口。「工艺编制工作台」入口会打开可访问的任务，工作流编排和智能体配置从各自的上级页面进入。Java 后端仍提供 DEV-01 的工程底座和模拟身份、演示写入及 AI 接口，演示接口仅在 `dev`、`test` profile 注册。后端现有接口契约为 `backend/src/main/resources/openapi.yaml`，运行后可访问 `/api/v1/openapi.yaml`。
+`frontend/` 当前注册 16 个业务路由，其中 13 个配置了侧边栏入口。「工艺编制工作台」入口会打开可访问的任务，工作流编排和智能体配置从各自的上级页面进入。Java 后端提供 DEV-01 的工程底座和模拟身份、演示写入及 AI 接口，演示接口仅在 `dev`、`test` profile 注册。后端现有接口契约为 `backend/src/main/resources/openapi.yaml`，运行后可访问 `/api/v1/openapi.yaml`。
 
 ## 数据库与后端
 
@@ -22,7 +22,9 @@
 
 离线页面演示位于根目录 `demo/`：直接在浏览器打开 `demo/智能工艺系统页面原型.html` 查看页面交互；打开 `demo/DEV-01权限与错误演示.html` 体验角色授权、403、模拟 AI 和连接失败提示。两页使用内置数据，不需要 npm、Vite、后端、数据库或网络请求；刷新会重置数据。
 
-从 [Demo 页面索引](demo/pages/index.html) 可查看 13 个独立页面的演示。知识库、规则库和工艺资源库的三栏设计以 `demo/pages/` 为准，智能体配置演示位于 `demo/codex/`。两套原型各自读取目录对应的 JSON 样表，路由与文件的对照见 [Demo 对照表](demo/codex/README.md)。双击 `demo/pages/本地预览.cmd`，或在项目根目录执行 `python -m http.server 8123` 后访问 `http://localhost:8123/demo/pages/index.html`。
+从 [Demo 页面索引](demo/pages/index.html) 可查看 14 个独立页面的演示。知识库、规则库和工艺资源库的三栏设计以 `demo/pages/` 为准，智能体配置演示位于 `demo/codex/`。两套原型各自读取目录对应的 JSON 样表，路由与文件的对照见 [Demo 对照表](demo/codex/README.md)。双击 `demo/pages/本地预览.cmd`，或在项目根目录执行 `python -m http.server 8123` 后访问 `http://localhost:8123/demo/pages/index.html`。
+
+在本地样例模式下，维护人员可在「系统管理 → 用户与权限」创建角色、选择查看与变更权限、创建用户并分配角色。新用户可从开发联调账号选择器切换。开启外部 API 模式时，页面以厂内身份服务返回的授权为准，业务写入接口由厂内服务校验。基础数据支持 CSV 模板与 CSV、JSON 导入预检。已绑定基础数据智能录入能力时，可由已配置的智能体提取草稿字段。
 
 检查命令：`npm run lint`、`npm test`、`npm run test:e2e`（首次运行需 `npx playwright install chromium`，或设置 `PLAYWRIGHT_CHROME_PATH` 为本机 Chrome 可执行文件）、`npm run build`。浏览器测试用独立端口验证 API 代理、授权与错误状态，并在结束时关闭测试服务。页面读取和操作权限按接口返回的授权项判断，厂内接入时按实际权限契约复核。
 

@@ -1,11 +1,16 @@
 import { endpoints } from '../../api/endpoints';
 import { useState } from 'react';
-import { Alert, Button, Descriptions, Drawer, Form, Input, Modal, Select, Space, Tabs, Tag } from 'antd';
+import { Alert, Button, Checkbox, Descriptions, Drawer, Form, Input, Modal, Select, Space, Tabs, Tag } from 'antd';
 import RecordForm, { fieldDef } from '../shared/RecordForm';
 import { DataTable, fields, listOf, PageCard, Resource, selectOptions, StateTag, useBusiness, useCommand, useResource } from '../shared/business';
 
 const SKILL_DRAWER_WIDTH = 'min(860px, 100vw)';
 const SKILL_EDIT_FORM_ID = 'skill-edit-form';
+
+function ValidatorTags({ validators }) {
+  return <Space wrap>{validators?.length ? validators.map(item => <Tag key={item.key} title={item.note}
+    color={item.enabled ? 'blue' : undefined}>{item.name}{item.enabled ? '' : ' · 关'}</Tag>) : '—'}</Space>;
+}
 
 const TYPES = {
   tools: {
@@ -32,7 +37,8 @@ const TYPES = {
   },
   scenes: {
     title: '装配场景', permission: 'scene.write',
-    columns: fields(['场景编码', 'code'], ['场景名称', 'name'], ['描述', 'description'], ['状态', 'status', value => <StateTag value={value} />]),
+    columns: fields(['场景编码', 'code'], ['场景名称', 'name'], ['描述', 'description'], ['状态', 'status', value => <StateTag value={value} />],
+      ['绑定校验器', 'validators', value => <ValidatorTags validators={value} />]),
     form: [fieldDef('场景编码', 'code'), fieldDef('场景名称', 'name'), fieldDef('描述', 'description', { multiline: true }),
       fieldDef('状态', 'status', { options: ['启用', '停用'] })],
   },
@@ -132,6 +138,9 @@ function ManagementTable({ area }) {
     required: false, multiple: true, options: workflowOptions,
   })] : type.form;
 
+  const validators = area === 'scenes' ? [...new Map([...rows.flatMap(item => item.validators ?? []),
+    ...(row?.validators ?? [])].map(item => [item.key, item])).values()] : [];
+
   function save(values) {
     run(async () => {
       if (area === 'tools') {
@@ -139,7 +148,9 @@ function ManagementTable({ area }) {
           try { JSON.parse(values[key]); } catch { throw new Error('工具的输入输出结构必须是有效 JSON'); }
         }
       }
-      const data = workflowIds ? { ...values, workflowIds: values.workflowIds ?? [] } : values;
+      const { enabledValidators, ...record } = values;
+      const data = workflowIds ? { ...record, workflowIds: record.workflowIds ?? [] } : record;
+      if (area === 'scenes') data.validators = validators.map(item => ({ ...item, enabled: (enabledValidators ?? []).includes(item.key) }));
       const saved = await api(endpoints.saveRecord(area, row?.id), { data });
       if (editingSkill) {
         setDrawer(current => current === drawer ? { row: { ...row, ...data, ...saved }, mode: 'read' } : current);
@@ -169,10 +180,11 @@ function ManagementTable({ area }) {
         ...type.columns,
         ...(workflowIds ? fields(['关联工作流', 'workflowIds', value => value?.map(id =>
           listOf(workflows).find(item => item.id === id)?.name ?? id).join('、') || '—']) : []),
-        { title: '操作', render: (_, item) => <Button type="link" onClick={event => {
+        { title: '操作', render: (_, item) => <Space><Button type="link" onClick={event => {
           event.stopPropagation();
           openDetail(item);
-        }}>查看</Button> },
+        }}>查看</Button>
+          {area === 'scenes' && writable && <Button type="link" onClick={() => setDrawer({ row: item, mode: 'edit' })}>编辑</Button>}</Space> },
       ]} />
     </PageCard>
     <Dialog title={drawer?.mode === 'edit' ? `${row ? '编辑' : '新建'}${type.title}` : isSkill ? '技能详情' : row?.name} open={Boolean(drawer)}
@@ -193,7 +205,11 @@ function ManagementTable({ area }) {
       {drawer?.mode === 'edit' && <RecordForm definition={form} busy={busy}
         id={editingSkill ? SKILL_EDIT_FORM_ID : undefined} submit={editingSkill ? false : undefined}
         className={isSkill ? 'skill-editor-form' : undefined}
-        initialValues={row ?? { status: area === 'tools' ? '待联调' : '启用' }} onSave={save}>
+        initialValues={{ ...(row ?? { status: area === 'tools' ? '待联调' : '启用' }),
+          enabledValidators: row?.validators?.filter(item => item.enabled).map(item => item.key) }} onSave={save}>
+        {area === 'scenes' && <Form.Item name="enabledValidators" label="绑定校验器">
+          <Checkbox.Group options={validators.map(item => ({ label: `${item.name}（${item.algo}）`, value: item.key }))} />
+        </Form.Item>}
         {isSkill && <div className="skill-form-info">
           <dl><dt>引用节点</dt><dd>{skillReferences}</dd></dl>
           <Alert type="info" message="生效方式" description="保存后可在工作流节点中引用此技能。" />
@@ -202,6 +218,7 @@ function ManagementTable({ area }) {
       {drawer?.mode === 'read' && row && (isSkill ? <SkillDetail skill={row} /> : <>
         <Descriptions bordered column={1} size="small" items={[
           ...type.form.map(item => ({ key: item.name, label: item.label, children: row[item.name] ?? '—' })),
+          ...(area === 'scenes' ? [{ key: 'validators', label: '校验器', children: <ValidatorTags validators={row.validators} /> }] : []),
           ...(workflowIds ? [{ key: 'workflowIds', label: '关联工作流', children: row.workflowIds?.join('、') || '—' }] : []),
         ]} />
         {area === 'tools' && <Resource resource={references}>{data => <p className="business-form">

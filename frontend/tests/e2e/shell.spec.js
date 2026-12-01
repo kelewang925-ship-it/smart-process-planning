@@ -3,7 +3,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 test('routes and role switching follow API authorization',async({page})=>{
- await page.route('**/api/v1/auth/me',route=>{const role=route.request().headers()['x-demo-role'];return route.fulfill({json:{person:{name:role==='planner'?'模拟工艺员':'模拟维护人员'},accessScope:'测试范围',allowedActions:role==='planner'?['task.read']:['workflow.edit','knowledge.review','rule.write']}});});
+ await page.route('**/api/v1/auth/me',route=>{const role=route.request().headers()['x-demo-role'];return route.fulfill({json:{person:{name:role==='planner'?'模拟工艺员':'模拟维护人员'},accessScope:'测试范围',allowedActions:role==='planner'?['task.read']:['workflow.edit','knowledge.review','rule.read','rule.write']}});});
  await page.route('**/api/v1/tasks',route=>route.fulfill({json:[{id:'sample'}]}));
  await page.goto('/tasks');await expect(page.getByRole('link',{name:'智能工艺任务',exact:true})).toBeVisible();await page.getByRole('link',{name:'工艺编制工作台',exact:true}).click();await expect(page).toHaveURL(/\/tasks\/sample$/);
  await expect(page.getByRole('heading',{name:'工艺编制工作台'})).toBeVisible();await expect(page.locator('.ant-menu-item-selected')).toContainText('工艺编制工作台');await page.reload();await expect(page.getByText('测试范围')).toBeVisible();

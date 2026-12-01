@@ -1,3 +1,5 @@
+import MasterData from '../features/process/MasterData';
+import Instances from '../features/process/Instances';
 import { Navigate, Route, Routes, useOutletContext } from 'react-router-dom';
 import { Alert } from 'antd';
 import { routes, firstAccessible } from '../routes';
@@ -22,6 +24,8 @@ const pages = {
   '/knowledge-reviews': KnowledgeReviews,
   '/rules': Rules,
   '/resources': Resources,
+  '/master-data': MasterData,
+  '/instances': Instances,
   '/tools': Tools,
   '/skills': Skills,
   '/scenes': Scenes,

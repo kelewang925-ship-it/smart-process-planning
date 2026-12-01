@@ -1,0 +1,317 @@
+[
+  {
+    "id": "IN-2026-011",
+    "sourceTask": "GY-2026-011",
+    "part": "非回转体活塞杆",
+    "material": "40Cr 调质",
+    "scene": "航空装配",
+    "opCount": 6,
+    "totalHours": 42.5,
+    "credibility": "已回填",
+    "createdAt": "11-18",
+    "confirmedBy": "林工",
+    "actualHours": 45.2,
+    "firstPassYield": 98.7,
+    "route": [
+      {
+        "code": "10",
+        "name": "粗车",
+        "device": "CK6150"
+      },
+      {
+        "code": "20",
+        "name": "热处理",
+        "device": "外协"
+      },
+      {
+        "code": "40",
+        "name": "精车",
+        "device": "CK6150"
+      },
+      {
+        "code": "50",
+        "name": "铣键槽",
+        "device": "XK714"
+      },
+      {
+        "code": "60",
+        "name": "磨削",
+        "device": "M1432"
+      },
+      {
+        "code": "70",
+        "name": "终检",
+        "device": "计量室"
+      }
+    ],
+    "refs": [
+      "K-107",
+      "K-112",
+      "R-012"
+    ],
+    "deviations": []
+  },
+  {
+    "id": "IN-2026-014",
+    "sourceTask": "GY-2026-014",
+    "part": "非回转体活塞杆",
+    "material": "40Cr 调质",
+    "scene": "航空装配",
+    "opCount": 7,
+    "totalHours": 48.6,
+    "credibility": "已发送",
+    "createdAt": "11-26",
+    "confirmedBy": "林工",
+    "actualHours": null,
+    "firstPassYield": null,
+    "route": [
+      {
+        "code": "10",
+        "name": "粗车",
+        "device": "CK6150"
+      },
+      {
+        "code": "20",
+        "name": "热处理",
+        "device": "外协"
+      },
+      {
+        "code": "40",
+        "name": "精车",
+        "device": "CK6150"
+      },
+      {
+        "code": "50",
+        "name": "铣键槽",
+        "device": "XK714"
+      },
+      {
+        "code": "55",
+        "name": "钳工去毛刺",
+        "device": "钳工台"
+      },
+      {
+        "code": "60",
+        "name": "磨削",
+        "device": "M1432"
+      },
+      {
+        "code": "65",
+        "name": "独立检验",
+        "device": "计量室"
+      }
+    ],
+    "refs": [
+      "K-104",
+      "K-107",
+      "R-018"
+    ],
+    "deviations": [
+      {
+        "operation": "65 独立检验",
+        "original": "千分尺 0-25（实物编号）",
+        "actual": "数显卡尺 0-150（型号规格）",
+        "by": "林工",
+        "at": "11-26 15:40",
+        "reason": "实物量具未编号，按型号接受以避免卡住流程",
+        "outcome": "被驳回"
+      }
+    ]
+  },
+  {
+    "id": "IN-2026-009",
+    "sourceTask": "GY-2026-009",
+    "part": "连接支座",
+    "material": "45 钢",
+    "scene": "常规装配",
+    "opCount": 5,
+    "totalHours": 38,
+    "credibility": "已发送",
+    "createdAt": "11-12",
+    "confirmedBy": "陈工",
+    "actualHours": null,
+    "firstPassYield": null,
+    "route": [
+      {
+        "code": "10",
+        "name": "粗铣",
+        "device": "XK714"
+      },
+      {
+        "code": "20",
+        "name": "钻孔",
+        "device": "Z5140"
+      },
+      {
+        "code": "30",
+        "name": "热处理",
+        "device": "外协"
+      },
+      {
+        "code": "40",
+        "name": "精铣",
+        "device": "XK714"
+      },
+      {
+        "code": "50",
+        "name": "终检",
+        "device": "计量室"
+      }
+    ],
+    "refs": [
+      "K-105",
+      "R-014"
+    ],
+    "deviations": []
+  },
+  {
+    "id": "IN-2026-007",
+    "sourceTask": "GY-2026-007",
+    "part": "非回转体活塞杆",
+    "material": "40Cr 调质",
+    "scene": "航空装配",
+    "opCount": 6,
+    "totalHours": 41,
+    "credibility": "已回填",
+    "createdAt": "10-29",
+    "confirmedBy": "林工",
+    "actualHours": 44.6,
+    "firstPassYield": 94.1,
+    "route": [
+      {
+        "code": "10",
+        "name": "粗车",
+        "device": "CK6150"
+      },
+      {
+        "code": "20",
+        "name": "热处理",
+        "device": "外协"
+      },
+      {
+        "code": "40",
+        "name": "精车",
+        "device": "CK6150"
+      },
+      {
+        "code": "50",
+        "name": "铣键槽",
+        "device": "XK714"
+      },
+      {
+        "code": "60",
+        "name": "磨削",
+        "device": "M1432"
+      },
+      {
+        "code": "70",
+        "name": "终检",
+        "device": "计量室"
+      }
+    ],
+    "refs": [
+      "K-107"
+    ],
+    "deviations": [
+      {
+        "operation": "60 磨削",
+        "original": "磨削余量 0.10 mm",
+        "actual": "磨削余量 0.06 mm",
+        "by": "林工",
+        "at": "10-29 10:05",
+        "reason": "精车尺寸上限，为保 φ40h6 压下下限",
+        "outcome": "已采纳"
+      }
+    ]
+  },
+  {
+    "id": "IN-2026-006",
+    "sourceTask": "GY-2026-006",
+    "part": "定位轴",
+    "material": "2A12",
+    "scene": "常规装配",
+    "opCount": 5,
+    "totalHours": 33.2,
+    "credibility": "待验证",
+    "createdAt": "10-22",
+    "confirmedBy": "陈工",
+    "actualHours": null,
+    "firstPassYield": null,
+    "route": [
+      {
+        "code": "10",
+        "name": "粗车",
+        "device": "CK6150"
+      },
+      {
+        "code": "20",
+        "name": "精车",
+        "device": "CK6150"
+      },
+      {
+        "code": "30",
+        "name": "铣削",
+        "device": "XK714"
+      },
+      {
+        "code": "40",
+        "name": "去毛刺",
+        "device": "钳工台"
+      },
+      {
+        "code": "50",
+        "name": "终检",
+        "device": "计量室"
+      }
+    ],
+    "refs": [
+      "K-112"
+    ],
+    "deviations": []
+  },
+  {
+    "id": "IN-2026-003",
+    "sourceTask": "GY-2026-003",
+    "part": "非回转体活塞杆",
+    "material": "45 钢",
+    "scene": "常规装配",
+    "opCount": 5,
+    "totalHours": 35.8,
+    "credibility": "已回填",
+    "createdAt": "10-08",
+    "confirmedBy": "林工",
+    "actualHours": 36.4,
+    "firstPassYield": 100,
+    "route": [
+      {
+        "code": "10",
+        "name": "粗车",
+        "device": "CK6150"
+      },
+      {
+        "code": "20",
+        "name": "热处理",
+        "device": "外协"
+      },
+      {
+        "code": "40",
+        "name": "精车",
+        "device": "CK6150"
+      },
+      {
+        "code": "50",
+        "name": "铣键槽",
+        "device": "XK714"
+      },
+      {
+        "code": "60",
+        "name": "终检",
+        "device": "计量室"
+      }
+    ],
+    "refs": [
+      "K-107"
+    ],
+    "deviations": []
+  }
+]

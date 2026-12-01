@@ -1,3 +1,9 @@
+export function knowledgeValidity(row, day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' })) {
+  if (['已失效', '停用'].includes(row.status) || (row.effectiveTo && row.effectiveTo < day)) return '已失效';
+  if (row.effectiveFrom && row.effectiveFrom > day) return '未生效';
+  return row.status ?? '生效';
+}
+
 const FILTER_FIELDS = ['table', 'kind', 'scope', 'scene', 'partType', 'requirementLevel', 'status', 'search'];
 const SEARCH_FIELDS = {
   knowledge: ['title', 'table', 'scope', 'scene', 'source', 'content', 'parts', 'refs'],
@@ -5,7 +11,7 @@ const SEARCH_FIELDS = {
   resources: ['name', 'kind', 'spec', 'capability', 'compatibility', 'status'],
 };
 
-export const catalogReadActions = { knowledge: 'knowledge.read', rules: 'rule.write', resources: 'resource.write' };
+export const catalogReadActions = { knowledge: 'knowledge.read', rules: 'rule.read', resources: 'resource.read' };
 
 const CATALOG_COUNT_TERMS = {
   knowledge: { catalog: '知识库', entry: '知识(?:条目)?' },
@@ -35,7 +41,7 @@ export function catalogSearchParams(filters) {
 }
 
 function searchableText(area, row) {
-  return [row.id, ...SEARCH_FIELDS[area].map(key => row[key])].filter(Boolean).join(' ').toLowerCase();
+  return [row.id, ...SEARCH_FIELDS[area].map(key => row[key]), ...Object.values(row.conditions ?? {})].filter(Boolean).join(' ').toLowerCase();
 }
 
 export function filterCatalogRows(area, rows, filters) {
@@ -52,12 +58,14 @@ export function searchCatalog(area, rows, params) {
     const levels = ['强制', '建议', '参考'].filter(level => query.includes(level));
     if (levels.length === 1) filters.requirementLevel = levels[0];
   }
-  const scope = filterCatalogRows(area, rows, filters);
-  if (!query) return { total: 0, items: [] };
+  const filtered = filterCatalogRows(area, rows, filters);
+  const scope = area === 'knowledge' ? filtered.filter(row => !['已失效', '未生效'].includes(knowledgeValidity(row))) : filtered;
+  const excludedCount = filtered.length - scope.length;
+  if (!query) return { total: 0, items: [], excludedCount };
   const overview = query.replace(/[？?。\s]/g, '');
   if (/^(?:请)?(?:列出|介绍|看看)?(?:当前|这个|本)?(?:知识库|规则库|工艺资源库|资源库|库)?(?:内|里|中)?(?:都)?(?:有(?:哪些|什么)|的全部|全部)?(?:知识|规则|资源|条目|记录)(?:都)?(?:有(?:哪些|什么))?$/.test(overview)
     || /^(?:当前|这个|本)?(?:知识库|规则库|资源库|库)(?:里|中|内)?有(?:哪些|什么)$/.test(overview)) {
-    return { total: scope.length, items: scope.slice(0, 5) };
+    return { total: scope.length, items: scope.slice(0, 5), excludedCount };
   }
 
   const words = query.match(/[\p{Script=Han}]+|[a-z0-9]+(?:[.-][a-z0-9]+)*/gu) ?? [];
@@ -70,7 +78,10 @@ export function searchCatalog(area, rows, params) {
     const title = normalize(row.title ?? row.name ?? '');
     const score = (text.includes(query) ? 5 : 0) + [...terms].reduce((total, term) =>
       total + (title.includes(term) ? 3 : text.includes(term) ? 1 : 0), 0);
-    return { row, score };
+    const condition = normalize(Object.values(row.conditions ?? {}).join(' '));
+    const matches = text => text.includes(query) || [...terms].some(term => text.includes(term));
+    const matchReason = matches(title) ? '标题命中' : matches(condition) ? '适用条件命中' : '正文命中';
+    return { row: { ...row, matchReason }, score };
   }).filter(item => item.score > 0).sort((a, b) => b.score - a.score);
-  return { total: matches.length, items: matches.slice(0, 5).map(item => item.row) };
+  return { total: matches.length, excludedCount, items: matches.slice(0, 5).map(item => item.row) };
 }

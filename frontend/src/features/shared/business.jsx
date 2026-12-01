@@ -26,10 +26,10 @@ export function StateTag({ value, label = stateLabel(value), className }) {
 }
 
 export function useBusiness() {
-  const { user, role } = useOutletContext();
+  const { user, role, refreshIdentity } = useOutletContext();
   const api = useCallback((path, options) => businessRequest(path, { role, ...options }), [role]);
   const can = (...actions) => actions.some(action => user.allowedActions.includes(action));
-  return { user, api, can };
+  return { user, role, api, can, refreshIdentity };
 }
 
 export function useResource(path, api) {

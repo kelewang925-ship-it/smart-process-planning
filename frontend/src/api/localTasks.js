@@ -1,3 +1,5 @@
+import { effectiveTaskRows, routeOrderWarnings, similarInstances, taskQuota } from './localProcessData.js';
+import { activeMasterRows } from './localMasterData.js';
 import { LocalApiError, localTime, newId, requireAction, requiredRow } from './demoTransport.js';
 import { versionId } from './localWorkflows.js';
 
@@ -84,9 +86,15 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
     return record;
   }
 
+  if (id === 'options' && method === 'GET') {
+    requireAction(user, 'task.create');
+    return { sizeBands: [...new Set((db['time-quotas'] ?? []).map(row => row.sizeBand).filter(Boolean))] };
+  }
   if (!id) {
     requireAction(user, method === 'GET' ? 'task.read' : 'task.create');
-    if (method === 'GET') return db.tasks.filter(task => user.person.role === 'maintainer' || task.owner === user.person.name);
+    if (method === 'GET') return db.tasks.filter(task => user.allowedActions.includes('task.read.all') || task.owner === user.person.name)
+      .map(task => ({ ...task, similarInstances: user.allowedActions.includes('instance.read') ? similarInstances(db.instances, task).length : 0 }));
+    if (method !== 'POST') throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '该接口仅支持创建或查询任务');
     const file = requiredRow(db.files ?? [], 'fileId', data.fileId);
     if (file.ownerId && file.ownerId !== user.person.id) throw new LocalApiError(403, 'FORBIDDEN', '只能使用本人上传的文件');
     const scene = requiredRow(db.scenes, 'id', data.sceneId);
@@ -97,11 +105,24 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
     if (workflow.partType !== part.name || scene.status === '停用' || part.status === '停用') {
       throw new Error('所选零件类型、场景或版本不可用');
     }
+    let reference;
+    if (data.referenceId) {
+      requireAction(user, 'instance.read');
+      reference = requiredRow(db.instances ?? [], 'id', data.referenceId);
+      if (reference.part !== part.name) throw new LocalApiError(422, 'INSTANCE_PART_MISMATCH', '参考实例与所选零件类型不一致');
+    }
+    const sizeBand = data.sizeBand || null;
+    if (sizeBand && !(db['time-quotas'] ?? []).some(row => row.sizeBand === sizeBand)) throw new Error('请选择有效的定额尺寸档');
+    const quotaSettings = Object.fromEntries((db['algorithm-settings']?.quota ?? [])
+      .filter(item => ['batchSize', 'rate'].includes(item.key)).map(item => [item.key, Number(item.value)]));
+    const masterRows = Object.fromEntries(['cutting-params', 'time-quotas'].map(table => [table,
+      activeMasterRows(db[table]).filter(row => table !== 'time-quotas' || row.sizeBand === sizeBand).map(row => row.id)]));
     const taskId = newId('GY');
     const task = {
       id: taskId, code: data.code || taskId, owner: user.person.name, part: part.name, scene: scene.name,
       workflow: workflow.name, workflowVersion: version.version, workflowVersionId: versionId(version),
-      partTypeId: part.id, sceneId: scene.id, fileId: file.fileId, fileName: file.name, revision: 0,
+      partTypeId: part.id, sceneId: scene.id, fileId: file.fileId, fileName: file.name, revision: 0, createdAt: localTime(), sizeBand, quotaSettings, masterRows,
+      ...(reference && { referenceInstanceId: reference.id }),
     };
     const nodes = taskNodes(db, task);
     const example = db['task-details'].find(item => item.inputTemplate?.length || item.missing?.length);
@@ -109,6 +130,7 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
     const details = {
       taskId, missing: structuredClone(missing), decisions: [], deliveryStatus: 'NOT_SENT',
       suggestionCount: db['parameter-suggestions'].length,
+      ...(reference && { route: structuredClone(reference.route), operations: buildOperations(reference.route, reference.route) }),
     };
     refreshTask(task, details, nodes, 0);
     db.tasks.unshift(task);
@@ -118,7 +140,7 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
 
   requireAction(user, 'task.read');
   const task = requiredRow(db.tasks, 'id', id);
-  if (task.owner !== user.person.name && user.person.role !== 'maintainer') throw new Error('任务不在当前账号的访问范围内');
+  if (task.owner !== user.person.name && !user.allowedActions.includes('task.read.all')) throw new Error('任务不在当前账号的访问范围内');
   const details = db['task-details'].find(item => item.taskId === id) ?? { taskId: id, decisions: [] };
   const current = taskDetail(db, task, user);
   const nodes = current.nodes;
@@ -132,7 +154,13 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
       return {
         ...node, runId: `${id}:${child}:${current.revision}`,
         features: db.features, route,
-        operations, suggestions: db['parameter-suggestions'], answers: details.parameterAnswers ?? [],
+        operations, orderWarnings: node.viewKey === 'routeReview' ? routeOrderWarnings(db, task, route) : [], suggestions: db['parameter-suggestions'], summary: details.summary ?? taskQuota(db, task, route),
+        cuttingParameters: isParameterNode(node) && details.material
+          ? effectiveTaskRows(db, 'cutting-params', task)
+            .filter(row => row.grade.toLowerCase() === details.material.toLowerCase() && route.some(op =>
+              op.name.startsWith(row.operation) || (row.operation === '铣削' && op.name.includes('铣'))))
+          : [],
+        answers: details.parameterAnswers ?? [],
         missing: node.viewKey === 'features' ? details.missing ?? [] : [], decisions: details.decisions,
         ...(node.viewKey === 'routeReview' && details.recheck ? { recheck: true, proposedRoute: proposeIndependentInspection(route) } : {}),
       };
@@ -154,7 +182,19 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
     if (previous || current.deliveryStatus === 'SENT') return previous || current.deliveries.at(-1);
     const attempt = { id: newId('DL'), status: current.deliveryStatus === 'FAILED' ? 'SENT' : 'FAILED', at: localTime() };
     if (idempotencyKey) attempt.idempotencyKey = idempotencyKey;
-    if (attempt.status === 'SENT') attempt.receipt = newId('RC');
+    if (attempt.status === 'SENT') {
+      attempt.receipt = newId('RC');
+      db.instances ??= [];
+      if (!db.instances.some(item => item.sourceTask === id)) {
+        const route = details.route ?? db['route-operations'];
+        const snapshot = route.map(step => ({ ...step, ...operations.find(op => op.code === step.code) }));
+        db.instances.unshift({ id: newId('IN'), sourceTask: id, part: task.part, scene: task.scene,
+          material: details.material, confirmedBy: details.confirmedBy ?? task.owner, createdAt: localTime(),
+          opCount: snapshot.length, totalHours: details.summary?.minutes, credibility: '已发送',
+          route: structuredClone(snapshot), refs: [...new Set(snapshot.flatMap(item => [...(item.refs ?? []),
+            ...(item.basis?.match(/[KR]-\d+/g) ?? [])]))], deviations: structuredClone(details.deviations ?? []) });
+      }
+    }
     details.deliveries = [...current.deliveries, attempt];
     details.deliveryStatus = attempt.status;
   } else {
@@ -175,6 +215,13 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
       if (!patch) throw new Error('当前本地数据模式仅支持结构化工序修改');
       details.operations = operations.map(item =>
         item.code === patch.code ? { ...item, ...patch, changeReason: data.reason } : item);
+      const original = operations.find(item => item.code === patch.code);
+      const keys = ['device', 'tool', 'fixture', 'parameters', 'steps'].filter(key => patch[key] !== undefined && JSON.stringify(original[key]) !== JSON.stringify(patch[key]));
+      (details.deviations ??= []).push(...keys.map(key => ({
+        operation: `${original.code} ${original.name}`, original: typeof original[key] === 'string' ? original[key] : JSON.stringify(original[key]),
+        actual: typeof patch[key] === 'string' ? patch[key] : JSON.stringify(patch[key]), reason: data.reason,
+        by: user.person.name, at: localTime(), outcome: '已采纳',
+      })));
       details.preview = null;
       task.revision = current.revision + 1;
     } else if (section === 'finalize') {
@@ -182,6 +229,8 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
       details.finalSnapshotId = newId('SNAP');
       details.operations = structuredClone(operations);
       details.route ??= structuredClone(db['route-operations']);
+      details.summary ??= taskQuota(db, task, details.route);
+      details.confirmedBy = user.person.name;
       task.status = 'COMPLETED';
       task.todoCount = 0;
       task.revision = current.revision + 1;
@@ -191,6 +240,8 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
       const route = data.operations ?? (details.recheck ? proposeIndependentInspection(existingRoute) : existingRoute);
       if (!Array.isArray(route) || !route.length || route.some(item => !item?.code || !item.name) ||
           new Set(route.map(item => item.code)).size !== route.length) throw new Error('每道工序须具备名称和唯一编号');
+      const blocked = routeOrderWarnings(db, task, route).filter(rule => rule.level === '强制');
+      if (blocked.length) throw new LocalApiError(422, 'INVALID_ROUTE_ORDER', blocked.map(rule => `${rule.id} ${rule.title}`).join('；'));
       details.previousRoute = existingRoute;
       details.route = route;
       details.operations = buildOperations(route, operations);
@@ -211,6 +262,13 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
             throw new Error('请核对所有参数建议');
           }
           details.parameterAnswers = data.answers;
+          const deviations = data.answers.filter(answer => answer.resolution === 'MANUAL_VALUE').flatMap(answer => {
+            const item = suggestions.find(entry => entry.key === answer.itemKey);
+            return item && item.suggestedValue !== answer.value ? [{ operation: item.operation, original: item.suggestedValue,
+              actual: answer.value, reason: answer.reason || '人工填写参数', by: user.person.name, at: localTime(), outcome: '已采纳' }] : [];
+          });
+          details.deviations = [...(details.deviations ?? []).filter(item => item.kind !== 'parameter'),
+            ...deviations.map(item => ({ ...item, kind: 'parameter' }))];
           if (data.answers.some(answer => answer.resolution === 'WAIT_FOR_RESOURCE' || answer.choiceId === 'wait')) {
             Object.assign(task, { status: 'WAITING_INPUT', todoCount: 1, todoText: '等待补录资源编号', revision: current.revision + 1 });
             if (!db['task-details'].includes(details)) db['task-details'].push(details);
@@ -220,6 +278,7 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
         if (currentNode.viewKey === 'features') {
           if (details.missing?.length && !details.inputTemplate) details.inputTemplate = details.missing;
           details.missingAnswers = data.answers ?? [];
+          details.material = details.missingAnswers.find(answer => answer.itemKey === 'material')?.value ?? details.material;
           details.missing = [];
         }
         refreshTask(task, details, nodes, current.stage + 1);

@@ -12,7 +12,8 @@
     "todoCount": 2,
     "todoText": "2 项关键信息缺失",
     "owner": "林工",
-    "updatedAt": "11-30 14:36"
+    "updatedAt": "11-30 14:36",
+    "similarInstances": 2
   },
   {
     "id": "GY-2026-017",
@@ -27,7 +28,8 @@
     "todoCount": 1,
     "todoText": "新版路线待确认",
     "owner": "林工",
-    "updatedAt": "11-30 13:52"
+    "updatedAt": "11-30 13:52",
+    "similarInstances": 2
   },
   {
     "id": "GY-2026-016",
@@ -42,7 +44,8 @@
     "todoCount": 0,
     "todoText": "",
     "owner": "林工",
-    "updatedAt": "11-30 11:20"
+    "updatedAt": "11-30 11:20",
+    "similarInstances": 2
   },
   {
     "id": "GY-2026-015",
@@ -57,7 +60,8 @@
     "todoCount": 1,
     "todoText": "等待创建人确认",
     "owner": "林工",
-    "updatedAt": "11-30 10:48"
+    "updatedAt": "11-30 10:48",
+    "similarInstances": 2
   },
   {
     "id": "GY-2026-014",
@@ -72,7 +76,8 @@
     "todoCount": 0,
     "todoText": "",
     "owner": "林工",
-    "updatedAt": "11-30 09:31"
+    "updatedAt": "11-30 09:31",
+    "similarInstances": 2
   },
   {
     "id": "GY-2026-013",
@@ -87,7 +92,8 @@
     "todoCount": 1,
     "todoText": "节点执行失败",
     "owner": "林工",
-    "updatedAt": "11-29 17:05"
+    "updatedAt": "11-29 17:05",
+    "similarInstances": 2
   },
   {
     "id": "GY-2026-012",
@@ -102,7 +108,8 @@
     "todoCount": 0,
     "todoText": "",
     "owner": "林工",
-    "updatedAt": "11-29 16:12"
+    "updatedAt": "11-29 16:12",
+    "similarInstances": 2
   },
   {
     "id": "GY-2026-011",
@@ -117,6 +124,7 @@
     "todoCount": 0,
     "todoText": "",
     "owner": "林工",
-    "updatedAt": "11-29 15:40"
+    "updatedAt": "11-29 15:40",
+    "similarInstances": 2
   }
 ]

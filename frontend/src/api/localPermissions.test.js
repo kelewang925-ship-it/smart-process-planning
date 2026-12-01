@@ -1,0 +1,75 @@
+// @vitest-environment node
+
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { demoRequest } from './demoTransport';
+
+function setup() {
+  const db = Object.fromEntries(['settings', 'users', 'knowledge', 'rules', 'resources', 'cutting-params',
+    'knowledge-reviews', 'algorithm-settings'].map(table => [table, JSON.parse(
+    readFileSync(new URL(`./data/${table}.json`, import.meta.url), 'utf8').replace(/^\uFEFF/, ''),
+  )]));
+  const send = (method, path, data, role = 'maintainer') =>
+    demoRequest(db, new URL(path, 'http://local.test'), { method, data, role });
+  const createRole = actions => send('POST', '/admin/roles', { name: '试验权限', actions });
+  const createUser = roleId => send('POST', '/admin/users', { account: 'test-user', name: '试验用户', roleId });
+  return { db, send, createRole, createUser };
+}
+
+it('uses the assigned role for reads, writes and current intake authorization', () => {
+  const { db, send, createRole, createUser } = setup();
+  const reads = ['knowledge.read', 'rule.read', 'resource.read', 'master-data.read'];
+  const role = createRole(reads);
+  const user = createUser(role.key);
+  expect(send('GET', '/auth/me', undefined, user.id).allowedActions).toEqual(reads);
+  for (const area of ['knowledge', 'rules', 'resources']) {
+    const items = send('GET', `/${area}`, undefined, user.id);
+    expect(items.length).toBeGreaterThan(0);
+    expect(() => send('POST', `/${area}`, {}, user.id)).toThrow('没有该操作的权限');
+    expect(() => send('PATCH', `/${area}/${items[0].id}`, {}, user.id)).toThrow('没有该操作的权限');
+    expect(() => send('DELETE', `/${area}/${items[0].id}`, undefined, user.id)).toThrow('没有该操作的权限');
+    expect(() => send('POST', '/intake-drafts', { target: area, description: '测试' }, user.id)).toThrow('没有该操作的权限');
+  }
+  expect(() => send('POST', '/master-data/cutting-params/intake', { description: '材料牌号：45' }, user.id))
+    .toThrow('没有该操作的权限');
+  expect(() => send('POST', '/resources/imports', { rows: [] }, user.id)).toThrow('没有该操作的权限');
+  expect(() => send('POST', '/admin/roles', { name: '越权', actions: ['settings.write'] }, user.id)).toThrow('没有该操作的权限');
+  send('PATCH', `/admin/roles/${role.key}`, { actions: [...reads, 'resource.write'] });
+  const before = db.resources.length;
+  const draft = send('POST', '/intake-drafts', { target: 'resources', description: '试验设备' }, user.id);
+  send('PATCH', `/admin/roles/${role.key}`, { actions: reads });
+  expect(() => send('POST', `/intake-drafts/${draft.id}/commit`, { fields: draft.fields }, user.id)).toThrow('没有该操作的权限');
+  expect(db.resources.length).toBe(before);
+  send('PATCH', `/admin/users/${user.id}/roles`, { roleId: 'planner' });
+  expect(send('GET', '/auth/me', undefined, user.id).allowedActions).toContain('task.create');
+  expect(() => send('GET', '/auth/me', undefined, 'unknown')).toThrow('请选择已启用的本地样例账号');
+});
+
+it('blocks conflicting effective ranges and retains the version predated by an edit', () => {
+  const { send } = setup();
+  const kind = '/master-data/cutting-params';
+  const original = send('GET', kind)[0];
+  const { id: originalId, ...values } = original;
+  expect(() => send('POST', kind, values)).toThrow(originalId);
+  const next = send('PATCH', `${kind}/${originalId}`, { version: 'V2027.1', effectiveFrom: '2027-01-01', vc: '100-140' });
+  expect(next.id).not.toBe(originalId);
+  expect(send('GET', kind).find(item => item.id === originalId)).toMatchObject({
+    status: '停用', replacedBy: next.id, effectiveTo: '2026-12-31', vc: values.vc,
+  });
+  const batch = send('POST', `${kind}/imports`, { rows: [{ ...values, id: 'CP-CONFLICT' }, { id: 'CP-MISSING' }] });
+  expect(batch.rows.map(row => row.state)).toEqual(['冲突', '字段有误']);
+});
+
+it('requires explicit handling before activating a review that conflicts with current records', () => {
+  const { db, send } = setup();
+  const review = db['knowledge-reviews'].find(row => row.status === '待审核' && row.conflicts?.length);
+  const path = `/knowledge-reviews/${review.id}/decision`;
+  expect(() => send('POST', path, { decision: 'APPROVED' })).toThrow('请选择替代既有条款');
+  expect(review.status).toBe('待审核');
+  send('POST', path, { decision: 'APPROVED', cfDecision: 'replace' });
+  expect(review.status).toBe('已通过');
+  for (const conflict of review.conflicts) {
+    const rows = conflict.id.startsWith('R-') ? db.rules : db.knowledge;
+    expect(rows.find(row => row.id === conflict.id)).toMatchObject({ status: '已失效', replacedBy: db.knowledge[0].id });
+  }
+});

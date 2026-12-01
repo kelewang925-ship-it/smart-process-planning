@@ -5,9 +5,16 @@
       "name": "工艺员",
       "actions": [
         "task.read",
-        "task.write",
         "knowledge.read",
-        "resource.read"
+        "resource.read",
+        "rule.read",
+        "master-data.read",
+        "instance.read",
+        "task.create",
+        "task.operate",
+        "task.send",
+        "knowledge.write",
+        "knowledge.submit"
       ]
     },
     {
@@ -15,16 +22,28 @@
       "name": "维护人员",
       "actions": [
         "task.read",
+        "knowledge.read",
+        "resource.read",
+        "rule.read",
+        "master-data.read",
+        "instance.read",
+        "task.read.all",
         "workflow.edit",
         "workflow.publish",
-        "knowledge.read",
+        "knowledge.write",
+        "knowledge.submit",
         "knowledge.review",
         "rule.write",
         "resource.write",
+        "master-data.write",
         "tool.read",
+        "tool.write",
         "skill.read",
+        "skill.write",
         "scene.read",
-        "settings.read"
+        "scene.write",
+        "settings.read",
+        "settings.write"
       ]
     },
     {
@@ -32,87 +51,12 @@
       "name": "查看者",
       "actions": [
         "task.read",
-        "knowledge.read"
+        "knowledge.read",
+        "resource.read",
+        "rule.read",
+        "master-data.read",
+        "instance.read"
       ]
-    }
-  ],
-  "permissionMatrix": [
-    {
-      "action": "task.read",
-      "label": "查看工艺任务",
-      "planner": true,
-      "maintainer": true,
-      "viewer": true
-    },
-    {
-      "action": "task.write",
-      "label": "补录与编辑工艺",
-      "planner": true,
-      "maintainer": false,
-      "viewer": false
-    },
-    {
-      "action": "workflow.edit",
-      "label": "编辑与发布工作流",
-      "planner": false,
-      "maintainer": true,
-      "viewer": false
-    },
-    {
-      "action": "knowledge.read",
-      "label": "查看知识库",
-      "planner": true,
-      "maintainer": true,
-      "viewer": true
-    },
-    {
-      "action": "knowledge.review",
-      "label": "审核共享知识",
-      "planner": false,
-      "maintainer": true,
-      "viewer": false
-    },
-    {
-      "action": "rule.write",
-      "label": "维护规则库",
-      "planner": false,
-      "maintainer": true,
-      "viewer": false
-    },
-    {
-      "action": "resource.write",
-      "label": "维护工艺资源",
-      "planner": false,
-      "maintainer": true,
-      "viewer": false
-    },
-    {
-      "action": "tool.read",
-      "label": "查看工具",
-      "planner": false,
-      "maintainer": true,
-      "viewer": false
-    },
-    {
-      "action": "skill.read",
-      "label": "查看技能",
-      "planner": false,
-      "maintainer": true,
-      "viewer": false
-    },
-    {
-      "action": "scene.read",
-      "label": "查看场景",
-      "planner": false,
-      "maintainer": true,
-      "viewer": false
-    },
-    {
-      "action": "settings.read",
-      "label": "系统管理",
-      "planner": false,
-      "maintainer": true,
-      "viewer": false
     }
   ],
   "connections": [

@@ -15,7 +15,12 @@
         "id": "manual",
         "label": "人工填写"
       }
-    ]
+    ],
+    "check": {
+      "status": "pass",
+      "text": "主轴 1200 r/min 在 CK6150 的 60-4000 r/min 内；功率占用 62%",
+      "advice": ""
+    }
   },
   {
     "key": "feed",
@@ -33,7 +38,12 @@
         "id": "manual",
         "label": "人工填写"
       }
-    ]
+    ],
+    "check": {
+      "status": "warn",
+      "text": "切削力 2.61 kN，占 CK6150 额定 3.0 kN 的 87%，超过 85% 功率安全系数",
+      "advice": "进给降至 0.08 mm/r，或分两次走刀"
+    }
   },
   {
     "key": "gauge",
@@ -51,6 +61,11 @@
         "id": "wait",
         "label": "等待维护人员补录编号"
       }
-    ]
+    ],
+    "check": {
+      "status": "pass",
+      "text": "0.01 mm 级公差匹配数显卡尺 0-150；校准有效期至 2027-03",
+      "advice": ""
+    }
   }
 ]

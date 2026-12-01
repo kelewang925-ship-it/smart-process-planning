@@ -94,3 +94,5 @@
   .catalog-workspace, .catalog-workspace.catalog-assistant-collapsed { grid-template-columns: minmax(0, 1fr); }
   .catalog-tree-content { max-height: 245px; }
 }
+
+.catalog-record-inactive td { color: #64748b; background: #f8fafc; }
