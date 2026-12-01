@@ -1,4 +1,5 @@
 import json
+from functools import partial
 import math
 import struct
 import sys
@@ -6,6 +7,12 @@ from pathlib import Path
 from time import perf_counter
 
 from ring_groove import ring_grooves
+from radial_hole import radial_blind_holes, radial_holes
+from shaft_turning import axial_blind_holes, shaft_external_surfaces, shaft_planar_faces
+from sample_features import (ShaftGeometry, ear_features, ear_units, end_chamfers, fork_pairs,
+                             intersecting_oil_holes, round_keyway_candidates, round_keyways, shaft_flats)
+from shaft_bore import (conical_bore_port, independent_transitions, recessed_radial_windows, rounded_bands, rounded_radial_slots,
+                        rounded_terminal_faces, shoulders_with_rounds, stepped_bores, transverse_bore_pairs)
 
 
 def emit(stage, **fields):
@@ -365,8 +372,14 @@ def shaft_profile(faces, features):
         params = feature["parameters"]
         middle = axial(Vector(*params["centerMm"]))
         half = params["axialSpanMm"] / 2
-        segments.append({"type": "外圆段", "radius_mm": params["diameterMm"] / 2,
-                         "from_mm": middle - half, "to_mm": middle + half, "faceIds": feature["faceIds"]})
+        segment = {"type": "外圆段", "radius_mm": params["diameterMm"] / 2,
+                   "from_mm": middle - half, "to_mm": middle + half, "faceIds": list(feature["faceIds"])}
+        match = next((row for row in segments if all(abs(row[key] - segment[key]) <= 1e-5
+                     for key in ("radius_mm", "from_mm", "to_mm"))), None)
+        if match:
+            match["faceIds"].extend(segment["faceIds"])
+        else:
+            segments.append(segment)
     span = max(row["to_mm"] for row in segments) - min(row["from_mm"] for row in segments)
     if span <= 2 * max(row["radius_mm"] for row in segments):
         return None
@@ -484,9 +497,72 @@ def analyze(directory, kind):
     geometry, features = describe_faces(faces, solid)
     profile = shaft_profile(faces, features)
     definition_path = directory / "feature-definitions.json"
-    definition = json.loads(definition_path.read_text(encoding="utf-8")).get("ringGroove") if definition_path.is_file() else None
-    skipped_grooves = []
-    for feature in ring_grooves(faces, profile, definition, skipped=skipped_grooves):
+    saved = json.loads(definition_path.read_text(encoding="utf-8")) if definition_path.is_file() else {}
+    definitions = saved.get("definitions", {"SHAFT_RING_GROOVE": saved.get("ringGroove")})
+    skipped = []
+    matches = []
+    recognizers = {
+        "SHAFT_RING_GROOVE": partial(ring_grooves, faces, profile),
+        "SHAFT_RADIAL_HOLE": partial(radial_holes, features, profile),
+    }
+    ear_codes = {
+        "SHAFT_INTEGRAL_EYE": "integral_eye",
+        "SHAFT_EYE_HOLE": "eye_through_hole",
+        "SHAFT_FORK_EARS": "fork_ears",
+        "SHAFT_FORK_SLOT": "fork_slot",
+        "SHAFT_FORK_HOLES": "fork_coaxial_holes",
+        "PISTON_ROD_SINGLE_EYE_END": "single_eye_end",
+        "PISTON_ROD_CLEVIS_END": "clevis_end",
+    }
+    special_codes = {
+        "SHAFT_FLAT": shaft_flats,
+        "PISTON_ROD_OPPOSED_WRENCH_FLATS": partial(shaft_flats, paired=True),
+        "SHAFT_CHAMFER": end_chamfers,
+        "SHAFT_INTERSECTING_OIL_HOLES": intersecting_oil_holes,
+        "SHAFT_STEPPED_AXIAL_BORE": stepped_bores,
+        "SHAFT_CONICAL_BORE_WITH_PORT": conical_bore_port,
+        "SHAFT_ROUNDED_FLATS_BAND": rounded_bands,
+        "SHAFT_ROUNDED_RADIAL_SLOT": rounded_radial_slots,
+    }
+    if profile and any(definitions.get(code) for code in (
+            "SHAFT_RADIAL_BLIND_HOLE", "SHAFT_AXIAL_BLIND_HOLE", "SHAFT_FACE", "SHAFT_SHOULDER_FACE",
+            "SHAFT_ROUND_KEYWAY", "SHAFT_EDGE_FILLET", "SHAFT_EDGE_CHAMFER", "SHAFT_TRANSVERSE_BORE_PAIR", "SHAFT_RECESSED_RADIAL_WINDOW",
+            *ear_codes, *special_codes)):
+        owners = edge_owners(faces)
+        geometry_context = ShaftGeometry(faces, features, owners, profile)
+        keyways = round_keyway_candidates(geometry_context) if any(
+            definitions.get(code) for code in ("SHAFT_ROUND_KEYWAY", "SHAFT_RADIAL_BLIND_HOLE")) else []
+        keyway_ends = {face for roles, _ in keyways for face in roles["roundEnds"]}
+        recognizers.update({
+            "SHAFT_RADIAL_BLIND_HOLE": partial(radial_blind_holes, features, faces, owners, profile,
+                                             excluded_faces=keyway_ends),
+            "SHAFT_AXIAL_BLIND_HOLE": partial(axial_blind_holes, features, faces, owners, profile),
+            "SHAFT_FACE": partial(rounded_terminal_faces, geometry_context, faces, matches),
+            "SHAFT_SHOULDER_FACE": partial(shoulders_with_rounds, geometry_context, faces, matches),
+            "SHAFT_ROUND_KEYWAY": partial(round_keyways, keyways),
+        })
+        for code, recognize in special_codes.items():
+            recognizers[code] = partial(recognize, geometry_context)
+        if any(definitions.get(code) for code in ear_codes):
+            ears = ear_units(geometry_context)
+            forks = fork_pairs(geometry_context, ears)
+            recognizers.update({code: partial(ear_features, geometry_context, ears, forks, kind)
+                                for code, kind in ear_codes.items()})
+        recognizers["SHAFT_TRANSVERSE_BORE_PAIR"] = partial(transverse_bore_pairs, geometry_context, matches)
+        recognizers["SHAFT_RECESSED_RADIAL_WINDOW"] = partial(recessed_radial_windows, geometry_context, solid)
+        recognizers["SHAFT_EDGE_FILLET"] = partial(independent_transitions, geometry_context, matches, "fillet")
+        recognizers["SHAFT_EDGE_CHAMFER"] = partial(independent_transitions, geometry_context, matches, "chamfer")
+    recognizers["SHAFT_EXTERNAL_CYLINDER"] = partial(shaft_external_surfaces, matches, profile)
+    for code, recognize in recognizers.items():
+        if definition := definitions.get(code):
+            parameters = {field["key"]: field["value"] for field in definition.get("basicInfo", [])}
+            first_skipped = len(skipped)
+            recognized = recognize({**parameters, **definition}, skipped=skipped)
+            display = {key: definition[key] for key in ("roles", "outputs") if key in definition}
+            for row in recognized + skipped[first_skipped:]:
+                row["definition"].update(display)
+            matches.extend(recognized)
+    for feature in matches:
         feature["id"] = f"F{len(features) + 1:03}"
         features.append(feature)
     bounds = solid.BoundingBox()
@@ -500,8 +576,8 @@ def analyze(directory, kind):
     data = {
         "unit": "mm", "engine": "Open CASCADE (OCP)", "geometry": geometry, "features": features,
         "shaftProfile": profile,
-        "featureDefinitions": {"ringGroove": definition},
-        "manufacturingPlan": {"skippedRingGrooves": skipped_grooves},
+        "featureDefinitions": definitions,
+        "manufacturingPlan": {"skipped": skipped},
         "warnings": ["基础几何识别覆盖平面、外圆、基础孔及部分倒角和圆角。相交孔和复杂面组需人工核对。",
                      "公差、粗糙度和 PMI 当前未提取。"],
         "triangleCount": triangle_count, "volumeMm3": round(solid.Volume(), 6),

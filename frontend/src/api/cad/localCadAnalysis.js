@@ -9,8 +9,9 @@ import { localIdentity } from '../localAccounts.js';
 import { createCatpartConverter } from './catpartConverter.js';
 import { maxCadBytes } from './localCadPreview.js';
 import { readRecognitionFolder } from './recognitionFolder.js';
-import { enabledRingGroove } from '../localFeatureLibrary.js';
-import { activeCadFeatures, bindRingRoles, isManufacturingFeature } from './manufacturingFeatures.js';
+import { enabledFeatureSettings } from '../localFeatureLibrary.js';
+import { featureDefinitions } from './featureDefinitions.js';
+import { activeCadFeatures, bindFeatureRoles, isManufacturingFeature } from './manufacturingFeatures.js';
 
 const worker = fileURLToPath(new URL('../../../../backend/cad-analysis/analyze.py', import.meta.url));
 const failureMessages = {
@@ -26,7 +27,8 @@ const failureMessages = {
   INTERRUPTED: '解析被服务重启打断，请重新解析。',
 };
 const stages = ['QUEUED', 'CONVERTING', 'IMPORTING', 'RECOGNIZING', 'MESHING', 'VALIDATING'];
-const featureTypes = new Set(['plane', 'external_cylinder', 'cylinder', 'through_hole', 'blind_hole', 'hole_candidate', 'groove', 'ring_groove', 'pocket', 'chamfer', 'fillet', 'other']);
+const featureTypes = new Set(['plane', 'external_cylinder', 'cylinder', 'through_hole', 'blind_hole', 'hole_candidate',
+  'groove', 'pocket', 'chamfer', 'fillet', 'other', ...featureDefinitions.map(definition => definition.type)]);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 
 async function readJson(path) {
@@ -105,7 +107,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     return pending;
   }
 
-  async function handle({ user, method, jobId, action, data, ringGrooveDefinition }) {
+  async function handle({ user, method, jobId, action, data, definitions }) {
     const owner = join(directory, createHash('sha256').update(user.person.id).digest('hex'));
     const currentPath = join(owner, 'current.json');
     if (!jobId && method === 'GET') {
@@ -159,7 +161,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       await writeFile(join(destination, sourceName), inputFolder?.step ?? new Uint8Array(await file.arrayBuffer()), { flag: 'wx' });
       if (inputFolder) await saveJson(join(destination, 'recognition-folder.json'), inputFolder.summary);
     }
-    await saveJson(join(destination, 'feature-definitions.json'), { ringGroove: ringGrooveDefinition });
+    await saveJson(join(destination, 'feature-definitions.json'), { definitions });
     await saveJson(join(destination, 'job.json'), next);
     await saveJson(currentPath, { jobId: id });
     running = { folder: destination, job: next };
@@ -170,8 +172,8 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
   }
 
   return async args => {
-    const { user, ringGrooveDefinition } = await store.transaction(db => ({
-      user: localIdentity(db, args.role), ringGrooveDefinition: enabledRingGroove(db),
+    const { user, definitions } = await store.transaction(db => ({
+      user: localIdentity(db, args.role), definitions: enabledFeatureSettings(db),
     }));
     requireAction(user, 'task.read');
     if (args.jobId === 'current' && args.method === 'GET' && !args.action) {
@@ -179,7 +181,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       const saved = await readJson(join(owner, 'current.json'));
       return saved ? handle({ ...args, user, jobId: saved.jobId }) : null;
     }
-    const run = () => handle({ ...args, user, ringGrooveDefinition });
+    const run = () => handle({ ...args, user, definitions });
     return args.method === 'GET' ? run() : transact(run);
   };
 }
@@ -218,10 +220,11 @@ async function review(folder, job, input, action) {
     features = [...features, { id: `M-${randomUUID().slice(0, 8)}`, type, faceIds, source: 'manual', status: 'pending',
       parameters: {}, requirements: { tolerance: null, roughness: null }, note: reason }];
   } else if (operation === 'bindRoles' && existing && isManufacturingFeature(existing)) {
-    const bound = bindRingRoles(result.geometry, input.faceRoles);
-    if (!bound || !reason) throw serviceError(422, 'CAD_INVALID_ROLE_BINDING', '请为三个角色选择不同的有效几何面，并填写修改依据。');
-    const changed = Object.entries(bound.faceRoles).some(([role, ids]) =>
-      ids.join() !== [...(existing.faceRoles?.[role] ?? [])].sort().join());
+    const bound = bindFeatureRoles(existing, result.geometry, input.faceRoles);
+    if (!bound || !reason) throw serviceError(422, 'CAD_INVALID_ROLE_BINDING', '请为必需角色选择不同的有效几何面，并填写修改依据。');
+    const roles = new Set([...Object.keys(bound.faceRoles), ...Object.keys(existing.faceRoles ?? {})]);
+    const changed = [...roles].some(role =>
+      (bound.faceRoles[role] ?? []).join() !== [...(existing.faceRoles?.[role] ?? [])].sort().join());
     if (changed) features = features.map(row => row.id === existing.id ? {
       ...row, ...bound, status: 'pending', roleBindingSource: 'manual', parameters: {}, note: reason,
     } : row);

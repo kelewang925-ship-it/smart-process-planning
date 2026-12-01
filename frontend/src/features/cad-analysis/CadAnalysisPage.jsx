@@ -6,8 +6,9 @@ import { useBusiness } from '../shared/business';
 import { recognitionFileName, recognitionFolderFiles } from '../../api/cad/recognitionFolderFiles';
 import RecognitionFolderDetails, { display, formatTolerance } from './RecognitionFolderDetails';
 import { recognitionOverview } from './recognitionOverview';
-import { activeCadFeatures, isManufacturingFeature, ringRecognitionState } from '../../api/cad/manufacturingFeatures';
-import { GenerationPlan, ManufacturingTable, RoleBindingDialog, roleColors, roleLabels } from './ManufacturingReview';
+import { activeCadFeatures, isManufacturingFeature, jobFeatureDefinitions, recognitionStateOf } from '../../api/cad/manufacturingFeatures';
+import { featureDefinitions, featureSchema } from '../../api/cad/featureDefinitions';
+import { GenerationPlan, ManufacturingTable, RoleBindingDialog } from './ManufacturingReview';
 import './cad-analysis.css';
 
 const AnalysisViewer = lazy(() => import('./AnalysisViewer'));
@@ -16,15 +17,17 @@ const jobEndpoint = (method, id, action) => `${method} ${ROOT}${id ? '/' + encod
 const stages = { QUEUED: '排队', CONVERTING: 'CATPart 转 STEP', IMPORTING: '导入精确几何', RECOGNIZING: '识别加工特征',
   MESHING: '生成逐面网格', VALIDATING: '校验面映射', SUCCEEDED: '解析完成', FAILED: '解析失败' };
 const types = { external_cylinder: '外圆', cylinder: '圆柱面待确认', plane: '平面', through_hole: '通孔', blind_hole: '盲孔',
-  hole_candidate: '孔候选', groove: '槽', ring_groove: '外圆环槽', pocket: '型腔', chamfer: '倒角', fillet: '圆角', other: '其他' };
+  hole_candidate: '孔候选', groove: '槽', pocket: '型腔', chamfer: '倒角', fillet: '圆角', other: '其他',
+  ...Object.fromEntries(featureDefinitions.map(schema => [schema.type, schema.name])) };
 const statusNames = { pending: '待确认', confirmed: '已确认', rejected: '已驳回' };
 const reviewColors = { pending: 'orange', confirmed: 'green', rejected: 'red' };
 const geometryLabels = { plane: '平面', cylinder: '圆柱面', cone: '圆锥面', torus: '圆环面', sphere: '球面', bspline: '样条曲面' };
 const parameterLabels = { areaMm2: '面积 mm²', normal: '法向', diameterMm: '直径 mm', axialSpanMm: '轴向范围 mm',
   axis: '轴线方向', centerMm: '中心 mm', angleDeg: '与轴线夹角 °', radialWidthMm: '径向宽度 mm', radiusMm: '半径 mm',
-  widthMm: '槽宽 mm', bottomDiameterMm: '槽底直径 mm', leftDepthMm: '左槽深 mm', rightDepthMm: '右槽深 mm',
-  startMm: '轴向起点 mm', endMm: '轴向终点 mm' };
+  widthMm: '槽宽 mm', bottomLengthMm: '槽底长度 mm', bottomDiameterMm: '槽底直径 mm', leftDepthMm: '左槽深 mm', rightDepthMm: '右槽深 mm',
+  startMm: '轴向起点 mm', endMm: '轴向终点 mm', stationMm: '轴向位置 mm', axisAngleDeg: '孔轴与主轴夹角 °' };
 const noRows = [];
+const defaultRoleColor = '#7c3aed';
 const active = job => job && !['SUCCEEDED', 'FAILED'].includes(job.status);
 const round = value => typeof value === 'number' ? Number(value.toFixed(4)) : value;
 const showValue = value => Array.isArray(value) ? value.map(round).join(' / ') : round(value);
@@ -36,6 +39,12 @@ const featureName = feature => {
   if (feature.parameters?.widthMm != null && feature.type === 'ring_groove') return `${name} · ${round(feature.parameters.widthMm)} mm`;
   return feature.parameters?.diameterMm == null ? name : `${name} Ø${round(feature.parameters.diameterMm)}`;
 };
+const featureFocus = (feature, shaftAxis) => feature?.faceIds?.length ? {
+  faceIds: feature.faceIds,
+  type: feature.type,
+  normal: feature.parameters?.normal,
+  axis: feature.parameters?.axis ?? (feature.type === 'ring_groove' ? shaftAxis : undefined),
+} : null;
 const stageDetails = {
   QUEUED: '接收文件并等待解析进程',
   CONVERTING: '通过 CATPart 转换器生成 STEP',
@@ -51,39 +60,99 @@ const groups = [
   ['其他特征', ['chamfer', 'fillet', 'other']],
 ];
 
-function FeatureTree({ features, mode, imported, stepProfile, unassigned, ignored, selected, related, picked, onFeature, onFace, onPlan }) {
+const geometryUsage = (faceIds, usedFaces) => faceIds.some(id => usedFaces.has(id)) ? 'used' : 'unused';
+const usageLabels = { used: '已使用', unused: '未使用' };
+
+function FeatureTree({ features, mode, imported, stepProfile, unassigned, ignored, selected, related, picked, usedFaces, treeTarget, onFeature, onFace, onPlan }) {
+  const tree = useRef(null);
+  const [expansion, setExpansion] = useState({ keys: null, target: null });
   const groupLabel = (label, count) => <span className="cad-analysis-group-label">{label}<span>{count}</span></span>;
-  const items = (mode === 'manufacturing' ? [[features[0]?.definition?.name ?? '外圆环槽', ['ring_groove']]] : groups).map(([label, kinds]) => {
+  const isGeometry = mode === 'geometry';
+  const targetId = isGeometry && picked.includes(treeTarget?.id) ? treeTarget.id : null;
+  const containsTarget = feature => Boolean(targetId && feature.faceIds.includes(targetId));
+  const targetGroups = [];
+  const geometryName = (name, geometry, title) => {
+    const usage = isGeometry && geometry ? geometryUsage(geometry.faceIds, usedFaces) : undefined;
+    return <span className="cad-analysis-tree-name" data-geometry-usage={usage}
+      title={usage ? [title, usageLabels[usage]].filter(Boolean).join(' · ') : title}>
+      {name}{usage && <span className="cad-analysis-visually-hidden"> · {usageLabels[usage]}</span>}
+    </span>;
+  };
+  const items = (mode === 'manufacturing' ? featureDefinitions.map(schema => [
+    features.find(row => row.type === schema.type)?.definition?.name ?? schema.name, [schema.type],
+  ]) : groups).map(([label, kinds]) => {
     const rows = features.filter(item => kinds.includes(item.type));
-    return { key: label, label: groupLabel(label, rows.length), children: rows.map(item =>
+    if (rows.some(containsTarget)) targetGroups.push(kinds[0]);
+    return { key: kinds[0], label: groupLabel(label, rows.length), children: rows.map(item =>
       <button key={item.id} type="button" className="cad-analysis-tree-row" aria-pressed={selected === item.id}
+        data-tree-target={containsTarget(item) || undefined}
         data-related={related.some(match => match.id === item.id)} onClick={() => onFeature(item.id)}>
         {item.type === 'plane' ? <BorderOutlined /> : <DatabaseOutlined />}
-        <span className="cad-analysis-tree-name" title={item.id}>{featureName(item)}
-          {mode === 'manufacturing' && <small>{item.id}{item.definition && ` · ${item.definition.code}`}</small>}</span>
+        {isGeometry ? geometryName(featureName(item), item, item.id) : <span className="cad-analysis-tree-name" title={item.id}>
+          {featureName(item)}<small>{item.id}{item.definition && ` · ${item.definition.code}`}</small>
+        </span>}
         <Tag color={reviewColors[item.status]}>{statusNames[item.status]}</Tag>
       </button>) };
   }).filter(item => item.children.length);
-  if (mode === 'manufacturing') return items.length ? <Collapse size="small" ghost defaultActiveKey={items.map(item => item.key)} items={items} /> :
-    <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无加工特征"><Button size="small" onClick={onPlan}>生成预览</Button></Empty>;
   const importedGroups = [['catia', 'CATIA 设计特征', imported.catia], ['profile', 'CATIA 轴类主轮廓', imported.profile],
     ['stepProfile', 'STEP 轴类主轮廓', stepProfile]]
     .filter(([, , rows]) => rows.length);
-  const hasImported = importedGroups.length > 0;
-  items.unshift(...importedGroups.map(([key, title, rows]) => ({
-    key, label: groupLabel(title, rows.length),
-    children: rows.map(row => <button key={row.id} type="button" className="cad-analysis-tree-row"
-      aria-pressed={selected === row.id} onClick={() => onFeature(row.id)}>
-      <DatabaseOutlined /><span className="cad-analysis-tree-name">{row.name}</span>
-      {row.matches.length === 1 && <Tag color="blue">{row.family === 'stepProfile' ? `${row.item.faceIds.length} 个面` : '候选面'}</Tag>}
-    </button>),
-  })));
-  const makeFaceRows = rows => rows.map(face =>
-    <button key={face.id} type="button" className="cad-analysis-tree-row" aria-pressed={picked.includes(face.id)}
-      onClick={event => onFace(face.id, event.ctrlKey || event.metaKey)}>{face.id}</button>);
-  if (unassigned.length) items.push({ key: 'unassigned', label: groupLabel('未归属几何面', unassigned.length), children: makeFaceRows(unassigned) });
-  if (ignored.length) items.push({ key: 'ignored', label: groupLabel('已忽略', ignored.length), children: makeFaceRows(ignored) });
-  return <Collapse size="small" ghost defaultActiveKey={hasImported ? [imported.catia.length ? 'catia' : 'stepProfile'] : items.map(item => item.key).filter(key => !['unassigned', 'ignored'].includes(key))} items={items} />;
+  if (isGeometry) {
+    items.unshift(...importedGroups.map(([key, title, rows]) => ({
+      key, label: groupLabel(title, rows.length),
+      children: rows.map(row => <button key={row.id} type="button" className="cad-analysis-tree-row"
+        aria-pressed={selected === row.id} onClick={() => onFeature(row.id)}>
+        <DatabaseOutlined />{geometryName(row.name, row.matches.length === 1 ? row.matches[0] : null)}
+        {row.matches.length === 1 && <Tag color="blue">{row.family === 'stepProfile' ? `${row.item.faceIds.length} 个面` : '候选面'}</Tag>}
+      </button>),
+    })));
+    const makeFaceRows = rows => rows.map(face =>
+      <button key={face.id} type="button" className="cad-analysis-tree-row" aria-pressed={picked.includes(face.id)}
+        data-tree-target={face.id === targetId || undefined}
+        onClick={event => onFace(face.id, event.ctrlKey || event.metaKey)}>{face.id}</button>);
+    if (targetId && !targetGroups.length) {
+      if (unassigned.some(face => face.id === targetId)) targetGroups.push('unassigned');
+      else if (ignored.some(face => face.id === targetId)) targetGroups.push('ignored');
+      else {
+        targetGroups.push('picked-face');
+        items.push({ key: 'picked-face', label: groupLabel('当前选中面', 1), children: makeFaceRows([{ id: targetId }]) });
+      }
+    }
+    if (unassigned.length) items.push({ key: 'unassigned', label: groupLabel('未归属几何面', unassigned.length), children: makeFaceRows(unassigned) });
+    if (ignored.length) items.push({ key: 'ignored', label: groupLabel('已忽略', ignored.length), children: makeFaceRows(ignored) });
+  }
+
+  const defaultKeys = importedGroups.length ? [importedGroups[0][0]]
+    : items.map(item => item.key).filter(key => !['unassigned', 'ignored', 'picked-face'].includes(key));
+  const expandedKeys = expansion.keys ?? defaultKeys;
+  const activeKeys = expansion.target === treeTarget ? expandedKeys : [...new Set([...expandedKeys, ...targetGroups])];
+
+  useEffect(() => {
+    if (!targetId) return;
+    const row = tree.current?.querySelector('[data-tree-target="true"]');
+    const viewport = tree.current?.parentElement;
+    if (!row || !viewport) return;
+    const reveal = () => {
+      const item = row.getBoundingClientRect();
+      const bounds = viewport.getBoundingClientRect();
+      if (item.top < bounds.top) viewport.scrollTop += item.top - bounds.top;
+      else if (item.bottom > bounds.bottom) viewport.scrollTop += item.bottom - bounds.bottom;
+    };
+    const frame = window.requestAnimationFrame(reveal);
+    const panel = row.closest('.ant-collapse-content');
+    panel?.addEventListener('transitionend', reveal, { once: true });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      panel?.removeEventListener('transitionend', reveal);
+    };
+  }, [targetId, treeTarget]);
+
+  if (!isGeometry) {
+    return items.length ? <Collapse size="small" ghost defaultActiveKey={items.map(item => item.key)} items={items} /> :
+      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无加工特征"><Button size="small" onClick={onPlan}>生成预览</Button></Empty>;
+  }
+  return <div ref={tree}><Collapse size="small" ghost activeKey={activeKeys}
+    onChange={keys => setExpansion({ keys, target: treeTarget })} items={items} /></div>;
 }
 
 function DetailGrid({ items }) {
@@ -142,6 +211,11 @@ function ImportedDetails({ row, onFace }) {
 function AnalysisDetails({ job, result, feature, importedRow, imported, folderData, picked, faces, related, onFeature, onFace, onReview,
   onRole, selectedRole, onRoleFace, ignored, saving }) {
   const face = picked.length === 1 ? faces.find(item => item.id === picked[0]) : null;
+  const schema = featureSchema(feature);
+  const outputs = feature && (Array.isArray(feature.definition?.outputs)
+    ? schema?.outputs.filter(({ key }) => Object.hasOwn(feature.parameters, key))
+      .map(({ key, label, unit }) => ({ key, label: [label, unit].filter(Boolean).join(' '), children: showValue(feature.parameters[key]) }))
+    : Object.entries(feature.parameters).map(([key, value]) => ({ key, label: parameterLabels[key] ?? key, children: showValue(value) })));
   if (importedRow) return <ImportedDetails row={importedRow} onFace={onFace} />;
   if (feature) return <>
     <h3>{featureName(feature)}</h3>
@@ -149,17 +223,17 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
       <Tag color={reviewColors[feature.status]}>{statusNames[feature.status]}</Tag>
       {feature.roleBindingSource === 'manual' && <Tag color="purple">人工绑面</Tag>}
       {feature.definition && <Tag>{feature.definition.code}</Tag>}</Space>
-    {feature.faceRoles && <DetailSection title="角色与几何面" detail={`${Object.keys(roleLabels).filter(role => feature.faceRoles[role]?.length).length}/${Object.keys(roleLabels).length} 已绑定`}>
-      <div className="cad-manufacturing-roles">{Object.entries(roleLabels).map(([role, label]) => <div key={role}>
+    {feature.faceRoles && <DetailSection title="角色与几何面">
+      <div className="cad-manufacturing-roles">{schema?.roles.map(({ key: role, label, color }) => <div key={role}>
         <Button size="small" aria-pressed={selectedRole === role} onClick={() => onRole(role)} disabled={!feature.faceRoles[role]?.length}>
-          <i className="cad-role-color" style={{ backgroundColor: roleColors[role] }} />{label}
+          <i className="cad-role-color" style={{ backgroundColor: color ?? defaultRoleColor }} />{label}
         </Button>
         <Space wrap size={4}>{(feature.faceRoles[role] ?? []).map(id => <Button key={id} size="small" onClick={() => onRoleFace(role, id)}>{id}</Button>)}</Space>
       </div>)}</div>
     </DetailSection>}
-    {Object.keys(feature.parameters).length > 0 && <DetailSection title={isManufacturingFeature(feature) ? '输出参数' : '几何参数'}
+    {outputs?.length > 0 && <DetailSection title={isManufacturingFeature(feature) ? '输出参数' : '几何参数'}
       detail={isManufacturingFeature(feature) && feature.source === 'geometry' ? 'OCCT 精确几何' : undefined}>
-      <DetailGrid items={Object.entries(feature.parameters).map(([key, value]) => ({ key, label: parameterLabels[key] ?? key, children: showValue(value) }))} />
+      <DetailGrid items={outputs} />
     </DetailSection>}
     {feature.roleBindingSource === 'manual' && <Alert showIcon type="info" message="绑定已人工调整，尺寸待复核。" />}
     <DetailSection title="制造要求">
@@ -288,6 +362,8 @@ function CadAnalysisWorkspace({ api }) {
   const [dialog, setDialog] = useState('');
   const [planOpen, setPlanOpen] = useState(false);
   const [treeMode, setTreeMode] = useState(null);
+  const [treeTarget, setTreeTarget] = useState(null);
+  const [focusRequest, setFocusRequest] = useState(null);
   const [selectedRole, setSelectedRole] = useState(null);
   const [bottomTab, setBottomTab] = useState('pipeline');
   const [selected, setSelected] = useState(null);
@@ -310,6 +386,7 @@ function CadAnalysisWorkspace({ api }) {
         setError('');
         const linked = activeCadFeatures(current?.result, current?.review).find(feature => feature.id === linkedFeature);
         setSelected(linked?.id ?? null);
+        setFocusRequest(featureFocus(linked, current?.result?.shaftProfile?.axis));
         setTreeMode(linked ? isManufacturingFeature(linked) ? 'manufacturing' : 'geometry' : null);
         setSelectedRole(null);
         setPicked([]);
@@ -336,7 +413,12 @@ function CadAnalysisWorkspace({ api }) {
   }, [api, jobId, isActive]);
 
   const result = job?.result;
-  const recognitionState = ringRecognitionState(result);
+  const roleColors = useMemo(() => {
+    const settings = jobFeatureDefinitions(result);
+    return Object.fromEntries(featureDefinitions.flatMap(schema =>
+      (settings?.[schema.code]?.roles ?? schema.roles).map(role => [`${schema.code}:${role.key}`, role.color ?? defaultRoleColor])));
+  }, [result]);
+  const recognitionState = recognitionStateOf(result);
   const folderData = job?.recognitionFolder;
   const imported = useMemo(() => recognitionOverview(folderData, result?.features), [folderData, result?.features]);
   const stepProfile = useMemo(() => (result?.shaftProfile?.segments ?? []).map((item, index) => ({
@@ -347,10 +429,14 @@ function CadAnalysisWorkspace({ api }) {
     ?? stepProfile.find(item => item.id === selected);
   const features = activeCadFeatures(result, job?.review);
   const manufacturing = features.filter(isManufacturingFeature);
+  const usedManufacturingIds = new Set(manufacturing.map(row => row.id));
+  const usedFaces = new Set(manufacturing.flatMap(row => row.faceIds));
   const geometric = features.filter(feature => !isManufacturingFeature(feature));
+  const usedGeometryCount = geometric.filter(feature => geometryUsage(feature.faceIds, usedFaces) === 'used').length;
   const reviewedById = new Map((job?.review?.features ?? result?.features ?? noRows).filter(isManufacturingFeature).map(row => [row.id, row]));
   const candidates = (result?.features ?? noRows).filter(row => isManufacturingFeature(row) && reviewedById.has(row.id)).map(row => reviewedById.get(row.id));
-  const skipped = result?.manufacturingPlan?.skippedRingGrooves ?? noRows;
+  const recordedSkipped = result?.manufacturingPlan?.skipped ?? result?.manufacturingPlan?.skippedRingGrooves;
+  const skipped = recordedSkipped ?? noRows;
   const mode = treeMode ?? (manufacturing.length ? 'manufacturing' : 'geometry');
   const treeFeatures = mode === 'manufacturing' ? manufacturing : geometric;
   const machiningConfirmed = manufacturing.filter(row => row.status === 'confirmed').length;
@@ -362,10 +448,10 @@ function CadAnalysisWorkspace({ api }) {
   const highlightedFeature = feature ?? (expandPairedFace && picked.length === 1 && related.length === 1 ? related[0] : null);
   const highlightedGroup = importedRow?.matches.length === 1 ? importedRow.matches[0].faceIds :
     highlightedFeature?.faceIds ?? (mate ? [mate] : noRows);
-  const coloredRoles = Object.entries(feature?.faceRoles ?? {}).flatMap(([role, ids]) =>
-    !selectedRole || role === selectedRole ? ids.map(id => [id, role]) : []);
+  const schema = featureSchema(feature);
+  const coloredRoles = schema?.roles.flatMap(({ key }) =>
+    !selectedRole || key === selectedRole ? (feature.faceRoles?.[key] ?? []).map(id => [id, `${schema.code}:${key}`]) : []) ?? noRows;
   const unassigned = faces.filter(face => !features.some(item => item.faceIds.includes(face.id)) && !ignored.some(item => item.id === face.id));
-  const pendingCount = treeFeatures.filter(item => item.status === 'pending').length;
   const mappedCount = faces.filter(face => face.meshKey && face.triangleCount > 0).length;
   const diagnostics = [...new Set([job?.error?.message, ...(result?.warnings ?? [])].filter(Boolean))]
     .filter(note => !folderData?.pmi.length || note !== '公差、粗糙度和 PMI 当前未提取。');
@@ -382,17 +468,30 @@ function CadAnalysisWorkspace({ api }) {
       })),
     } }),
   }, null, 2) : '';
-  const clear = () => { setPicked([]); setSelected(null); setSelectedRole(null); };
+  const clear = () => { setPicked([]); setSelected(null); setSelectedRole(null); setTreeTarget(null); setFocusRequest(null); };
   function pick(id, multi) {
+    setTreeTarget(null);
+    setFocusRequest(null);
     setSelected(null);
     setSelectedRole(null);
     setExpandPairedFace(Boolean(id && !multi));
     setPicked(previous => !id ? [] : !multi ? [id] : previous.includes(id) ? previous.filter(item => item !== id) : [...previous, id]);
   }
+  function pickModelFace(id, multi) {
+    pick(id, multi);
+    if (!id) return;
+    setTreeMode('geometry');
+    if (!multi || !picked.includes(id)) setTreeTarget({ id });
+  }
   function selectFeature(id, locate = false) {
+    setTreeTarget(null);
     setPicked([]);
     setSelectedRole(null);
     setSelected(id);
+    const target = features.find(row => row.id === id);
+    const importedTarget = [...imported.catia, ...imported.profile, ...stepProfile].find(row => row.id === id);
+    const candidate = importedTarget?.matches.length === 1 ? importedTarget.matches[0] : null;
+    setFocusRequest(featureFocus(target ?? candidate, result?.shaftProfile?.axis));
     setTreeMode(manufacturing.some(row => row.id === id) ? 'manufacturing' : 'geometry');
     if (locate) workspaceGrid.current?.scrollIntoView({ block: 'nearest' });
   }
@@ -532,18 +631,26 @@ function CadAnalysisWorkspace({ api }) {
         </div>
         <div className="cad-analysis-tree-body">
           <FeatureTree key={`${jobId}:${mode}`} mode={mode} features={treeFeatures} imported={imported} stepProfile={stepProfile} unassigned={unassigned}
-            ignored={faces.filter(face => ignored.some(item => item.id === face.id))} selected={selected} related={related} picked={picked}
-            onFeature={selectFeature} onFace={pick} onPlan={() => setPlanOpen(true)} />
+            ignored={faces.filter(face => ignored.some(item => item.id === face.id))} selected={selected} related={related} picked={picked} usedFaces={usedFaces}
+            treeTarget={treeTarget} onFeature={selectFeature} onFace={pick} onPlan={() => setPlanOpen(true)} />
         </div>
-        <footer>{mode === 'manufacturing' ? <div>已确认 {machiningConfirmed} · 待确认 {pendingCount}</div> :
-          <div>{faces.length} 个几何面 · 未归属 {unassigned.length} · 映射 {mappedCount}/{faces.length}</div>}</footer>
+        <footer>{mode === 'manufacturing' ? <>
+          <div>加工特征共 {manufacturing.length} 项</div>
+          <div>几何特征共 {geometric.length} 项 · 已使用 {usedGeometryCount} 项 · 未使用 {geometric.length - usedGeometryCount} 项</div>
+        </> : <>
+            <div className="cad-analysis-tree-legend" aria-label="几何特征使用状态">
+              {Object.entries(usageLabels).map(([usage, label]) => <span key={usage} data-geometry-usage={usage}>{label}</span>)}
+            </div>
+            <div>{faces.length} 个几何面 · 未归属 {unassigned.length} · 映射 {mappedCount}/{faces.length}</div>
+          </>}</footer>
       </aside>
       <section className="cad-analysis-panel cad-analysis-model">
         <header><div><h2>三维查看器</h2><span>model.glb · 逐面网格 · {mappedCount}/{faces.length} 面已映射</span></div>
           <span>面 {formatCount(faces.length)} · 三角面 {formatCount(result.triangleCount)}</span></header>
         <Suspense fallback={<p role="status">正在加载 Three.js</p>}>
           <AnalysisViewer key={jobId} api={api} endpoint={jobEndpoint('GET', jobId, 'model')} faces={faces}
-            picked={picked} featureFaces={selectedRole ? noRows : highlightedGroup} roleFaces={coloredRoles} roleColors={roleColors} onPick={pick} onClear={clear}
+            picked={picked} featureFaces={selectedRole ? noRows : highlightedGroup} roleFaces={coloredRoles} roleColors={roleColors} onPick={pickModelFace} onClear={clear}
+            focusRequest={focusRequest}
             selectionLabel={importedRow ? importedRow.name : highlightedFeature ? `${highlightedFeature.id} ${featureName(highlightedFeature)}` : undefined} />
         </Suspense>
       </section>
@@ -594,9 +701,9 @@ function CadAnalysisWorkspace({ api }) {
     {dialog === 'bindRoles' && feature ? <RoleBindingDialog feature={feature} faces={faces} busy={saving} onClose={() => setDialog('')}
       onSave={values => saveReview('bindRoles', values)} /> : dialog && <ReviewDialog key={dialog} operation={dialog} feature={feature} saving={saving}
       onCancel={() => setDialog('')} onSave={values => saveReview(dialog, values)} />}
-    {planOpen && result && <GenerationPlan candidates={candidates} skipped={skipped} currentIds={manufacturing.filter(row => candidates.some(candidate => candidate.id === row.id)).map(row => row.id)}
-      diagnosticsRecorded={Array.isArray(result.manufacturingPlan?.skippedRingGrooves)}
-      definition={result.featureDefinitions?.ringGroove} recognitionState={recognitionState} fileName={job.fileName} faceCount={faces.length} geometryCount={geometric.length}
+    {planOpen && result && <GenerationPlan candidates={candidates} skipped={skipped} currentIds={candidates.filter(row => usedManufacturingIds.has(row.id)).map(row => row.id)}
+      diagnosticsRecorded={Array.isArray(recordedSkipped)}
+      definitions={jobFeatureDefinitions(result)} recognitionState={recognitionState} fileName={job.fileName} faceCount={faces.length} geometryCount={geometric.length}
       busy={saving} canReparse={!busy && !isActive && !saving} onReparse={() => start()} onClose={() => setPlanOpen(false)}
       onApply={manufacturingIds => saveReview('generateManufacturing', { manufacturingIds })} />}
   </div>;

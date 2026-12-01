@@ -1,0 +1,1240 @@
+{
+  "SHAFT_RING_GROOVE": {
+    "code": "SHAFT_RING_GROOVE",
+    "type": "ring_groove",
+    "name": "外圆环槽",
+    "family": "轴类",
+    "description": "槽底和两侧较大的外圆通过完整同轴圆边连接径向槽壁，连接处可经过相切圆角。",
+    "roles": [
+      {
+        "key": "bottom",
+        "label": "槽底",
+        "kind": "cylinder",
+        "description": "与主轴同轴的完整外圆柱面",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "leftWall",
+        "label": "左槽壁",
+        "kind": "plane",
+        "description": "左侧径向平面",
+        "color": "#057f74"
+      },
+      {
+        "key": "rightWall",
+        "label": "右槽壁",
+        "kind": "plane",
+        "description": "右侧径向平面",
+        "color": "#bd5708"
+      },
+      {
+        "key": "transition",
+        "label": "过渡圆角",
+        "kind": "torus",
+        "description": "连接槽壁的相切圆角面",
+        "optional": true,
+        "color": "#2563eb"
+      }
+    ],
+    "basicInfo": [
+      {
+        "key": "minimumWidthMm",
+        "title": "最小槽宽",
+        "unit": "mm",
+        "value": 0.2,
+        "min": 0.000001,
+        "optional": false
+      },
+      {
+        "key": "minimumDepthMm",
+        "title": "最小槽深",
+        "unit": "mm",
+        "value": 0.1,
+        "min": 0.000001,
+        "optional": false
+      },
+      {
+        "key": "maximumBottomLengthMm",
+        "title": "最大槽底长度",
+        "unit": "mm",
+        "value": 10,
+        "min": 0.000001,
+        "optional": true
+      }
+    ],
+    "conditions": [
+      {
+        "title": "槽底",
+        "description": "槽底为完整的同轴外圆柱面。"
+      },
+      {
+        "title": "连接",
+        "description": "沿完整同轴圆边直接或跨相切圆角连接径向槽壁，槽壁外侧连接较大的外圆。"
+      },
+      {
+        "title": "尺寸",
+        "description": "槽宽与两侧槽深须达到下限，槽底圆柱段长度须在设置的上限内。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "widthMm",
+        "label": "槽宽",
+        "source": "两侧槽壁的轴向距离",
+        "unit": "mm"
+      },
+      {
+        "key": "bottomLengthMm",
+        "label": "槽底长度",
+        "source": "槽底圆柱段的轴向长度",
+        "unit": "mm"
+      },
+      {
+        "key": "bottomDiameterMm",
+        "label": "槽底直径",
+        "source": "槽底圆柱直径",
+        "unit": "mm"
+      },
+      {
+        "key": "leftDepthMm",
+        "label": "左槽深",
+        "source": "左侧外圆半径减去槽底半径",
+        "unit": "mm"
+      },
+      {
+        "key": "rightDepthMm",
+        "label": "右槽深",
+        "source": "右侧外圆半径减去槽底半径",
+        "unit": "mm"
+      },
+      {
+        "key": "startMm",
+        "label": "轴向起点",
+        "source": "左槽壁相对主轮廓起点的位置",
+        "unit": "mm"
+      },
+      {
+        "key": "endMm",
+        "label": "轴向终点",
+        "source": "右槽壁相对主轮廓起点的位置",
+        "unit": "mm"
+      }
+    ],
+    "samples": "D002_1-3001B 验证直接连接的环槽，A092-0003 验证带圆角过渡的环槽。",
+    "enabled": true
+  },
+  "SHAFT_RADIAL_HOLE": {
+    "code": "SHAFT_RADIAL_HOLE",
+    "type": "radial_through_hole",
+    "name": "径向通孔",
+    "family": "轴类",
+    "description": "从已确认贯通的圆柱孔中，识别孔轴经过零件主轴且方向接近垂直的孔。开口由贯通性判定校验。",
+    "roles": [
+      {
+        "key": "bore",
+        "label": "孔壁",
+        "kind": "cylinder",
+        "description": "贯通孔的内圆柱面，可由多个分片组成",
+        "color": "#7c3aed"
+      }
+    ],
+    "basicInfo": [
+      {
+        "key": "minimumDiameterMm",
+        "title": "最小孔径",
+        "unit": "mm",
+        "value": null,
+        "min": 0.000001,
+        "optional": true
+      },
+      {
+        "key": "maximumDiameterMm",
+        "title": "最大孔径",
+        "unit": "mm",
+        "value": null,
+        "min": 0.000001,
+        "optional": true
+      },
+      {
+        "key": "maximumAngleDeviationDeg",
+        "title": "垂直角度容差",
+        "unit": "°",
+        "value": 5,
+        "min": 0,
+        "max": 45
+      }
+    ],
+    "conditions": [
+      {
+        "title": "贯通性",
+        "description": "孔壁为现有几何判定识别出的通孔，具有两个开口。"
+      },
+      {
+        "title": "方向",
+        "description": "孔轴经过零件主轴，实际夹角在垂直容差内。"
+      },
+      {
+        "title": "孔径",
+        "description": "实际孔径满足已设置的上下限。",
+        "range": [
+          "minimumDiameterMm",
+          "maximumDiameterMm"
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "孔径",
+        "source": "孔壁圆柱直径",
+        "unit": "mm"
+      },
+      {
+        "key": "axisAngleDeg",
+        "label": "孔轴与主轴夹角",
+        "source": "两轴方向的锐角",
+        "unit": "°"
+      },
+      {
+        "key": "stationMm",
+        "label": "轴向位置",
+        "source": "孔中心在零件主轴上的投影",
+        "unit": "mm"
+      },
+      {
+        "key": "axis",
+        "label": "孔轴方向",
+        "source": "孔壁圆柱的轴向量",
+        "unit": ""
+      }
+    ],
+    "samples": "P02_radial_holes 验证 Ø8 径向通孔和同件盲孔。",
+    "enabled": true
+  },
+  "SHAFT_RADIAL_BLIND_HOLE": {
+    "code": "SHAFT_RADIAL_BLIND_HOLE",
+    "type": "radial_blind_hole",
+    "name": "径向盲孔",
+    "family": "轴类",
+    "description": "识别孔轴经过零件主轴、方向接近垂直且具有封闭平底的盲孔。",
+    "roles": [
+      {
+        "key": "bore",
+        "label": "孔壁",
+        "kind": "cylinder",
+        "description": "盲孔的内圆柱面，可由多个分片组成",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "floor",
+        "label": "孔底",
+        "kind": "plane",
+        "description": "与孔壁共用完整圆边、封闭孔轴的平面",
+        "color": "#057f74"
+      }
+    ],
+    "basicInfo": [
+      {
+        "key": "minimumDiameterMm",
+        "title": "最小孔径",
+        "unit": "mm",
+        "value": null,
+        "min": 0.000001,
+        "optional": true
+      },
+      {
+        "key": "maximumDiameterMm",
+        "title": "最大孔径",
+        "unit": "mm",
+        "value": null,
+        "min": 0.000001,
+        "optional": true
+      },
+      {
+        "key": "maximumAngleDeviationDeg",
+        "title": "垂直角度容差",
+        "unit": "°",
+        "value": 5,
+        "min": 0,
+        "max": 45
+      },
+      {
+        "key": "minimumDepthMm",
+        "title": "最小孔深",
+        "unit": "mm",
+        "value": null,
+        "min": 0.000001,
+        "optional": true
+      },
+      {
+        "key": "maximumDepthMm",
+        "title": "最大孔深",
+        "unit": "mm",
+        "value": null,
+        "min": 0.000001,
+        "optional": true
+      }
+    ],
+    "conditions": [
+      {
+        "title": "封底",
+        "description": "孔壁一端开口，另一端沿同轴圆边与垂直于孔轴的平底相接。"
+      },
+      {
+        "title": "方向",
+        "description": "孔轴经过零件主轴，实际夹角在垂直容差内。"
+      },
+      {
+        "title": "孔径",
+        "description": "实际孔径满足已设置的上下限。",
+        "range": [
+          "minimumDiameterMm",
+          "maximumDiameterMm"
+        ]
+      },
+      {
+        "title": "孔深",
+        "description": "孔口至平底的轴向深度满足已设置的上下限。",
+        "range": [
+          "minimumDepthMm",
+          "maximumDepthMm"
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "孔径",
+        "source": "孔壁圆柱直径",
+        "unit": "mm"
+      },
+      {
+        "key": "depthMm",
+        "label": "孔深",
+        "source": "沿孔轴从孔口最外侧至平底的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "axisAngleDeg",
+        "label": "孔轴与主轴夹角",
+        "source": "两轴方向的锐角",
+        "unit": "°"
+      },
+      {
+        "key": "stationMm",
+        "label": "轴向位置",
+        "source": "孔中心在零件主轴上的投影",
+        "unit": "mm"
+      },
+      {
+        "key": "axis",
+        "label": "孔轴方向",
+        "source": "孔壁圆柱的轴向量",
+        "unit": ""
+      }
+    ],
+    "samples": "P02_radial_holes 验证 Ø6 × 12 mm 径向平底盲孔，同件 Ø8 通孔及 Ø10 轴向盲孔为对照。",
+    "enabled": true
+  },
+  "SHAFT_EXTERNAL_CYLINDER": {
+    "code": "SHAFT_EXTERNAL_CYLINDER",
+    "type": "shaft_external_surface",
+    "name": "外圆",
+    "family": "轴类",
+    "description": "来自轴类主轮廓的同轴外圆段，保留外圆上的开孔。",
+    "roles": [
+      {
+        "key": "surface",
+        "label": "外圆柱面",
+        "kind": "cylinder",
+        "description": "同一外圆段对应的圆柱面",
+        "color": "#7c3aed"
+      }
+    ],
+    "basicInfo": [
+      {
+        "key": "minimumDiameterMm",
+        "title": "最小外径",
+        "unit": "mm",
+        "value": null,
+        "min": 0.000001,
+        "optional": true
+      },
+      {
+        "key": "maximumDiameterMm",
+        "title": "最大外径",
+        "unit": "mm",
+        "value": null,
+        "min": 0.000001,
+        "optional": true
+      },
+      {
+        "key": "minimumLengthMm",
+        "title": "最小轴向长度",
+        "unit": "mm",
+        "value": null,
+        "min": 0.000001,
+        "optional": true
+      }
+    ],
+    "conditions": [
+      {
+        "title": "同轴外圆",
+        "description": "来自与零件主轴同轴的外圆段。已识别的环槽槽底由环槽定义覆盖。"
+      },
+      {
+        "title": "外径",
+        "description": "实际外径满足已设置的上下限。",
+        "range": [
+          "minimumDiameterMm",
+          "maximumDiameterMm"
+        ]
+      },
+      {
+        "title": "长度",
+        "description": "外圆段长度满足已设置的下限。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "外径",
+        "source": "外圆直径",
+        "unit": "mm"
+      },
+      {
+        "key": "lengthMm",
+        "label": "轴向长度",
+        "source": "外圆段轴向跨度",
+        "unit": "mm"
+      },
+      {
+        "key": "startMm",
+        "label": "轴向起点",
+        "source": "外圆段起点",
+        "unit": "mm"
+      },
+      {
+        "key": "endMm",
+        "label": "轴向终点",
+        "source": "外圆段终点",
+        "unit": "mm"
+      }
+    ],
+    "samples": "P02_radial_holes 验证 Ø40 × 125 mm 和 Ø32 × 35 mm 两段外圆。",
+    "enabled": true
+  },
+  "SHAFT_FACE": {
+    "code": "SHAFT_FACE",
+    "type": "shaft_end_face",
+    "name": "端面",
+    "family": "轴类",
+    "description": "识别轴类主轮廓两端的平面，包括被槽口分隔的环形端面。",
+    "roles": [
+      {
+        "key": "surface",
+        "label": "端平面",
+        "kind": "plane",
+        "description": "同一端面的一个或多个共面几何面",
+        "color": "#7c3aed"
+      }
+    ],
+    "basicInfo": [
+      {
+        "key": "minimumDiameterMm",
+        "title": "最小外径",
+        "unit": "mm",
+        "value": null,
+        "min": 0.000001,
+        "optional": true
+      },
+      {
+        "key": "maximumDiameterMm",
+        "title": "最大外径",
+        "unit": "mm",
+        "value": null,
+        "min": 0.000001,
+        "optional": true
+      }
+    ],
+    "conditions": [
+      {
+        "title": "端部",
+        "description": "完整端面直接或经同轴过渡面连接外圆。开放槽分隔的环形端面各片应共面、同内外径，并且各片两侧均连接槽壁。"
+      },
+      {
+        "title": "外径",
+        "description": "实际外径满足已设置的上下限。",
+        "range": [
+          "minimumDiameterMm",
+          "maximumDiameterMm"
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "外径",
+        "source": "端面外边界的直径",
+        "unit": "mm"
+      },
+      {
+        "key": "stationMm",
+        "label": "轴向位置",
+        "source": "该面在轴类主轮廓上的位置",
+        "unit": "mm"
+      },
+      {
+        "key": "areaMm2",
+        "label": "端面面积",
+        "source": "同一端面的各分片实际面积之和",
+        "unit": "mm²"
+      }
+    ],
+    "samples": "P02 验证完整端面，A066Z-107 验证跨圆角及锥面的端面，A095-0007 验证槽口分隔的环形端面。",
+    "enabled": true
+  },
+  "SHAFT_SHOULDER_FACE": {
+    "code": "SHAFT_SHOULDER_FACE",
+    "type": "shaft_shoulder_face",
+    "name": "台阶肩面",
+    "family": "轴类",
+    "description": "识别连接两段不同直径同轴外圆的径向平面。",
+    "roles": [
+      {
+        "key": "surface",
+        "label": "肩平面",
+        "kind": "plane",
+        "description": "分别与台阶两侧外圆共享圆边的径向平面",
+        "color": "#7c3aed"
+      }
+    ],
+    "basicInfo": [
+      {
+        "key": "minimumRadialWidthMm",
+        "title": "最小径向宽度",
+        "unit": "mm",
+        "value": null,
+        "min": 0.000001,
+        "optional": true
+      }
+    ],
+    "conditions": [
+      {
+        "title": "台阶连接",
+        "description": "与两侧不同直径的同轴外圆共享边界。已识别的环槽槽壁由环槽定义覆盖。"
+      },
+      {
+        "title": "宽度",
+        "description": "肩面径向宽度满足已设置的下限。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "radialWidthMm",
+        "label": "径向宽度",
+        "source": "台阶两侧外圆半径之差",
+        "unit": "mm"
+      },
+      {
+        "key": "stationMm",
+        "label": "轴向位置",
+        "source": "该面在轴类主轮廓上的位置",
+        "unit": "mm"
+      },
+      {
+        "key": "outerDiameterMm",
+        "label": "外边界直径",
+        "source": "较大外圆直径",
+        "unit": "mm"
+      },
+      {
+        "key": "innerDiameterMm",
+        "label": "内边界直径",
+        "source": "较小外圆直径",
+        "unit": "mm"
+      },
+      {
+        "key": "areaMm2",
+        "label": "肩面面积",
+        "source": "肩平面实际面积",
+        "unit": "mm²"
+      }
+    ],
+    "samples": "P02_radial_holes 验证轴向 125 mm、径向宽度 4 mm 的台阶肩面。",
+    "enabled": true
+  },
+  "SHAFT_AXIAL_BLIND_HOLE": {
+    "code": "SHAFT_AXIAL_BLIND_HOLE",
+    "type": "axial_blind_hole",
+    "name": "轴向盲孔",
+    "family": "轴类",
+    "description": "识别从零件端面开口、孔轴与主轴同轴且具有封闭平底的盲孔。",
+    "roles": [
+      {
+        "key": "bore",
+        "label": "孔壁",
+        "kind": "cylinder",
+        "description": "盲孔的内圆柱面，可由多个分片组成",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "floor",
+        "label": "孔底",
+        "kind": "plane",
+        "description": "与孔壁共用完整圆边、封闭孔轴的平面",
+        "color": "#057f74"
+      }
+    ],
+    "basicInfo": [
+      {
+        "key": "minimumDiameterMm",
+        "title": "最小孔径",
+        "unit": "mm",
+        "value": null,
+        "min": 0.000001,
+        "optional": true
+      },
+      {
+        "key": "maximumDiameterMm",
+        "title": "最大孔径",
+        "unit": "mm",
+        "value": null,
+        "min": 0.000001,
+        "optional": true
+      },
+      {
+        "key": "minimumDepthMm",
+        "title": "最小孔深",
+        "unit": "mm",
+        "value": null,
+        "min": 0.000001,
+        "optional": true
+      },
+      {
+        "key": "maximumDepthMm",
+        "title": "最大孔深",
+        "unit": "mm",
+        "value": null,
+        "min": 0.000001,
+        "optional": true
+      }
+    ],
+    "conditions": [
+      {
+        "title": "同轴和端部开口",
+        "description": "圆柱孔壁与主轴同轴，孔口位于零件端面。"
+      },
+      {
+        "title": "封底",
+        "description": "孔壁另一端沿完整圆边连接垂直于孔轴的平底。"
+      },
+      {
+        "title": "孔径",
+        "description": "实际孔径满足已设置的上下限。",
+        "range": [
+          "minimumDiameterMm",
+          "maximumDiameterMm"
+        ]
+      },
+      {
+        "title": "孔深",
+        "description": "实际孔深满足已设置的上下限。",
+        "range": [
+          "minimumDepthMm",
+          "maximumDepthMm"
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "孔径",
+        "source": "孔壁圆柱直径",
+        "unit": "mm"
+      },
+      {
+        "key": "depthMm",
+        "label": "孔深",
+        "source": "孔口到平底的轴向距离",
+        "unit": "mm"
+      },
+      {
+        "key": "entryStationMm",
+        "label": "孔口轴向位置",
+        "source": "孔口相对轴类主轮廓起点的位置",
+        "unit": "mm"
+      },
+      {
+        "key": "floorStationMm",
+        "label": "孔底轴向位置",
+        "source": "平底相对轴类主轮廓起点的位置",
+        "unit": "mm"
+      },
+      {
+        "key": "axis",
+        "label": "孔轴方向",
+        "source": "孔壁圆柱的轴向量",
+        "unit": ""
+      }
+    ],
+    "samples": "P02_radial_holes 验证 Ø10 × 40 mm 轴向平底盲孔。",
+    "enabled": true
+  },
+  "SHAFT_FLAT": {
+    "code": "SHAFT_FLAT",
+    "type": "shaft_milled_flat",
+    "name": "扁位平面",
+    "family": "轴类",
+    "description": "识别轴外圆上沿主轴方向延伸、且两端有边界的切削平面。",
+    "roles": [
+      {
+        "key": "flat",
+        "label": "扁位平面",
+        "kind": "plane",
+        "description": "平行于主轴并切入外圆的平面",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "boundaries",
+        "label": "轴向边界面",
+        "kind": "plane",
+        "description": "两端与扁位及外圆相接的径向平面",
+        "color": "#057f74"
+      }
+    ],
+    "basicInfo": [],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "扁位平面与同一外圆及两端边界面共享边。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "lengthMm",
+        "label": "轴向长度",
+        "source": "两个轴向边界之间的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "depthMm",
+        "label": "径向切深",
+        "source": "外圆半径减去主轴到扁位平面的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "acrossFlatsMm",
+        "label": "对边距",
+        "source": "同位置的两块相对扁位平面之间的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "startMm",
+        "label": "轴向起点",
+        "source": "特征沿主轴的起点",
+        "unit": "mm"
+      },
+      {
+        "key": "endMm",
+        "label": "轴向终点",
+        "source": "特征沿主轴的终点",
+        "unit": "mm"
+      }
+    ],
+    "samples": "P01 验证两处长 25 mm 的扁位，P05 验证两处长 15 mm 的扁位，对边距均为 24 mm。",
+    "enabled": true
+  },
+  "SHAFT_CHAMFER": {
+    "code": "SHAFT_CHAMFER",
+    "type": "shaft_end_chamfer",
+    "name": "端部倒角",
+    "family": "轴类",
+    "description": "识别主轮廓端部、连接外圆与端平面的同轴圆锥过渡。",
+    "roles": [
+      {
+        "key": "transition",
+        "label": "倒角锥面",
+        "kind": "cone",
+        "description": "与外圆和端平面分别相接的圆锥面",
+        "color": "#7c3aed"
+      }
+    ],
+    "basicInfo": [],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "圆锥面属于轴类主轮廓，并连到主轮廓端部。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "radialWidthMm",
+        "label": "径向宽度",
+        "source": "倒角两端半径差",
+        "unit": "mm"
+      },
+      {
+        "key": "axialSpanMm",
+        "label": "轴向宽度",
+        "source": "倒角两端轴向距离",
+        "unit": "mm"
+      },
+      {
+        "key": "angleDeg",
+        "label": "倒角角度",
+        "source": "圆锥半角",
+        "unit": "°"
+      },
+      {
+        "key": "startMm",
+        "label": "轴向起点",
+        "source": "特征沿主轴的起点",
+        "unit": "mm"
+      },
+      {
+        "key": "endMm",
+        "label": "轴向终点",
+        "source": "特征沿主轴的终点",
+        "unit": "mm"
+      }
+    ],
+    "samples": "P01、P05 均含轴向宽 1 mm 的 45° 端部倒角。",
+    "enabled": true
+  },
+  "SHAFT_INTEGRAL_EYE": {
+    "code": "SHAFT_INTEGRAL_EYE",
+    "type": "integral_eye",
+    "name": "整体单耳",
+    "family": "轴类",
+    "description": "在轴端识别由同轴弧形外轮廓、侧面及根部组成的单耳。",
+    "roles": [
+      {
+        "key": "outerArc",
+        "label": "外圆弧",
+        "kind": "cylinder",
+        "description": "与耳孔同轴的外轮廓圆弧",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "cheeks",
+        "label": "耳侧平面",
+        "kind": "plane",
+        "description": "与外圆弧及耳孔相接的侧面",
+        "color": "#057f74"
+      },
+      {
+        "key": "sides",
+        "label": "侧边与根部",
+        "kind": "plane",
+        "description": "通过共享直边连接耳侧平面的轮廓或根部",
+        "color": "#7c3aed",
+        "optional": true
+      }
+    ],
+    "basicInfo": [],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "外圆弧和耳孔同轴，且共享同一对耳侧平面。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outerDiameterMm",
+        "label": "外圆弧直径",
+        "source": "同轴外圆弧的直径",
+        "unit": "mm"
+      },
+      {
+        "key": "thicknessMm",
+        "label": "耳厚",
+        "source": "单耳两侧平面之间的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "stationMm",
+        "label": "轴向位置",
+        "source": "该面在轴类主轮廓上的位置",
+        "unit": "mm"
+      }
+    ],
+    "samples": "P03 验证 Ø38 外圆弧、20 mm 耳厚的整体单耳。",
+    "enabled": true
+  },
+  "SHAFT_EYE_HOLE": {
+    "code": "SHAFT_EYE_HOLE",
+    "type": "eye_through_hole",
+    "name": "单耳通孔",
+    "family": "轴类",
+    "description": "识别贯穿整体单耳两侧平面的同轴通孔。",
+    "roles": [
+      {
+        "key": "bore",
+        "label": "孔壁",
+        "kind": "cylinder",
+        "description": "与单耳两侧平面分别相接的内圆柱面",
+        "color": "#7c3aed"
+      }
+    ],
+    "basicInfo": [],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "孔壁和外圆弧同轴，孔轴与两侧平面垂直。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "孔径",
+        "source": "内圆柱面直径",
+        "unit": "mm"
+      },
+      {
+        "key": "depthMm",
+        "label": "孔长",
+        "source": "两耳侧平面之间的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "stationMm",
+        "label": "轴向位置",
+        "source": "该面在轴类主轮廓上的位置",
+        "unit": "mm"
+      }
+    ],
+    "samples": "P03 验证 Ø16 × 20 mm 单耳通孔。",
+    "enabled": true
+  },
+  "SHAFT_FORK_EARS": {
+    "code": "SHAFT_FORK_EARS",
+    "type": "fork_ears",
+    "name": "整体叉耳",
+    "family": "轴类",
+    "description": "识别由两处同轴并相互分离的耳部组成的整体叉耳。",
+    "roles": [
+      {
+        "key": "outerArc",
+        "label": "外圆弧",
+        "kind": "cylinder",
+        "description": "与耳孔同轴的外轮廓圆弧",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "cheeks",
+        "label": "耳侧平面",
+        "kind": "plane",
+        "description": "与外圆弧及耳孔相接的侧面",
+        "color": "#057f74"
+      },
+      {
+        "key": "sides",
+        "label": "侧边与根部",
+        "kind": "plane",
+        "description": "通过共享直边连接耳侧平面的轮廓或根部",
+        "color": "#7c3aed",
+        "optional": true
+      }
+    ],
+    "basicInfo": [],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "两处耳部同轴、等径，内侧通过可定位的开口叉槽分开。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "overallWidthMm",
+        "label": "整体宽度",
+        "source": "沿耳孔轴测得的外侧距离",
+        "unit": "mm"
+      },
+      {
+        "key": "outerDiameterMm",
+        "label": "外圆弧直径",
+        "source": "同轴外圆弧的直径",
+        "unit": "mm"
+      },
+      {
+        "key": "thicknessMm",
+        "label": "耳厚",
+        "source": "单耳两侧平面之间的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "stationMm",
+        "label": "轴向位置",
+        "source": "该面在轴类主轮廓上的位置",
+        "unit": "mm"
+      }
+    ],
+    "samples": "P04 验证整体宽 36 mm、单耳厚 11 mm 的叉耳。",
+    "enabled": true
+  },
+  "SHAFT_FORK_SLOT": {
+    "code": "SHAFT_FORK_SLOT",
+    "type": "fork_slot",
+    "name": "开口叉槽",
+    "family": "轴类",
+    "description": "识别位于两叉耳之间、沿主轴方向开口的槽。",
+    "roles": [
+      {
+        "key": "walls",
+        "label": "槽壁",
+        "kind": "plane",
+        "description": "两叉耳相向的内侧平面",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "floor",
+        "label": "槽底",
+        "kind": "plane",
+        "description": "与两侧内壁共享直边的径向平面",
+        "color": "#057f74"
+      }
+    ],
+    "basicInfo": [],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "两个内侧平面都与同一个轴向封底平面共享直边。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "widthMm",
+        "label": "槽宽",
+        "source": "两内侧平面之间的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "stationMm",
+        "label": "槽底轴向位置",
+        "source": "槽底相对轴类主轮廓起点的位置",
+        "unit": "mm"
+      }
+    ],
+    "samples": "P04 验证槽宽 14 mm、槽底轴向位置 128 mm。",
+    "enabled": true
+  },
+  "SHAFT_FORK_HOLES": {
+    "code": "SHAFT_FORK_HOLES",
+    "type": "fork_coaxial_holes",
+    "name": "叉耳同轴孔",
+    "family": "轴类",
+    "description": "把被开口叉槽分开的两个等径通孔识别为一组同轴孔。",
+    "roles": [
+      {
+        "key": "firstBore",
+        "label": "第一耳孔壁",
+        "kind": "cylinder",
+        "description": "沿孔轴排序的第一段通孔壁",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "secondBore",
+        "label": "第二耳孔壁",
+        "kind": "cylinder",
+        "description": "沿孔轴排序的第二段通孔壁",
+        "color": "#057f74"
+      }
+    ],
+    "basicInfo": [],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "两个通孔分别贯穿各自的叉耳，并且同轴、等径。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "孔径",
+        "source": "两孔相同的内径",
+        "unit": "mm"
+      },
+      {
+        "key": "firstDepthMm",
+        "label": "第一耳孔长",
+        "source": "第一段内圆柱面轴向跨度",
+        "unit": "mm"
+      },
+      {
+        "key": "secondDepthMm",
+        "label": "第二耳孔长",
+        "source": "第二段内圆柱面轴向跨度",
+        "unit": "mm"
+      },
+      {
+        "key": "gapMm",
+        "label": "两孔间距",
+        "source": "两段孔壁之间的开口间距",
+        "unit": "mm"
+      },
+      {
+        "key": "stationMm",
+        "label": "轴向位置",
+        "source": "该面在轴类主轮廓上的位置",
+        "unit": "mm"
+      }
+    ],
+    "samples": "P04 验证一组 Ø14 同轴孔，每段长 11 mm。",
+    "enabled": true
+  },
+  "SHAFT_ROUND_KEYWAY": {
+    "code": "SHAFT_ROUND_KEYWAY",
+    "type": "round_ended_keyway",
+    "name": "圆端键槽",
+    "family": "轴类",
+    "description": "识别平底、两条平行侧壁与一对同径圆端围成的轴向键槽。",
+    "roles": [
+      {
+        "key": "floor",
+        "label": "槽底",
+        "kind": "plane",
+        "description": "与双侧壁和两圆端相接的平底",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "walls",
+        "label": "直槽壁",
+        "kind": "plane",
+        "description": "与两个圆端相接的平行侧壁",
+        "color": "#057f74"
+      },
+      {
+        "key": "roundEnds",
+        "label": "圆端面",
+        "kind": "cylinder",
+        "description": "位于键槽两端的半圆柱面",
+        "color": "#bd5708"
+      }
+    ],
+    "basicInfo": [],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "两圆端沿主轴排列、半径相同且直径等于槽宽，平底及两侧壁均与圆端相接。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "widthMm",
+        "label": "槽宽",
+        "source": "两平行侧壁之间的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "lengthMm",
+        "label": "总长",
+        "source": "两圆端圆心距加槽宽",
+        "unit": "mm"
+      },
+      {
+        "key": "depthMm",
+        "label": "径向槽深",
+        "source": "外圆半径减去主轴到槽底的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "radiusMm",
+        "label": "圆端半径",
+        "source": "圆端圆柱半径",
+        "unit": "mm"
+      },
+      {
+        "key": "startMm",
+        "label": "轴向起点",
+        "source": "特征沿主轴的起点",
+        "unit": "mm"
+      },
+      {
+        "key": "endMm",
+        "label": "轴向终点",
+        "source": "特征沿主轴的终点",
+        "unit": "mm"
+      }
+    ],
+    "samples": "P05 验证宽 8 mm、长 28 mm、深 5 mm 的圆端键槽。",
+    "enabled": true
+  },
+  "SHAFT_INTERSECTING_OIL_HOLES": {
+    "code": "SHAFT_INTERSECTING_OIL_HOLES",
+    "type": "intersecting_oil_holes",
+    "name": "相交油孔与轴向深孔",
+    "family": "轴类",
+    "description": "把贯入轴向深孔的径向油孔及深孔孔底作为一个连通组合。",
+    "roles": [
+      {
+        "key": "deepBore",
+        "label": "轴向深孔孔壁",
+        "kind": "cylinder",
+        "description": "与主轴同轴并从端部开口的深孔孔壁",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "oilPort",
+        "label": "径向油孔孔壁",
+        "kind": "cylinder",
+        "description": "从外圆开口并通过共享曲边连通深孔的孔壁",
+        "color": "#057f74"
+      },
+      {
+        "key": "floor",
+        "label": "深孔平底",
+        "kind": "plane",
+        "description": "封闭轴向深孔末端的平面",
+        "color": "#bd5708"
+      }
+    ],
+    "basicInfo": [],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "两个内圆柱面互相垂直并共享相交边，径向孔连到外圆，轴向孔有单独的封闭平底。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "轴向孔径",
+        "source": "轴向深孔内径",
+        "unit": "mm"
+      },
+      {
+        "key": "portDiameterMm",
+        "label": "油孔直径",
+        "source": "径向油孔内径",
+        "unit": "mm"
+      },
+      {
+        "key": "depthMm",
+        "label": "轴向孔深",
+        "source": "轴向孔口到平底的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "stationMm",
+        "label": "油孔轴向位置",
+        "source": "油孔中心在主轴上的投影",
+        "unit": "mm"
+      },
+      {
+        "key": "entryStationMm",
+        "label": "深孔孔口轴向位置",
+        "source": "深孔孔口相对主轮廓起点的位置",
+        "unit": "mm"
+      },
+      {
+        "key": "floorStationMm",
+        "label": "深孔孔底轴向位置",
+        "source": "深孔平底相对主轮廓起点的位置",
+        "unit": "mm"
+      }
+    ],
+    "samples": "P05 验证 Ø5 油孔与 Ø10 × 85 mm 轴向深孔的连通组合。",
+    "enabled": true
+  }
+}

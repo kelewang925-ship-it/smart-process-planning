@@ -1,17 +1,27 @@
-export const isManufacturingFeature = feature => feature.type === 'ring_groove';
-export const ringRoleKinds = { bottom: 'cylinder', leftWall: 'plane', rightWall: 'plane' };
+import { featureSchema, ringCode } from './featureDefinitions.js';
 
-export function ringRecognitionState(result) {
-  const definition = result?.featureDefinitions?.ringGroove;
-  return definition === null ? 'disabled' : definition ? 'enabled' : 'unknown';
+export const isManufacturingFeature = feature => Boolean(featureSchema(feature));
+
+export function jobFeatureDefinitions(result) {
+  const settings = result?.featureDefinitions;
+  return settings && ('ringGroove' in settings ? { [ringCode]: settings.ringGroove } : settings);
 }
 
-export function bindRingRoles(geometry, binding) {
+export function recognitionStateOf(result) {
+  const settings = jobFeatureDefinitions(result);
+  const definitions = Object.values(settings ?? {});
+  return !definitions.length ? 'unknown' : definitions.some(Boolean) ? 'enabled' : 'disabled';
+}
+
+export function bindFeatureRoles(feature, geometry, binding) {
+  const schema = featureSchema(feature);
+  if (!schema) return null;
   const kinds = new Map(geometry.map(face => [face.id, face.kind]));
   const ids = new Set();
   const faceRoles = {};
-  for (const [role, kind] of Object.entries(ringRoleKinds)) {
+  for (const { key: role, kind, optional } of schema.roles) {
     const faces = binding?.[role];
+    if (optional && (faces == null || (Array.isArray(faces) && !faces.length))) continue;
     if (!Array.isArray(faces) || !faces.length) return null;
     for (const id of faces) {
       if (ids.has(id) || kinds.get(id) !== kind) return null;

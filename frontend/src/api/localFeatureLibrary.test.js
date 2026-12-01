@@ -1,33 +1,131 @@
 import { expect, test } from 'vitest';
 import { demoRequest } from './demoTransport.js';
-import { enabledRingGroove } from './localFeatureLibrary.js';
+import { ringCode } from './cad/featureDefinitions.js';
+import { enabledFeatureSettings } from './localFeatureLibrary.js';
 
 const request = (db, method, suffix = '', data, role = 'maintainer') =>
-  demoRequest(db, new URL(`http://local/feature-library${suffix}`), { method, data, role });
+  demoRequest(db, new URL('http://local/feature-library' + suffix), { method, data, role });
+const valueOf = (definition, key) => definition.basicInfo.find(field => field.key === key).value;
+const ringPath = '/' + ringCode;
+const activeRing = db => enabledFeatureSettings(db)[ringCode];
 
-test('saves one definition directly and applies its settings and enabled state to new jobs', () => {
+test('saves the ring definition and snapshots its settings for new jobs', () => {
   const db = {};
   const [seed] = request(db, 'GET', '', undefined, 'planner');
-  const path = `/${seed.code}`;
-  expect(seed).toMatchObject({ enabled: true, minimumDepthMm: 0.1 });
-  expect(() => request(db, 'PATCH', path, { minimumDepthMm: 0.3 }, 'planner')).toThrow();
-  const runningJob = enabledRingGroove(db);
-  expect(request(db, 'PATCH', path, { minimumDepthMm: 0.3 })).toMatchObject({ enabled: true, minimumDepthMm: 0.3 });
-  expect(runningJob.minimumDepthMm).toBe(0.1);
-  expect(enabledRingGroove(db).minimumDepthMm).toBe(0.3);
-  expect(request(db, 'PATCH', path, { enabled: false }).enabled).toBe(false);
-  expect(enabledRingGroove(db)).toBeNull();
-  expect(request(db, 'PATCH', path, { enabled: true }).minimumDepthMm).toBe(0.3);
-  expect(Object.keys(request(db, 'GET')[0])).not.toContain('versions');
+  expect(seed.enabled).toBe(true);
+  expect(seed.basicInfo[0]).toMatchObject({ title: '最小槽宽', value: 0.2, unit: 'mm' });
+  expect(() => request(db, 'PATCH', ringPath, { minimumDepthMm: 0.3 }, 'planner')).toThrow();
+  const runningJob = activeRing(db);
+  const updated = request(db, 'PATCH', ringPath, { basicInfo: [{ key: 'minimumDepthMm', value: 0.3 }] });
+  expect(valueOf(updated, 'minimumDepthMm')).toBe(0.3);
+  expect(valueOf(runningJob, 'minimumDepthMm')).toBe(0.1);
+  expect(valueOf(activeRing(db), 'minimumDepthMm')).toBe(0.3);
+  expect(request(db, 'PATCH', ringPath, { enabled: false }).enabled).toBe(false);
+  expect(activeRing(db)).toBeNull();
+  expect(valueOf(request(db, 'PATCH', ringPath, { enabled: true }), 'minimumDepthMm')).toBe(0.3);
 });
 
 test('reads the effective legacy settings without activating unpublished changes', () => {
-  const code = 'SHAFT_RING_GROOVE';
-  const previous = { code, name: '外圆环槽', version: 1, status: 'published', minimumDepthMm: 0.1, minimumWidthMm: 0.2 };
+  const previous = { code: ringCode, name: '外圆环槽', version: 1, status: 'published', minimumDepthMm: 0.1, minimumWidthMm: 0.2 };
   const draft = { ...previous, version: 2, status: 'draft', minimumDepthMm: 0.5 };
   const db = { 'feature-library': [draft, previous] };
-  expect(request(db, 'GET')[0]).toEqual({ code, name: previous.name, enabled: true, minimumDepthMm: 0.1, minimumWidthMm: 0.2 });
+  expect(valueOf(request(db, 'GET')[0], 'minimumDepthMm')).toBe(0.1);
+  expect(valueOf(request(db, 'GET')[0], 'maximumBottomLengthMm')).toBeNull();
   db['feature-library'] = [draft, { ...previous, status: 'disabled' }];
-  expect(enabledRingGroove(db)).toBeNull();
-  expect(request(db, 'GET')[0].minimumDepthMm).toBe(0.1);
+  expect(activeRing(db)).toBeNull();
+  expect(valueOf(request(db, 'GET')[0], 'minimumDepthMm')).toBe(0.1);
+});
+
+test('updates a radial through hole independently of a saved ring groove', () => {
+  const db = { 'feature-library': { code: ringCode, minimumDepthMm: 0.35, enabled: false } };
+  const [ring, hole] = request(db, 'GET');
+  expect(ring.enabled).toBe(false);
+  expect(valueOf(ring, 'minimumDepthMm')).toBe(0.35);
+  expect(hole.roles.map(role => role.key)).toEqual(['bore']);
+  for (const key of ['basicInfo', 'roles', 'conditions', 'outputs']) expect(Array.isArray(hole[key])).toBe(true);
+  const path = '/' + hole.code;
+  expect(() => request(db, 'PATCH', path, { minimumDiameterMm: 10, maximumDiameterMm: 8 })).toThrow();
+  const saved = request(db, 'PATCH', path, { basicInfo: [{ key: 'minimumDiameterMm', value: 8 }] });
+  expect(valueOf(saved, 'minimumDiameterMm')).toBe(8);
+  expect(valueOf(request(db, 'GET')[0], 'minimumDepthMm')).toBe(0.35);
+});
+
+test('sets, validates and clears an optional maximum bottom length', () => {
+  const db = {};
+  const key = 'maximumBottomLengthMm';
+  expect(valueOf(activeRing(db), key)).toBeNull();
+  expect(valueOf(request(db, 'PATCH', ringPath, { [key]: 3.6 }), key)).toBe(3.6);
+  expect(valueOf(request(db, 'PATCH', ringPath, { minimumWidthMm: 0.3 }), key)).toBe(3.6);
+  for (const value of [0, -1, '3.6', Infinity]) {
+    expect(() => request(db, 'PATCH', ringPath, { [key]: value })).toThrow('最大槽底长度');
+  }
+  expect(valueOf(request(db, 'PATCH', ringPath, { basicInfo: [{ key, value: null }] }), key)).toBeNull();
+});
+
+test('round-trips advanced sections and preserves them during ordinary edits', () => {
+  const db = {};
+  const [definition] = request(db, 'GET');
+  const modified = {
+    ...definition, inspection: [{ title: '检验', items: [1, '量具'] }],
+    basicInfo: [...definition.basicInfo, { key: 'remark', title: '说明', value: '人工核对', unit: '' }],
+    roles: definition.roles.map(role => role.key === 'bottom' ? { ...role, label: '圆柱槽底' } : role),
+    conditions: [...definition.conditions, { title: '复核', description: '人工复核槽壁' }],
+    outputs: definition.outputs.map(output => output.key === 'widthMm' ? { ...output, label: '槽宽实测' } : output),
+  };
+  expect(() => request(db, 'PATCH', ringPath, { definition: modified }, 'planner')).toThrow();
+  expect(request(db, 'PATCH', ringPath, { definition: modified })).toMatchObject(modified);
+  const saved = request(db, 'PATCH', ringPath, { basicInfo: [{ key: 'minimumWidthMm', value: 0.3 }] });
+  expect(valueOf(saved, 'minimumWidthMm')).toBe(0.3);
+  expect(request(db, 'GET')[0]).toMatchObject({
+    inspection: modified.inspection, roles: modified.roles, outputs: modified.outputs, conditions: modified.conditions,
+  });
+  expect(valueOf(request(db, 'GET')[0], 'remark')).toBe('人工核对');
+  const { inspection: _, ...removed } = saved;
+  expect(request(db, 'PATCH', ringPath, { definition: removed })).not.toHaveProperty('inspection');
+});
+
+test('rejects incomplete or incompatible advanced definitions without changing saved data', () => {
+  const db = {};
+  const [definition] = request(db, 'GET');
+  for (const invalid of [
+    { ...definition, code: 'SHAFT_RADIAL_HOLE' },
+    { ...definition, roles: [] },
+    { ...definition, outputs: {} },
+    { ...definition, basicInfo: definition.basicInfo.slice(1) },
+    { ...definition, inspection: 'Expected an array' },
+  ]) {
+    expect(() => request(db, 'PATCH', ringPath, { definition: invalid })).toThrow();
+  }
+  expect(request(db, 'GET')[0]).toEqual(definition);
+});
+
+test('validates depth limits for the registered radial blind hole', () => {
+  const db = {};
+  const definition = request(db, 'GET').find(row => row.code === 'SHAFT_RADIAL_BLIND_HOLE');
+  expect(definition.roles.map(role => role.key)).toEqual(['bore', 'floor']);
+  const path = '/' + definition.code;
+  const basicInfo = [{ key: 'minimumDepthMm', value: 12 }, { key: 'maximumDepthMm', value: 10 }];
+  expect(() => request(db, 'PATCH', path, { basicInfo })).toThrow('孔深下限');
+  const saved = request(db, 'PATCH', path, { basicInfo: [{ key: 'maximumDepthMm', value: 12 }] });
+  expect(valueOf(saved, 'maximumDepthMm')).toBe(12);
+});
+
+test('serves piston rod combinations without scheduling drawing reference entries for analysis', () => {
+  const db = { 'feature-library': { code: ringCode, enabled: false } };
+  const entries = request(db, 'GET', '', undefined, 'planner').filter(row => row.family === '非回转体活塞杆');
+  const references = entries.filter(row => row.referenceOnly);
+  const automatic = entries.filter(row => !row.referenceOnly);
+  expect(references).toHaveLength(2);
+  expect(automatic).toHaveLength(3);
+  const snapshot = enabledFeatureSettings(db);
+  for (const entry of entries) expect(entry.sources[0].url).toMatch(/^https:\/\//);
+  for (const reference of references) {
+    expect(snapshot).not.toHaveProperty(reference.code);
+    expect(() => request(db, 'PATCH', '/' + reference.code, { enabled: true })).toThrow();
+  }
+  for (const entry of automatic) {
+    expect(snapshot[entry.code]).toMatchObject({ enabled: true });
+    expect(request(db, 'PATCH', '/' + entry.code, { definition: { ...entry } })).toMatchObject({ sources: entry.sources });
+  }
+  expect(activeRing(db)).toBeNull();
 });

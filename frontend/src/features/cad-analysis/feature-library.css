@@ -72,6 +72,7 @@
 }
 
 .feature-library-page code { overflow-wrap: anywhere; color: var(--feature-muted); font-size: 11.5px; }
+.feature-library-selectable-row { cursor: pointer; }
 .feature-library-selected-row > td, .feature-library-selected-row:hover > td { background: #f2f7ff !important; }
 .feature-library-list-foot { padding: 10px 14px; border-top: 1px solid var(--feature-line); color: var(--feature-muted); font-size: 12px; }
 .feature-library-detail-body { max-height: min(61vh, 620px); overflow: auto; padding: 14px; }
@@ -93,6 +94,13 @@
 .feature-library-review-meta { justify-content: flex-start; padding: 10px 14px; background: #f6f9fd; color: var(--feature-muted); }
 .feature-library-review-meta strong { color: #263a53; }
 .feature-library-review-message { display: flex; align-items: center; gap: 12px; padding: 14px; }
+.feature-library-json-hint { margin: 0 0 12px; color: #536680; }
+.feature-library-json-error { margin-bottom: 12px; }
+textarea.feature-library-json-editor {
+  height: min(65vh, 640px);
+  font: 13px/1.55 "Cascadia Mono", Consolas, monospace;
+  tab-size: 2;
+}
 
 @media (max-width: 1200px) {
   .feature-library-layout { grid-template-columns: 136px minmax(0, 1fr) minmax(285px, 340px); }

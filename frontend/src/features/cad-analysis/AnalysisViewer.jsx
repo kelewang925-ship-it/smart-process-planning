@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { featureCameraView } from './featureCamera';
 
 const views = { 等轴测: [1, 0.65, 1], 前视: [0, 0, 1], 左视: [-1, 0, 0], 俯视: [0, 1, 0.0001] };
 const axes = [
@@ -46,7 +47,7 @@ function dispose(scene) {
   materials.forEach(material => material.dispose());
 }
 
-export default function AnalysisViewer({ api, endpoint, faces, picked, featureFaces, roleFaces, roleColors, selectionLabel, onPick, onClear }) {
+export default function AnalysisViewer({ api, endpoint, faces, picked, featureFaces, roleFaces, roleColors, focusRequest, selectionLabel, onPick, onClear }) {
   const viewport = useRef(null);
   const compass = useRef(null);
   const instance = useRef(null);
@@ -97,6 +98,7 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
     const meshes = new Map();
     let origin;
     let model;
+    let modelBounds;
     let sphere;
     function view(direction) {
       if (!sphere) return;
@@ -106,12 +108,27 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
       camera.position.copy(sphere.center).addScaledVector(new THREE.Vector3(...direction).normalize(), distance);
       controls.target.copy(sphere.center);
       controls.minDistance = sphere.radius * 0.2;
-      controls.maxDistance = sphere.radius * 30;
+      controls.maxDistance = Math.max(sphere.radius * 30, distance * 2);
       camera.near = Math.max(0.0000001, sphere.radius / 1000);
       camera.far = distance + sphere.radius * 40;
       camera.updateProjectionMatrix();
       controls.update();
       render();
+    }
+    function focusFeature(request) {
+      if (!model || !sphere) return;
+      const focus = featureCameraView({ request, model, modelBounds, meshById: meshes, camera, controls });
+      if (!focus) return;
+      camera.position.copy(focus.position);
+      controls.target.copy(focus.center);
+      controls.minDistance = Math.max(0.000001, focus.radius * 0.2);
+      controls.maxDistance = Math.max(sphere.radius * 30, focus.position.distanceTo(focus.center) * 2);
+      camera.near = Math.max(0.0000001, focus.radius / 1000);
+      camera.far = focus.position.distanceTo(sphere.center) + sphere.radius * 40;
+      camera.updateProjectionMatrix();
+      controls.update();
+      render();
+      return true;
     }
     const zoom = multiplier => {
       const offset = camera.position.clone().sub(controls.target);
@@ -133,7 +150,7 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
     };
     canvas.addEventListener('pointerdown', down);
     canvas.addEventListener('pointerup', up);
-    instance.current = { view, zoom, materials, meshes, render };
+    instance.current = { view, zoom, focusFeature, materials, meshes, render };
     async function load() {
       try {
         const buffer = await api(endpoint, { binary: true, signal: controller.signal });
@@ -151,7 +168,9 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
         });
         if (meshes.size !== expected.size) throw new Error('三维面映射不完整。');
         scene.add(model);
-        sphere = new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere());
+        scene.updateMatrixWorld(true);
+        modelBounds = new THREE.Box3().setFromObject(model);
+        sphere = modelBounds.getBoundingSphere(new THREE.Sphere());
         view(views.等轴测);
         setReady(true);
       } catch (failure) {
@@ -175,6 +194,10 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
       instance.current = null;
     };
   }, [api, endpoint, faces, roleColors]);
+
+  useEffect(() => {
+    if (ready && focusRequest && instance.current?.focusFeature(focusRequest)) setActiveView(null);
+  }, [ready, focusRequest]);
 
   useEffect(() => {
     const current = instance.current;
