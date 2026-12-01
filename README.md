@@ -20,11 +20,21 @@
 
 开发后端接口时，按 `.env.example` 设置 `VITE_DATA_SOURCE=api` 与 `VITE_API_TARGET`，页面请求会由 Vite 转发到后端。优先在 `src/api/` 处理请求和返回差异。后端不可达时页面显示错误。厂内部署需要实际业务接口和身份系统。
 
+### 工作台 CAD 三维预览
+
+本地业务模式下，从「工艺编制工作台」打开任务，点击顶部「CAD 三维预览」。有操作权限且处于「文件解析与特征分析」节点时，可以选择 `piston_rod_samples/P02_radial_holes/model.step` 并上传。后续节点可通过同一入口查看已有模型。服务端用 OCCT 生成 GLB，工作台可旋转、平移、缩放并拾取 CAD 面。原始文件与预览结果生成在 `backend/target/cad-preview/`，由任务接口授权访问。
+
+CATPart 转换使用 Windows CATIA V5 的 COM 会话。准备已获授权的专用 Windows 用户和 CATIA 会话，确认该会话可以导出 STEP，在同一 Windows 用户会话启动前端服务前配置 `CAD_CATIA_ENABLED=true`。启动后工作台开放 `.CATPart` 上传。预览适配器打开上传的零件，导出 STEP，并关闭该文档。请先用测试零件验证部署环境的 CATIA 版本和导出许可。配置和能力范围见 [CATIA 解析模块技术设计](docs/technical/CAD-CATIA-technical-design-v0.1.md)。
+
+无 CATIA 的环境可使用经授权的独立转换程序。设置 `CAD_CATPART_CONVERTER` 为可直接执行的程序的绝对路径。适配程序按顺序接收输入 CATPart 和输出 STEP 的绝对路径，完成后返回退出码 0。该配置优先于 Windows Automation。供应商工具参数由适配程序转换为其自身命令格式。
+
+采用 `VITE_DATA_SOURCE=api` 部署时，目标 Java 服务须实现技术设计中的任务授权与预览接口。当前仓库中的 Spring Boot 演示底座仍需接入这些业务接口。
+
 离线页面演示位于根目录 `demo/`：直接在浏览器打开 `demo/智能工艺系统页面原型.html` 查看页面交互；打开 `demo/DEV-01权限与错误演示.html` 体验角色授权、403、模拟 AI 和连接失败提示。两页使用内置数据，不需要 npm、Vite、后端、数据库或网络请求；刷新会重置数据。
 
 从 [Demo 页面索引](demo/pages/index.html) 可查看 14 个独立页面的演示。知识库、规则库和工艺资源库的三栏设计以 `demo/pages/` 为准，智能体配置演示位于 `demo/codex/`。两套原型各自读取目录对应的 JSON 样表，路由与文件的对照见 [Demo 对照表](demo/codex/README.md)。双击 `demo/pages/本地预览.cmd`，或在项目根目录执行 `python -m http.server 8123` 后访问 `http://localhost:8123/demo/pages/index.html`。
 
-在本地样例模式下，维护人员可在「系统管理 → 用户与权限」创建角色、选择查看与变更权限、创建用户并分配角色。新用户可从开发联调账号选择器切换。开启外部 API 模式时，页面以厂内身份服务返回的授权为准，业务写入接口由厂内服务校验。基础数据支持 CSV 模板与 CSV、JSON 导入预检。已绑定基础数据智能录入能力时，可由已配置的智能体提取草稿字段。
+在本地样例模式下，维护人员可在「系统管理 → 用户与权限」创建角色并用权限树授权、创建用户、分配角色和启停账号。开发联调账号选择器只显示启用账号。开启外部 API 模式时，页面以厂内身份服务返回的授权为准，账号状态通过 `PATCH /api/v1/admin/users/:id/status` 更新，具体校验由厂内服务实现。基础数据支持 CSV 模板与 CSV、JSON 导入预检。
 
 检查命令：`npm run lint`、`npm test`、`npm run test:e2e`（首次运行需 `npx playwright install chromium`，或设置 `PLAYWRIGHT_CHROME_PATH` 为本机 Chrome 可执行文件）、`npm run build`。浏览器测试用独立端口验证 API 代理、授权与错误状态，并在结束时关闭测试服务。页面读取和操作权限按接口返回的授权项判断，厂内接入时按实际权限契约复核。
 

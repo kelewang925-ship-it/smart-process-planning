@@ -1,6 +1,7 @@
 import { endpoints } from '../../api/endpoints';
 import { useState } from 'react';
-import { Alert, Button, Descriptions, Drawer, Empty, Form, Input, Modal, Select, Space, Switch, Tag } from 'antd';
+import { Alert, Button, Descriptions, Empty, Form, Input, Select, Space, Switch, Tag } from 'antd';
+import Modal from '../shared/ViewportModal';
 import { Link, useParams } from 'react-router-dom';
 import { AGENT_ENVIRONMENTS, PROCESS_AGENT } from '../../api/agentConfig';
 import { DataTable, fields, listOf, PageCard, Resource, StateTag, useBusiness, useCommand, useResource } from '../shared/business';
@@ -23,7 +24,6 @@ function Editor({ version, versionId, api, can, refresh }) {
   }));
   const writable = version.status === 'DRAFT' && can('workflow.edit');
   const creating = Boolean(editing?.isNew);
-  const NodeDialog = creating ? Modal : Drawer;
   const closeNode = () => setEditing(null);
   function save(values) {
     run(async () => {
@@ -84,8 +84,8 @@ function Editor({ version, versionId, api, can, refresh }) {
         </Space>,
       }]} />
     </PageCard>
-    <NodeDialog title={creating ? '添加节点' : writable ? '节点配置' : '查看节点配置'} open={Boolean(editing)}
-      {...(creating ? { onCancel: closeNode, footer: null, width: 640 } : { onClose: closeNode, width: 'min(550px, 100vw)' })} destroyOnHidden>
+    <Modal title={creating ? '添加节点' : writable ? '节点配置' : '查看节点配置'} open={Boolean(editing)}
+      onCancel={closeNode} footer={null} width={creating ? 640 : 550} destroyOnHidden>
       {editing && <Form layout="vertical" disabled={!writable} onFinish={save} initialValues={{
         ...editing, inputRefs: editing.inputRefs?.join(', '),
         outputSchema: typeof editing.outputSchema === 'string' ? editing.outputSchema : JSON.stringify(editing.outputSchema ?? {}, null, 2),
@@ -122,7 +122,7 @@ function Editor({ version, versionId, api, can, refresh }) {
         <Form.Item label="流转分支（JSON）" name="transitions"><Input.TextArea rows={5} /></Form.Item>
         {writable && <Button type="primary" htmlType="submit" loading={busy}>保存节点</Button>}
       </Form>}
-    </NodeDialog>
+    </Modal>
     <Modal title="发布工作流版本" open={publish} onCancel={() => setPublish(false)} confirmLoading={busy} onOk={() => run(async () => {
       await api(endpoints.publishWorkflow(versionId), { data: {} });
       setPublish(false);

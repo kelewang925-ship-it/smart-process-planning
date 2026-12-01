@@ -12,13 +12,17 @@ export default defineConfig(({ mode }) => {
     baseUrl: env.AGENT_DEV_BASE_URL, token: env.AGENT_DEV_TOKEN, definitionId: env.AGENT_DEV_DEFINITION_ID,
     proxyTarget: env.AGENT_DEV_PROXY_TARGET,
   } : undefined;
+  const cadOptions = {
+    automationEnabled: process.platform === 'win32' && env.CAD_CATIA_ENABLED === 'true',
+    executable: env.CAD_CATPART_CONVERTER,
+  };
 
   return {
-    plugins: [react(), ...(localData ? [localDataPlugin({ agentOptions })] : [])],
+    plugins: [react(), ...(localData ? [localDataPlugin({ agentOptions, cadOptions })] : [])],
     server: {
       host: '127.0.0.1',
       proxy,
-      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/src/api/data/**'] },
+      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/src/api/data/**', '**/target/cad-preview/**'] },
     },
     preview: { host: '127.0.0.1', proxy },
     test: { environment: 'jsdom', include: ['src/**/*.test.js'] },

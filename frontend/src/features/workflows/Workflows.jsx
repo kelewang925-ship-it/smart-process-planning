@@ -1,6 +1,7 @@
 import { endpoints } from '../../api/endpoints';
 import { useState } from 'react';
-import { Button, Drawer, Input, Modal, Select, Space } from 'antd';
+import { Button, Input, Select, Space } from 'antd';
+import Modal from '../shared/ViewportModal';
 import { Link, useNavigate } from 'react-router-dom';
 import RecordForm, { fieldDef } from '../shared/RecordForm';
 import { DataTable, fields, listOf, PageCard, Resource, segment, selectOptions, StateTag, useBusiness, useCommand, useResource } from '../shared/business';
@@ -49,13 +50,13 @@ export default function Workflows() {
         title: '操作', render: (_, row) => <Button type="link" onClick={() => setSelected(row)}>查看版本</Button>,
       }]} />
     </PageCard>
-    <Drawer title={selected ? `${selected.name} · 版本` : '版本'} width="min(640px, 100vw)" open={Boolean(selected)} onClose={() => setSelected(null)}
-      extra={canEdit && <Button type="primary" onClick={() => setEditor('draft')}>新建草稿</Button>}>
+    <Modal title={selected ? `${selected.name} · 版本` : '版本'} width={640} open={Boolean(selected)} onCancel={() => setSelected(null)}
+      footer={canEdit ? <Button type="primary" onClick={() => setEditor('draft')}>新建草稿</Button> : null}>
       {selected && <DataTable rows={selected.versions ?? []} columns={[
         ...fields(['版本', 'version'], ['状态', 'status', value => <StateTag value={value} />], ['节点数', 'nodeCount'], ['创建人', 'createdBy']),
         { title: '操作', render: (_, row) => <Link to={versionLink(selected.id, row.id ?? row.versionId)}>进入编排</Link> },
       ]} rowKey={row => row.id ?? row.versionId} />}
-    </Drawer>
+    </Modal>
     <Modal title={editor === 'create' ? '新建工作流' : '创建版本草稿'} open={Boolean(editor)} onCancel={() => setEditor(null)}
       footer={null} destroyOnHidden>
       {editor && <RecordForm key={editor} busy={busy} onSave={save} definition={editor === 'create' ? [

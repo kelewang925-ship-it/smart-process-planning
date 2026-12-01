@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Button, Descriptions, Drawer, Input, Select, Space } from 'antd';
+import { Alert, Button, Descriptions, Input, Select, Space } from 'antd';
+import Modal from '../shared/ViewportModal';
 import { endpoints } from '../../api/endpoints';
 import { effectiveMasterStatus, masterFields, masterTables } from '../../api/masterData';
 import RecordForm, { fieldDef } from '../shared/RecordForm';
@@ -72,14 +73,13 @@ function MasterTable({ kind, api, editable, resource }) {
   const [selectedId, setSelectedId] = useState(null);
   const [filters, setFilters] = useState({});
   const [dialog, setDialog] = useState(null);
-  const [draft, setDraft] = useState(null);
   const { run, busy } = useCommand();
   const updateFilter = (key, value) => setFilters(previous => ({ ...previous, [key]: value }));
   const displayRows = rows.map(row => ({ ...row, effectiveStatus: effectiveMasterStatus(row) }));
   const visible = displayRows.filter(row => Object.entries(filters).every(([key, value]) => !value ||
     (key === 'search' ? [row.id, ...config.fields.map(([field]) => row[field])].join(' ').toLowerCase().includes(value.trim().toLowerCase()) : row[key] === value)));
   const selected = visible.find(row => row.id === selectedId) ?? visible[0];
-  const close = () => { setDialog(null); setDraft(null); };
+  const close = () => setDialog(null);
   const refresh = () => { close(); resource.refresh(); };
   const definition = [
     ...(dialog === 'edit' ? [] : [fieldDef('记录编号', 'id', { required: false })]),
@@ -95,7 +95,6 @@ function MasterTable({ kind, api, editable, resource }) {
         {editable && <Space wrap>
           <Button onClick={() => template(kind, config)}>导出模板</Button>
           <Button onClick={() => setDialog('import')}>批量导入</Button>
-          <Button onClick={() => setDialog('intake')}>智能录入</Button>
           <Button type="primary" onClick={() => setDialog('create')}>新增记录</Button>
         </Space>}
       </div>
@@ -130,8 +129,8 @@ function MasterTable({ kind, api, editable, resource }) {
           <li key={index}>{entry.at} · {entry.by} · {entry.action}</li>)}</ul> : <p className="muted">暂无变更记录</p>}
       </> : <p className="muted">暂无匹配记录</p>}
     </section>
-    <Drawer title={{ import: '批量导入', intake: '智能录入', create: '新增记录', edit: config.versioned ? '建立新版本' : '编辑记录', status: `${statusAction}记录` }[dialog]}
-      open={Boolean(dialog)} onClose={close} width="min(660px, 100vw)" destroyOnHidden>
+    <Modal footer={null} title={{ import: '批量导入', create: '新增记录', edit: config.versioned ? '建立新版本' : '编辑记录', status: `${statusAction}记录` }[dialog]}
+      open={Boolean(dialog)} onCancel={close} width={660} destroyOnHidden>
       {dialog === 'import' && <ImportRecords api={api} kind={kind} onSave={refresh} />}
       {dialog === 'status' && <>
         <p>确认{statusAction}记录 {selected?.id}？</p>
@@ -140,24 +139,17 @@ function MasterTable({ kind, api, editable, resource }) {
           refresh();
         }, '记录状态已更新')}>确认{statusAction}</Button>
       </>}
-      {dialog === 'intake' && !draft && <RecordForm busy={busy} submit="提取字段" definition={[
-        fieldDef('描述要录入的记录', 'description', { multiline: true, placeholder: `${config.fields[0][1]}：内容` }),
-      ]} onSave={values => run(async () => {
-        const result = await api(endpoints.masterIntake(kind), { data: values });
-        if (!Object.keys(result).length) throw new Error('未识别到字段，请用“字段名：内容”的格式填写');
-        setDraft(result);
-      })} />}
-      {['create', 'edit'].includes(dialog) || (dialog === 'intake' && draft) ? <>
+      {['create', 'edit'].includes(dialog) && <>
         {dialog === 'edit' && config.versioned && <Alert type="info" message="填写更晚的生效日期和新版本号，旧版本将保留供历史任务查询。" />}
         <RecordForm className="business-form" busy={busy} definition={definition}
-          initialValues={dialog === 'edit' ? selected : draft} onSave={values => run(async () => {
+          initialValues={dialog === 'edit' ? selected : undefined} onSave={values => run(async () => {
             const saved = await api(endpoints.saveMasterData(kind, dialog === 'edit' ? selected.id : undefined), { data: values });
             setSelectedId(saved.id);
             setFilters({});
             refresh();
           }, '基础数据已保存')} />
-      </> : null}
-    </Drawer>
+      </>}
+    </Modal>
   </>}</Resource>;
 }
 

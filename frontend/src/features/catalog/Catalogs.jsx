@@ -2,7 +2,8 @@ import { endpoints } from '../../api/endpoints';
 import { filterCatalogRows, knowledgeValidity } from '../../api/catalogSearch';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, Descriptions, Drawer, Form, Input, Modal, Popconfirm, Select, Space, Steps, Tag } from 'antd';
+import { Alert, Button, Descriptions, Form, Input, Popconfirm, Select, Space, Steps, Tag } from 'antd';
+import Modal from '../shared/ViewportModal';
 import { DownloadOutlined, PlusOutlined } from '@ant-design/icons';
 import { DataTable, fields, listOf, Resource, selectOptions, StateTag, useBusiness, useCommand, useResource } from '../shared/business';
 import RecordForm, { fieldDef } from '../shared/RecordForm';
@@ -185,7 +186,6 @@ function CatalogPage({ area, business }) {
     ? rows.filter(item => item.scope === '个人级' && (item.owner ?? '林工') === user.person.name) : [];
   const row = drawer?.row;
   const creating = ['intake', 'import', 'share'].includes(drawer?.type) || (drawer?.type === 'edit' && !row);
-  const Dialog = creating ? Modal : Drawer;
   const close = () => {
     setDrawer(null);
     if (params.has('record')) setParams(previous => {
@@ -245,8 +245,7 @@ function CatalogPage({ area, business }) {
         {shareable.length > 0 && <Button onClick={() => setDrawer({ type: 'share' })}>提交共享申请</Button>}
         {writable && <>
           {area === 'resources' && <Button onClick={() => setDrawer({ type: 'import' })}>导入台账</Button>}
-          {canCreate && <Button type={area === 'resources' ? 'default' : 'primary'} onClick={() => openIntake()}>智能录入</Button>}
-          {<Button type="primary" icon={<PlusOutlined />} onClick={() => setDrawer({ type: 'edit' })}>{area === 'resources' ? '补录资源' : '新增记录'}</Button>}
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setDrawer({ type: 'edit' })}>{area === 'resources' ? '补录资源' : '新增记录'}</Button>
         </>}
       </Space>
     </header>
@@ -302,9 +301,9 @@ function CatalogPage({ area, business }) {
         </div>}
       </section>
     </CatalogWorkspace>
-    <Dialog width={creating ? 640 : 'min(760px, 100vw)'} title={drawer?.type === 'intake' ? row ? '智能修改' : '智能录入' : drawer?.type === 'import' ? '资源导入'
+    <Modal width={creating ? 640 : 760} title={drawer?.type === 'intake' ? row ? '智能修改' : '智能录入' : drawer?.type === 'import' ? '资源导入'
       : drawer?.type === 'share' ? '申请共享' : drawer?.type === 'edit' ? row ? '编辑记录' : '新增记录' : row?.[config.title]}
-      open={Boolean(drawer)} {...(creating ? { onCancel: close, footer: null } : { onClose: close })} destroyOnHidden>
+      open={Boolean(drawer)} onCancel={close} footer={null} destroyOnHidden>
       {drawer?.type === 'intake' && <Intake initialTarget={area} initialDescription={drawer.description} initialRecord={row}
         api={api} can={can} onSaved={saved} />}
       {drawer?.type === 'import' && <ResourceImport api={api} onSaved={saved} />}
@@ -348,7 +347,7 @@ function CatalogPage({ area, business }) {
           });
           saved();
         }, area === 'knowledge' && !row ? '知识录入结果已保存' : '记录已保存')} />}
-    </Dialog>
+    </Modal>
   </>;
 }
 

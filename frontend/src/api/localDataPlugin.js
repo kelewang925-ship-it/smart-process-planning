@@ -4,27 +4,34 @@ import { resolve } from 'node:path';
 import { createLocalDataStore } from './localDataStore.js';
 import { demoRequest, LocalApiError } from './demoTransport.js';
 import { createLocalAgentRoutes } from './localAgentRoutes.js';
+import { createLocalCadPreview, maxCadBytes } from './cad/localCadPreview.js';
+import { createCatpartConverter } from './cad/catpartConverter.js';
 
 const prefix = '/api/v1';
 const maxBytes = 8 * 1024 * 1024;
 const methods = new Set(['GET', 'POST', 'PATCH', 'PUT', 'DELETE']);
 
-async function readBody(req, url) {
+async function readBody(req, url, cadUpload) {
   const chunks = [];
   let bytes = 0;
-  if (Number(req.headers['content-length']) > maxBytes) {
+  const limit = cadUpload ? maxCadBytes + 64 * 1024 : maxBytes;
+  const limitMessage = cadUpload ? 'CAD 文件最大为 24 MB' : '请求内容最大为 8 MB';
+  if (Number(req.headers['content-length']) > limit) {
     req.resume();
-    throw new LocalApiError(413, 'BODY_TOO_LARGE', '请求内容最大为 8 MB');
+    throw new LocalApiError(413, 'BODY_TOO_LARGE', limitMessage);
   }
   for await (const chunk of req) {
     bytes += chunk.length;
-    if (bytes <= maxBytes) chunks.push(chunk);
+    if (bytes <= limit) chunks.push(chunk);
   }
-  if (bytes > maxBytes) throw new LocalApiError(413, 'BODY_TOO_LARGE', '请求内容最大为 8 MB');
+  if (bytes > limit) throw new LocalApiError(413, 'BODY_TOO_LARGE', limitMessage);
   if (!bytes) return {};
   const contentType = req.headers['content-type'] ?? '';
   const body = Buffer.concat(chunks);
-  if (url.pathname === '/files' && /^multipart\/form-data\b/i.test(contentType)) {
+  if (cadUpload && !/^multipart\/form-data\b/i.test(contentType)) {
+    throw new LocalApiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'CAD 上传须使用 multipart/form-data');
+  }
+  if ((url.pathname === '/files' || cadUpload) && /^multipart\/form-data\b/i.test(contentType)) {
     try {
       return await new Request(url, { method: 'POST', headers: { 'content-type': contentType }, body }).formData();
     } catch {
@@ -50,10 +57,12 @@ function json(res, status, value) {
   res.end(JSON.stringify(value));
 }
 
-export function localDataPlugin({ dataDir, agentOptions } = {}) {
+export function localDataPlugin({ dataDir, agentOptions, cadOptions } = {}) {
   function configure(server, options) {
     const store = createLocalDataStore(dataDir ?? resolve(server.config.root, 'src/api/data'));
     const agents = createLocalAgentRoutes(store, options);
+    const convertCatpart = createCatpartConverter(cadOptions ?? {});
+    const cad = createLocalCadPreview({ directory: resolve(server.config.root, '../backend/target/cad-preview'), store, convertCatpart });
     server.middlewares.use(async (req, res, next) => {
       const path = req.url ?? '';
       if (path !== prefix && !path.startsWith(`${prefix}/`)) return next();
@@ -67,7 +76,17 @@ export function localDataPlugin({ dataDir, agentOptions } = {}) {
           throw new LocalApiError(403, 'CROSS_ORIGIN', '本地数据写入须来自当前应用');
         }
         const url = new URL(`http://local.invalid${path.slice(prefix.length)}`);
-        const data = writable ? await readBody(req, url) : undefined;
+        const cadPath = /^\/tasks\/([^/]+)\/cad-preview(?:\/([\da-f-]{36})\/model)?$/.exec(url.pathname);
+        const data = writable ? await readBody(req, url, cadPath && method === 'POST' && !cadPath[2]) : undefined;
+        if (cadPath) {
+          const payload = await cad({ taskId: decodeURIComponent(cadPath[1]), jobId: cadPath[2], role: req.headers['x-demo-role'], method, data });
+          if (Buffer.isBuffer(payload)) {
+            res.setHeader('Content-Type', 'model/gltf-binary');
+            res.setHeader('Cache-Control', 'private, no-store');
+            res.end(payload);
+          } else json(res, method === 'POST' ? 202 : 200, payload);
+          return;
+        }
         const handleAgent = agents.match(url.pathname, method);
         if (handleAgent) {
           if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) {

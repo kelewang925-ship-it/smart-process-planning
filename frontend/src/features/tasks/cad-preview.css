@@ -1,0 +1,43 @@
+.cad-preview {
+  min-width: 0;
+  scroll-margin-top: 12px;
+}
+
+.cad-preview-upload,
+.cad-viewer-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.cad-preview .cad-preview-upload {
+  margin: 12px 0;
+}
+
+.cad-preview-upload label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cad-preview-upload input {
+  max-width: 100%;
+}
+
+.cad-viewer-toolbar {
+  justify-content: space-between;
+  margin: 12px 0 8px;
+}
+
+.cad-viewer-canvas {
+  height: clamp(260px, 48vh, 520px);
+  overflow: hidden;
+  border: 1px solid #e0e8f0;
+  border-radius: 8px;
+}
+
+.cad-viewer-canvas canvas {
+  display: block;
+}

@@ -2,7 +2,8 @@ import { PlusOutlined } from '@ant-design/icons';
 import { localDataMode } from '../../api/business';
 import { endpoints } from '../../api/endpoints';
 import { useState } from 'react';
-import { Button, Card, Form, Input, Modal, Select, Space, Tag, Typography } from 'antd';
+import { Button, Card, Form, Input, Select, Space, Tag, Typography } from 'antd';
+import Modal from '../shared/ViewportModal';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { DataTable, fields, listOf, Resource, selectOptions, StateTag, stateLabel, useBusiness, useCommand, useResource } from '../shared/business';
 

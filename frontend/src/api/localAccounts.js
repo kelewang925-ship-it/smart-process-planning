@@ -40,7 +40,7 @@ function checkAdministrator(users, roles) {
   })) throw new LocalApiError(409, 'LAST_ADMIN', '须保留至少一个可管理权限的启用账号');
 }
 
-export function accountsRequest(db, group, key, method, data) {
+export function accountsRequest(db, group, key, method, data, action) {
   const roles = rolesOf(db);
   const users = usersOf(db);
   if (group === 'roles') {
@@ -66,13 +66,22 @@ export function accountsRequest(db, group, key, method, data) {
   }
   const display = row => ({ ...row, roleId: selectedRole(roles, row)?.key, role: selectedRole(roles, row)?.name ?? row.role });
   if (method === 'GET') return users.map(display);
-  const role = requiredRow(roles, 'key', data.roleId);
   if (key) {
     const user = requiredRow(users, 'id', key);
-    const updated = { ...user, roleId: role.key, role: role.name };
+    const updated = { ...user };
+    if (action === 'status') {
+      if (!['启用', '停用'].includes(data?.status)) {
+        throw new LocalApiError(422, 'INVALID_ACCOUNT_STATUS', '请选择启用或停用');
+      }
+      updated.status = data.status;
+    } else {
+      const role = requiredRow(roles, 'key', data.roleId);
+      Object.assign(updated, { roleId: role.key, role: role.name });
+    }
     checkAdministrator(users.map(row => row.id === key ? updated : row), roles);
-    return Object.assign(user, updated);
+    return display(Object.assign(user, updated));
   }
+  const role = requiredRow(roles, 'key', data.roleId);
   const account = validatedText(data.account, '账号');
   if (users.some(row => row.account?.toLowerCase() === account.toLowerCase())) {
     throw new LocalApiError(409, 'DUPLICATE_ACCOUNT', '该账号已存在');

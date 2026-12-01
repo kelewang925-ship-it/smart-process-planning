@@ -1,10 +1,10 @@
 import { endpoints } from '../../api/endpoints';
 import { useState } from 'react';
-import { Alert, Button, Checkbox, Descriptions, Drawer, Form, Input, Modal, Select, Space, Tabs, Tag } from 'antd';
+import { Alert, Button, Checkbox, Descriptions, Form, Input, Select, Space, Tabs, Tag } from 'antd';
+import Modal from '../shared/ViewportModal';
 import RecordForm, { fieldDef } from '../shared/RecordForm';
 import { DataTable, fields, listOf, PageCard, Resource, selectOptions, StateTag, useBusiness, useCommand, useResource } from '../shared/business';
 
-const SKILL_DRAWER_WIDTH = 'min(860px, 100vw)';
 const SKILL_EDIT_FORM_ID = 'skill-edit-form';
 
 function ValidatorTags({ validators }) {
@@ -114,7 +114,6 @@ function ManagementTable({ area }) {
   const { run, busy } = useCommand();
   const row = drawer?.row;
   const creating = drawer?.mode === 'edit' && !row;
-  const Dialog = creating ? Modal : Drawer;
   const isSkill = area === 'skills';
   const editingSkill = isSkill && drawer?.mode === 'edit' && Boolean(row);
   const skillReferences = row?.refNodes?.map(key => row.refNodeLabels?.[key] || key).join('、') || '当前未被任何节点引用';
@@ -187,21 +186,17 @@ function ManagementTable({ area }) {
           {area === 'scenes' && writable && <Button type="link" onClick={() => setDrawer({ row: item, mode: 'edit' })}>编辑</Button>}</Space> },
       ]} />
     </PageCard>
-    <Dialog title={drawer?.mode === 'edit' ? `${row ? '编辑' : '新建'}${type.title}` : isSkill ? '技能详情' : row?.name} open={Boolean(drawer)}
-      {...(creating ? { onCancel: close, footer: null, width: isSkill ? 720 : undefined }
-        : {
-            onClose: editingSkill ? cancelSkillEdit : close,
-            width: isSkill ? SKILL_DRAWER_WIDTH : 'min(520px, 100vw)',
-            footer: isSkill && row && <div className="skill-drawer-actions">
-              {editingSkill ? <>
-                <Button key="cancel" onClick={cancelSkillEdit} disabled={busy}>取消</Button>
-                <Button key="save" type="primary" htmlType="submit" form={SKILL_EDIT_FORM_ID} loading={busy}>保存</Button>
-              </> : <>
-                <Button key="close" onClick={close}>关闭</Button>
-                {writable && <Button key="edit" type="primary" onClick={edit}>编辑</Button>}
-              </>}
-            </div>,
-          })} destroyOnHidden>
+    <Modal title={drawer?.mode === 'edit' ? `${row ? '编辑' : '新建'}${type.title}` : isSkill ? '技能详情' : row?.name} open={Boolean(drawer)}
+      onCancel={editingSkill ? cancelSkillEdit : close} width={isSkill ? (creating ? 720 : 860) : 520}
+      footer={isSkill && row ? <div className="skill-dialog-actions">
+        {editingSkill ? <>
+          <Button key="cancel" onClick={cancelSkillEdit} disabled={busy}>取消</Button>
+          <Button key="save" type="primary" htmlType="submit" form={SKILL_EDIT_FORM_ID} loading={busy}>保存</Button>
+        </> : <>
+          <Button key="close" onClick={close}>关闭</Button>
+          {writable && <Button key="edit" type="primary" onClick={edit}>编辑</Button>}
+        </>}
+      </div> : null} destroyOnHidden>
       {drawer?.mode === 'edit' && <RecordForm definition={form} busy={busy}
         id={editingSkill ? SKILL_EDIT_FORM_ID : undefined} submit={editingSkill ? false : undefined}
         className={isSkill ? 'skill-editor-form' : undefined}
@@ -227,7 +222,7 @@ function ManagementTable({ area }) {
         {writable && <Button className="business-form" type="primary" onClick={edit}>编辑</Button>}
         {area === 'tools' && writable && <Trial row={row} api={api} />}
       </>)}
-    </Dialog>
+    </Modal>
   </>}</Resource>;
 }
 

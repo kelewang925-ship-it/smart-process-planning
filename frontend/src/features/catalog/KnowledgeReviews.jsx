@@ -1,7 +1,8 @@
 import { endpoints } from '../../api/endpoints';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Button, Descriptions, Drawer, Form, Input, Radio, Tabs } from 'antd';
+import { Alert, Button, Descriptions, Form, Input, Radio, Tabs } from 'antd';
+import Modal from '../shared/ViewportModal';
 import { DataTable, fields, listOf, PageCard, Resource, StateTag, stateLabel, useBusiness, useCommand, useResource } from '../shared/business';
 
 const knowledgeFields = { title: '知识名称', table: '知识表', scope: '适用范围', scene: '场景', source: '来源', content: '内容' };
@@ -28,7 +29,7 @@ export default function KnowledgeReviews() {
         { title: '操作', render: (_, row) => <Button type="link" onClick={() => setSelected(row)}>{status === '待审核' ? '审核' : '查看'}</Button> },
       ]} />
     </PageCard>
-    <Drawer title={selected?.title ?? '审核详情'} open={Boolean(selected)} width="min(560px, 100vw)" destroyOnHidden onClose={() => setSelected(null)}>
+    <Modal footer={null} title={selected?.title ?? '审核详情'} open={Boolean(selected)} width={560} destroyOnHidden onCancel={() => setSelected(null)}>
       {selected && <>
         <Descriptions column={1} size="small" bordered items={fields(
           ['申请范围', 'scope'], ['来源任务', 'taskId'], ['节点', 'nodeKey'], ['知识内容', 'content'], ['相似知识', 'similar'], ['审核意见', 'memo'],
@@ -70,7 +71,7 @@ export default function KnowledgeReviews() {
           <Button type="primary" htmlType="submit" loading={busy}>提交审核</Button>
         </Form>}
       </>}
-    </Drawer>
+    </Modal>
   </>}</Resource>;
 }
 

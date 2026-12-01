@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Button, Descriptions, Modal, Space, Tag } from 'antd';
+import { Alert, Button, Descriptions, Space, Tag } from 'antd';
+import Modal from '../shared/ViewportModal';
 import { AGENT_ENVIRONMENTS, AGENT_KINDS, INTAKE_AGENT, INTAKE_CAPABILITIES, INTAKE_CATALOGS, PROCESS_AGENT, intakeCapabilities, isAgentConnection } from '../../api/agentConfig';
 import { endpoints } from '../../api/endpoints';
 import RecordForm, { fieldDef } from '../shared/RecordForm';

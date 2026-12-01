@@ -60,6 +60,22 @@ it('blocks conflicting effective ranges and retains the version predated by an e
   expect(batch.rows.map(row => row.state)).toEqual(['冲突', '字段有误']);
 });
 
+it('updates account status, revokes local access and protects the last enabled administrator', () => {
+  const { send, createUser } = setup();
+  const user = createUser('planner');
+  const statusPath = `/admin/users/${user.id}/status`;
+  expect(() => send('PATCH', statusPath, { status: '停用' }, 'planner')).toThrow('没有该操作的权限');
+  expect(() => send('PATCH', statusPath, { status: '无效' })).toThrow('请选择启用或停用');
+  expect(send('PATCH', statusPath, { status: '停用' })).toMatchObject({ status: '停用', roleId: 'planner' });
+  expect(() => send('GET', '/auth/me', undefined, user.id)).toThrow('请选择已启用的本地样例账号');
+  expect(send('GET', '/auth/me').accounts.some(account => account.value === user.id)).toBe(false);
+  expect(send('PATCH', statusPath, { status: '启用' })).toMatchObject({ status: '启用', roleId: 'planner' });
+  expect(send('GET', '/auth/me', undefined, user.id).accounts.some(account => account.value === user.id)).toBe(true);
+  send('PATCH', '/admin/users/U-03/status', { status: '停用' });
+  expect(() => send('PATCH', '/admin/users/U-02/status', { status: '停用' })).toThrow('须保留至少一个');
+  expect(send('GET', '/admin/users').find(account => account.id === 'U-02').status).toBe('启用');
+});
+
 it('requires explicit handling before activating a review that conflicts with current records', () => {
   const { db, send } = setup();
   const review = db['knowledge-reviews'].find(row => row.status === '待审核' && row.conflicts?.length);

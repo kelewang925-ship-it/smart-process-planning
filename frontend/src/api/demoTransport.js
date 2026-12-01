@@ -41,7 +41,7 @@ export function upsert(rows, id, data, prefix) {
 }
 
 function settingsRequest(db, parts, method, data, user, agentConnection) {
-  const [, group, key] = parts;
+  const [, group, key, action] = parts;
   const settings = db.settings;
   requireAction(user, method === 'GET' ? 'settings.read' : 'settings.write');
   if (group === 'algorithms') return algorithmRequest(db, key, method, data, user);
@@ -50,7 +50,10 @@ function settingsRequest(db, parts, method, data, user, agentConnection) {
     if (method !== 'GET' && method !== (key ? 'PATCH' : 'POST')) {
       throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此请求方法');
     }
-    return accountsRequest(db, group, key, method, data);
+    if (action && !(group === 'users' && method === 'PATCH' && ['roles', 'status'].includes(action) && parts.length === 4)) {
+      throw new LocalApiError(404, 'NOT_FOUND', '未找到账号操作');
+    }
+    return accountsRequest(db, group, key, method, data, action);
   }
   if (group === 'connections' || group === 'mappings') {
     const rows = group === 'connections' ? settings.connections.filter(item => item.key !== 'ai') : settings.fieldMappings;

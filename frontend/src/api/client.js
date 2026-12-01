@@ -1,7 +1,11 @@
-export async function request(path, { role, stream = false, ...options } = {}) {
+export async function request(path, { role, stream = false, binary = false, ...options } = {}) {
   let response;
   try { response = await fetch('/api/v1' + path, { ...options, headers: { ...(typeof options.body === 'string' ? {'Content-Type':'application/json'} : {}), ...(role ? {'X-Demo-Role':role} : {}), ...options.headers } }); }
   catch { throw new Error('无法连接服务，请检查后端是否启动'); }
+  if (binary && response.ok) {
+    if (response.headers.get('content-type')?.includes('model/gltf-binary')) return response.arrayBuffer();
+    throw new Error('CAD 服务未返回三维模型');
+  }
   if (stream && response.ok) {
     if (response.body && response.headers.get('content-type')?.includes('text/event-stream')) return response.body;
     if (stream !== 'optional') throw new Error('智能体接口未返回流式响应');

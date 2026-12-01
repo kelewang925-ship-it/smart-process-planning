@@ -202,7 +202,12 @@ function CatalogAssistant({ area, historyKey, api, rows, filters, count, onReset
     </div>
     <div className="chat-scroll-frame catalog-chat-frame">
     <div ref={transcript} className="catalog-turns" role="log" aria-live="polite" onScroll={viewport.onScroll}>
-      {turns.length === 0 && <p className="catalog-answer">{config.intro}</p>}
+      {turns.length === 0 && <>
+        <p className="catalog-answer">{config.intro}</p>
+        <Space className="catalog-quick-questions" wrap size={[6, 6]}>
+          {config.questions.map(question => <Button key={question} size="small" disabled={busy} onClick={() => send(question)}>{question}</Button>)}
+        </Space>
+      </>}
       {turns.map(turn => {
         const { id, question, scope: turnScope, itemIds, pending, total, source, answer, answerError, agentName, matchReasons, excludedCount } = turn;
         const items = pending ? [] : (itemIds ?? []).map(itemId => rows.find(row => row.id === itemId)).filter(Boolean);
@@ -238,9 +243,6 @@ function CatalogAssistant({ area, historyKey, api, rows, filters, count, onReset
     </div>
     {viewport.showLatest && <LatestReplyButton onClick={viewport.jumpToLatest} />}
     </div>
-    {turns.length === 0 && <Space className="catalog-quick-questions" wrap size={[6, 6]}>
-      {config.questions.map(question => <Button key={question} size="small" disabled={busy} onClick={() => send(question)}>{question}</Button>)}
-    </Space>}
     <form className="catalog-compose" onSubmit={event => { event.preventDefault(); send(input); }}>
       <ChatInput aria-label="向助手提问" placeholder={config.questions[0]} rows={2}
         value={input} onChange={event => setInput(event.target.value)} disabled={busy}

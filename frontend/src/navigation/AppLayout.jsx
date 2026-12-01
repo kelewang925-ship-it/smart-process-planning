@@ -180,7 +180,9 @@ export default function AppLayout() {
                 <p className="muted">接口返回的授权操作</p>
                 <Space wrap>{user.allowedActions.map(action => <Tag key={action} color="blue">{action}</Tag>)}</Space>
               </div>}
-              <Outlet context={{ user, role, refreshIdentity: () => setReload(n => n + 1) }} />
+              <div className="page-region">
+                <Outlet context={{ user, role, refreshIdentity: () => setReload(n => n + 1) }} />
+              </div>
             </>
           )}
         </Layout.Content>

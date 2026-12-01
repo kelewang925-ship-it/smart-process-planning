@@ -1,7 +1,8 @@
 import { endpoints } from '../../api/endpoints';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Button, Descriptions, Drawer, Space, Tabs, Tag } from 'antd';
+import { Button, Descriptions, Space, Tabs, Tag } from 'antd';
+import Modal from '../shared/ViewportModal';
 import RecordForm, { fieldDef } from '../shared/RecordForm';
 import AgentSettings from './AgentSettings';
 import { DataTable, fields, listOf, PageCard, Resource, StateTag, useBusiness, useCommand, useResource } from '../shared/business';
@@ -21,8 +22,8 @@ function Integrations({ api, editable }) {
         { title: '操作', render: (_, row) => <Button type="link" onClick={() => setSelected(row)}>查看连接</Button> },
       ]} />
     </PageCard>
-    <Drawer title={selected?.name ?? '连接配置'} open={Boolean(selected)} onClose={() => setSelected(null)}
-      width="min(378px, 100vw)" destroyOnHidden>
+    <Modal footer={null} title={selected?.name ?? '连接配置'} open={Boolean(selected)} onCancel={() => setSelected(null)}
+      width={378} destroyOnHidden>
       {selected && (editable ? <RecordForm initialValues={selected} busy={busy} definition={[
         fieldDef('连接名称', 'name'),
         fieldDef(selected.protocol === 'AGENT_API' ? '智能体平台基础地址' : '端点地址', 'endpoint',
@@ -36,7 +37,7 @@ function Integrations({ api, editable }) {
       </RecordForm> : <Descriptions column={1} items={[
         { key: 'type', label: '接口类型', children: selected.type }, { key: 'status', label: '连接状态', children: selected.status },
       ]} />)}
-    </Drawer>
+    </Modal>
   </>}</Resource>;
 }
 
@@ -49,8 +50,8 @@ function Mappings({ api, editable }) {
       ...fields(['映射名称', 'name'], ['方向', 'direction'], ['字段数量', 'rows', value => value?.length ?? 0]),
       { title: '操作', render: (_, row) => <Button type="link" onClick={() => setSelected(row)}>查看映射</Button> },
     ]} /></PageCard>
-    <Drawer title={selected?.name ?? '字段映射'} open={Boolean(selected)} onClose={() => setSelected(null)}
-      width="min(570px, 100vw)" destroyOnHidden>
+    <Modal footer={null} title={selected?.name ?? '字段映射'} open={Boolean(selected)} onCancel={() => setSelected(null)}
+      width={570} destroyOnHidden>
       {selected && <>
         <DataTable rowKey="source" rows={selected.rows ?? []} columns={fields(['来源字段', 'source'], ['目标字段', 'target'],
           ['类型', 'type'], ['单位', 'unit'], ['必填', 'required', value => value ? '是' : '否'])} />
@@ -65,7 +66,7 @@ function Mappings({ api, editable }) {
             mappings.refresh();
           }, '字段映射已保存')} /></div>}
       </>}
-    </Drawer>
+    </Modal>
   </>}</Resource>;
 }
 

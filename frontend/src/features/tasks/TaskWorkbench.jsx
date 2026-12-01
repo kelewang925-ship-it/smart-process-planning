@@ -1,8 +1,10 @@
 import { endpoints } from '../../api/endpoints';
 import { useRef, useState } from 'react';
-import { Alert, Button, Descriptions, Drawer, Form, Input, Modal, Progress, Select, Space, Tag, Timeline } from 'antd';
+import { Alert, Button, Descriptions, Form, Input, Progress, Select, Space, Tag, Timeline } from 'antd';
+import Modal from '../shared/ViewportModal';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import AgentConversation from './AgentConversation';
+import CadPreview from './CadPreview';
 import { DataTable, fields, listOf, PageCard, Resource, segment, StateTag, stateLabel, useBusiness, useCommand, useResource } from '../shared/business';
 import './task-workbench.css';
 
@@ -91,6 +93,7 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
         ...(missing.length ? [`待补录 ${missing.length} 项：${missing.map(item => item.label ?? item.title).join('、')}`] : []),
       ];
       result = <>
+        {current && <CadPreview api={api} taskId={id} editable={canAct} />}
         <details className="workbench-process-summary" open>
           <summary>处理步骤 · {steps.length} 项</summary>
           <ol>{steps.map(step => <li key={step}>{step}</li>)}</ol>
@@ -218,7 +221,7 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
       onOk={() => send(endpoints.finalizeTask(id), {}, '工艺已确认')} okText="确认并锁定">
       工艺确认后进入只读状态，并保存用于发送的工艺快照。
     </Modal>
-    <Drawer title={preview ? '工序修改预览' : '编辑工序'} open={Boolean(edit)} onClose={() => setEdit(null)} destroyOnHidden>
+    <Modal footer={null} title={preview ? '工序修改预览' : '编辑工序'} open={Boolean(edit)} onCancel={() => setEdit(null)} destroyOnHidden>
       {edit && (preview ? <Form layout="vertical" onFinish={values => run(async () => {
         await api(endpoints.applyPatch(id), { data: { expectedRevision: task.revision, previewId: preview.previewId, reason: values.reason } });
         setEdit(null);
@@ -244,8 +247,8 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
         ))}
         <Button type="primary" htmlType="submit" loading={busy}>预览修改</Button>
       </Form>)}
-    </Drawer>
-    <Drawer title="对话修改" open={instructionOpen} onClose={() => setInstructionOpen(false)} destroyOnHidden>
+    </Modal>
+    <Modal footer={null} title="对话修改" open={instructionOpen} onCancel={() => setInstructionOpen(false)} destroyOnHidden>
       <Form layout="vertical" onFinish={values => run(async () => {
         const response = await api(endpoints.previewPatch(id), { data: { expectedRevision: task.revision, instruction: values.instruction } });
         const operation = operations.find(item => item.code === response.patch?.code);
@@ -259,7 +262,7 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
         </Form.Item>
         <Button type="primary" htmlType="submit" loading={busy}>生成改动预览</Button>
       </Form>
-    </Drawer>
+    </Modal>
   </>;
 }
 
@@ -276,6 +279,7 @@ const ARTIFACTS = {
 function Workbench({ task, api, refresh, can }) {
   const [selected, setSelected] = useState(null);
   const [evidence, setEvidence] = useState(false);
+  const [cadOpen, setCadOpen] = useState(false);
   const currentSection = useRef(null);
   const currentNode = task.currentNodeKey ?? task.nodeKey;
   const currentIndex = (task.nodes ?? []).findIndex(node => node.key === currentNode);
@@ -286,6 +290,7 @@ function Workbench({ task, api, refresh, can }) {
         : item.key === currentNode ? 'current' : 'pending',
   }));
   const current = nodes.find(item => item.key === currentNode);
+  const cadNode = nodes.find(item => item.viewKey === 'features');
   const completed = nodes.filter(item => item.phase === 'done').length;
   const skipped = nodes.filter(item => item.phase === 'skipped').length;
   const artifacts = nodes.filter(item => ARTIFACTS[item.viewKey]);
@@ -304,6 +309,11 @@ function Workbench({ task, api, refresh, can }) {
     target?.focus({ preventScroll: true });
   };
   const openNode = item => item.key === currentNode ? focusSection(currentSection.current) : setSelected(item);
+  const openCad = () => {
+    const inline = currentSection.current?.querySelector('[data-workbench-cad]');
+    if (inline) focusSection(inline);
+    else setCadOpen(true);
+  };
   const quickPrompts = node.data?.viewKey === 'features' && node.data.missing?.length
     ? ['为什么需要补录这些信息？', ...node.data.missing.slice(0, 2).map(item => `如何核对${item.label ?? item.title}？`)]
     : [];
@@ -345,6 +355,7 @@ function Workbench({ task, api, refresh, can }) {
       <AgentConversation taskId={id} nodeKey={currentNode} nodeLabel={current?.label} api={api} quickPrompts={quickPrompts}
         subtitle={[task.part ?? task.partName, id, task.scene].filter(Boolean).join(' · ')} actions={<>
         <StateTag value={task.status} />
+        {(cadNode || node.data?.viewKey === 'features') && <Button size="small" type="primary" onClick={openCad}>CAD 三维预览</Button>}
         <Button size="small" onClick={() => setEvidence(true)}>依据与诊断</Button>
         {currentNode && task.status !== 'COMPLETED' && <Button size="small" type="link"
           onClick={() => focusSection(currentSection.current?.querySelector('[data-workbench-todo]') ?? currentSection.current)}>跳到待处理 ↓</Button>}
@@ -397,8 +408,11 @@ function Workbench({ task, api, refresh, can }) {
         </ol>
       </PageCard>
     </aside>
-    <Drawer title={selected ? `节点历史 · ${selected.label}` : '节点历史'} open={Boolean(selected)}
-      onClose={() => setSelected(null)} width="min(840px, 100vw)" destroyOnHidden>
+    <Modal footer={null} title="CAD 三维预览" open={cadOpen} onCancel={() => setCadOpen(false)} width={840} destroyOnHidden>
+      {cadOpen && <CadPreview api={api} taskId={id} editable={canOperate && cadNode?.phase === 'current' && task.status !== 'COMPLETED'} />}
+    </Modal>
+    <Modal footer={null} title={selected ? `节点历史 · ${selected.label}` : '节点历史'} open={Boolean(selected)}
+      onCancel={() => setSelected(null)} width={840} destroyOnHidden>
       {selected && <>
         <Resource resource={historicalNode}>{result => <PageCard title={ARTIFACTS[result.viewKey] ?? '节点成果'}>
           <NodeActions key={selected.key} task={task} node={{ key: selected.key, ...result }}
@@ -407,12 +421,12 @@ function Workbench({ task, api, refresh, can }) {
         <AgentConversation key={selected.key} taskId={id} nodeKey={selected.key}
           nodeLabel={selected.label} api={api} readOnly />
       </>}
-    </Drawer>
-    <Drawer title="依据与运行记录" open={evidence} onClose={() => setEvidence(false)} destroyOnHidden>
+    </Modal>
+    <Modal footer={null} title="依据与运行记录" open={evidence} onCancel={() => setEvidence(false)} destroyOnHidden>
       <Resource resource={history}>{data => <Timeline items={(Array.isArray(data) ? data : data?.items ?? []).map(item => ({
         children: <><strong>{item.title}</strong><p>{item.desc}</p><span className="muted">{item.at} {item.ref}</span></>,
       }))} />}</Resource>
-    </Drawer>
+    </Modal>
   </div>;
 }
 
