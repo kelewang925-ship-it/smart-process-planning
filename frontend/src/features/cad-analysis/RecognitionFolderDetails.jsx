@@ -1,6 +1,6 @@
 import { Alert, Collapse, Descriptions, Table } from 'antd';
 
-const display = value => ['string', 'number'].includes(typeof value) ? String(value) : '—';
+export const display = value => ['string', 'number'].includes(typeof value) ? String(value) : '—';
 const entries = value => Object.entries(value && typeof value === 'object' ? value : {});
 const fields = values => values.map(([key, value]) => ({ key, label: key, children: display(value) }));
 const featuresColumns = [
@@ -9,16 +9,18 @@ const featuresColumns = [
   { title: '参数', dataIndex: 'dimensions_mm', render: value => entries(value).map(([key, field]) => `${key} ${display(field)}`).join(' · ') || '—' },
   { title: '来源', dataIndex: 'source', render: display },
 ];
+export function formatTolerance(tolerance) {
+  if (!tolerance || tolerance.unspecified) return '未标注';
+  if (typeof tolerance.fit === 'string' && tolerance.fit) return tolerance.fit;
+  if (tolerance.upper === 0 && tolerance.lower === 0) return '未提供偏差值';
+  return tolerance.upper != null || tolerance.lower != null ? `${display(tolerance.lower)} ～ ${display(tolerance.upper)}` : '未标注';
+}
+
 const pmiColumns = [
   { title: '标注', dataIndex: 'text', render: display },
   { title: '类型', dataIndex: 'kind', render: display },
   { title: '数值', dataIndex: 'value', render: display },
-  { title: '公差 / 配合', dataIndex: 'tolerance', render: tolerance => {
-    if (!tolerance || tolerance.unspecified) return '未标注';
-    if (typeof tolerance.fit === 'string' && tolerance.fit) return tolerance.fit;
-    if (tolerance.upper === 0 && tolerance.lower === 0) return '未提供偏差值';
-    return tolerance.upper != null || tolerance.lower != null ? `${display(tolerance.lower)} ～ ${display(tolerance.upper)}` : '未标注';
-  } },
+  { title: '公差 / 配合', dataIndex: 'tolerance', render: formatTolerance },
   { title: '轮廓定位', dataIndex: 'profile_hit', render: display },
   { title: '来源关联', dataIndex: 'geometry_link', render: display },
 ];

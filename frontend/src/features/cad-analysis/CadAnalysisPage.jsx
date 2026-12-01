@@ -1,9 +1,10 @@
 import { Alert, App, Button, Collapse, Empty, Form, Input, Modal, Select, Space, Table, Tabs, Tag, Upload } from 'antd';
 import { BorderOutlined, DatabaseOutlined, InboxOutlined } from '@ant-design/icons';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useBusiness } from '../shared/business';
 import { recognitionFileName, recognitionFolderFiles } from '../../api/cad/recognitionFolderFiles';
-import RecognitionFolderDetails from './RecognitionFolderDetails';
+import RecognitionFolderDetails, { display, formatTolerance } from './RecognitionFolderDetails';
+import { recognitionOverview } from './recognitionOverview';
 import './cad-analysis.css';
 
 const AnalysisViewer = lazy(() => import('./AnalysisViewer'));
@@ -41,7 +42,7 @@ const groups = [
   ['其他特征', ['chamfer', 'fillet', 'other']],
 ];
 
-function FeatureTree({ features, unassigned, ignored, selected, related, picked, onFeature, onFace }) {
+function FeatureTree({ features, imported, unassigned, ignored, selected, related, picked, onFeature, onFace }) {
   const groupLabel = (label, count) => <span className="cad-analysis-group-label">{label}<span>{count}</span></span>;
   const items = groups.map(([label, kinds]) => {
     const rows = features.filter(item => kinds.includes(item.type));
@@ -53,12 +54,23 @@ function FeatureTree({ features, unassigned, ignored, selected, related, picked,
         <Tag color={reviewColors[item.status]}>{statusNames[item.status]}</Tag>
       </button>) };
   }).filter(item => item.children.length);
+  const importedGroups = [['catia', 'CATIA 设计特征', imported.catia], ['profile', '轴类主轮廓', imported.profile]]
+    .filter(([, , rows]) => rows.length);
+  const hasImported = importedGroups.length > 0;
+  items.unshift(...importedGroups.map(([key, title, rows]) => ({
+    key, label: groupLabel(title, rows.length),
+    children: rows.map(row => <button key={row.id} type="button" className="cad-analysis-tree-row"
+      aria-pressed={selected === row.id} onClick={() => onFeature(row.id)}>
+      <DatabaseOutlined /><span className="cad-analysis-tree-name">{row.name}</span>
+      {row.matches.length === 1 && <Tag color="blue">候选面</Tag>}
+    </button>),
+  })));
   const makeFaceRows = rows => rows.map(face =>
     <button key={face.id} type="button" className="cad-analysis-tree-row" aria-pressed={picked.includes(face.id)}
       onClick={event => onFace(face.id, event.ctrlKey || event.metaKey)}>{face.id}</button>);
   if (unassigned.length) items.push({ key: 'unassigned', label: groupLabel('未归属几何面', unassigned.length), children: makeFaceRows(unassigned) });
   if (ignored.length) items.push({ key: 'ignored', label: groupLabel('已忽略', ignored.length), children: makeFaceRows(ignored) });
-  return <Collapse size="small" ghost defaultActiveKey={items.map(item => item.key).filter(key => !['unassigned', 'ignored'].includes(key))} items={items} />;
+  return <Collapse size="small" ghost defaultActiveKey={hasImported ? ['catia'] : items.map(item => item.key).filter(key => !['unassigned', 'ignored'].includes(key))} items={items} />;
 }
 
 function DetailGrid({ items }) {
@@ -74,8 +86,36 @@ function DetailSection({ title, detail, children }) {
   </section>;
 }
 
-function AnalysisDetails({ result, feature, picked, faces, related, onFeature, onFace, onReview, ignored, saving }) {
+function ImportedDetails({ row, onFace }) {
+  const { item, family, annotations, matches } = row;
+  const fields = family === 'profile'
+    ? [['半径 mm', item.radius_mm], ['轴向起点 mm', item.from_mm ?? item.axial_mm], ['轴向终点 mm', item.to_mm]]
+    : Object.entries(item.dimensions_mm ?? {});
+  return <>
+    <h3>{row.name}</h3>
+    <Space wrap><Tag color="purple">{family === 'catia' ? 'CATIA 导出' : 'CATIA 主轮廓'}</Tag>
+      {item.kind === 'cylindrical_cut_surface' && <Tag color="orange">孔型待确认</Tag>}</Space>
+    {fields.length > 0 && <DetailSection title="设计参数">
+      <DetailGrid items={fields.map(([label, value]) => ({ key: label, label, children: display(value) }))} />
+    </DetailSection>}
+    <DetailSection title="制造标注" detail={`${annotations.length} 条`}>
+      {annotations.length ? <ul className="cad-analysis-diagnostics">{annotations.map((annotation, index) =>
+        <li key={annotation.id ?? index}>{display(annotation.text)}{annotation.value != null && ` · ${display(annotation.value)}`}
+          {annotation.tolerance && ` · ${formatTolerance(annotation.tolerance)}`}
+          {annotation.geometry_link && ` · ${display(annotation.geometry_link)}`}</li>)}</ul> : <p className="muted">暂无可归属到此项的标注。</p>}
+    </DetailSection>
+    <DetailSection title="三维面关联">
+      {matches.length === 1 ? <>
+        <p>候选圆柱与轮廓同轴、等径，且位于该轮廓段内。已高亮候选面，待核对。</p>
+        <Space wrap size={4}>{matches[0].faceIds.map(id => <Button size="small" key={id} onClick={() => onFace(id)}>{id}</Button>)}</Space>
+      </> : <p className="muted">{matches.length > 1 ? '找到多个候选面，待核对。' : '暂无可唯一定位的 OCCT 面。'}</p>}
+    </DetailSection>
+  </>;
+}
+
+function AnalysisDetails({ result, feature, importedRow, imported, folderData, picked, faces, related, onFeature, onFace, onReview, ignored, saving }) {
   const face = picked.length === 1 ? faces.find(item => item.id === picked[0]) : null;
+  if (importedRow) return <ImportedDetails row={importedRow} onFace={onFace} />;
   if (feature) return <>
     <h3>{featureName(feature)}</h3>
     <Space wrap><Tag color={feature.source === 'manual' ? 'purple' : 'blue'}>{feature.source === 'manual' ? '人工录入' : 'OCCT 几何'}</Tag>
@@ -129,16 +169,29 @@ function AnalysisDetails({ result, feature, picked, faces, related, onFeature, o
         <strong>面与特征的映射</strong><div>该面属于 {related[0].id}，此特征关联 {related[0].faceIds.length} 个面。</div>
       </div>}
     </DetailSection>
+    {related.flatMap(item => imported.matchesByGeometry.get(item.id) ?? []).map(row =>
+      <Button key={row.id} type="link" size="small" onClick={() => onFeature(row.id)}>查看 CATIA 轮廓候选 · {row.name}</Button>)}
     <Space wrap className="cad-analysis-detail-actions">
       <Button size="small" type="primary" onClick={() => onReview('add')}>用所选面新建特征</Button>
       {!related.length && <Button size="small" onClick={() => onReview('ignore')}>记录忽略</Button>}
     </Space>
   </>;
-  return <DetailGrid items={[
+  return <><DetailGrid items={[
+    ...(folderData ? [
+      { key: 'part', label: 'CATIA 零件号', children: display(folderData.partNumber) },
+      { key: 'material', label: '材料字段', children: display(folderData.requirements?.material?.name) },
+      { key: 'sourceFeatures', label: 'CATIA 设计特征', children: imported.catia.length },
+      { key: 'pmi', label: 'CATIA 制造标注', children: `${folderData.pmi.length} 条` },
+    ] : []),
     { key: 'size', label: '包围盒 mm', children: showValue(result.sizeMm) },
     { key: 'volume', label: '体积 mm³', children: round(result.volumeMm3) },
     { key: 'mapping', label: '映射模式', children: '逐面网格' },
-  ]} />;
+  ]} />
+    {folderData && <DetailSection title="技术要求">
+      {['heat_treatments', 'surface_treatments', 'technical_notes'].flatMap(key => folderData.requirements?.[key] ?? [])
+        .filter(item => typeof item?.text === 'string').slice(0, 5).map((item, index) => <p key={index}>{item.text}</p>)}
+    </DetailSection>}
+  </>;
 }
 
 function ReviewDialog({ operation, feature, saving, onCancel, onSave }) {
@@ -220,6 +273,9 @@ function CadAnalysisWorkspace({ api }) {
   }, [api, jobId, isActive]);
 
   const result = job?.result;
+  const folderData = job?.recognitionFolder;
+  const imported = useMemo(() => recognitionOverview(folderData, result?.features), [folderData, result?.features]);
+  const importedRow = imported.catia.find(item => item.id === selected) ?? imported.profile.find(item => item.id === selected);
   const features = job?.review?.features ?? result?.features ?? noRows;
   const ignored = job?.review?.ignored ?? noRows;
   const faces = result?.geometry ?? noRows;
@@ -227,13 +283,24 @@ function CadAnalysisWorkspace({ api }) {
   const mate = expandPairedFace && picked.length === 1 ? faces.find(face => face.id === picked[0])?.pairedFaceId : null;
   const related = features.filter(item => picked.some(id => item.faceIds.includes(id)));
   const highlightedFeature = feature ?? (expandPairedFace && picked.length === 1 && related.length === 1 ? related[0] : null);
-  const highlightedGroup = highlightedFeature?.faceIds ?? (mate ? [mate] : noRows);
+  const highlightedGroup = importedRow?.matches.length === 1 ? importedRow.matches[0].faceIds :
+    highlightedFeature?.faceIds ?? (mate ? [mate] : noRows);
   const unassigned = faces.filter(face => !features.some(item => item.faceIds.includes(face.id)) && !ignored.some(item => item.id === face.id));
   const pendingCount = features.filter(item => item.status === 'pending').length;
   const mappedCount = faces.filter(face => face.meshKey && face.triangleCount > 0).length;
-  const folderData = job?.recognitionFolder;
-  const diagnostics = [...new Set([job?.error?.message, ...(result?.warnings ?? []), ...(folderData?.diagnostics ?? [])].filter(Boolean))];
-  const json = result ? JSON.stringify({ jobId, unit: result.unit, features, unassigned: unassigned.map(face => face.id), ignored }, null, 2) : '';
+  const diagnostics = [...new Set([job?.error?.message, ...(result?.warnings ?? [])].filter(Boolean))]
+    .filter(note => !folderData?.pmi.length || note !== '公差、粗糙度和 PMI 当前未提取。');
+  const exportDiagnostics = [...new Set(folderData?.diagnostics ?? [])];
+  const json = result ? JSON.stringify({
+    jobId, unit: result.unit, features, unassigned: unassigned.map(face => face.id), ignored,
+    ...(folderData && { catia: {
+      partNumber: folderData.partNumber, features: folderData.features, profile: folderData.profile,
+      pmi: folderData.pmi, requirements: folderData.requirements,
+      profileFaceCandidates: imported.profile.filter(row => row.matches.length === 1).map(row => ({
+        segment: row.item, faceIds: row.matches[0].faceIds, status: 'candidate',
+      })),
+    } }),
+  }, null, 2) : '';
   const clear = () => { setPicked([]); setSelected(null); };
   function pick(id, multi) {
     setSelected(null);
@@ -338,6 +405,7 @@ function CadAnalysisWorkspace({ api }) {
     {job && <section className="cad-analysis-meta" aria-label="解析作业">
       <DetailGrid items={[
         { key: 'source', label: '源文件', children: job.fileName },
+        { key: 'input', label: '输入类型', children: job.inputKind === 'CATIA_FOLDER' ? 'CATIA 识别文件夹' : job.inputKind === 'CATPART' ? 'CATPart' : 'STEP' },
         { key: 'size', label: '大小 / 单位', children: `${formatSize(job.fileSize)}${result ? ' · ' + result.unit : ''}` },
         { key: 'job', label: '解析作业', children: <code title={jobId}>{jobId.slice(0, 8)}</code> },
         { key: 'status', label: '状态', children: <Tag color={result ? 'success' : job.status === 'FAILED' ? 'error' : 'processing'}>
@@ -351,14 +419,18 @@ function CadAnalysisWorkspace({ api }) {
     </section>}
     {job?.error && <Alert showIcon type="error" message={job.error.message} />}
     {isActive && <Alert showIcon type="info" message={`正在处理 · ${stages[job.status]}`} />}
+    {result && folderData && <div className="cad-analysis-folder-summary" aria-label="CATIA 数据概览">
+      <Tag color="purple">CATIA 数据已导入</Tag><strong>{display(folderData.partNumber)}</strong>
+      <span>设计特征 {imported.catia.length} · 主轮廓 {imported.profile.length} 段 · PMI {folderData.pmi.length} 条</span>
+    </div>}
     {result ? <div className="cad-analysis-grid">
       <aside className="cad-analysis-panel cad-analysis-tree">
-        <header><h2>特征树</h2><span>{features.length} 项特征</span></header>
+        <header><h2>特征树</h2><span>{folderData ? `CATIA ${imported.catia.length} 项` : `${features.length} 项特征`}</span></header>
         <div className="cad-analysis-tree-body">
-          <FeatureTree features={features} unassigned={unassigned} ignored={faces.filter(face => ignored.some(item => item.id === face.id))}
+          <FeatureTree key={jobId} features={features} imported={imported} unassigned={unassigned} ignored={faces.filter(face => ignored.some(item => item.id === face.id))}
             selected={selected} related={related} picked={picked} onFeature={selectFeature} onFace={pick} />
         </div>
-        <footer><div><b>{features.length}</b> 项特征 · <b>{faces.length}</b> 个几何面</div>
+        <footer><div>{folderData && 'OCCT '}<b>{features.length}</b> 项特征 · <b>{faces.length}</b> 个几何面</div>
           <div>待确认 {pendingCount} · 未归属 {unassigned.length} · 映射 {mappedCount}/{faces.length}</div></footer>
       </aside>
       <section className="cad-analysis-panel cad-analysis-model">
@@ -367,13 +439,13 @@ function CadAnalysisWorkspace({ api }) {
         <Suspense fallback={<p role="status">正在加载 Three.js</p>}>
           <AnalysisViewer key={jobId} api={api} endpoint={jobEndpoint('GET', jobId, 'model')} faces={faces}
             picked={picked} featureFaces={highlightedGroup} onPick={pick} onClear={clear}
-            selectionLabel={highlightedFeature ? `${highlightedFeature.id} ${featureName(highlightedFeature)}` : undefined} />
+            selectionLabel={importedRow ? importedRow.name : highlightedFeature ? `${highlightedFeature.id} ${featureName(highlightedFeature)}` : undefined} />
         </Suspense>
       </section>
       <aside className="cad-analysis-panel cad-analysis-details">
-        <header><h2>{feature ? '特征属性' : picked.length ? '几何面详情' : '模型属性'}</h2>
-          {(selected || picked.length === 1) && <span>{selected || picked[0]}</span>}</header>
-        <div><AnalysisDetails result={result} feature={feature} picked={picked} related={related} faces={faces} ignored={ignored}
+        <header><h2>{importedRow ? 'CATIA 属性' : feature ? '特征属性' : picked.length ? '几何面详情' : '模型属性'}</h2>
+          {(feature || picked.length === 1) && <span>{feature?.id || picked[0]}</span>}</header>
+        <div><AnalysisDetails result={result} feature={feature} importedRow={importedRow} imported={imported} folderData={folderData} picked={picked} related={related} faces={faces} ignored={ignored}
           saving={saving} onFeature={selectFeature} onFace={pick} onReview={operation => operation === 'confirm' ? saveReview(operation) : setDialog(operation)} /></div>
       </aside>
     </div> : !job && config && <section className="cad-analysis-panel cad-analysis-empty"><Empty description="上传模型后查看三维几何与加工特征" /></section>}
@@ -384,7 +456,10 @@ function CadAnalysisWorkspace({ api }) {
             <strong>{stages[item.name]}</strong><span>{stageDetails[item.name]}</span><time>{item.elapsedMs == null ? '处理中' : formatTime(item.elapsedMs)}</time>
           </li>)}</ol> },
         { key: 'mapping', label: `面映射表 · ${faces.length}`, children: <Table rowKey="id" size="small" dataSource={faces} columns={mapColumns} pagination={{ pageSize: 10 }} scroll={{ x: 650 }} /> },
-        { key: 'diagnostics', label: `解析诊断 · ${diagnostics.length}`, children: <ul className="cad-analysis-diagnostics">{diagnostics.map(note => <li key={note}>{note}</li>)}</ul> },
+        { key: 'diagnostics', label: `解析诊断 · ${diagnostics.length}`, children:
+          diagnostics.length ? <ul className="cad-analysis-diagnostics">{diagnostics.map(note => <li key={note}>{note}</li>)}</ul> : <p>本次解析未报告问题。</p> },
+        ...(folderData ? [{ key: 'catia-diagnostics', label: `CATIA 导出记录 · ${exportDiagnostics.length}`, children:
+          <><p>这些记录来自生成文件夹时的 CATIA 导出。</p><ul className="cad-analysis-diagnostics">{exportDiagnostics.map(note => <li key={note}>{note}</li>)}</ul></> }] : []),
         ...(folderData ? [{ key: 'catia', label: 'CATIA 辅助数据', children: <RecognitionFolderDetails data={folderData} /> }] : []),
         { key: 'json', label: 'features.json', children: <pre className="cad-analysis-json">{json || '解析完成后生成'}</pre> },
       ]} />
