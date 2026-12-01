@@ -1,0 +1,106 @@
+{
+  "sample_id": "P02_radial_holes",
+  "part_name": "径向孔活塞杆",
+  "unit": "mm",
+  "coordinate_system": "right-handed; rod axis +Z",
+  "synthetic": true,
+  "material": null,
+  "tolerances": null,
+  "surface_roughness": null,
+  "features": [
+    {
+      "id": "F01",
+      "type": "external_cylinder",
+      "diameter": 40,
+      "z_range": [
+        0,
+        125
+      ]
+    },
+    {
+      "id": "F02",
+      "type": "external_cylinder",
+      "diameter": 32,
+      "z_range": [
+        125,
+        160
+      ]
+    },
+    {
+      "id": "F03",
+      "type": "radial_through_hole",
+      "diameter": 8,
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "axis_point": [
+        0,
+        0,
+        60
+      ],
+      "centerline_material_length": 40
+    },
+    {
+      "id": "F04",
+      "type": "radial_blind_hole",
+      "diameter": 6,
+      "axis": [
+        -1,
+        0,
+        0
+      ],
+      "entry_centerline": [
+        20,
+        0,
+        100
+      ],
+      "bottom_plane": "x=8",
+      "nominal_centerline_depth": 12,
+      "bottom": "flat"
+    },
+    {
+      "id": "F05",
+      "type": "axial_blind_hole",
+      "diameter": 10,
+      "axis": [
+        0,
+        0,
+        -1
+      ],
+      "entry_center": [
+        0,
+        0,
+        160
+      ],
+      "depth": 40,
+      "bottom": "flat"
+    }
+  ],
+  "notes": [
+    "Features are design-intent reference labels, not an exhaustive B-Rep face list.",
+    "Dimensions are nominal; curved entries may have varying edge-to-edge depths.",
+    "No PMI or thread specification is assigned; missing engineering requirements must remain unknown."
+  ],
+  "geometry": {
+    "solid_count": 1,
+    "face_count": 10,
+    "edge_count": 19,
+    "volume_mm3": 179748.56931038207,
+    "bounds_mm": {
+      "x": [
+        -20.0000001,
+        20.0000001
+      ],
+      "y": [
+        -20.0000001,
+        20.0000001
+      ],
+      "z": [
+        -1e-07,
+        160.0
+      ]
+    }
+  }
+}

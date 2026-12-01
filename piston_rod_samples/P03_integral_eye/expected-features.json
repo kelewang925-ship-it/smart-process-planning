@@ -1,0 +1,84 @@
+{
+  "sample_id": "P03_integral_eye",
+  "part_name": "整体单耳活塞杆",
+  "unit": "mm",
+  "coordinate_system": "right-handed; rod axis +Z",
+  "synthetic": true,
+  "material": null,
+  "tolerances": null,
+  "surface_roughness": null,
+  "features": [
+    {
+      "id": "F01",
+      "type": "external_cylinder",
+      "diameter": 32,
+      "z_range": [
+        0,
+        116
+      ],
+      "note": "上端与耳片相交，外圆面不完整"
+    },
+    {
+      "id": "F02",
+      "type": "integral_eye",
+      "width": 38,
+      "thickness": 20,
+      "outer_arc_radius": 19,
+      "center": [
+        0,
+        0,
+        144
+      ],
+      "note": "圆弧外形与耳片侧边相切，根部未额外倒圆"
+    },
+    {
+      "id": "F03",
+      "type": "eye_through_hole",
+      "diameter": 16,
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "axis_point": [
+        0,
+        0,
+        144
+      ],
+      "depth": 20
+    },
+    {
+      "id": "F04",
+      "type": "planar_ear_faces",
+      "planes": [
+        "y=-10",
+        "y=10"
+      ]
+    }
+  ],
+  "notes": [
+    "Features are design-intent reference labels, not an exhaustive B-Rep face list.",
+    "Dimensions are nominal; curved entries may have varying edge-to-edge depths.",
+    "No PMI or thread specification is assigned; missing engineering requirements must remain unknown."
+  ],
+  "geometry": {
+    "solid_count": 1,
+    "face_count": 12,
+    "edge_count": 30,
+    "volume_mm3": 123537.97367587146,
+    "bounds_mm": {
+      "x": [
+        -19.0,
+        19.0
+      ],
+      "y": [
+        -16.0,
+        16.0
+      ],
+      "z": [
+        0.0,
+        163.0
+      ]
+    }
+  }
+}

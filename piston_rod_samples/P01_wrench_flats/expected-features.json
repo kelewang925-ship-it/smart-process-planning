@@ -1,0 +1,100 @@
+{
+  "sample_id": "P01_wrench_flats",
+  "part_name": "带扁位活塞杆",
+  "unit": "mm",
+  "coordinate_system": "right-handed; rod axis +Z",
+  "synthetic": true,
+  "material": null,
+  "tolerances": null,
+  "surface_roughness": null,
+  "features": [
+    {
+      "id": "F01",
+      "type": "external_cylinder",
+      "diameter": 40,
+      "z_range": [
+        0,
+        110
+      ],
+      "interrupted_by": [
+        "F03"
+      ]
+    },
+    {
+      "id": "F02",
+      "type": "external_cylinder",
+      "diameter": 32,
+      "z_range": [
+        110,
+        149
+      ],
+      "interrupted_by": [
+        "F04",
+        "F05"
+      ]
+    },
+    {
+      "id": "F03",
+      "type": "annular_groove",
+      "root_diameter": 34,
+      "width": 4,
+      "z_range": [
+        24,
+        28
+      ]
+    },
+    {
+      "id": "F04",
+      "type": "milled_flat",
+      "plane": "x=12",
+      "z_range": [
+        117,
+        142
+      ]
+    },
+    {
+      "id": "F05",
+      "type": "milled_flat",
+      "plane": "x=-12",
+      "z_range": [
+        117,
+        142
+      ]
+    },
+    {
+      "id": "F06",
+      "type": "external_chamfer",
+      "nominal_radial": 1,
+      "axial": 1,
+      "z_range": [
+        149,
+        150
+      ]
+    }
+  ],
+  "notes": [
+    "Features are design-intent reference labels, not an exhaustive B-Rep face list.",
+    "Dimensions are nominal; curved entries may have varying edge-to-edge depths.",
+    "No PMI or thread specification is assigned; missing engineering requirements must remain unknown."
+  ],
+  "geometry": {
+    "solid_count": 1,
+    "face_count": 16,
+    "edge_count": 29,
+    "volume_mm3": 166054.7048821499,
+    "bounds_mm": {
+      "x": [
+        -20.0,
+        20.0
+      ],
+      "y": [
+        -20.0,
+        20.0
+      ],
+      "z": [
+        0.0,
+        150.0
+      ]
+    }
+  }
+}

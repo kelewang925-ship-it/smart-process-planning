@@ -1,0 +1,161 @@
+{
+  "sample_id": "P05_compound",
+  "part_name": "复合特征活塞杆",
+  "unit": "mm",
+  "coordinate_system": "right-handed; rod axis +Z",
+  "synthetic": true,
+  "material": null,
+  "tolerances": null,
+  "surface_roughness": null,
+  "features": [
+    {
+      "id": "F01",
+      "type": "external_cylinder",
+      "diameters": [
+        44,
+        40,
+        32
+      ],
+      "z_ranges": [
+        [
+          0,
+          30
+        ],
+        [
+          30,
+          145
+        ],
+        [
+          145,
+          184
+        ]
+      ]
+    },
+    {
+      "id": "F02",
+      "type": "annular_groove",
+      "root_diameter": 36,
+      "width": 5,
+      "z_range": [
+        15,
+        20
+      ]
+    },
+    {
+      "id": "F03",
+      "type": "round_ended_keyway",
+      "width": 8,
+      "overall_axial_length": 28,
+      "z_range": [
+        36,
+        64
+      ],
+      "end_radius": 4,
+      "bottom_plane": "x=15",
+      "nominal_centerline_radial_depth": 5
+    },
+    {
+      "id": "F04",
+      "type": "radial_through_hole",
+      "diameter": 6,
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "axis_point": [
+        0,
+        0,
+        80
+      ],
+      "centerline_material_length": 40
+    },
+    {
+      "id": "F05",
+      "type": "axial_blind_hole",
+      "diameter": 10,
+      "depth": 85,
+      "entry_center": [
+        0,
+        0,
+        185
+      ],
+      "bottom_plane": "z=100",
+      "axis": [
+        0,
+        0,
+        -1
+      ],
+      "intersects": [
+        "F06"
+      ]
+    },
+    {
+      "id": "F06",
+      "type": "radial_oil_port",
+      "diameter": 5,
+      "axis": [
+        -1,
+        0,
+        0
+      ],
+      "axis_point": [
+        0,
+        0,
+        153
+      ],
+      "intersects": [
+        "F05"
+      ],
+      "note": "连通轴向深孔，非独立盲孔；孔口曲面导致实际边界长度变化"
+    },
+    {
+      "id": "F07",
+      "type": "opposed_milled_flats",
+      "planes": [
+        "y=-12",
+        "y=12"
+      ],
+      "z_range": [
+        165,
+        180
+      ],
+      "across_flats": 24
+    },
+    {
+      "id": "F08",
+      "type": "external_chamfer",
+      "nominal_radial": 1,
+      "axial": 1,
+      "z_range": [
+        184,
+        185
+      ]
+    }
+  ],
+  "notes": [
+    "Features are design-intent reference labels, not an exhaustive B-Rep face list.",
+    "Dimensions are nominal; curved entries may have varying edge-to-edge depths.",
+    "No PMI or thread specification is assigned; missing engineering requirements must remain unknown."
+  ],
+  "geometry": {
+    "solid_count": 1,
+    "face_count": 27,
+    "edge_count": 57,
+    "volume_mm3": 208948.7914396234,
+    "bounds_mm": {
+      "x": [
+        -22.0,
+        22.0
+      ],
+      "y": [
+        -22.0,
+        22.0
+      ],
+      "z": [
+        0.0,
+        185.0000001
+      ]
+    }
+  }
+}

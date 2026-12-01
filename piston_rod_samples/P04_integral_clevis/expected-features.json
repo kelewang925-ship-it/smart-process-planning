@@ -1,0 +1,99 @@
+{
+  "sample_id": "P04_integral_clevis",
+  "part_name": "整体叉耳活塞杆",
+  "unit": "mm",
+  "coordinate_system": "right-handed; rod axis +Z",
+  "synthetic": true,
+  "material": null,
+  "tolerances": null,
+  "surface_roughness": null,
+  "features": [
+    {
+      "id": "F01",
+      "type": "external_cylinder",
+      "diameter": 36,
+      "z_range": [
+        0,
+        120
+      ],
+      "note": "上端与叉耳根部相交"
+    },
+    {
+      "id": "F02",
+      "type": "open_fork_slot",
+      "width": 14,
+      "bottom_z": 128,
+      "center_plane": "y=0",
+      "open_direction": [
+        0,
+        0,
+        1
+      ],
+      "side_open_direction": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "F03",
+      "type": "fork_ears",
+      "count": 2,
+      "each_thickness": 11,
+      "overall_width_y": 36,
+      "outer_arc_radius": 20
+    },
+    {
+      "id": "F04",
+      "type": "coaxial_holes",
+      "count": 2,
+      "diameter": 14,
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "axis_point": [
+        0,
+        0,
+        150
+      ],
+      "individual_depth": 11,
+      "ear_intervals_y": [
+        [
+          -18,
+          -7
+        ],
+        [
+          7,
+          18
+        ]
+      ]
+    }
+  ],
+  "notes": [
+    "Features are design-intent reference labels, not an exhaustive B-Rep face list.",
+    "Dimensions are nominal; curved entries may have varying edge-to-edge depths.",
+    "No PMI or thread specification is assigned; missing engineering requirements must remain unknown."
+  ],
+  "geometry": {
+    "solid_count": 1,
+    "face_count": 15,
+    "edge_count": 37,
+    "volume_mm3": 167682.7329691672,
+    "bounds_mm": {
+      "x": [
+        -20.0,
+        20.0
+      ],
+      "y": [
+        -18.0,
+        18.0
+      ],
+      "z": [
+        0.0,
+        170.0
+      ]
+    }
+  }
+}
