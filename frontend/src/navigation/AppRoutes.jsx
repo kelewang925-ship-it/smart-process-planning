@@ -13,10 +13,12 @@ import { Knowledge, Resources, Rules } from '../features/catalog/Catalogs';
 import KnowledgeReviews from '../features/catalog/KnowledgeReviews';
 import { Scenes, Skills, Tools } from '../features/admin/Management';
 import Settings from '../features/admin/Settings';
+import CadAnalysisPage from '../features/cad-analysis/CadAnalysisPage';
 
 const pages = {
   '/tasks': TaskList,
   '/workbench': WorkbenchEntry,
+  '/cad-analysis': CadAnalysisPage,
   '/tasks/:taskId': TaskWorkbench,
   '/workflows': Workflows,
   '/workflows/:id/versions/:versionId': WorkflowEditor,

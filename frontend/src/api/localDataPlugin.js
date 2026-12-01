@@ -6,6 +6,7 @@ import { demoRequest, LocalApiError } from './demoTransport.js';
 import { createLocalAgentRoutes } from './localAgentRoutes.js';
 import { createLocalCadPreview, maxCadBytes } from './cad/localCadPreview.js';
 import { createCatpartConverter } from './cad/catpartConverter.js';
+import { createLocalCadAnalysis } from './cad/localCadAnalysis.js';
 
 const prefix = '/api/v1';
 const maxBytes = 8 * 1024 * 1024;
@@ -57,12 +58,13 @@ function json(res, status, value) {
   res.end(JSON.stringify(value));
 }
 
-export function localDataPlugin({ dataDir, agentOptions, cadOptions } = {}) {
+export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysisOptions } = {}) {
   function configure(server, options) {
     const store = createLocalDataStore(dataDir ?? resolve(server.config.root, 'src/api/data'));
     const agents = createLocalAgentRoutes(store, options);
     const convertCatpart = createCatpartConverter(cadOptions ?? {});
     const cad = createLocalCadPreview({ directory: resolve(server.config.root, '../backend/target/cad-preview'), store, convertCatpart });
+    const analysis = createLocalCadAnalysis({ directory: resolve(server.config.root, '../backend/target/cad-analysis'), store, ...cadAnalysisOptions });
     server.middlewares.use(async (req, res, next) => {
       const path = req.url ?? '';
       if (path !== prefix && !path.startsWith(`${prefix}/`)) return next();
@@ -77,14 +79,17 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions } = {}) {
         }
         const url = new URL(`http://local.invalid${path.slice(prefix.length)}`);
         const cadPath = /^\/tasks\/([^/]+)\/cad-preview(?:\/([\da-f-]{36})\/model)?$/.exec(url.pathname);
-        const data = writable ? await readBody(req, url, cadPath && method === 'POST' && !cadPath[2]) : undefined;
-        if (cadPath) {
-          const payload = await cad({ taskId: decodeURIComponent(cadPath[1]), jobId: cadPath[2], role: req.headers['x-demo-role'], method, data });
+        const analysisPath = /^\/cad-analysis\/jobs(?:\/([^/]+)(?:\/(model|retry|review|snapshot))?)?$/.exec(url.pathname);
+        const data = writable ? await readBody(req, url, method === 'POST' && ((cadPath && !cadPath[2]) || (analysisPath && !analysisPath[1]))) : undefined;
+        if (cadPath || analysisPath) {
+          const payload = cadPath
+            ? await cad({ taskId: decodeURIComponent(cadPath[1]), jobId: cadPath[2], role: req.headers['x-demo-role'], method, data })
+            : await analysis({ jobId: analysisPath[1], action: analysisPath[2], role: req.headers['x-demo-role'], method, data });
           if (Buffer.isBuffer(payload)) {
             res.setHeader('Content-Type', 'model/gltf-binary');
             res.setHeader('Cache-Control', 'private, no-store');
             res.end(payload);
-          } else json(res, method === 'POST' ? 202 : 200, payload);
+          } else json(res, method === 'POST' && !['review', 'snapshot'].includes(analysisPath?.[2]) ? 202 : 200, payload);
           return;
         }
         const handleAgent = agents.match(url.pathname, method);

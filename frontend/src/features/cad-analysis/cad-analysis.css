@@ -1,0 +1,333 @@
+.cad-analysis {
+  --cad-line: #dce5ef;
+  --cad-soft-line: #e8eef5;
+  --cad-muted: #63758c;
+  --cad-blue: #1677ff;
+  --cad-orange: #ed931f;
+  --cad-work-area: clamp(460px, 61vh, 650px);
+  container: cad-analysis / inline-size;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 8px 10px 22px;
+  color: #182a41;
+}
+
+.cad-analysis-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+.cad-analysis-heading h2 {
+  margin: 0 0 3px;
+  font-size: 23px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.cad-analysis-heading p {
+  margin: 0;
+  color: #465d79;
+  font-size: 13px;
+}
+
+.cad-analysis-meta,
+.cad-analysis-panel {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--cad-line);
+  border-radius: 8px;
+}
+
+.cad-analysis-meta {
+  overflow: hidden;
+}
+
+.cad-analysis-meta .cad-analysis-properties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+}
+
+.cad-analysis-meta .cad-analysis-properties > div {
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  min-width: 90px;
+  padding: 9px 13px;
+  border-right: 1px solid var(--cad-soft-line);
+}
+
+.cad-analysis-meta .cad-analysis-properties > div:first-child { flex: 1 1 150px; }
+.cad-analysis-meta .cad-analysis-properties > div:last-child { border-right: 0; }
+.cad-analysis-meta dd { font-weight: 600; }
+.cad-analysis-meta dd .ant-tag { margin: 0; }
+
+.cad-analysis-grid {
+  display: grid;
+  grid-template-columns: clamp(175px, 16cqw, 250px) minmax(0, 1fr) clamp(228px, 22cqw, 344px);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.cad-analysis-grid > .cad-analysis-panel {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  height: var(--cad-work-area);
+  overflow: hidden;
+}
+
+.cad-analysis-panel > header {
+  display: flex;
+  flex: none;
+  gap: 4px 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--cad-soft-line);
+}
+
+.cad-analysis-panel h2 { margin: 0; font-size: 14px; font-weight: 700; }
+.cad-analysis-panel > header span { color: var(--cad-muted); font-size: 12px; }
+.cad-analysis-panel > header > div { display: grid; gap: 2px; }
+
+.cad-analysis-tree-body,
+.cad-analysis-details > div {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-color: #a8b5c4 transparent;
+}
+
+.cad-analysis-tree-body { padding: 6px 8px; }
+.cad-analysis-details > div { padding: 14px 15px; }
+
+.cad-analysis-tree .ant-collapse { background: transparent; }
+.cad-analysis-tree .ant-collapse > .ant-collapse-item > .ant-collapse-header {
+  padding: 7px 6px;
+  color: var(--cad-muted);
+  font-size: 12px;
+}
+.cad-analysis-tree .ant-collapse > .ant-collapse-item .ant-collapse-content-box { padding: 0; }
+
+.cad-analysis-group-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.cad-analysis-group-label > span {
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 10px;
+  color: #425a75;
+  background: #edf3f9;
+  text-align: center;
+  font-size: 11px;
+}
+
+.cad-analysis-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 31px;
+  padding: 5px 7px;
+  color: #344963;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cad-analysis-tree-row .anticon { color: #60758c; font-size: 12px; }
+.cad-analysis-tree-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cad-analysis-tree-row .ant-tag { margin: 0; padding: 0 4px; font-size: 11px; line-height: 16px; }
+.cad-analysis-tree-row:hover { background: #eef5ff; color: #0958b5; }
+.cad-analysis-tree-row[aria-pressed="true"],
+.cad-analysis-tree-row[data-related="true"] { background: #fff2e3; color: #925416; font-weight: 600; }
+.cad-analysis-tree-row[aria-pressed="true"] .anticon,
+.cad-analysis-tree-row[data-related="true"] .anticon { color: #ad6c25; }
+
+.cad-analysis-tree footer {
+  padding: 9px 12px;
+  border-top: 1px solid var(--cad-soft-line);
+  color: #576e89;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.cad-analysis-details h3 { margin: 0 0 7px; font-size: 16px; }
+.cad-analysis-details p { overflow-wrap: anywhere; margin: 7px 0 0; }
+.cad-analysis-details .ant-tag { margin: 0; }
+
+.cad-analysis-detail-section { padding-block: 12px; border-bottom: 1px dashed var(--cad-line); }
+.cad-analysis-detail-section:last-of-type { border-bottom: 0; }
+.cad-analysis-detail-section h4 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 0 8px;
+  color: #405772;
+  font-size: 12px;
+}
+.cad-analysis-detail-section h4 small { color: var(--cad-muted); font-weight: 400; }
+.cad-analysis-detail-actions { margin-top: 12px; }
+
+.cad-analysis-properties {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 11px;
+  margin: 0;
+}
+
+.cad-analysis-properties dt { color: var(--cad-muted); font-size: 11.5px; }
+.cad-analysis-properties dd { margin: 2px 0 0; color: #172a42; font-size: 12.5px; overflow-wrap: anywhere; }
+
+.cad-analysis-note {
+  padding: 9px 10px;
+  margin-top: 10px;
+  border: 1px solid var(--cad-soft-line);
+  border-radius: 5px;
+  background: #f5f8fc;
+  color: #4f627c;
+  font-size: 12px;
+}
+
+.cad-analysis-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: radial-gradient(ellipse at 50% 48%, #f8fafc, #e7eef7);
+}
+
+.cad-analysis-canvas { position: absolute; inset: 0; overflow: hidden; }
+.cad-analysis-canvas canvas { display: block; }
+
+.cad-analysis-viewport-tools {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  max-width: calc(100% - 20px);
+  padding: 3px;
+  border: 1px solid var(--cad-line);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 1px 3px #1939520d;
+}
+
+.cad-analysis-viewport-tools .ant-btn {
+  padding-inline: 7px;
+  color: #415872;
+  border: 0;
+  background: transparent;
+  border-radius: 4px;
+  box-shadow: none;
+  font-size: 12px;
+}
+.cad-analysis-viewport-tools .ant-btn[aria-pressed="true"] { color: #0958b5; background: #e6f0ff; }
+
+.cad-analysis-viewport-hint {
+  position: absolute;
+  top: 47px;
+  left: 12px;
+  color: var(--cad-muted);
+  font-size: 11.5px;
+  pointer-events: none;
+}
+
+.cad-analysis-viewport-message {
+  position: absolute;
+  inset: 35% 12% auto;
+  text-align: center;
+  color: var(--cad-muted);
+  pointer-events: none;
+}
+
+.cad-analysis-compass { position: absolute; top: 52px; right: 8px; pointer-events: none; }
+
+.cad-analysis-viewport-status,
+.cad-analysis-viewport-legend {
+  position: absolute;
+  bottom: 10px;
+  margin: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--cad-line);
+  border-radius: 5px;
+  background: #fffffff2;
+  font-size: 11px;
+  color: #465a74;
+  pointer-events: none;
+}
+
+.cad-analysis-viewport-status { left: 10px; max-width: calc(100% - 128px); overflow-wrap: anywhere; }
+.cad-analysis-viewport-legend { right: 10px; list-style: none; }
+.cad-analysis-viewport-legend li { display: flex; align-items: center; gap: 5px; }
+.cad-analysis-viewport-legend i { width: 9px; height: 9px; border-radius: 2px; }
+.cad-legend-idle { background: #8a9fb9; }
+.cad-legend-selected { background: var(--cad-blue); }
+.cad-legend-feature { background: var(--cad-orange); }
+
+.cad-analysis-empty { padding: 44px 14px; }
+.cad-analysis-bottom { padding: 0 15px 12px; }
+.cad-analysis-bottom .ant-tabs-nav { margin-bottom: 8px; }
+.cad-analysis-stages { margin: 2px 0 0; padding: 0; list-style: none; }
+
+.cad-analysis-stages li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(120px, 15%) minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 9px 4px 9px 18px;
+  border-bottom: 1px dashed var(--cad-soft-line);
+  color: #52647a;
+  font-size: 12px;
+}
+
+.cad-analysis-stages li::before {
+  position: absolute;
+  top: 14px;
+  left: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #31966a;
+  content: '';
+}
+.cad-analysis-stages li[data-status="running"]::before { background: var(--cad-blue); }
+.cad-analysis-stages li[data-status="failed"]::before { background: #e55050; }
+.cad-analysis-stages strong { color: #253955; }
+.cad-analysis-diagnostics { padding-left: 20px; color: #52647a; }
+.cad-analysis-json { max-height: 340px; overflow: auto; background: #f1f5fa; padding: 12px; }
+.cad-analysis-recognition { display: grid; gap: 10px; }
+.cad-analysis-folder-upload { display: grid; gap: 7px; justify-items: start; margin-top: 16px; color: #52647a; font-size: 12px; }
+
+@container cad-analysis (max-width: 950px) {
+  .cad-analysis-grid { grid-template-columns: minmax(0, 1fr) minmax(230px, 32%); align-items: start; }
+  .cad-analysis-grid > .cad-analysis-model { grid-column: 1; grid-row: 1; }
+  .cad-analysis-grid > .cad-analysis-tree { grid-column: 1; grid-row: 2; height: 280px; }
+  .cad-analysis-grid > .cad-analysis-details { grid-column: 2; grid-row: 1 / span 2; height: calc(var(--cad-work-area) + 294px); }
+}
+
+@container cad-analysis (max-width: 620px) {
+  .cad-analysis-grid { grid-template-columns: minmax(0, 1fr); }
+  .cad-analysis-grid > .cad-analysis-details { grid-column: 1; grid-row: 3; height: auto; min-height: 160px; }
+  .cad-analysis-details > div { max-height: 420px; }
+  .cad-analysis-grid > .cad-analysis-model { height: 410px; }
+  .cad-analysis-stages li { grid-template-columns: minmax(0, 1fr) auto; }
+  .cad-analysis-stages li span { grid-row: 2; grid-column: 1 / -1; }
+}
+
+@container cad-analysis (max-width: 400px) {
+  .cad-analysis-viewport-hint { top: 70px; }
+}

@@ -1,0 +1,53 @@
+﻿{
+  "schema_version": "langworld.catia-recognition/v1",
+  "package_id": "CATREC-1fb8191196cc",
+  "generated_at": "2026-11-10T10:21:11.824271+08:00",
+  "source": {
+    "file_name": "A092-0003huosaigan.CATPart",
+    "format": "CATPart",
+    "sha256": "efa3d7c795de05abee1d381d3b5bdc0fefb62da080f1f3ffe97417f329fb6a87",
+    "size_bytes": 1887520
+  },
+  "origins": [
+    {
+      "file_name": "A092-0003huosaigan.CATPart",
+      "format": "CATPart",
+      "sha256": "efa3d7c795de05abee1d381d3b5bdc0fefb62da080f1f3ffe97417f329fb6a87",
+      "size_bytes": 1887520,
+      "occurrence_paths": [
+        "A092-0003活塞杆"
+      ],
+      "instance_count": 1
+    }
+  ],
+  "part": {
+    "part_number": "A092-0003",
+    "name": "A092-0003活塞杆",
+    "revision": null
+  },
+  "client": {
+    "plugin_version": "1.1.3",
+    "catia_version": "",
+    "workstation_id": "XTW001"
+  },
+  "counts": {
+    "main_features": 35,
+    "aux_features": 0,
+    "pmi": 40,
+    "requirements": 0
+  },
+  "capabilities": {
+    "main_profile": true,
+    "viewable_step": true,
+    "diagnostics": true
+  },
+  "warnings": [
+    "已为 1 个阵列关联被阵列特征（CATIA ItemToCopy）。",
+    "Part/倒角.4 倒角支撑圆边仍不完整：SPA 测量为空",
+    "Part/倒角.5 倒角支撑圆边仍不完整：SPA 测量为空",
+    "主轮廓解析：外圆段 15、端面 13、锥面 2；尺寸挂到轮廓段 16 条。",
+    "CATIA BRep 中有 9 个圆柱切削面未能归属到特征树，已标记为待确认，未直接改写成孔。",
+    "已将 23 条非尺寸标注的锚点落到引用特征的 BRep 表面上（含上下轮廓点，inferred）。",
+    "装配实例标识为 A092-0003活塞杆，零件属性读取为 A092-0003；以零件属性为准。"
+  ]
+}

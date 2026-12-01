@@ -30,6 +30,10 @@ CATPart 转换使用 Windows CATIA V5 的 COM 会话。准备已获授权的专�
 
 采用 `VITE_DATA_SOURCE=api` 部署时，目标 Java 服务须实现技术设计中的任务授权与预览接口。当前仓库中的 Spring Boot 演示底座仍需接入这些业务接口。
 
+### 独立三维模型解析
+
+通过「工艺编制 → 三维模型解析」进入独立的上传和审核页面。Python / Open CASCADE 需要单独配置，CATPart 由服务端 PyCATIA 或独立转换器先转为 STEP。 [运行配置与 Demo 对照](docs/technical/CAD-standalone-analysis.md)
+
 离线页面演示位于根目录 `demo/`：直接在浏览器打开 `demo/智能工艺系统页面原型.html` 查看页面交互；打开 `demo/DEV-01权限与错误演示.html` 体验角色授权、403、模拟 AI 和连接失败提示。两页使用内置数据，不需要 npm、Vite、后端、数据库或网络请求；刷新会重置数据。
 
 从 [Demo 页面索引](demo/pages/index.html) 可查看 14 个独立页面的演示。知识库、规则库和工艺资源库的三栏设计以 `demo/pages/` 为准，智能体配置演示位于 `demo/codex/`。两套原型各自读取目录对应的 JSON 样表，路由与文件的对照见 [Demo 对照表](demo/codex/README.md)。双击 `demo/pages/本地预览.cmd`，或在项目根目录执行 `python -m http.server 8123` 后访问 `http://localhost:8123/demo/pages/index.html`。

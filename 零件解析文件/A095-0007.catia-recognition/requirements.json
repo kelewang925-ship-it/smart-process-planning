@@ -1,0 +1,54 @@
+﻿{
+  "requirements": {
+    "material": {
+      "name": "1Cr11Ni2W2MoV",
+      "source": "CATIA_parameter"
+    },
+    "heat_treatments": [
+      {
+        "text": "热处理按HB5013-1996规定的Ⅲ类级别检查；",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "HRC 35-44",
+        "source": "CATIA_parameter"
+      }
+    ],
+    "surface_treatments": [
+      {
+        "text": "Φ15f7外圆表面镀硬铬，镀层厚度为0.01~0.015mm（尺寸包括镀层厚度），其余表面钝化",
+        "source": "CATIA_parameter"
+      }
+    ],
+    "technical_notes": [
+      {
+        "text": "1: HRC 35-44",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "1: Φ15f7外圆表面镀硬铬，镀层厚度为0.01~0.015mm（尺寸包括镀层厚度），",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "2: 镀铬和磨加工后，在190°C±14°C下时效处理；",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "3: 其余表面钝化",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "1: 1Cr11Ni2W2MoV/GJB2294-1995",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "零组件代号: A095-0007",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "零组件名称: 活塞杆",
+        "source": "CATIA_parameter"
+      }
+    ]
+  }
+}

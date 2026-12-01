@@ -1,0 +1,150 @@
+﻿{
+  "sketch": "草图.1",
+  "axis": "草图X 为轴向、半径=|草图Y|",
+  "axis_mapping": {
+    "axial_component": "x",
+    "radial_component": "y",
+    "reason": "按几何自洽性判定：草图X 作轴向时轮廓跨度 120.0000 mm，另一约定仅 9.0000 mm，取更长者",
+    "span_if_x_axial": 120.0,
+    "span_if_y_axial": 9.0,
+    "outer_cylinders_if_x_axial": 8,
+    "outer_cylinders_if_y_axial": 7,
+    "end_faces_if_x_axial": 8,
+    "end_faces_if_y_axial": 9,
+    "radial_origin_mm": 0.0,
+    "radial_origin_corrected": false,
+    "radial_origin_reason": "草图已以回转轴为径向零点"
+  },
+  "radial_origin_mm": 0.0,
+  "radial_origin_corrected": false,
+  "segments": [
+    {
+      "type": "端面",
+      "axial_mm": 0.0
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 5.5,
+      "from_mm": 0.0,
+      "to_mm": 18.0,
+      "length_mm": 18.0
+    },
+    {
+      "type": "端面",
+      "axial_mm": 18.0
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 9.0,
+      "from_mm": 18.0,
+      "to_mm": 21.5,
+      "length_mm": 3.5
+    },
+    {
+      "type": "端面",
+      "axial_mm": 21.5
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 5.825,
+      "from_mm": 21.5,
+      "to_mm": 24.7,
+      "length_mm": 3.2
+    },
+    {
+      "type": "端面",
+      "axial_mm": 24.7
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 9.0,
+      "from_mm": 24.7,
+      "to_mm": 28.0,
+      "length_mm": 3.3
+    },
+    {
+      "type": "端面",
+      "axial_mm": 28.0
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 7.5,
+      "from_mm": 28.0,
+      "to_mm": 51.0,
+      "length_mm": 23.0
+    },
+    {
+      "type": "端面",
+      "axial_mm": 51.0
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 8.9,
+      "from_mm": 51.0,
+      "to_mm": 54.0,
+      "length_mm": 3.0
+    },
+    {
+      "type": "端面",
+      "axial_mm": 54.0
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 7.5,
+      "from_mm": 54.0,
+      "to_mm": 115.0,
+      "length_mm": 61.0
+    },
+    {
+      "type": "端面",
+      "axial_mm": 120.0
+    },
+    {
+      "type": "锥面",
+      "from_mm": 115.0,
+      "to_mm": 116.3737,
+      "radius_from_mm": 7.5,
+      "radius_to_mm": 7.0,
+      "half_angle_deg": 20.0
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 7.0,
+      "from_mm": 116.3737,
+      "to_mm": 120.0,
+      "length_mm": 3.6263
+    }
+  ],
+  "summary": {
+    "cylinders": 8,
+    "faces": 8,
+    "cones": 1,
+    "arcs": 0,
+    "total_length_mm": 120.0,
+    "max_diameter_mm": 18.0
+  },
+  "axis_system": {
+    "origin_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "u_dir": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "v_dir": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "source": "CATIA_Sketch.GetAbsoluteAxisData"
+  },
+  "usable": true
+}

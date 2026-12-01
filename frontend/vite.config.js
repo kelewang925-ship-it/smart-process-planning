@@ -16,13 +16,18 @@ export default defineConfig(({ mode }) => {
     automationEnabled: process.platform === 'win32' && env.CAD_CATIA_ENABLED === 'true',
     executable: env.CAD_CATPART_CONVERTER,
   };
+  const cadAnalysisOptions = {
+    python: env.CAD_ANALYSIS_PYTHON || undefined,
+    catiaEnabled: process.platform === 'win32' && env.CAD_ANALYSIS_CATIA_ENABLED === 'true',
+    executable: env.CAD_CATPART_CONVERTER,
+  };
 
   return {
-    plugins: [react(), ...(localData ? [localDataPlugin({ agentOptions, cadOptions })] : [])],
+    plugins: [react(), ...(localData ? [localDataPlugin({ agentOptions, cadOptions, cadAnalysisOptions })] : [])],
     server: {
       host: '127.0.0.1',
       proxy,
-      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/src/api/data/**', '**/target/cad-preview/**'] },
+      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/src/api/data/**', '**/target/cad-preview/**', '**/target/cad-analysis/**'] },
     },
     preview: { host: '127.0.0.1', proxy },
     test: { environment: 'jsdom', include: ['src/**/*.test.js'] },

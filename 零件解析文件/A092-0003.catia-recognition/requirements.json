@@ -1,0 +1,37 @@
+﻿{
+  "requirements": {
+    "material": {
+      "name": "Steel",
+      "source": "CATIA_parameter"
+    },
+    "heat_treatments": [
+      {
+        "text": "热处理按HB5013-1996规定的Ⅲ类级别检查；",
+        "source": "CATIA_parameter"
+      }
+    ],
+    "surface_treatments": [],
+    "technical_notes": [
+      {
+        "text": "1: 1Cr11Ni2W2MoV/GJB2294-1995",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "1: HRC35~44",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "1: Φ40f7外表面镀铬0.03～0.05，尺寸包括镀层，允许M有铬层，其余表面钝化。",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "零组件代号: A092-0003",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "零组件名称: 活塞杆",
+        "source": "CATIA_parameter"
+      }
+    ]
+  }
+}

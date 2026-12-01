@@ -1,0 +1,219 @@
+import { spawn } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
+import { copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { basename, extname, join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { fileURLToPath } from 'node:url';
+import { LocalApiError, requireAction } from '../demoTransport.js';
+import { localIdentity } from '../localAccounts.js';
+import { createCatpartConverter } from './catpartConverter.js';
+import { maxCadBytes } from './localCadPreview.js';
+import { readRecognitionFolder } from './recognitionFolder.js';
+
+const worker = fileURLToPath(new URL('../../../../backend/cad-analysis/analyze.py', import.meta.url));
+const failureMessages = {
+  ENGINE_UNAVAILABLE: 'Open CASCADE Python 环境不可用，请检查 CAD_ANALYSIS_PYTHON 与依赖配置。',
+  CATIA_SESSION_UNAVAILABLE: 'PyCATIA 无法连接 CATIA V5。请在解析服务的 Windows 会话中启动已授权的 CATIA。',
+  CATIA_CONVERSION_FAILED: 'CATPart 转换失败，请检查 CATIA V5 会话或独立转换器、许可和输入文件。',
+  INVALID_STEP: '文件不是可被 OCCT 导入的 STEP 模型。',
+  UNSUPPORTED_MODEL: '仅支持一个有效闭合实体，请检查装配、多实体或曲面模型。',
+  MODEL_LIMIT: '模型超过解析大小或网格限制。',
+  INVALID_FACE_MAP: '几何面和三维网格无法建立完整映射。',
+  TIMEOUT: 'CAD 解析超时。',
+  PARSE_FAILED: 'CAD 服务未能完成此文件的解析。',
+  INTERRUPTED: '解析被服务重启打断，请重新解析。',
+};
+const stages = ['QUEUED', 'CONVERTING', 'IMPORTING', 'RECOGNIZING', 'MESHING', 'VALIDATING'];
+const featureTypes = new Set(['plane', 'external_cylinder', 'cylinder', 'through_hole', 'blind_hole', 'hole_candidate', 'groove', 'pocket', 'chamfer', 'fillet', 'other']);
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+
+async function readJson(path) {
+  try { return JSON.parse(await readFile(path, 'utf8')); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; return null; }
+}
+
+async function saveJson(path, value) {
+  const temporary = `${path}.${randomUUID()}.tmp`;
+  await writeFile(temporary, JSON.stringify(value), { flag: 'wx' });
+  await rename(temporary, path);
+}
+
+function serviceError(status, code, message) {
+  return new LocalApiError(status, code, message);
+}
+
+function runPython(python, directory, inputKind, onStage) {
+  return new Promise(resolve => {
+    const child = spawn(python, [worker, directory, inputKind], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+    let failure;
+    const timeout = setTimeout(() => { failure = 'TIMEOUT'; child.kill(); }, 180_000);
+    const output = createInterface({ input: child.stdout });
+    output.on('line', line => {
+      try {
+        const message = JSON.parse(line);
+        if (stages.includes(message.stage)) onStage(message.stage);
+        if (message.stage === 'FAILED' && Object.hasOwn(failureMessages, message.code)) failure ??= message.code;
+      } catch { /* OCCT may also write import diagnostics to stdout. */ }
+    });
+    child.on('error', () => { failure = 'ENGINE_UNAVAILABLE'; });
+    child.on('close', code => {
+      clearTimeout(timeout);
+      resolve(failure ?? (code ? 'PARSE_FAILED' : null));
+    });
+  });
+}
+
+export function createLocalCadAnalysis({ directory, store, python = 'python', catiaEnabled, executable }) {
+  const externalConverter = createCatpartConverter({ executable });
+  const catpartEnabled = Boolean(catiaEnabled || externalConverter);
+  let running;
+  let queue = Promise.resolve();
+
+  async function execute(folder, job, inputKind) {
+    const advance = name => {
+      if (job.status === name) return;
+      const time = Date.now();
+      job.stages.at(-1).elapsedMs = time - job.stages.at(-1).startedAt;
+      job.status = name;
+      job.stages.push({ name, startedAt: time });
+    };
+    let failure;
+    try {
+      if (inputKind === 'CATPART' && externalConverter) {
+        advance('CONVERTING');
+        try { await externalConverter(folder, { windowsHide: true, timeout: 120_000, maxBuffer: 64 * 1024 }); }
+        catch { failure = 'CATIA_CONVERSION_FAILED'; }
+      }
+      if (!failure) failure = await runPython(python, folder, inputKind === 'CATPART' && !externalConverter ? 'CATPART' : 'STEP', advance);
+      const result = !failure && await readJson(join(folder, 'result.json'));
+      if (!failure && !result) failure = 'PARSE_FAILED';
+    } catch {
+      failure = 'PARSE_FAILED';
+    }
+    const time = Date.now();
+    job.stages.at(-1).elapsedMs = time - job.stages.at(-1).startedAt;
+    const metadata = { ...job, status: failure ? 'FAILED' : 'SUCCEEDED', elapsedMs: time - job.stages[0].startedAt };
+    if (failure) metadata.error = { code: failure, message: failureMessages[failure] };
+    await saveJson(join(folder, 'job.json'), metadata);
+  }
+
+  function transact(operation) {
+    const pending = queue.then(operation);
+    queue = pending.catch(() => {});
+    return pending;
+  }
+
+  async function handle({ user, method, jobId, action, data }) {
+    const owner = join(directory, createHash('sha256').update(user.person.id).digest('hex'));
+    const currentPath = join(owner, 'current.json');
+    if (!jobId && method === 'GET') {
+      return { catpartEnabled };
+    }
+    let folder = null;
+    let job = null;
+    if (jobId) {
+      if (!uuid.test(jobId)) throw serviceError(404, 'CAD_JOB_NOT_FOUND', '解析作业不存在。');
+      folder = join(owner, jobId);
+      job = running?.folder === folder ? running.job : await readJson(join(folder, 'job.json'));
+      if (!job) throw serviceError(404, 'CAD_JOB_NOT_FOUND', '解析作业不存在。');
+      if (job.status === 'QUEUED' && running?.folder !== folder) {
+        job = { ...job, status: 'FAILED', error: { code: 'INTERRUPTED', message: failureMessages.INTERRUPTED } };
+      }
+      if (method === 'GET') {
+        if (action === 'model' && job.status === 'SUCCEEDED') return readFile(join(folder, 'model.glb'));
+        if (!action) {
+          const result = job.status === 'SUCCEEDED' ? await readJson(join(folder, 'result.json')) : null;
+          return { ...job, result, review: result ? await readJson(join(folder, 'review.json')) : null,
+            ...(job.inputKind === 'CATIA_FOLDER' && { recognitionFolder: await readJson(join(folder, 'recognition-folder.json')) }) };
+        }
+      }
+    }
+
+    if (method !== 'POST') throw serviceError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作。');
+    if (job && (action === 'review' || action === 'snapshot')) return review(folder, job, data, action);
+    if (job && action !== 'retry') throw serviceError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作。');
+    if (running) throw serviceError(409, 'CAD_BUSY', 'CAD 服务正在解析文件，请稍后重试。');
+    const inputFolder = !job && (data?.has?.('folderName') || data?.has?.('folderFiles')) ? await readRecognitionFolder(data) : null;
+    const folderMode = Boolean(inputFolder || job?.inputKind === 'CATIA_FOLDER');
+    const file = !job && !folderMode && data?.get?.('file');
+    const name = job?.fileName ?? inputFolder?.name ?? (typeof file?.name === 'string' ? basename(file.name) : '');
+    const kind = extname(name).toLowerCase();
+    if (kind === '.catpart' && !catpartEnabled) throw serviceError(503, 'CATIA_UNAVAILABLE', '服务端尚未配置 PyCATIA / CATIA V5 或独立转换器。');
+    const bytes = job?.fileSize ?? inputFolder?.size ?? file?.size;
+    if ((!folderMode && !['.catpart', '.step', '.stp'].includes(kind)) || !bytes || bytes > maxCadBytes) {
+      throw serviceError(422, 'CAD_INVALID_UPLOAD', '请选择不超过 24 MB 的 CATPart 或 STEP 单零件。');
+    }
+    const id = randomUUID();
+    const destination = join(owner, id);
+    const inputKind = folderMode ? 'CATIA_FOLDER' : kind === '.catpart' ? 'CATPART' : 'STEP';
+    const sourceName = inputKind === 'CATPART' ? 'source.CATPart' : 'input.step';
+    const next = { jobId: id, fileName: name, fileSize: bytes, inputKind, status: 'QUEUED',
+      stages: [{ name: 'QUEUED', startedAt: Date.now() }] };
+    await mkdir(destination, { recursive: true });
+    if (job) {
+      await copyFile(join(folder, sourceName), join(destination, sourceName));
+      if (folderMode) await copyFile(join(folder, 'recognition-folder.json'), join(destination, 'recognition-folder.json'));
+    } else {
+      await writeFile(join(destination, sourceName), inputFolder?.step ?? new Uint8Array(await file.arrayBuffer()), { flag: 'wx' });
+      if (inputFolder) await saveJson(join(destination, 'recognition-folder.json'), inputFolder.summary);
+    }
+    await saveJson(join(destination, 'job.json'), next);
+    await saveJson(currentPath, { jobId: id });
+    running = { folder: destination, job: next };
+    void execute(destination, next, inputKind)
+      .catch(error => console.error('CAD analysis failed to save job:', error.code))
+      .finally(() => { running = null; });
+    return next;
+  }
+
+  return async args => {
+    const user = await store.transaction(db => localIdentity(db, args.role));
+    requireAction(user, 'task.read');
+    if (args.jobId === 'current' && args.method === 'GET' && !args.action) {
+      const owner = join(directory, createHash('sha256').update(user.person.id).digest('hex'));
+      const saved = await readJson(join(owner, 'current.json'));
+      return saved ? handle({ ...args, user, jobId: saved.jobId }) : null;
+    }
+    const run = () => handle({ ...args, user });
+    return args.method === 'GET' ? run() : transact(run);
+  };
+}
+
+async function review(folder, job, input, action) {
+  if (job.status !== 'SUCCEEDED') throw serviceError(409, 'CAD_NOT_READY', '解析完成后才能审核。');
+  const result = await readJson(join(folder, 'result.json'));
+  const current = await readJson(join(folder, 'review.json')) ?? { revision: 0, features: result.features, ignored: [] };
+  if (input?.expectedRevision !== current.revision) throw serviceError(409, 'CAD_REVIEW_CONFLICT', '审核结果已更新，请刷新后重试。');
+  if (action === 'snapshot') {
+    const snapshot = { id: `SN-${randomUUID()}`, jobId: job.jobId, revision: current.revision, createdAt: new Date().toISOString(),
+      features: current.features, ignored: current.ignored };
+    await writeFile(join(folder, `${snapshot.id}.json`), JSON.stringify(snapshot), { flag: 'wx' });
+    const next = { ...current, revision: current.revision + 1, snapshot: { id: snapshot.id, createdAt: snapshot.createdAt } };
+    await saveJson(join(folder, 'review.json'), next);
+    return next;
+  }
+  const { operation, featureId, faceIds, type, note, tolerance, roughness } = input;
+  const invalid = () => serviceError(422, 'CAD_INVALID_REVIEW', '审核数据无效，请检查面号、特征类型或必填依据。');
+  const known = new Set(result.geometry.map(face => face.id));
+  const validFaces = Array.isArray(faceIds) && faceIds.length && new Set(faceIds).size === faceIds.length && faceIds.every(id => known.has(id));
+  const reason = typeof note === 'string' ? note.trim().slice(0, 400) : '';
+  const existing = current.features.find(feature => feature.id === featureId);
+  let { features, ignored } = current;
+  if (operation === 'add' && validFaces && featureTypes.has(type)) {
+    features = [...features, { id: `M-${randomUUID().slice(0, 8)}`, type, faceIds, source: 'manual', status: 'pending',
+      parameters: {}, requirements: { tolerance: null, roughness: null }, note: reason }];
+  } else if (operation === 'ignore' && validFaces && reason && !features.some(feature => feature.faceIds.some(id => faceIds.includes(id)))) {
+    ignored = [...ignored.filter(row => !faceIds.includes(row.id)), ...faceIds.map(id => ({ id, reason }))];
+  } else if (existing && ['confirm', 'reject', 'edit'].includes(operation)) {
+    if (operation === 'edit' && (!featureTypes.has(type) || !reason)) throw invalid();
+    if (operation === 'reject' && !reason) throw invalid();
+    const marked = value => typeof value === 'string' && value.trim() ? value.trim().slice(0, 120) : null;
+    const next = operation === 'edit' ? { ...existing, type, note: reason, status: 'pending',
+      requirements: { tolerance: marked(tolerance), roughness: marked(roughness) }, reviewedManually: true } :
+      { ...existing, status: operation === 'confirm' ? 'confirmed' : 'rejected', ...(reason ? { note: reason } : {}) };
+    features = features.map(feature => feature.id === existing.id ? next : feature);
+  } else throw invalid();
+  const next = { revision: current.revision + 1, features, ignored, snapshot: null };
+  await saveJson(join(folder, 'review.json'), next);
+  return next;
+}

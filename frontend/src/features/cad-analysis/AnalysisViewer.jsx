@@ -1,0 +1,219 @@
+import { Alert, Button } from 'antd';
+import { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const views = { 等轴测: [1, 0.65, 1], 前视: [0, 0, 1], 左视: [-1, 0, 0], 俯视: [0, 1, 0.0001] };
+const axes = [
+  ['X', '#d95939', new THREE.Vector3(1, 0, 0)],
+  ['Y', '#28a054', new THREE.Vector3(0, 0, -1)],
+  ['Z', '#1677ff', new THREE.Vector3(0, 1, 0)],
+];
+
+function drawAxes(canvas, camera) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const center = canvas.width / 2;
+  const inverse = camera.quaternion.clone().invert();
+  const labels = axes.map(([name, color, axis]) => ({ name, color, direction: axis.clone().applyQuaternion(inverse) }));
+  labels.sort((a, b) => a.direction.z - b.direction.z);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.font = '11px system-ui';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const { name, color, direction } of labels) {
+    const x = direction.x * 18;
+    const y = -direction.y * 18;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(center, center);
+    ctx.lineTo(center + x, center + y);
+    ctx.stroke();
+    ctx.fillText(name, center + x * 1.3 + (Math.abs(x) + Math.abs(y) < 2 ? 7 : 0), center + y * 1.3);
+  }
+}
+
+function dispose(scene) {
+  const materials = new Set();
+  scene.traverse(object => {
+    if (!object.isMesh) return;
+    object.geometry.dispose();
+    materials.add(object.material);
+  });
+  materials.forEach(material => material.dispose());
+}
+
+export default function AnalysisViewer({ api, endpoint, faces, picked, featureFaces, selectionLabel, onPick, onClear }) {
+  const viewport = useRef(null);
+  const compass = useRef(null);
+  const instance = useRef(null);
+  const pickAction = useRef(onPick);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState('');
+  const [wire, setWire] = useState(false);
+  const [activeView, setActiveView] = useState('等轴测');
+  pickAction.current = onPick;
+
+  useEffect(() => {
+    const element = viewport.current;
+    let renderer;
+    try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+    catch { setError('浏览器无法初始化 WebGL。'); return; }
+    const canvas = renderer.domElement;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    element.appendChild(canvas);
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.00001, 1000);
+    const controls = new OrbitControls(camera, canvas);
+    const light = new THREE.DirectionalLight('#ffffff', 2.2);
+    light.position.set(2, 4, 5);
+    scene.add(light, new THREE.HemisphereLight('#ffffff', '#8a9cba', 2.4));
+    const materials = [
+      new THREE.MeshStandardMaterial({ color: '#8a9fb9', metalness: 0.2, roughness: 0.5, side: THREE.DoubleSide }),
+      new THREE.MeshStandardMaterial({ color: '#1479ea', side: THREE.DoubleSide }),
+      new THREE.MeshStandardMaterial({ color: '#ed931f', side: THREE.DoubleSide }),
+    ];
+    const render = () => {
+      renderer.render(scene, camera);
+      if (compass.current) drawAxes(compass.current, camera);
+    };
+    const resize = new window.ResizeObserver(() => {
+      if (!element.clientWidth || !element.clientHeight) return;
+      renderer.setSize(element.clientWidth, element.clientHeight);
+      camera.aspect = element.clientWidth / element.clientHeight;
+      camera.updateProjectionMatrix();
+      render();
+    });
+    resize.observe(element);
+    controls.addEventListener('change', render);
+    controls.addEventListener('start', () => setActiveView(null));
+    const controller = new window.AbortController();
+    const ray = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const meshes = new Map();
+    let origin;
+    let model;
+    let sphere;
+    function view(direction) {
+      if (!sphere) return;
+      const vertical = THIRD_FOV;
+      const halfSide = Math.atan(Math.tan(vertical) * camera.aspect);
+      const distance = sphere.radius * 1.38 / Math.sin(Math.max(0.04, Math.min(vertical, halfSide)));
+      camera.position.copy(sphere.center).addScaledVector(new THREE.Vector3(...direction).normalize(), distance);
+      controls.target.copy(sphere.center);
+      controls.minDistance = sphere.radius * 0.2;
+      controls.maxDistance = sphere.radius * 30;
+      camera.near = Math.max(0.0000001, sphere.radius / 1000);
+      camera.far = distance + sphere.radius * 40;
+      camera.updateProjectionMatrix();
+      controls.update();
+      render();
+    }
+    const zoom = multiplier => {
+      const offset = camera.position.clone().sub(controls.target);
+      offset.setLength(THREE.MathUtils.clamp(offset.length() * multiplier, controls.minDistance, controls.maxDistance));
+      camera.position.copy(controls.target).add(offset);
+      controls.update();
+      render();
+    };
+    const down = event => { origin = event.button === 0 ? [event.clientX, event.clientY] : null; };
+    const up = event => {
+      const start = origin;
+      origin = null;
+      if (!model || !start || event.button !== 0 || Math.hypot(event.clientX - start[0], event.clientY - start[1]) > 5) return;
+      const rect = canvas.getBoundingClientRect();
+      pointer.set(2 * (event.clientX - rect.left) / rect.width - 1, 1 - 2 * (event.clientY - rect.top) / rect.height);
+      ray.setFromCamera(pointer, camera);
+      const hit = ray.intersectObject(model, true)[0];
+      pickAction.current(hit?.object.userData.faceId ?? null, event.ctrlKey || event.metaKey);
+    };
+    canvas.addEventListener('pointerdown', down);
+    canvas.addEventListener('pointerup', up);
+    instance.current = { view, zoom, materials, meshes, render };
+    async function load() {
+      try {
+        const buffer = await api(endpoint, { binary: true, signal: controller.signal });
+        if (controller.signal.aborted) return;
+        const loaded = await new GLTFLoader().parseAsync(buffer, '');
+        if (controller.signal.aborted) { dispose(loaded.scene); return; }
+        model = loaded.scene;
+        const expected = new Set(faces.map(face => face.id));
+        model.traverse(object => {
+          if (!object.isMesh) return;
+          const id = object.userData.faceId;
+          if (!expected.has(id) || meshes.has(id)) throw new Error('模型包含未映射或重复的几何面。');
+          if (!object.geometry.hasAttribute('normal')) object.geometry.computeVertexNormals();
+          meshes.set(id, object);
+        });
+        if (meshes.size !== expected.size) throw new Error('三维面映射不完整。');
+        scene.add(model);
+        sphere = new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere());
+        view(views.等轴测);
+        setReady(true);
+      } catch (failure) {
+        if (!controller.signal.aborted) setError(failure.message);
+      }
+    }
+    load();
+    const originals = new Map();
+    instance.current.originals = originals;
+    return () => {
+      controller.abort();
+      resize.disconnect();
+      controls.dispose();
+      canvas.removeEventListener('pointerdown', down);
+      canvas.removeEventListener('pointerup', up);
+      originals.forEach((material, mesh) => { mesh.material = material; });
+      if (model) dispose(model);
+      materials.forEach(material => material.dispose());
+      renderer.dispose();
+      canvas.remove();
+      instance.current = null;
+    };
+  }, [api, endpoint, faces]);
+
+  useEffect(() => {
+    const current = instance.current;
+    if (!ready || !current) return;
+    const selected = new Set(picked);
+    const highlighted = new Set(featureFaces);
+    current.materials.forEach(material => { material.wireframe = wire; });
+    for (const [id, mesh] of current.meshes) {
+      if (!current.originals.has(mesh)) current.originals.set(mesh, mesh.material);
+      mesh.material = current.materials[selected.has(id) ? 1 : highlighted.has(id) ? 2 : 0];
+    }
+    current.render();
+  }, [ready, picked, featureFaces, wire]);
+
+  return <div className="cad-analysis-viewport">
+    <div role="group" aria-label="三维视图控制" className="cad-analysis-viewport-tools">
+      {Object.entries(views).map(([label, direction]) => <Button key={label} size="small" disabled={!ready} aria-pressed={activeView === label}
+        onClick={() => { instance.current.view(direction); setActiveView(label); }}>{label}</Button>)}
+      <Button size="small" aria-label="放大" disabled={!ready} onClick={() => instance.current.zoom(0.8)}>＋</Button>
+      <Button size="small" aria-label="缩小" disabled={!ready} onClick={() => instance.current.zoom(1.25)}>－</Button>
+      <Button size="small" aria-pressed={wire} disabled={!ready} onClick={() => setWire(value => !value)}>线框</Button>
+      <Button size="small" disabled={!ready} onClick={onClear}>清除选择</Button>
+    </div>
+    <div className="cad-analysis-viewport-hint">拖动旋转 · 滚轮缩放 · 单击选面 · Ctrl 多选</div>
+    <div ref={viewport} className="cad-analysis-canvas" aria-label="三维模型查看器" />
+    {(error || !ready) && <div className="cad-analysis-viewport-message" role="status">
+      {error ? <Alert showIcon type="error" message={error} /> : '正在加载三维模型'}
+    </div>}
+    <canvas ref={compass} width="64" height="64" className="cad-analysis-compass" aria-label="CAD 坐标轴" hidden={!ready} />
+    {ready && <>
+      <div className="cad-analysis-viewport-status" aria-live="polite">
+        已选面 <b>{picked.length}</b>{selectionLabel && <> · 特征 <b>{selectionLabel}</b></>}{picked.length === 1 && <> · <code>{picked[0]}</code></>}
+      </div>
+      <ul className="cad-analysis-viewport-legend" aria-label="高亮图例">
+        <li><i className="cad-legend-idle" />未选中</li>
+        <li><i className="cad-legend-selected" />已选几何面</li>
+        <li><i className="cad-legend-feature" />当前特征面组</li>
+      </ul>
+    </>}
+  </div>;
+}
+
+const THIRD_FOV = THREE.MathUtils.degToRad(21);

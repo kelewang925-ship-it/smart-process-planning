@@ -1,0 +1,2 @@
+cadquery==2.8.0
+pycatia==0.10.1; platform_system == "Windows"
