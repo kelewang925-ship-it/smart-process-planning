@@ -1,0 +1,743 @@
+{
+  "model": {
+    "fileName": "P02_radial_holes.CATPart",
+    "fileSize": "4.2 MB",
+    "sha256": "8f3a4c1e9b7d…a3c1",
+    "partName": "活塞杆 · 径向孔样件",
+    "source": "CATIA V5 R30",
+    "engine": "CATIA V5 → STEP AP242 → OCCT 7.8.1",
+    "unit": "mm",
+    "solids": 1,
+    "faceCount": 18,
+    "bbox": "160 × 40 × 40",
+    "volume": 128436,
+    "jobId": "JOB-20261201-0042",
+    "revision": 1,
+    "artifactSet": "A001",
+    "mappingMode": "face_mesh",
+    "elapsed": "4.50 s"
+  },
+  "stages": [
+    {
+      "key": "QUEUED",
+      "name": "排队",
+      "ms": 40,
+      "note": "文件落盘，SHA-256 与历史一致，复用解析缓存"
+    },
+    {
+      "key": "READING_CATPART",
+      "name": "读取 CATPart",
+      "ms": 1280,
+      "note": "CATIA V5 适配器打开，识别 1 个 PartDocument、1 个闭合实体"
+    },
+    {
+      "key": "IMPORTING_GEOMETRY",
+      "name": "导入几何",
+      "ms": 640,
+      "note": "导出 STEP AP242 → STEPCAFControl_Reader 导入，BRepCheck 有效"
+    },
+    {
+      "key": "RECOGNIZING",
+      "name": "特征识别",
+      "ms": 1420,
+      "note": "构建 AAG：18 面 / 42 边，命中 12 项特征、2 个未归属面"
+    },
+    {
+      "key": "MESHING",
+      "name": "网格化",
+      "ms": 780,
+      "note": "BRepMesh 线性偏差 0.05 mm，逐面导出 GLB 节点"
+    },
+    {
+      "key": "VALIDATING",
+      "name": "映射校验",
+      "ms": 340,
+      "note": "面映射覆盖率 100%，无重复 ID、无悬空映射"
+    }
+  ],
+  "faces": [
+    {
+      "id": "101",
+      "type": "圆柱面",
+      "name": "大端外圆 ⌀40",
+      "params": "R20.0 · 轴向 X",
+      "feature": "F01"
+    },
+    {
+      "id": "102",
+      "type": "圆柱面",
+      "name": "环槽底 ⌀32",
+      "params": "R16.0 · 轴向 X",
+      "feature": "F05"
+    },
+    {
+      "id": "103",
+      "type": "圆柱面",
+      "name": "大端外圆 ⌀40",
+      "params": "R20.0 · 轴向 X",
+      "feature": "F01"
+    },
+    {
+      "id": "104",
+      "type": "圆锥面",
+      "name": "台阶过渡锥面",
+      "params": "45° · R20 → R12",
+      "feature": "F09"
+    },
+    {
+      "id": "105",
+      "type": "圆柱面",
+      "name": "小端外圆 ⌀24",
+      "params": "R12.0 · 轴向 X",
+      "feature": "F02"
+    },
+    {
+      "id": "106",
+      "type": "平面",
+      "name": "扁位 A",
+      "params": "法向 +Y · 距轴 13.5",
+      "feature": "F03"
+    },
+    {
+      "id": "107",
+      "type": "平面",
+      "name": "扁位 B",
+      "params": "法向 −Y · 距轴 13.5",
+      "feature": "F04"
+    },
+    {
+      "id": "108",
+      "type": "平面",
+      "name": "左端面",
+      "params": "法向 −X · 环形 ⌀10/⌀37",
+      "feature": "F10"
+    },
+    {
+      "id": "109",
+      "type": "平面",
+      "name": "右端面",
+      "params": "法向 +X · ⌀21",
+      "feature": "F11"
+    },
+    {
+      "id": "110",
+      "type": "圆锥面",
+      "name": "端部倒角（左）",
+      "params": "C1.5 · ⌀37 → ⌀40",
+      "feature": "F12"
+    },
+    {
+      "id": "111",
+      "type": "圆柱面",
+      "name": "⌀8 通孔孔壁",
+      "params": "R4.0 · 轴向 Y",
+      "feature": "F06"
+    },
+    {
+      "id": "112",
+      "type": "圆柱面",
+      "name": "⌀6 盲孔孔壁",
+      "params": "R3.0 · 轴向 Y · 深 12",
+      "feature": "F07"
+    },
+    {
+      "id": "113",
+      "type": "平面",
+      "name": "⌀6 盲孔孔底",
+      "params": "法向 +Y · Z=8",
+      "feature": "F07"
+    },
+    {
+      "id": "114",
+      "type": "圆柱面",
+      "name": "⌀10 轴向孔孔壁",
+      "params": "R5.0 · 轴向 X · 深 40",
+      "feature": "F08"
+    },
+    {
+      "id": "115",
+      "type": "平面",
+      "name": "⌀10 轴向孔孔底",
+      "params": "法向 −X · X=−40",
+      "feature": "F08"
+    },
+    {
+      "id": "116",
+      "type": "平面",
+      "name": "环槽左侧壁",
+      "params": "法向 +X · 环形 R16/R20",
+      "feature": null
+    },
+    {
+      "id": "117",
+      "type": "平面",
+      "name": "环槽右侧壁",
+      "params": "法向 −X · 环形 R16/R20",
+      "feature": null
+    },
+    {
+      "id": "118",
+      "type": "圆锥面",
+      "name": "端部倒角（右）",
+      "params": "C1.5 · ⌀21 → ⌀24",
+      "feature": "F12"
+    }
+  ],
+  "features": [
+    {
+      "id": "F01",
+      "name": "大端外圆",
+      "kind": "revolve",
+      "typeName": "外圆 ⌀40",
+      "faces": [
+        "101",
+        "103"
+      ],
+      "status": "recognized",
+      "review": "confirmed",
+      "confidence": "high",
+      "source": "geometry",
+      "geometry": [
+        [
+          "直径",
+          "⌀40.00 mm"
+        ],
+        [
+          "长度",
+          "93.50 mm"
+        ],
+        [
+          "轴向",
+          "X 轴"
+        ],
+        [
+          "圆度（几何）",
+          "0.000 mm"
+        ]
+      ],
+      "requirements": [
+        [
+          "尺寸公差",
+          "h9"
+        ],
+        [
+          "表面粗糙度",
+          "Ra 1.6 μm"
+        ]
+      ],
+      "evidence": "CYL-OUTER-01 · v1.0",
+      "note": "两段外圆被环槽分割，按同轴同径合并为同一特征，避免父子特征重复计数。"
+    },
+    {
+      "id": "F02",
+      "name": "台阶外圆",
+      "kind": "revolve",
+      "typeName": "外圆 ⌀24",
+      "faces": [
+        "105"
+      ],
+      "status": "recognized",
+      "review": "confirmed",
+      "confidence": "high",
+      "source": "geometry",
+      "geometry": [
+        [
+          "直径",
+          "⌀24.00 mm"
+        ],
+        [
+          "长度",
+          "48.50 mm"
+        ],
+        [
+          "轴向",
+          "X 轴"
+        ],
+        [
+          "端部",
+          "右端面 ⌀21"
+        ]
+      ],
+      "requirements": [
+        [
+          "尺寸公差",
+          "h9"
+        ],
+        [
+          "表面粗糙度",
+          "Ra 1.6 μm"
+        ]
+      ],
+      "evidence": "CYL-OUTER-01 · v1.0",
+      "note": "与 ⌀40 段共轴，直径差构成台阶，台阶面为锥面过渡。"
+    },
+    {
+      "id": "F03",
+      "name": "扁位 A",
+      "kind": "plane",
+      "typeName": "平面 29.5 × 26",
+      "faces": [
+        "106"
+      ],
+      "status": "recognized",
+      "review": "confirmed",
+      "confidence": "high",
+      "source": "geometry",
+      "geometry": [
+        [
+          "平面度（几何）",
+          "0.000 mm"
+        ],
+        [
+          "宽度",
+          "29.50 mm"
+        ],
+        [
+          "距轴线",
+          "13.50 mm"
+        ],
+        [
+          "法向",
+          "+Y"
+        ]
+      ],
+      "requirements": [
+        [
+          "尺寸公差",
+          "0 / −0.1"
+        ],
+        [
+          "表面粗糙度",
+          "Ra 3.2 μm"
+        ]
+      ],
+      "evidence": "PLANE-FLAT-02 · v1.0",
+      "note": "外表面不等于加工基准；本扁位是否作夹持基准需工艺员指定。"
+    },
+    {
+      "id": "F04",
+      "name": "扁位 B",
+      "kind": "plane",
+      "typeName": "平面 29.5 × 26",
+      "faces": [
+        "107"
+      ],
+      "status": "recognized",
+      "review": "confirmed",
+      "confidence": "high",
+      "source": "geometry",
+      "geometry": [
+        [
+          "平面度（几何）",
+          "0.000 mm"
+        ],
+        [
+          "宽度",
+          "29.50 mm"
+        ],
+        [
+          "距轴线",
+          "13.50 mm"
+        ],
+        [
+          "法向",
+          "−Y"
+        ]
+      ],
+      "requirements": [
+        [
+          "尺寸公差",
+          "0 / −0.1"
+        ],
+        [
+          "表面粗糙度",
+          "Ra 3.2 μm"
+        ]
+      ],
+      "evidence": "PLANE-FLAT-02 · v1.0",
+      "note": "与扁位 A 平行对称，两扁位构成对边夹持面。"
+    },
+    {
+      "id": "F05",
+      "name": "环形槽",
+      "kind": "groove",
+      "typeName": "槽 ⌀32 × 6",
+      "faces": [
+        "102"
+      ],
+      "status": "recognized",
+      "review": "pending",
+      "confidence": "medium",
+      "source": "geometry",
+      "geometry": [
+        [
+          "槽底直径",
+          "⌀32.00 mm"
+        ],
+        [
+          "槽宽",
+          "6.00 mm"
+        ],
+        [
+          "槽深",
+          "2.00 mm"
+        ],
+        [
+          "位置",
+          "X = −44.50 mm"
+        ]
+      ],
+      "requirements": [
+        [
+          "尺寸公差",
+          "0.1"
+        ],
+        [
+          "槽底粗糙度",
+          "Ra 3.2 μm"
+        ]
+      ],
+      "evidence": "GROOVE-CIRC-01 · v1.0",
+      "note": "仅槽底圆柱面归属本特征；两侧壁（S001-F000116 / 117）未归属，需人工补录或确认忽略。"
+    },
+    {
+      "id": "F06",
+      "name": "径向通孔",
+      "kind": "hole",
+      "typeName": "通孔 ⌀8",
+      "faces": [
+        "111"
+      ],
+      "status": "recognized",
+      "review": "pending",
+      "confidence": "high",
+      "source": "geometry",
+      "geometry": [
+        [
+          "直径",
+          "⌀8.00 mm"
+        ],
+        [
+          "深度",
+          "贯通 40.00 mm"
+        ],
+        [
+          "轴向",
+          "Y 轴 · 垂直零件轴线"
+        ],
+        [
+          "孔口位置",
+          "X = −8.00 mm"
+        ]
+      ],
+      "requirements": [
+        [
+          "尺寸公差",
+          "H8"
+        ],
+        [
+          "表面粗糙度",
+          "Ra 3.2 μm"
+        ],
+        [
+          "孔口倒角",
+          "—"
+        ]
+      ],
+      "evidence": "HOLE-THROUGH-01 · v1.0",
+      "note": "内外表面分类通过（BRepClass3d 实体内外点测试），两端孔口均落在圆柱面，判定为通孔。"
+    },
+    {
+      "id": "F07",
+      "name": "径向盲孔",
+      "kind": "hole",
+      "typeName": "盲孔 ⌀6 × 12",
+      "faces": [
+        "112",
+        "113"
+      ],
+      "status": "recognized",
+      "review": "pending",
+      "confidence": "medium",
+      "source": "geometry",
+      "geometry": [
+        [
+          "直径",
+          "⌀6.00 mm"
+        ],
+        [
+          "深度",
+          "12.00 mm"
+        ],
+        [
+          "轴向",
+          "Y 轴"
+        ],
+        [
+          "孔底",
+          "平面 · Z = 8.00 mm"
+        ]
+      ],
+      "requirements": [
+        [
+          "尺寸公差",
+          "H9"
+        ],
+        [
+          "表面粗糙度",
+          null
+        ],
+        [
+          "孔深公差",
+          null
+        ]
+      ],
+      "evidence": "HOLE-BLIND-02 · v1.0",
+      "note": "孔底由平面封闭，判定为盲孔；孔底与孔壁交线存在 1 段未解析过渡，置信标记为 medium。"
+    },
+    {
+      "id": "F08",
+      "name": "轴向盲孔",
+      "kind": "hole",
+      "typeName": "盲孔 ⌀10 × 40",
+      "faces": [
+        "114",
+        "115"
+      ],
+      "status": "recognized",
+      "review": "pending",
+      "confidence": "high",
+      "source": "geometry",
+      "geometry": [
+        [
+          "直径",
+          "⌀10.00 mm"
+        ],
+        [
+          "深度",
+          "40.00 mm"
+        ],
+        [
+          "轴向",
+          "X 轴"
+        ],
+        [
+          "孔底",
+          "平面 · X = −40.00 mm"
+        ]
+      ],
+      "requirements": [
+        [
+          "尺寸公差",
+          "H8"
+        ],
+        [
+          "表面粗糙度",
+          "Ra 1.6 μm"
+        ],
+        [
+          "同轴度",
+          null
+        ]
+      ],
+      "evidence": "HOLE-BLIND-02 · v1.0",
+      "note": "与零件轴线同轴；未与径向孔相交，可作为独立特征加工。"
+    },
+    {
+      "id": "F09",
+      "name": "台阶过渡锥面",
+      "kind": "revolve",
+      "typeName": "锥面 45°",
+      "faces": [
+        "104"
+      ],
+      "status": "recognized",
+      "review": "pending",
+      "confidence": "high",
+      "source": "geometry",
+      "geometry": [
+        [
+          "锥角",
+          "45.00 °"
+        ],
+        [
+          "大端直径",
+          "⌀40.00 mm"
+        ],
+        [
+          "小端直径",
+          "⌀24.00 mm"
+        ],
+        [
+          "长度",
+          "8.00 mm"
+        ]
+      ],
+      "requirements": [
+        [
+          "角度公差",
+          null
+        ],
+        [
+          "表面粗糙度",
+          "Ra 3.2 μm"
+        ]
+      ],
+      "evidence": "CONE-TRANS-01 · v1.0",
+      "note": "几何形状为过渡锥面，是否作为倒角或清根需工艺员确认，系统不代为判定加工方法。"
+    },
+    {
+      "id": "F10",
+      "name": "左端面",
+      "kind": "plane",
+      "typeName": "平面 ⌀37",
+      "faces": [
+        "108"
+      ],
+      "status": "recognized",
+      "review": "confirmed",
+      "confidence": "high",
+      "source": "geometry",
+      "geometry": [
+        [
+          "外径",
+          "⌀37.00 mm"
+        ],
+        [
+          "内径",
+          "⌀10.00 mm"
+        ],
+        [
+          "面积",
+          "1 008 mm²"
+        ],
+        [
+          "法向",
+          "−X"
+        ]
+      ],
+      "requirements": [
+        [
+          "端面跳动",
+          "0.03"
+        ],
+        [
+          "表面粗糙度",
+          "Ra 1.6 μm"
+        ]
+      ],
+      "evidence": "PLANE-END-01 · v1.0",
+      "note": "轴向孔开在此端面，端面为环形；该面通常作为轴向定位基准，需工艺员指定。"
+    },
+    {
+      "id": "F11",
+      "name": "右端面",
+      "kind": "plane",
+      "typeName": "平面 ⌀21",
+      "faces": [
+        "109"
+      ],
+      "status": "recognized",
+      "review": "confirmed",
+      "confidence": "high",
+      "source": "geometry",
+      "geometry": [
+        [
+          "直径",
+          "⌀21.00 mm"
+        ],
+        [
+          "面积",
+          "346 mm²"
+        ],
+        [
+          "法向",
+          "+X"
+        ],
+        [
+          "端部倒角",
+          "C1.5"
+        ]
+      ],
+      "requirements": [
+        [
+          "端面跳动",
+          "0.03"
+        ],
+        [
+          "表面粗糙度",
+          "Ra 1.6 μm"
+        ]
+      ],
+      "evidence": "PLANE-END-01 · v1.0",
+      "note": "完整圆形端面，无内孔。"
+    },
+    {
+      "id": "F12",
+      "name": "端部倒角",
+      "kind": "chamfer",
+      "typeName": "倒角 C1.5",
+      "faces": [
+        "110",
+        "118"
+      ],
+      "status": "recognized",
+      "review": "confirmed",
+      "confidence": "high",
+      "source": "geometry",
+      "geometry": [
+        [
+          "倒角",
+          "1.50 × 45°"
+        ],
+        [
+          "数量",
+          "2 处"
+        ],
+        [
+          "位置",
+          "两端面外缘"
+        ]
+      ],
+      "requirements": [
+        [
+          "角度公差",
+          "±1°"
+        ],
+        [
+          "表面粗糙度",
+          "Ra 3.2 μm"
+        ]
+      ],
+      "evidence": "CHAMFER-EDGE-01 · v1.0",
+      "note": "与端面、外圆共享拓扑边；不同特征允许共享几何面，此处记录重叠关系而非排斥。"
+    }
+  ],
+  "diagnostics": [
+    {
+      "level": "warn",
+      "title": "未读取到 PMI 语义标注",
+      "msg": "源文件导出时未包含 AP242 语义标注，5 项特征的尺寸公差 / 粗糙度显示为「未标注」。系统不推测缺失值，需人工补录或引用图纸。"
+    },
+    {
+      "level": "warn",
+      "title": "2 个几何面未归属特征",
+      "msg": "S001-F000116、S001-F000117（环槽两侧壁）未纳入 F05。可在模型中多选这两个面新建特征，或确认忽略。"
+    },
+    {
+      "level": "info",
+      "title": "孔底封闭关系置信为 medium",
+      "msg": "S001-F000112 与孔底交线存在 1 段未解析过渡，判定为盲孔但孔深建议人工复核。"
+    },
+    {
+      "level": "info",
+      "title": "重解析将产生新产物版本",
+      "msg": "重新解析生成 artifactSetId A002，已有人工面关联不能直接挂到新面编号，需重新匹配或确认。"
+    },
+    {
+      "level": "info",
+      "title": "坐标变换已记录",
+      "msg": "CAD 为 Z-up / mm，viewer 为 Y-up / m；4×4 正逆变换矩阵写入 manifest.json，前端不再重复换算。"
+    }
+  ]
+}

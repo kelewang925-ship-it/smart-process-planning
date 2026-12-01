@@ -24,6 +24,7 @@
 | `time-quotas.json` | `time_quotas`（工时定额） | `id`、`operation`、`sizeBand`、`clampTimes`、`unitMinutes`、`setupMinutes`、`standard`、`version`、`effectiveFrom`、`status` | 14 工艺基础数据 |
 | `feature-capabilities.json` | `feature_capabilities`（精度能力） | `id`、`feature`、`toleranceGrade`、`roughness`、`methods`、`allowance`、`limit`、`status` | 14 工艺基础数据 |
 | `instances.json` | `process_instances`（工艺实例） | `id`、`sourceTask`、`part`、`material`、`scene`、`opCount`、`totalHours`、`credibility`、`route[]`、`deviations[]`、`actualHours`、`firstPassYield`、`refs[]` | 13 工艺实例库 |
+| `cad-model.json` | `cad_model` + `cad_parse_job` + `cad_feature` + `face-map` | `model{}`（文件名、SHA-256、单位、包围盒、体积、`revision`、`artifactSetId`、`mappingMode`）、`stages[]`（解析阶段与耗时）、`faces[]`（`id`、`type`、`params`、`feature`）、`features[]`（`geometry[]`、`requirements[]`、`source`、`recognitionStatus`、`confidence`、`evidence`、`review`）、`diagnostics[]` | 15 三维模型解析 |
 | `algorithm-settings.json` | `algorithm_settings` | `margin[]`、`check[]`、`quota[]`、`validators[]`，每项含 `key`、`name`、`value`、`range`、`basis`、`status` | 12 系统管理 · 算法与阈值 |
 | `tools.json` | `tool_configs` | `id`、`name`、`kind`、`endpoint`、`inputSchema`、`outputSchema`、`refNodes[]` | 09 工具管理 |
 | `skills.json` | `skill_configs` | `id`、`name`、`purpose`、`inputRequirement`、`outputFormat`、`refNodes[]` | 10 技能管理 |
@@ -61,6 +62,7 @@ d.taskDetails;  // task-details.json
 | `blanks` / `cutting-params` / `time-quotas` / `feature-capabilities` | `GET /api/v1/master-data/:kind`，`kind` 取 `blanks` / `cutting-params` / `time-quotas` / `feature-capabilities`；写操作改为新增版本记录 |
 | `instances` | `GET /api/v1/instances`，只读；实例在任务发送成功后由服务端写入快照 |
 | `algorithm-settings` | `GET /api/v1/admin/algorithm-settings`，按 `margin` / `check` / `quota` / `validators` 分组返回 |
+| `cad-model` | `GET /api/v1/tasks/:taskId/cad-preview`、`GET /api/v1/cad/jobs/:jobId`、`GET /api/v1/cad/models/:modelId/artifacts/:artifactSetId/manifest`；面与特征按 `features.json` 契约返回，空值保持 `null` |
 | `workflow-nodes` | `GET /api/v1/workflow-versions/:id` |
 | `settings` | `GET /api/v1/admin/roles`、`/admin/mappings/:key`、`/admin/connections/:key` |
 

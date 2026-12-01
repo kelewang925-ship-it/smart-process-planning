@@ -1,0 +1,1377 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>三维模型解析 · 智能工艺系统</title>
+<style>
+:root{
+  --primary:#1677ff;--primary-ink:#0958d9;--bg:#f5f7fa;--line:#e5eaf0;
+  --text:#17253a;--muted:#526178;--subtle:#6d7b90;--nav:232px;--head:56px;
+  --r:8px;--o:#c57000;--o-bg:#fff5e5;--o-bd:#f6dfb9;
+  --g:#13623c;--g-bg:#edf8f1;--g-bd:#d3eadb;
+  --red:#ad2b1d;--red-bg:#fff0ec;--red-bd:#fedcd5;
+  --b-bg:#edf5ff;--b-bd:#d3e6ff;--n-bg:#f1f4f8;--n-bd:#e1e8f0;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,h4{margin:0}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+/* 侧栏 */
+.side{position:fixed;inset:0 auto 0 0;width:var(--nav);background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:20}
+.brand{height:var(--head);display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid var(--line);font-size:16px;font-weight:650;letter-spacing:.01em;white-space:nowrap}
+.brand-mark{width:26px;height:26px;border-radius:7px;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:600;flex:0 0 auto}
+.nav{flex:1;overflow:auto;padding:9px 10px 18px}
+.nav-group{padding:13px 10px 6px;font-size:12px;color:var(--subtle);letter-spacing:.03em}
+.nav-link{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:6px;color:#35455c;font-size:13.5px;white-space:nowrap}
+.nav-link:hover{background:#f4f6f9}
+.nav-link.on{background:#eaf3ff;color:var(--primary-ink);font-weight:600}
+.nav-link svg{width:16px;height:16px;flex:0 0 auto;opacity:.9}
+.nav-badge{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#fff1d8;color:#824600;font-size:11px;display:grid;place-items:center;font-weight:600}
+.side-foot{border-top:1px solid var(--line);padding:11px 18px;font-size:11.5px;color:var(--subtle);line-height:1.7}
+.side-foot b{display:block;color:#4a5a70;font-weight:600;font-size:12px}
+
+/* 顶栏 */
+.top{position:sticky;top:0;height:var(--head);margin-left:var(--nav);background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 24px;z-index:15}
+.crumb{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;min-width:0}
+.crumb .sep{color:#bcc7d4}
+.crumb b{color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-end{display:flex;align-items:center;gap:14px;flex:0 0 auto}
+.demo-flag{font-size:12px;color:#824600;background:#fff8e8;border:1px solid var(--o-bd);padding:2px 8px;border-radius:4px;white-space:nowrap}
+.role{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted)}
+.role select{height:28px;border:1px solid var(--line);border-radius:5px;background:#fff;padding:0 6px;font-size:12.5px;color:var(--text)}
+.user{display:flex;align-items:center;gap:8px;font-size:13px;color:#35455c}
+.avatar{width:26px;height:26px;border-radius:50%;background:#e8f1ff;color:var(--primary-ink);display:grid;place-items:center;font-size:12px;font-weight:600}
+
+/* 主区 */
+.main{margin-left:var(--nav);padding:22px 24px 48px;max-width:1760px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.head h1{font-size:23px;font-weight:650;letter-spacing:.01em;line-height:1.35}
+.head p{margin:6px 0 0;color:var(--muted);font-size:13px}
+.head .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.back{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--muted);margin-bottom:10px}
+.back:hover{color:var(--primary-ink)}
+
+/* 按钮 */
+.btn{height:32px;padding:0 12px;border:1px solid #d9e1eb;background:#fff;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font-size:13.5px;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--primary);color:var(--primary-ink)}
+.btn.pri{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:500}
+.btn.pri:hover{background:#0958d9;border-color:#0958d9;color:#fff}
+.btn.danger{color:#b42318}
+.btn.danger:hover{border-color:#f0b4ab;color:#b42318}
+.btn.sm{height:27px;padding:0 9px;font-size:12.5px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--primary-ink);padding:0 8px}
+.btn.ghost:hover{background:#f2f7ff}
+.btn:disabled{opacity:.5;cursor:not-allowed;border-color:#dfe5ec;color:#9aa7b6}
+.link{background:none;border:0;padding:0;color:var(--primary-ink);font-size:13px}
+.link:hover{text-decoration:underline}
+.link.mute{color:var(--subtle)}
+
+/* 面板 */
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--r);min-width:0}
+.panel + .panel{margin-top:14px}
+.p-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.p-h h2{font-size:15px;font-weight:600}
+.p-h .sub{color:var(--subtle);font-size:12.5px;font-weight:400;margin-left:8px}
+.p-b{padding:16px}
+.p-f{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.aux{color:var(--subtle);font-size:12.5px}
+.muted{color:var(--muted)}
+.mono{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.strong{font-weight:600}
+
+/* 表格 */
+.tw{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f7f9fc;color:#35455c;font-weight:600;text-align:left;padding:10px 12px;white-space:nowrap;border-bottom:1px solid var(--line);font-size:12.5px}
+td{padding:11px 12px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#fbfdff}
+td.num{font-variant-numeric:tabular-nums}
+.cell-title{display:block;font-weight:600;color:var(--text)}
+.cell-sub{display:block;font-size:12px;color:var(--subtle);margin-top:2px}
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+.empty b{display:block;font-size:14px;color:#3b4c63;margin-bottom:4px}
+
+/* 状态标签 */
+.pill{display:inline-flex;align-items:center;gap:5px;padding:1px 7px;border:1px solid transparent;border-radius:4px;font-size:12px;line-height:19px;white-space:nowrap;font-weight:500}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.pill.b{background:var(--b-bg);color:var(--primary-ink);border-color:var(--b-bd)}
+.pill.o{background:var(--o-bg);color:#824600;border-color:var(--o-bd)}
+.pill.g{background:var(--g-bg);color:var(--g);border-color:var(--g-bd)}
+.pill.r{background:var(--red-bg);color:var(--red);border-color:var(--red-bd)}
+.pill.n{background:var(--n-bg);color:#384b63;border-color:var(--n-bd)}
+
+/* 指标卡 */
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.metric{text-align:left;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;transition:.15s}
+.metric:hover{border-color:#98c5ff;background:#fcfdff}
+.metric.on{border-color:#98c5ff;background:#f7fbff;box-shadow:0 0 0 2px rgba(22,119,255,.07)}
+.metric-label{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}
+.metric b{display:block;font-size:25px;line-height:1.3;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.metric .hint{font-size:12px;color:var(--subtle)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--primary);display:inline-block}
+.dot.o{background:#d48806}.dot.g{background:#198149}.dot.n{background:#8296ad}.dot.r{background:#d4380d}
+
+/* 筛选栏 */
+.filters{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
+.filters .field{margin:0;min-width:150px}
+.filters .search{min-width:250px}
+
+/* 表单 */
+.field{display:block;margin-bottom:14px;min-width:0}
+.field > span{display:block;font-size:13px;font-weight:500;margin-bottom:6px}
+.field .req{color:#d4380d;margin-left:2px}
+.inp{width:100%;height:32px;border:1px solid #cfdae6;border-radius:6px;padding:0 10px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.inp:hover{border-color:#a9c8ea}
+.inp:focus{border-color:var(--primary);outline:none;box-shadow:0 0 0 2px rgba(22,119,255,.12)}
+textarea.inp{height:auto;min-height:76px;padding:8px 10px;resize:vertical;line-height:1.65}
+.inp::placeholder{color:#93a1b3}
+.hint{display:block;margin-top:5px;font-size:12px;color:var(--subtle)}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 16px}
+.form .full{grid-column:1/-1}
+.check{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:#35455c;margin:7px 0}
+.check input{margin:3px 0 0;accent-color:var(--primary)}
+.radio-row{display:flex;gap:16px;flex-wrap:wrap;padding:4px 0}
+.radio-row label{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+.radio-row input{accent-color:var(--primary)}
+
+/* 页签 */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 16px;overflow:auto}
+.tab{position:relative;border:0;background:none;padding:11px 8px;color:var(--muted);font-size:13.5px;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab:hover{color:var(--primary-ink)}
+.tab.on{color:var(--primary-ink);font-weight:600;border-bottom-color:var(--primary)}
+.tab .cnt{display:inline-block;margin-left:5px;font-size:11.5px;background:#f1f4f8;color:#5a6b80;border-radius:8px;padding:0 5px;font-weight:500}
+.tab.on .cnt{background:#e6f0ff;color:var(--primary-ink)}
+.seg{display:inline-flex;background:#f2f5f9;border-radius:6px;padding:2px;gap:2px}
+.seg button{border:0;background:none;padding:4px 11px;border-radius:4px;font-size:13px;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(20,40,70,.08)}
+
+/* 描述列表 */
+.desc{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px 20px}
+.desc dt{font-size:12px;color:var(--subtle);margin-bottom:3px}
+.desc dd{margin:0;font-size:13.5px}
+.desc .full{grid-column:1/-1}
+.kv{display:flex;gap:8px;font-size:13px;padding:5px 0}
+.kv b{font-weight:500;color:var(--subtle);flex:0 0 auto}
+
+/* 步骤条 */
+.steps{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;padding:14px 10px}
+.step{border:0;background:none;text-align:left;display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:start;padding:7px;border-radius:6px;color:var(--muted);position:relative}
+.step:hover:not(:disabled){background:#f7fafd}
+.step.on{background:#eef6ff;color:var(--primary-ink);font-weight:600}
+.step.done{color:#3b4c63}
+.step:disabled{cursor:default;color:#93a1b3}
+.step .idx{width:22px;height:22px;border-radius:50%;border:1px solid #d7e0ea;display:grid;place-items:center;font-size:11.5px;background:#fff;color:#5a6b80}
+.step.on .idx{background:var(--primary);border-color:var(--primary);color:#fff}
+.step.done .idx{border-color:#a9c8f5;color:var(--primary-ink)}
+.step .lbl{font-size:13px}
+.step .st{display:block;font-size:11.5px;color:var(--subtle);font-weight:400;margin-top:2px}
+.step.on .st{color:#3c74bd}
+
+/* 提示块 */
+.notice{border:1px solid #d6e4f5;background:#f4f9ff;border-radius:6px;padding:11px 13px;font-size:13px;color:#20476f;margin-bottom:14px}
+.notice b{display:block;margin-bottom:2px;font-weight:600}
+.notice.o{background:#fff9ec;border-color:var(--o-bd);color:#7a4a08}
+.notice.g{background:#f2faf5;border-color:var(--g-bd);color:var(--g)}
+.notice.r{background:#fff4f1;border-color:var(--red-bd);color:#963326}
+.notice.n{background:#f7f9fc;border-color:var(--line);color:#3b4c63}
+.notice:last-child{margin-bottom:0}
+.notice ul{margin:6px 0 0;padding-left:18px}
+.notice li{margin:2px 0}
+.notice code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:3px;padding:0 4px;white-space:nowrap}
+
+/* 两栏 */
+.split{display:grid;grid-template-columns:minmax(0,1fr) 312px;gap:14px;align-items:start}
+.split.wide{grid-template-columns:minmax(0,1fr) 360px}
+.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.stack{display:grid;gap:14px;align-content:start}
+
+/* 时间线 / 引用 */
+.tl{position:relative;padding-left:18px;margin:0}
+.tl::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:1px;background:var(--line)}
+.tl li{list-style:none;position:relative;padding:0 0 14px}
+.tl li:last-child{padding-bottom:0}
+.tl li::before{content:"";position:absolute;left:-16px;top:5px;width:7px;height:7px;border-radius:50%;background:#c3d2e2;border:2px solid #fff;box-shadow:0 0 0 1px #dbe4ee}
+.tl li.on::before{background:var(--primary);box-shadow:0 0 0 1px #b6d3f7}
+.tl b{display:block;font-size:13px;font-weight:600}
+.tl span{font-size:12.5px;color:var(--subtle)}
+.ref{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--primary-ink);background:#f2f7ff;border:1px solid #dbe9fd;border-radius:4px;padding:1px 6px;margin:2px 4px 2px 0}
+.code{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:12px;line-height:1.7;background:#f7f9fc;border:1px solid var(--line);border-radius:6px;padding:10px 12px;color:#33475f;overflow:auto;white-space:pre;margin:0}
+textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize:vertical}
+.tag{display:inline-flex;align-items:center;font-size:12px;border:1px dashed #cbd8e6;color:#4d5f76;border-radius:4px;padding:0 6px;line-height:20px;margin:2px 4px 2px 0;background:#fcfdff}
+
+/* 抽屉 / 弹窗 */
+.layer{position:fixed;inset:0;z-index:60;display:none}
+.layer.on{display:flex}
+.shade{position:absolute;inset:0;background:rgba(16,30,52,.34)}
+.drawer,.modal{position:relative;background:#fff;display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(12,30,60,.18)}
+.drawer{margin-left:auto;width:min(560px,100%);height:100%}
+.drawer.wide{width:min(720px,100%)}
+.modal{margin:auto;width:min(600px,calc(100% - 32px));max-height:90vh;border-radius:10px}
+.modal.wide{width:min(820px,calc(100% - 32px))}
+.dlg-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dlg-h h2{font-size:16px;font-weight:600}
+.x{border:0;background:none;color:var(--subtle);font-size:15px;padding:2px 6px;border-radius:4px;line-height:1}
+.x:hover{background:#f2f5f9;color:var(--text)}
+.dlg-b{padding:16px 18px;overflow:auto;flex:1}
+.dlg-f{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.dlg-f .left{margin-right:auto;font-size:12.5px;color:var(--subtle)}
+.toast{position:fixed;top:68px;right:24px;z-index:90;background:#fff;border:1px solid var(--g-bd);border-left:3px solid #2f9e5f;border-radius:6px;padding:9px 14px;font-size:13px;color:#1b5e3a;box-shadow:0 6px 20px rgba(20,40,70,.12);opacity:0;transform:translateY(-6px);transition:.2s;pointer-events:none;max-width:min(420px,calc(100vw - 48px))}
+.toast.on{opacity:1;transform:none}
+
+@media (max-width:1400px){
+  .split{grid-template-columns:minmax(0,1fr) 288px}
+  .split.wide{grid-template-columns:minmax(0,1fr) 320px}
+}
+@media (max-width:1180px){
+  :root{--nav:196px}
+  .main{padding:18px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .split,.split.wide{grid-template-columns:minmax(0,1fr)}
+  .cols3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .demo-flag{display:none}
+}
+@media (max-width:860px){
+  :root{--nav:0px}
+  .side{position:static;width:auto;height:auto;flex-direction:row;border-right:0;border-bottom:1px solid var(--line);overflow:auto}
+  .brand{height:44px;padding:0 12px;border-bottom:0;font-size:15px}
+  .brand-mark{width:22px;height:22px;font-size:12px}
+  .nav{display:flex;padding:0 4px;gap:2px;align-items:center;flex:1;overflow:auto}
+  .nav-group,.side-foot{display:none}
+  .nav-link{height:34px;padding:0 9px}
+  .nav-link .nav-badge{display:none}
+  .top{margin-left:0;height:50px;padding:0 14px}
+  .crumb .sep,.crumb > span:first-child{display:none}
+  .main{margin-left:0;padding:16px 14px 36px}
+  .head h1{font-size:20px}
+  .form,.cols2,.cols3{grid-template-columns:minmax(0,1fr)}
+  .filters .search{min-width:100%}
+  .role span{display:none}
+  .steps{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(2,1fr);gap:2px}
+}
+
+/* ---------- 目录 + 列表 + 详情 ---------- */
+.md{display:grid;grid-template-columns:194px minmax(0,1fr) 340px;gap:12px;align-items:start}
+.md > .panel + .panel{margin-top:0}
+.md-side{position:sticky;top:calc(var(--head) + 16px);display:flex;flex-direction:column;overflow:hidden}
+.md-side .tree{padding:5px 7px 8px}
+.md-side .tnode{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;border-radius:5px;padding:7px 8px;font-size:12.5px;color:#35455c;text-align:left;line-height:1.4}
+.md-side .tnode:hover{background:#f4f7fb}
+.md-side .tnode.on{background:#eaf3ff;color:var(--primary-ink);font-weight:600}
+.md-side .tnode .tlabel{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.md-side .tnode .cnt{font-size:10.5px;color:var(--subtle);flex:0 0 auto}
+.md-side .tnode.on .cnt{color:var(--primary-ink)}
+.md-side .sub{display:block;width:100%;border:0;background:none;text-align:left;padding:5px 8px 5px 26px;border-radius:5px;font-size:12px;color:var(--muted)}
+.md-side .sub:hover{background:#f6f9fc}
+.md-side .sub.on{color:var(--primary-ink);font-weight:600;background:#f2f7ff}
+.md-detail{position:sticky;top:calc(var(--head) + 16px);max-height:calc(100vh - 118px);overflow:auto}
+.md-detail .p-b{padding:14px 15px}
+.md-list .ws-tb td{padding:9px 11px}
+.md-list .ws-tb th{padding:9px 11px}
+.md-tb tr.on td{background:#f5faff}
+.md-tb tr{cursor:pointer}
+.dl-tight{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.dl-tight dt{font-size:11.5px;color:var(--subtle);margin-bottom:2px}
+.dl-tight dd{margin:0;font-size:13px}
+.dl-tight .full{grid-column:1/-1}
+.sec-t{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:600;color:#35455c;margin:14px 0 8px;padding-top:12px;border-top:1px dashed #e7edf5}
+.sec-t:first-child{margin-top:0;padding-top:0;border-top:0}
+.ver-row{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding:4px 0}
+.ver-row .v{font-weight:600;color:#26405e}
+.ver-row .now{margin-left:auto;font-size:11px;color:var(--g)}
+.mini-tb{width:100%;font-size:12.5px}
+.mini-tb th{padding:6px 8px;font-size:11.5px}
+.mini-tb td{padding:7px 8px}
+.chk{border:1px solid var(--line);border-radius:6px;padding:9px 11px;font-size:12.5px;line-height:1.6;margin-bottom:8px}
+.chk.pass{background:#f6fbf8;border-color:var(--g-bd);color:#1d5c3c}
+.chk.warn{background:#fffaf0;border-color:var(--o-bd);color:#7a4a08}
+.chk b{display:block;font-size:12.5px;margin-bottom:2px}
+.chk .adv{display:block;margin-top:4px;color:#8a5209}
+.opt-note{font-size:11.5px;color:var(--subtle);margin-top:3px}
+@media (min-width:1181px) and (max-width:1440px){
+  .md{grid-template-columns:172px minmax(0,1fr) 296px}
+  .md-list .ws-tb .col-opt{display:none}
+}
+@media (max-width:1180px){
+  .md{grid-template-columns:minmax(0,1fr)}
+  .md-side,.md-detail{position:static;max-height:none}
+}
+
+.rowact{display:flex;gap:6px;justify-content:flex-end}
+
+/* ===== 三维模型解析页 ===== */
+.fbar{display:flex;align-items:stretch;background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:14px;overflow:hidden;flex-wrap:wrap}
+.fbar .cell{padding:9px 16px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:0}
+.fbar .cell:last-child{border-right:0}
+.fbar .cell.grow{flex:1;min-width:180px}
+.fbar .k{font-size:11.5px;color:var(--subtle);white-space:nowrap}
+.fbar .v{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbar .v.mono{font-weight:500;font-size:12.5px}
+
+.mlay{display:grid;grid-template-columns:250px minmax(0,1fr) 344px;gap:14px;align-items:start}
+@media (max-width:1560px){.mlay{grid-template-columns:230px minmax(0,1fr) 316px}}
+@media (max-width:1240px){
+  .mlay{grid-template-columns:minmax(0,1fr) 320px}
+  .mlay>section:nth-child(2){grid-column:1;grid-row:1}
+  .mlay>aside:nth-child(1){grid-column:1;grid-row:2}
+  .mlay>aside:nth-child(3){grid-column:2;grid-row:1 / span 2}
+  .vwrap{height:430px}
+  .tree{max-height:320px}
+  .dbox{max-height:none}
+}
+@media (max-width:900px){
+  .mlay{grid-template-columns:minmax(0,1fr)}
+  .mlay>section:nth-child(2){grid-column:1;grid-row:1}
+  .mlay>aside:nth-child(1){grid-column:1;grid-row:2}
+  .mlay>aside:nth-child(3){grid-column:1;grid-row:3}
+  .vwrap{height:360px}
+  .tree{max-height:300px}
+}
+
+/* 特征树 */
+.tree{padding:8px;max-height:500px;overflow:auto}
+.tghead{display:flex;align-items:center;gap:6px;padding:11px 8px 5px;font-size:11.5px;color:var(--subtle);letter-spacing:.03em;cursor:pointer;user-select:none;border-radius:4px}
+.tghead:hover{color:#3b4c63;background:#f8fafc}
+.tghead .arw{font-size:10px;color:#9aa8b9;transition:transform .15s;display:inline-block;width:9px}
+.tghead.cl .arw{transform:rotate(-90deg)}
+.tghead .cnt{margin-left:auto;font-size:11px;color:#5a6b80;background:#f1f4f8;border-radius:8px;padding:0 5px;font-weight:500}
+.frow{width:100%;display:flex;align-items:center;gap:7px;height:32px;padding:0 8px;border:0;background:none;border-radius:5px;font-size:12.5px;color:#35455c;text-align:left;cursor:pointer}
+.frow:hover{background:#f4f6f9}
+.frow.on{background:#fff4e6;color:#8a4b00;font-weight:600}
+.frow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow .ic{width:16px;height:16px;flex:0 0 auto;opacity:.75}
+.frow .st{margin-left:auto;font-size:11px;padding:0 5px;line-height:17px;border-radius:3px;flex:0 0 auto;font-weight:500}
+.frow .st.p{background:#fff5e5;color:#824600}
+.frow .st.c{background:#edf8f1;color:#13623c}
+.frow .st.a{background:#fff0ec;color:#ad2b1d}
+.frow .st.g{background:#f1f4f8;color:#5a6b80}
+.tree-foot{padding:10px 12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--subtle);line-height:1.7}
+.tree-foot b{color:#3b4c63}
+
+/* 查看器 */
+.vwrap{position:relative;height:500px;background:radial-gradient(circle at 52% 38%,#fdfefe 0%,#eef3f9 62%,#e3eaf3 100%);overflow:hidden;border-radius:0 0 8px 8px}
+#gl{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#gl.dragging{cursor:grabbing}
+.vtools{position:absolute;top:10px;left:10px;display:flex;gap:2px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:6px;padding:3px;box-shadow:0 1px 3px rgba(20,40,70,.06)}
+.vtools button{height:26px;padding:0 8px;border:0;background:none;border-radius:4px;font-size:12.5px;color:#41546b;white-space:nowrap}
+.vtools button:hover{background:#eef4fb;color:var(--primary-ink)}
+.vtools button.on{background:#e6f0ff;color:var(--primary-ink);font-weight:600}
+.vtools .sep{width:1px;background:var(--line);margin:3px 3px}
+.vhint{position:absolute;left:13px;top:46px;font-size:11.5px;color:#8595a9;background:none;border:0;padding:0;pointer-events:none}
+.vstat{position:absolute;left:10px;bottom:10px;display:flex;gap:9px;align-items:center;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:12px;color:#41546b;box-shadow:0 1px 3px rgba(20,40,70,.06)}
+.vstat b{font-weight:600;color:#1d2d44}
+.vlegend{position:absolute;right:10px;bottom:10px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:11.5px;color:#5a6b80;display:grid;gap:3px;box-shadow:0 1px 3px rgba(20,40,70,.06)}
+.vlegend i{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.08)}
+.vload{position:absolute;inset:0;display:none;place-items:center;background:rgba(240,245,251,.9);z-index:3;text-align:center}
+.vload.on{display:grid}
+.vload .spin{width:26px;height:26px;border:2px solid #cfdded;border-top-color:var(--primary);border-radius:50%;margin:0 auto 10px;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* 详情面板 */
+.dbox{padding:14px 16px;max-height:500px;overflow:auto}
+.sec-t{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--subtle);margin:16px 0 8px;padding-top:12px;border-top:1px dashed #e7edf5}
+.sec-t.first{margin-top:0;padding-top:0;border-top:0}
+.dl-tight{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px;margin:0}
+.dl-tight>div{min-width:0}
+.dl-tight dt{font-size:11.5px;color:var(--subtle);margin-bottom:1px}
+.dl-tight dd{margin:0;font-size:13px;overflow-wrap:anywhere}
+.null{color:#b04a2c}
+.fchip{display:inline-flex;align-items:center;gap:4px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#f5f8fc;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin:3px 5px 3px 0;cursor:pointer;color:#3b4c63}
+.fchip:hover{border-color:#9cc7ff;color:var(--primary-ink);background:#f2f8ff}
+.fchip.on{border-color:var(--primary);background:#eaf3ff;color:var(--primary-ink);font-weight:600}
+.fhead{display:flex;align-items:flex-start;gap:8px;margin-bottom:2px}
+.fhead h3{font-size:16px;font-weight:650;line-height:1.4}
+.fhead .sub{font-size:12px;color:var(--subtle);margin-top:1px}
+.facts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+
+/* 底部 tabs */
+.btabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 14px;overflow:auto}
+.btab{position:relative;border:0;background:none;padding:11px 8px;color:var(--muted);font-size:13px;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
+.btab:hover{color:var(--primary-ink)}
+.btab.on{color:var(--primary-ink);font-weight:600;border-bottom-color:var(--primary)}
+.btab .cnt{display:inline-block;margin-left:5px;font-size:11px;background:#f1f4f8;color:#5a6b80;border-radius:8px;padding:0 5px;font-weight:500}
+.btab.on .cnt{background:#e6f0ff;color:var(--primary-ink)}
+.bbody{padding:14px 16px;max-height:300px;overflow:auto}
+
+/* 流水线 */
+.stg{display:grid;grid-template-columns:16px 150px minmax(0,1fr) 66px;gap:10px;align-items:center;padding:7px 0;font-size:12.5px;border-bottom:1px dashed #eef1f5}
+.stg:last-child{border-bottom:0}
+.stg .d2{width:8px;height:8px;border-radius:50%;background:#cdd8e4;justify-self:center;justify-content:center}
+.stg.done .d2{background:#2f9e5f}
+.stg.run .d2{background:var(--primary);box-shadow:0 0 0 3px rgba(22,119,255,.16)}
+.stg.pend .d2{background:#dbe3ec}
+.stg .nm{font-weight:600;color:#35455c;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.stg .ds{color:var(--subtle);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.stg .ms{text-align:right;font-variant-numeric:tabular-nums;color:#41546b;font-size:12px}
+
+/* 映射表 */
+.map-tb th{position:sticky;top:0;z-index:1}
+.map-tb td{padding:7px 10px;font-size:12.5px}
+.map-tb tr.on td{background:#fff8ec}
+.map-tb tr:hover td{background:#fbfdff;cursor:pointer}
+.mono-s{font-family:ui-monospace,Consolas,monospace;font-size:11.5px}
+.ok{color:#13623c}
+.warnx{color:#a86412}
+
+/* 诊断 */
+.diag{display:grid;gap:8px}
+.dg{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;border:1px solid var(--line);border-radius:6px;padding:9px 11px;font-size:12.5px;line-height:1.65;background:#fcfdff}
+.dg .lv{font-size:11.5px;font-weight:600;padding:1px 0;text-align:center;border-radius:4px;height:20px}
+.dg.w .lv{background:#fff5e5;color:#824600}
+.dg.i .lv{background:#edf5ff;color:#20476f}
+.dg.e .lv{background:#fff0ec;color:#ad2b1d}
+.dg b{display:block;color:#2d3f56;margin-bottom:1px}
+.dg .m{color:#5a6b80}
+
+/* 上传弹窗 */
+.drop{border:1.5px dashed #c3d4e6;border-radius:8px;padding:26px 16px;text-align:center;background:#fafcfe;transition:.15s;cursor:pointer}
+.drop:hover,.drop.on{border-color:var(--primary);background:#f4f9ff}
+.drop b{display:block;font-size:14px;margin-bottom:4px}
+.drop p{margin:0;font-size:12.5px;color:var(--muted)}
+.fmt{display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+</style>
+</head>
+<body data-role="engineer">
+<aside class="side">
+  <div class="brand"><span class="brand-mark">智</span><span>智能工艺系统</span></div>
+  <nav class="nav" aria-label="主导航"><div class="nav-group">工艺编制</div><a class="nav-link" href="01-智能工艺任务.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>智能工艺任务</span><span class="nav-badge">5</span></a><a class="nav-link" href="02-工艺编制工作台.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M9 10h12"/></svg><span>工艺编制工作台</span></a><a class="nav-link on" aria-current="page" href="15-三维模型解析.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8l-9-4.5L3 8v8l9 4.5z"/><path d="M3.3 7.8L12 12.3l8.7-4.5M12 21.3v-9"/></svg><span>三维模型解析</span></a><a class="nav-link" href="03-工作流管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8.2 6H13a4 4 0 0 1 4 4v5.8"/></svg><span>工作流管理</span></a><a class="nav-link" href="04-工作流编排.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-6M4 11V3M12 21v-9M12 8V3M20 21v-4M20 13V3"/><path d="M1 13h6M9 8h6M17 15h6"/></svg><span>工作流编排</span></a><div class="nav-group">工艺数据</div><a class="nav-link" href="05-知识库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>知识库</span></a><a class="nav-link" href="06-知识审核.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.6 2.6 4.6-5.6"/></svg><span>知识审核</span><span class="nav-badge">3</span></a><a class="nav-link" href="07-规则库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5.5L12 2 4 5.5V12c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg><span>规则库</span></a><a class="nav-link" href="08-工艺资源库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8l-9-4.5L3 8v8l9 4.5z"/><path d="M3.3 7.8L12 12.3l8.7-4.5M12 21.3v-9"/></svg><span>工艺资源库</span></a><a class="nav-link" href="13-工艺实例库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5L12 3l9 4.5-9 4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/></svg><span>工艺实例库</span></a><a class="nav-link" href="14-工艺基础数据.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg><span>工艺基础数据</span></a><div class="nav-group">系统配置</div><a class="nav-link" href="09-工具管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l7.5-7.5"/><path d="M14 4.5a4.5 4.5 0 0 0 5.5 5.5l-2 2-3.5-3.5z"/><path d="M12.5 8L5 15.5 8.5 19 16 11.5z"/></svg><span>工具管理</span></a><a class="nav-link" href="10-技能管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21.5h4"/><path d="M12 2a6 6 0 0 0-3.5 10.9V16h7v-3.1A6 6 0 0 0 12 2z"/></svg><span>技能管理</span></a><a class="nav-link" href="11-工艺场景.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span>工艺场景</span></a><a class="nav-link" href="12-系统管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/></svg><span>系统管理</span></a></nav>
+  <div class="side-foot"><b>离线演示</b>数据与工艺依据均为模拟<br>刷新后重置 · v0.1</div>
+</aside>
+<header class="top">
+  <div class="crumb"><span>工艺编制</span><span class="sep">/</span><b>三维模型解析</b></div>
+  <div class="top-end">
+    <span class="demo-flag">演示数据 · 不连接后端</span>
+    <label class="role"><span>当前身份</span>
+      <select id="role" aria-label="切换演示身份">
+        <option value="engineer">林工 · 工艺员</option>
+        <option value="maintainer">陈工 · 维护人员</option>
+      </select>
+    </label>
+    <div class="user"><span class="avatar" id="avatar">林</span><span id="userName">林工</span></div>
+  </div>
+</header>
+<main class="main">
+<div class="head">
+  <div>
+    <h1>三维模型解析</h1>
+    <p>上传 CATIA 原生零件或 STEP，服务端完成几何导入、加工特征识别与逐面网格化；在页面内检查识别结果、点击几何面建立特征映射，确认后进入工艺路线生成。</p>
+  </div>
+  <div class="actions">
+    <button class="btn" onclick="openUpload()">上传 CATPart</button>
+    <button class="btn" onclick="startParse('P02_radial_holes.CATPart')">重新解析</button>
+    <button class="btn" onclick="exportJson()">导出 features.json</button>
+    <button class="btn pri" onclick="openConfirm()">确认进入工艺路线</button>
+  </div>
+</div>
+
+<div class="fbar" id="fbar"></div>
+
+<div class="mlay">
+  <aside class="panel">
+    <div class="p-h"><h2>特征树</h2><span class="aux" id="treeCnt">—</span></div>
+    <div class="tree" id="tree"></div>
+    <div class="tree-foot" id="treeFoot"></div>
+  </aside>
+
+  <section class="panel">
+    <div class="p-h">
+      <div><h2>三维查看器</h2><span class="sub" id="vsub">model.glb · 逐面网格 · 面映射已校验</span></div>
+      <div class="aux" id="vstat">—</div>
+    </div>
+    <div class="vwrap">
+      <canvas id="gl" aria-label="三维模型查看器"></canvas>
+      <div class="vtools">
+        <button onclick="setView('iso')" id="vb-iso" class="on">等轴测</button>
+        <button onclick="setView('front')" id="vb-front">前视</button>
+        <button onclick="setView('left')" id="vb-left">左视</button>
+        <button onclick="setView('top')" id="vb-top">俯视</button>
+        <div class="sep"></div>
+        <button onclick="zoomBy(1.25)" aria-label="放大">＋</button>
+        <button onclick="zoomBy(0.8)" aria-label="缩小">－</button>
+        <div class="sep"></div>
+        <button onclick="toggleWire()" id="vb-wire">线框</button>
+        <button onclick="clearSel()">清除选择</button>
+      </div>
+      <div class="vhint">拖动旋转 · 滚轮缩放 · 单击选面 · Ctrl 多选</div>
+      <div class="vstat" id="vstatBar">—</div>
+      <div class="vlegend">
+        <div><i style="background:#9fb0c4"></i>未选中</div>
+        <div><i style="background:#1677ff"></i>已选几何面</div>
+        <div><i style="background:#fa8c16"></i>当前特征面组</div>
+      </div>
+      <div class="vload" id="vload"><div><div class="spin"></div><div id="vloadTxt">正在重新解析…</div></div></div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="p-h"><h2 id="dTitle">特征属性</h2><span class="aux" id="dSub"></span></div>
+    <div class="dbox" id="dbox"></div>
+  </aside>
+</div>
+
+<div class="panel" style="margin-top:14px">
+  <div class="btabs">
+    <button class="btab on" data-tab="pipe" onclick="tab('pipe')">解析流水线</button>
+    <button class="btab" data-tab="map" onclick="tab('map')">面映射表<span class="cnt" id="mapCnt">18</span></button>
+    <button class="btab" data-tab="diag" onclick="tab('diag')">解析诊断<span class="cnt" id="diagCnt">5</span></button>
+    <button class="btab" data-tab="json" onclick="tab('json')">features.json</button>
+  </div>
+  <div class="bbody" id="bbody"></div>
+</div>
+</main>
+
+<div id="layer" class="layer"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="../data/loader.js"></script>
+<script></script>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=n=>new Intl.NumberFormat('zh-CN').format(n);
+let __toast;
+function toast(msg){
+  const t=$('#toast');t.textContent=msg;t.classList.add('on');
+  clearTimeout(__toast);__toast=setTimeout(()=>t.classList.remove('on'),2600);
+}
+function openLayer(html){
+  const l=$('#layer');l.innerHTML=html;l.classList.add('on');
+  const f=l.querySelector('input:not([type=checkbox]):not([type=radio]),textarea,select,button');
+  if(f)f.focus({preventScroll:true});
+}
+function closeLayer(){
+  const l=$('#layer');l.classList.remove('on');l.innerHTML='';
+}
+function drawer(title,body,foot,wide){
+  openLayer('<div class="shade" data-close></div><aside class="drawer '+(wide?'wide':'')+'" role="dialog" aria-modal="true" aria-label="'+esc(title)+'">'
+    +'<header class="dlg-h"><h2>'+esc(title)+'</h2><button class="x" data-close aria-label="关闭">✕</button></header>'
+    +'<div class="dlg-b">'+body+'</div>'+(foot?'<footer class="dlg-f">'+foot+'</footer>':'')+'</aside>');
+}
+function modal(title,body,foot,wide){
+  openLayer('<div class="shade" data-close></div><div class="modal '+(wide?'wide':'')+'" role="dialog" aria-modal="true" aria-label="'+esc(title)+'">'
+    +'<header class="dlg-h"><h2>'+esc(title)+'</h2><button class="x" data-close aria-label="关闭">✕</button></header>'
+    +'<div class="dlg-b">'+body+'</div>'+(foot?'<footer class="dlg-f">'+foot+'</footer>':'')+'</div>');
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLayer()});
+document.addEventListener('click',e=>{
+  if(e.target.classList.contains('shade')||e.target.closest('[data-close]')){closeLayer();}
+});
+(function role(){
+  const sel=$('#role');if(!sel)return;
+  const apply=()=>{
+    const m=sel.value==='maintainer';
+    document.body.dataset.role=sel.value;
+    $('#avatar').textContent=m?'陈':'林';
+    $('#userName').textContent=m?'陈工':'林工';
+    document.dispatchEvent(new CustomEvent('rolechange',{detail:sel.value}));
+  };
+  sel.addEventListener('change',apply);
+})();
+</script>
+<script>
+/* ===================== 三维模型解析 ===================== */
+const PFX='S001-F';
+const fid=n=>PFX+String(n).padStart(6,'0');
+const faceById=id=>DB?DB.faces.find(f=>f.id===id):null;
+const featById=id=>DB?DB.features.find(f=>f.id===id):null;
+
+let DB=null, QUADS=[], PICK=[], HOLESP=[], FSTAT=new Map(), stageState=[];
+const F2F={};
+const SEL=new Set();
+let HOVER=null, FEAT=null, curTab='pipe';
+const collapsed=new Set();
+const view={yaw:-0.62,pitch:0.36,zoom:1,wire:false};
+
+/* ---------- 零件几何：活塞杆 P02（阶梯轴 + 环槽 + 扁位 + 三孔） ---------- */
+const SEG=180, FLAT=13.5;
+const ST=[
+  {x:-80,r:18.5},{x:-78.5,r:20},{x:-74,r:20},{x:-48,r:20},{x:-47,r:20},
+  {x:-46,r:16},{x:-41,r:16},{x:-40,r:20},{x:22,r:20},{x:30,r:12},
+  {x:78.5,r:12},{x:80,r:10.5}
+];
+const BF=['110','101','101','101','116','102','117','103','104','105','118'];
+const HOLES=[{x:-8,a:0,r:4},{x:-8,a:Math.PI,r:4},{x:8,a:0,r:3}];
+
+function flatLim(x){
+  if(x<=-78.5||x>=-44) return Infinity;
+  if(x<-74) return 20+(FLAT-20)*((x+78.5)/4.5);
+  if(x<=-48) return FLAT;
+  return FLAT+(20-FLAT)*((x+48)/4);
+}
+function pt(x,r,a){
+  let y=r*Math.cos(a), z=r*Math.sin(a);
+  const L=flatLim(x);
+  if(y>L)y=L; else if(y<-L)y=-L;
+  return [x,y,z];
+}
+function ring(x,rin,rout,f,n){
+  const out=[],N=SEG;
+  for(let k=0;k<N;k++){
+    const a0=2*Math.PI*k/N, a1=2*Math.PI*(k+1)/N;
+    out.push({f,n,p:[
+      [x,rin*Math.cos(a0),rin*Math.sin(a0)],
+      [x,rin*Math.cos(a1),rin*Math.sin(a1)],
+      [x,rout*Math.cos(a1),rout*Math.sin(a1)],
+      [x,rout*Math.cos(a0),rout*Math.sin(a0)]
+    ]});
+  }
+  return out;
+}
+function buildQuads(){
+  const Q=[];
+  for(let b=0;b<ST.length-1;b++){
+    const A=ST[b],B=ST[b+1],base=BF[b];
+    const rp=(B.r-A.r)/(B.x-A.x);
+    for(let k=0;k<SEG;k++){
+      const a0=2*Math.PI*k/SEG, a1=2*Math.PI*(k+1)/SEG, am=(a0+a1)/2;
+      const p0=pt(A.x,A.r,a0),p1=pt(A.x,A.r,a1),p2=pt(B.x,B.r,a1),p3=pt(B.x,B.r,a0);
+      let f=base;
+      if(base==='101'){
+        const ys=[p0[1],p1[1],p2[1],p3[1]];
+        if(ys.every(v=>Math.abs(v-FLAT)<1e-9)) f='106';
+        else if(ys.every(v=>Math.abs(v+FLAT)<1e-9)) f='107';
+      }
+      let n=[-rp,Math.cos(am),Math.sin(am)];
+      if(f==='106') n=[0,1,0];
+      else if(f==='107') n=[0,-1,0];
+      const L=Math.hypot(n[0],n[1],n[2])||1;
+      Q.push({f,p:[p0,p1,p2,p3],n:[n[0]/L,n[1]/L,n[2]/L]});
+    }
+  }
+  Q.push(...ring(-80,5,18.5,'108',[-1,0,0]));
+  Q.push(...ring(80,0,10.5,'109',[1,0,0]));
+  return Q;
+}
+/* 孔口叠加：表面不挖洞，按开口轮廓单独绘制孔腔，保证圆度与可拾取 */
+const HOLES3=[
+  {f:'111',c:[-8,20,0],ax:[0,1,0],r:4,depth:40},
+  {f:'111',c:[-8,-20,0],ax:[0,-1,0],r:4,depth:40},
+  {f:'112',c:[8,20,0],ax:[0,1,0],r:3,depth:12},
+  {f:'114',c:[-80,0,0],ax:[-1,0,0],r:5,depth:40}
+];
+let FEATSET=new Set(), FRAME=0;
+const kf=v=>Math.round(v[0]*1000)+','+Math.round(v[1]*1000)+','+Math.round(v[2]*1000);
+function ekey(a,b){
+  const ka=kf(a), kb=kf(b);
+  return ka<kb?ka+'|'+kb:kb+'|'+ka;
+}
+function buildEdges(){
+  const map=new Map();
+  QUADS.forEach(q=>{
+    for(let i=0;i<4;i++){
+      const a=q.p[i], b=q.p[(i+1)%4];
+      if(kf(a)===kf(b)) continue;
+      const k=ekey(a,b);
+      let e=map.get(k);
+      if(!e){ e={fs:[]}; map.set(k,e); }
+      e.fs.push(q.f);
+    }
+  });
+  FEATSET=new Set();
+  map.forEach((e,k)=>{
+    if(e.fs.length===1){ FEATSET.add(k); return; }
+    const f0=e.fs[0];
+    for(let i=1;i<e.fs.length;i++){ if(e.fs[i]!==f0){ FEATSET.add(k); return; } }
+  });
+}
+function polyArea(a,b,c){
+  const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]], v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+  const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+  return Math.hypot(n[0],n[1],n[2])/2;
+}
+function stats(){
+  const m=new Map(); let tri=0;
+  for(const q of QUADS){
+    let s=m.get(q.f);
+    if(!s){ s={triStart:tri,triCount:0,area:0}; m.set(q.f,s); }
+    s.triCount+=2; tri+=2;
+    s.area+=polyArea(q.p[0],q.p[1],q.p[2])+polyArea(q.p[0],q.p[2],q.p[3]);
+  }
+  /* 孔腔面由 OCCT 网格化后单独成节点，此处按解析结果计入映射表 */
+  [['111',1005,192],['112',226,192],['113',28.3,64],['114',1257,192],['115',78.5,64]]
+    .forEach(([id,area,n])=>{
+      if(m.has(id)) return;
+      m.set(id,{triStart:tri,triCount:n,area});
+      tri+=n;
+    });
+  return m;
+}
+
+/* ---------- 画布 ---------- */
+const cv=document.getElementById('gl');
+const ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1,_cy=1,_sy=0,_cp=1,_sp=0;
+function trig(){ _cy=Math.cos(view.yaw); _sy=Math.sin(view.yaw); _cp=Math.cos(view.pitch); _sp=Math.sin(view.pitch); }
+function rot(p){
+  const x=p[0]*_cy+p[2]*_sy;
+  const z=-p[0]*_sy+p[2]*_cy;
+  const y=p[1];
+  return [x,y*_cp-z*_sp,y*_sp+z*_cp];
+}
+function fit(){
+  const r=cv.parentElement.getBoundingClientRect();
+  W=Math.max(1,Math.round(r.width)); H=Math.max(1,Math.round(r.height));
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+}
+const LIGHT=(()=>{const v=[0.34,0.5,0.8],L=Math.hypot(v[0],v[1],v[2]);return v.map(x=>x/L);})();
+function steel(lam){
+  const v=Math.round(84+120*Math.max(0,Math.min(1,lam)));
+  return [v,v+7,v+19];
+}
+function mixc(a,b,t){ return [Math.round(a[0]+(b[0]-a[0])*t),Math.round(a[1]+(b[1]-a[1])*t),Math.round(a[2]+(b[2]-a[2])*t)]; }
+const rgb=c=>'rgb('+c[0]+','+c[1]+','+c[2]+')';
+
+function render(){
+  if(!W||!QUADS.length) return;
+  trig();
+  FRAME++;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.clearRect(0,0,W,H);
+  const s=Math.min(W*0.88/166,H*0.86/86)*view.zoom;
+  const cx=W/2, cy=H/2+6;
+  const out=[];
+  for(const q of QUADS){
+    const n=rot(q.n);
+    if(n[2]<=0.002) continue;
+    let zs=0,minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
+    const pts=[];
+    for(let i=0;i<4;i++){
+      const r=rot(q.p[i]);
+      const X=r[0]*s+cx, Y=-r[1]*s+cy;
+      pts.push([X,Y]); zs+=r[2];
+      if(X<minx)minx=X; if(X>maxx)maxx=X;
+      if(Y<miny)miny=Y; if(Y>maxy)maxy=Y;
+    }
+    if(maxx<-6||minx>W+6||maxy<-6||miny>H+6) continue;
+    q.v=FRAME;
+    out.push({q,pts,z:zs/4,n});
+  }
+  out.sort((a,b)=>a.z-b.z);
+  for(const it of out){
+    const f=it.q.f;
+    const lam=Math.max(0,it.n[0]*LIGHT[0]+it.n[1]*LIGHT[1]+it.n[2]*LIGHT[2]);
+    let base=steel(0.06+Math.min(1,lam/0.78));
+    const isSel=SEL.has(f), isFeat=FEAT&&F2F[f]===FEAT, isHov=HOVER===f;
+    if(isFeat) base=mixc(base,[250,140,22],0.58);
+    if(isSel) base=mixc(base,[22,119,255],0.62);
+    else if(isHov&&!isFeat) base=mixc(base,[64,169,255],0.3);
+    const p=it.pts;
+    ctx.beginPath();
+    ctx.moveTo(p[0][0],p[0][1]);
+    ctx.lineTo(p[1][0],p[1][1]);
+    ctx.lineTo(p[2][0],p[2][1]);
+    ctx.lineTo(p[3][0],p[3][1]);
+    ctx.closePath();
+    if(view.wire){
+      ctx.strokeStyle=isSel?'#0958d9':(isFeat?'#d46b08':'#93a7bc');
+      ctx.lineWidth=isSel||isFeat?1.3:0.6;
+      ctx.stroke();
+      continue;
+    }
+    const c=rgb(base);
+    ctx.fillStyle=c; ctx.fill();
+    ctx.strokeStyle=c;
+    ctx.lineWidth=0.85;
+    ctx.lineJoin='round';
+    ctx.stroke();
+    let any=false;
+    ctx.beginPath();
+    for(let i=0;i<4;i++){
+      const a=it.q.p[i], b=it.q.p[(i+1)%4];
+      if(!FEATSET.has(ekey(a,b))) continue;
+      ctx.moveTo(p[i][0],p[i][1]);
+      ctx.lineTo(p[(i+1)%4][0],p[(i+1)%4][1]);
+      any=true;
+    }
+    if(any){
+      ctx.strokeStyle='rgba(40,58,80,.42)';
+      ctx.lineWidth=1;
+      ctx.stroke();
+    }
+  }
+  PICK=out;
+  drawHoles(s,cx,cy);
+  drawAxis(W-54,92);
+}
+function drawAxis(ox,oy){
+  const R=21;
+  ctx.save();
+  ctx.lineWidth=1.4;
+  ctx.font='9px ui-monospace,Consolas,monospace';
+  [[[1,0,0],'#d4380d','X'],[[0,1,0],'#389e0d','Y'],[[0,0,1],'#1677ff','Z']].forEach(([v,col,lb])=>{
+    const r=rot(v), x=ox+r[0]*R, y=oy-r[1]*R;
+    ctx.strokeStyle=col;
+    ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(x,y); ctx.stroke();
+    ctx.fillStyle=col; ctx.fillText(lb,x+2,y+3);
+  });
+  ctx.restore();
+}
+function inPoly(x,y,p){
+  let c=false;
+  for(let i=0,j=p.length-1;i<p.length;j=i++){
+    const xi=p[i][0],yi=p[i][1],xj=p[j][0],yj=p[j][1];
+    if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c;
+  }
+  return c;
+}
+function pickAt(x,y){
+  for(let i=HOLESP.length-1;i>=0;i--){ if(inPoly(x,y,HOLESP[i].pts)) return HOLESP[i].f; }
+  for(let i=PICK.length-1;i>=0;i--){ if(inPoly(x,y,PICK[i].pts)) return PICK[i].q.f; }
+  return null;
+}
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit=v=>{const L=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/L,v[1]/L,v[2]/L];};
+function drawHoles(s,cx,cy){
+  HOLESP=[];
+  HOLES3.forEach(h=>{
+    const nv=rot(h.ax);
+    if(nv[2]<=0.05) return;
+    const up=Math.abs(h.ax[1])>0.9?[1,0,0]:[0,1,0];
+    const u=unit(cross(h.ax,up)), v=unit(cross(h.ax,u));
+    const pts=[]; let zs=0;
+    const N=44;
+    for(let i=0;i<N;i++){
+      const t=2*Math.PI*i/N, ct=Math.cos(t), st=Math.sin(t);
+      const pw=[h.c[0]+h.r*(u[0]*ct+v[0]*st), h.c[1]+h.r*(u[1]*ct+v[1]*st), h.c[2]+h.r*(u[2]*ct+v[2]*st)];
+      const pr=rot(pw);
+      pts.push([pr[0]*s+cx,-pr[1]*s+cy]); zs+=pr[2];
+    }
+    const pb=[h.c[0]+h.ax[0]*h.depth,h.c[1]+h.ax[1]*h.depth,h.c[2]+h.ax[2]*h.depth];
+    const prb=rot(pb);
+    const bx=prb[0]*s+cx, by=-prb[1]*s+cy;
+    let mx=0,my=0;
+    pts.forEach(p=>{mx+=p[0];my+=p[1];});
+    mx/=pts.length; my/=pts.length;
+    const path=()=>{
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0],pts[0][1]);
+      for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i][0],pts[i][1]);
+      ctx.closePath();
+    };
+    const isSel=SEL.has(h.f);
+    const isFeat=FEAT&&F2F[h.f]===FEAT;
+    ctx.save(); path(); ctx.clip();
+    let g;
+    if(Math.hypot(bx-mx,by-my)<6){
+      let R=1;
+      pts.forEach(q=>{ const d=Math.hypot(q[0]-mx,q[1]-my); if(d>R) R=d; });
+      g=ctx.createRadialGradient(mx,my,0,mx,my,R);
+      g.addColorStop(0,'#1c232b');
+      g.addColorStop(0.66,'#3b4551');
+      g.addColorStop(1,'#78838f');
+    }else{
+      g=ctx.createLinearGradient(mx,my,bx,by);
+      g.addColorStop(0,'#7d8896');
+      g.addColorStop(0.45,'#49535f');
+      g.addColorStop(1,'#222932');
+    }
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    if(isSel||isFeat){
+      ctx.fillStyle=isSel?'rgba(22,119,255,.62)':'rgba(250,140,22,.62)';
+      ctx.fillRect(0,0,W,H);
+    }
+    ctx.restore();
+    path();
+    ctx.strokeStyle=isSel?'#0958d9':(isFeat?'#d46b08':'rgba(34,44,56,.5)');
+    ctx.lineWidth=isSel||isFeat?1.7:0.9;
+    ctx.stroke();
+    HOLESP.push({f:h.f,pts,z:zs/pts.length});
+  });
+}
+function local(e){
+  const r=cv.getBoundingClientRect();
+  return [e.clientX-r.left,e.clientY-r.top];
+}
+
+/* ---------- 交互 ---------- */
+let drag=null;
+cv.addEventListener('pointerdown',e=>{
+  cv.setPointerCapture(e.pointerId);
+  drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false};
+  cv.classList.add('dragging');
+});
+cv.addEventListener('pointermove',e=>{
+  if(drag){
+    const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+    drag.x=e.clientX; drag.y=e.clientY;
+    if(Math.abs(e.clientX-drag.sx)+Math.abs(e.clientY-drag.sy)>4) drag.moved=true;
+    if(drag.moved){
+      view.yaw-=dx*0.008;
+      view.pitch=Math.max(-1.35,Math.min(1.35,view.pitch+dy*0.008));
+      setViewBtn(null); render();
+      return;
+    }
+  }
+  const q=local(e), f=pickAt(q[0],q[1]);
+  if(f!==HOVER){ HOVER=f; render(); }
+});
+cv.addEventListener('pointerup',e=>{
+  cv.classList.remove('dragging');
+  const moved=drag&&drag.moved; drag=null;
+  if(moved) return;
+  const q=local(e), f=pickAt(q[0],q[1]);
+  if(f) selectFace(f,e.ctrlKey||e.metaKey||e.shiftKey);
+  else clearSel();
+});
+cv.addEventListener('pointerleave',()=>{ if(HOVER){HOVER=null;render();} });
+cv.addEventListener('wheel',e=>{ e.preventDefault(); zoomBy(e.deltaY<0?1.1:0.9); },{passive:false});
+
+function zoomBy(k){ view.zoom=Math.max(0.55,Math.min(3.2,view.zoom*k)); render(); }
+function setViewBtn(v){
+  ['iso','front','left','top'].forEach(k=>{
+    const b=document.getElementById('vb-'+k);
+    if(b) b.classList.toggle('on',k===v);
+  });
+}
+function setView(v){
+  if(v==='iso'){ view.yaw=-0.62; view.pitch=0.36; view.zoom=1; }
+  if(v==='front'){ view.yaw=0; view.pitch=0; view.zoom=1; }
+  if(v==='left'){ view.yaw=Math.PI/2; view.pitch=0.02; view.zoom=1.12; }
+  if(v==='top'){ view.yaw=0; view.pitch=1.52; view.zoom=1; }
+  setViewBtn(v); render();
+}
+function toggleWire(){
+  view.wire=!view.wire;
+  document.getElementById('vb-wire').classList.toggle('on',view.wire);
+  render();
+}
+function clearSel(){
+  SEL.clear(); FEAT=null; HOVER=null;
+  render(); renderTree(); renderDetail(); renderStatBar(); renderBottom();
+}
+
+function selectFace(f,multi){
+  if(multi){ if(SEL.has(f)) SEL.delete(f); else SEL.add(f); }
+  else { SEL.clear(); SEL.add(f); }
+  const fs=new Set();
+  SEL.forEach(x=>{ if(F2F[x]) fs.add(F2F[x]); });
+  FEAT = (fs.size===1) ? Array.from(fs)[0] : null;
+  render(); renderTree(); renderDetail(); renderStatBar(); renderBottom();
+}
+function selectFeature(id){
+  FEAT=(FEAT===id)?null:id;
+  SEL.clear();
+  render(); renderTree(); renderDetail(); renderStatBar(); renderBottom();
+}
+function toggleGrp(t){
+  if(collapsed.has(t)) collapsed.delete(t); else collapsed.add(t);
+  renderTree();
+}
+
+/* ---------- 左：特征树 ---------- */
+const GRP=[
+  {t:'回转体特征',ids:['F01','F02','F09','F12']},
+  {t:'孔特征',ids:['F06','F07','F08']},
+  {t:'平面与槽',ids:['F03','F04','F05','F10','F11']}
+];
+function ic(k){
+  const s='<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round">';
+  if(k==='hole') return s+'<ellipse cx="8" cy="4.6" rx="4.6" ry="1.9"/><path d="M3.4 4.6v6.8c0 1.05 2.06 1.9 4.6 1.9s4.6-.85 4.6-1.9V4.6"/></svg>';
+  if(k==='plane') return s+'<rect x="2.6" y="5.2" width="10.8" height="5.6" rx=".7"/><path d="M2.6 5.2l2.2-2.2h10.6l-2 2.2"/></svg>';
+  if(k==='chamfer') return s+'<path d="M2.8 12.4V7.6l3.2-3.4h7.2"/><path d="M2.8 12.4h10.4"/></svg>';
+  return s+'<ellipse cx="8" cy="4.4" rx="4.8" ry="2"/><path d="M3.2 4.4v7.2c0 1.1 2.15 2 4.8 2s4.8-.9 4.8-2V4.4"/></svg>';
+}
+const REV={confirmed:['c','已确认'],pending:['p','待确认'],ambiguous:['a','待判定']};
+function renderTree(){
+  if(!DB) return;
+  const el=document.getElementById('tree');
+  let h='';
+  GRP.forEach(g=>{
+    const cl=collapsed.has(g.t);
+    h+='<div class="tghead'+(cl?' cl':'')+'" onclick="toggleGrp(\''+g.t+'\')"><span class="arw">▾</span>'+g.t
+      +'<span class="cnt">'+g.ids.length+'</span></div>';
+    if(cl) return;
+    g.ids.forEach(id=>{
+      const f=featById(id); if(!f) return;
+      const s=REV[f.review]||['g',f.review];
+      h+='<button class="frow'+(FEAT===id?' on':'')+'" onclick="selectFeature(\''+id+'\')" title="'+esc(f.typeName)+' · '+f.faces.length+' 个面">'
+        +ic(f.kind)+'<span class="nm">'+esc(f.name)+'</span><span class="st '+s[0]+'">'+s[1]+'</span></button>';
+    });
+  });
+  const un=DB.faces.filter(f=>!f.feature);
+  h+='<div class="tghead'+(collapsed.has('un')?' cl':'')+'" onclick="toggleGrp(\'un\')"><span class="arw">▾</span>未归属几何面'
+    +'<span class="cnt">'+un.length+'</span></div>';
+  if(!collapsed.has('un')){
+    h+=un.map(f=>'<button class="frow'+(SEL.has(f.id)?' on':'')+'" onclick="selectFace(\''+f.id+'\',false)">'
+      +ic('plane')+'<span class="nm">'+esc(f.name)+'</span><span class="st a">待补录</span></button>').join('');
+  }
+  el.innerHTML=h;
+  const pend=DB.features.filter(f=>f.review!=='confirmed').length;
+  document.getElementById('treeCnt').textContent=DB.features.length+' 特征';
+  document.getElementById('treeFoot').innerHTML='<b>'+DB.features.length+'</b> 项特征 · <b>'+DB.model.faceCount+'</b> 个几何面<br>'
+    +'待确认 <b>'+pend+'</b> · 未归属面 <b>'+un.length+'</b> · 映射 <b>'+DB.faces.length+'/'+DB.model.faceCount+'</b>';
+}
+
+/* ---------- 右：属性面板 ---------- */
+function reqRow(r){
+  const v=r[1];
+  const src=r[2];
+  return '<div><dt>'+esc(r[0])+'</dt><dd>'+(v==null
+    ? '<span class="null">未标注</span>'
+    : esc(v)+(src==='manual'?' <span class="tag" style="font-size:11px;line-height:16px">人工</span>':''))
+    +'</dd></div>';
+}
+function renderDetail(){
+  const box=document.getElementById('dbox');
+  const t=document.getElementById('dTitle');
+  const sub=document.getElementById('dSub');
+  if(!DB){ box.innerHTML=''; return; }
+
+  /* 1. 选中几何面：先看面，再进特征 */
+  if(SEL.size){
+    const list=Array.from(SEL);
+    if(list.length===1){
+      const f=faceById(list[0]);
+      const s=FSTAT.get(f.id)||{triStart:0,triCount:0,area:0};
+      const ft=f.feature?featById(f.feature):null;
+      t.textContent='几何面详情'; sub.textContent=fid(f.id);
+      let h='<div class="fhead"><div><h3>'+esc(f.name)+'</h3><div class="sub">'+esc(f.type)+' · 由模型拾取定位</div></div></div>'
+        +'<div class="facts"><span class="pill '+(ft?'b':'o')+'"><span class="dot"></span>'+(ft?'已归属特征':'未归属特征')+'</span>'
+        +'<span class="pill n"><span class="dot"></span>可拾取</span></div>'
+        +'<div class="sec-t first"><span>faceId 与映射</span><span>同产物版本</span></div><dl class="dl-tight">'
+        +'<div><dt>faceId</dt><dd class="mono-s">'+fid(f.id)+'</dd></div>'
+        +'<div><dt>meshKey</dt><dd class="mono-s">'+fid(f.id)+'</dd></div>'
+        +'<div><dt>曲面类型</dt><dd>'+esc(f.type)+'</dd></div>'
+        +'<div><dt>面积</dt><dd class="num">'+s.area.toFixed(0)+' mm²</dd></div>'
+        +'<div><dt>三角区间</dt><dd class="mono-s">'+s.triStart+' – '+(s.triStart+s.triCount)+'</dd></div>'
+        +'<div><dt>三角面</dt><dd class="num">'+s.triCount+'</dd></div>'
+        +'</dl><div class="sec-t"><span>几何参数</span></div>'
+        +'<div class="aux" style="font-size:12.5px">'+esc(f.params)+'</div>'
+        +'<div class="sec-t"><span>所属特征</span><span>'+(ft?ft.faces.length+' 个面':'—')+'</span></div><div>';
+      if(ft){
+        h+='<button class="fchip on" onclick="openFeature(\''+ft.id+'\')">'+ft.id+' '+esc(ft.name)+' →</button>'
+          +'<div class="notice n" style="margin:12px 0 0"><b>面与特征的映射</b>该面属于 '+ft.id+'（'+esc(ft.typeName)+'，共 '+ft.faces.length+' 个面）。'
+          +'特征是加工语义单位，面是几何单位：一个特征可以包含多个面，一个面也可能被多个特征共享。</div>';
+      }else{
+        h+='<span class="aux" style="font-size:12.5px">该面未被任何特征引用</span>'
+          +'<div class="notice o" style="margin:12px 0 0"><b>未归属面</b>规则库未找到匹配的面组。可多选面后人工补录特征，或确认忽略并记录原因。</div>'
+          +'<button class="btn sm pri" style="width:100%;margin-top:10px" onclick="newFeature()">用此面新建特征</button>';
+      }
+      h+='</div>';
+      box.innerHTML=h;
+      return;
+    }
+    t.textContent='几何面详情'; sub.textContent=list.length+' 个已选';
+    let h='<div class="fhead"><div><h3>已选 '+list.length+' 个几何面</h3><div class="sub">按住 Ctrl 可继续加选或取消</div></div></div>'
+      +'<div class="sec-t first"><span>面清单</span></div><div>';
+    list.forEach(x=>{
+      const f=faceById(x);
+      h+='<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #eef1f5">'
+        +'<span class="mono-s">'+fid(x)+'</span><span class="aux" style="font-size:12px">'+esc(f.type)+'</span>'
+        +'<span style="margin-left:auto;font-size:11.5px;color:var(--subtle)">'+(f.feature||'未归属')+'</span></div>';
+    });
+    h+='</div><div class="notice n" style="margin-top:12px"><b>多面组合</b>多个面可构成同一特征（例如槽底与两侧壁）。'
+      +'新建后记录为人工来源，保留原自动识别结果。</div>'
+      +'<button class="btn sm pri" style="width:100%;margin-top:10px" onclick="newFeature()">用所选 '+list.length+' 个面新建特征</button>';
+    box.innerHTML=h;
+    return;
+  }
+
+  /* 2. 选中特征 */
+  if(FEAT){
+    const f=featById(FEAT);
+    t.textContent=f.id+' · '+f.name; sub.textContent=f.typeName;
+    const rev=REV[f.review]||['g',f.review];
+    const rv=f.requirements.filter(r=>r[1]!=null).length;
+    let h='<div class="fhead"><div><h3>'+esc(f.name)+'</h3><div class="sub">'+esc(f.typeName)+' · 来源 '+esc(f.source)+'</div></div></div>'
+      +'<div class="facts"><span class="pill g"><span class="dot"></span>已识别</span>'
+      +'<span class="pill '+rev[0]+'"><span class="dot"></span>'+rev[1]+'</span>'
+      +'<span class="pill n"><span class="dot"></span>置信 '+esc(f.confidence)+'</span></div>'
+      +'<div class="sec-t first"><span>几何参数</span><span>由 OCCT 精确计算</span></div><dl class="dl-tight">';
+    f.geometry.forEach(g=>{ h+='<div><dt>'+esc(g[0])+'</dt><dd>'+esc(g[1])+'</dd></div>'; });
+    h+='</dl><div class="sec-t"><span>制造要求</span><span>'+rv+' / '+f.requirements.length+' 已标注</span></div><dl class="dl-tight">';
+    f.requirements.forEach(r=>{ h+=reqRow(r); });
+    h+='</dl><div class="sec-t"><span>关联几何面</span><span>'+f.faces.length+' 个 · 同产物版本</span></div><div>';
+    f.faces.forEach(x=>{
+      h+='<button class="fchip'+(SEL.has(x)?' on':'')+'" onclick="selectFace(\''+x+'\',false)">'+fid(x)+'</button>';
+    });
+    h+='</div><div class="sec-t"><span>识别依据</span></div><div><span class="ref">'+esc(f.evidence)+'</span></div>'
+      +'<div class="notice n" style="margin:12px 0 0"><b>识别说明</b>'+esc(f.note)+'</div>'
+      +'<div style="display:flex;gap:8px;margin-top:12px">'
+      +'<button class="btn sm pri" style="flex:1" onclick="setReview(\''+f.id+'\',\'confirmed\')">确认本特征</button>'
+      +'<button class="btn sm" onclick="setReview(\''+f.id+'\',\'pending\')">退回</button></div>'
+      +'<button class="btn sm" style="width:100%;margin-top:8px" onclick="changeType(\''+f.id+'\')">修改类型 / 拆分合并</button>';
+    box.innerHTML=h;
+    return;
+  }
+
+  /* 3. 空选：模型信息 */
+  const m=DB.model;
+  t.textContent='模型信息'; sub.textContent='未选中';
+  box.innerHTML='<div class="fhead"><div><h3>'+esc(m.partName)+'</h3><div class="sub">'+esc(m.fileName)+'</div></div></div>'
+    +'<div class="facts"><span class="pill g"><span class="dot"></span>解析完成</span>'
+    +'<span class="pill n"><span class="dot"></span>单实体</span><span class="pill b"><span class="dot"></span>映射 100%</span></div>'
+    +'<div class="sec-t first"><span>文件与版本</span></div><dl class="dl-tight">'
+    +'<div><dt>文件大小</dt><dd>'+esc(m.fileSize)+'</dd></div>'
+    +'<div><dt>SHA-256</dt><dd class="mono-s">'+esc(m.sha256)+'</dd></div>'
+    +'<div><dt>产物版本</dt><dd class="mono-s">R'+m.revision+' · '+esc(m.artifactSet)+'</dd></div>'
+    +'<div><dt>映射模式</dt><dd>'+esc(m.mappingMode)+'</dd></div>'
+    +'</dl><div class="sec-t"><span>几何统计</span></div><dl class="dl-tight">'
+    +'<div><dt>包围盒</dt><dd>'+esc(m.bbox)+' mm</dd></div>'
+    +'<div><dt>体积</dt><dd class="num">'+m.volume.toLocaleString('zh-CN')+' mm³</dd></div>'
+    +'<div><dt>几何面</dt><dd class="num">'+m.faceCount+'</dd></div>'
+    +'<div><dt>实体</dt><dd>'+m.solids+' 个闭合实体</dd></div>'
+    +'</dl><div class="sec-t"><span>操作提示</span></div>'
+    +'<div class="notice n" style="margin:0"><b>如何检查识别结果</b>单击模型上的几何面定位该面与其所属特征；'
+    +'单击左侧特征可高亮它的全部面组；按住 Ctrl 多选面后可人工补录特征。</div>';
+}
+function openFeature(id){
+  FEAT=id; SEL.clear();
+  render(); renderTree(); renderDetail(); renderStatBar(); renderBottom();
+}
+function setReview(id,st){
+  const f=featById(id);
+  f.review=st;
+  renderTree(); renderDetail();
+  toast(st==='confirmed'?f.id+' 已确认，写入审核记录':f.id+' 已退回待确认');
+}
+function changeType(id){
+  const f=featById(id);
+  modal('修改特征 · '+f.id,
+    '<div class="field"><span>特征类型</span><select class="inp" id="ct">'
+    +['通孔','盲孔','台阶孔','平面','槽','型腔','倒角','过渡面'].map(x=>'<option'+(f.typeName.indexOf(x)>=0?' selected':'')+'>'+x+'</option>').join('')
+    +'</select></div>'
+    +'<div class="field"><span>变更原因</span><textarea class="inp" placeholder="记录修改依据，保留原自动识别结果"></textarea></div>'
+    +'<div class="notice n" style="margin:0"><b>不覆盖原始结果</b>修改写入 cad_feature_revision，保留 before / after 与操作人，重解析后需重新确认。</div>',
+    '<button class="btn" data-close>取消</button><button class="btn pri" onclick="closeLayer();toast(\'已记录修改（演示），原识别结果保留\')">保存修改</button>');
+}
+function newFeature(){
+  if(!SEL.size){ toast('请先在模型上选择几何面'); return; }
+  const list=Array.from(SEL);
+  modal('新建特征',
+    '<div class="notice b" style="border-color:var(--b-bd);background:#f4f9ff;color:#20476f"><b>已选 '+list.length+' 个几何面</b>'
+    +list.map(x=>fid(x)).join('、')+'</div>'
+    +'<div class="field"><span>特征类型<span class="req">*</span></span><select class="inp">'
+    +['槽（含侧壁）','型腔','螺纹孔','中心孔','其他'].map(x=>'<option>'+x+'</option>').join('')+'</select></div>'
+    +'<div class="form"><label class="field"><span>名称</span><input class="inp" value="环形槽（人工补录）"></label>'
+    +'<label class="field"><span>主要尺寸</span><input class="inp" placeholder="如 槽宽 6 / 槽深 2"></label></div>'
+    +'<div class="field"><span>补录原因</span><textarea class="inp" placeholder="系统未识别的依据，例如：侧壁为回转面，规则库未覆盖"></textarea></div>'
+    +'<div class="notice n" style="margin:0"><b>来源标记</b>新特征 source = manual，与自动识别结果并列展示，不覆盖 geometry 来源。</div>',
+    '<button class="btn" data-close>取消</button><button class="btn pri" onclick="doNewFeature()">创建特征</button>');
+}
+function doNewFeature(){
+  const list=Array.from(SEL);
+  const id='F'+(DB.features.length+1+'').padStart(2,'0');
+  DB.features.push({
+    id, name:'环形槽（人工补录）', kind:'groove', typeName:'槽 · 2 个侧壁',
+    faces:list.slice(), status:'recognized', review:'pending', confidence:'high', source:'manual',
+    geometry:[['槽宽','6.00 mm'],['槽深','2.00 mm'],['构成面数',list.length+' 个']],
+    requirements:[['尺寸公差',null],['表面粗糙度',null]],
+    evidence:'MANUAL-ENTRY · —',
+    note:'人工补录：由工艺员在模型中选面创建，原自动识别结果保留。'
+  });
+  list.forEach(x=>{ F2F[x]=id; const f=faceById(x); if(f) f.feature=id; });
+  FEAT=id; SEL.clear();
+  renderTree(); renderDetail(); renderStatBar(); renderBottom();
+  closeLayer();
+  toast('已创建 '+id+'，来源标记为人工补录');
+}
+
+function renderStatBar(){
+  const el=document.getElementById('vstatBar');
+  let s='已选面 <b>'+SEL.size+'</b>';
+  if(FEAT){ const f=featById(FEAT); if(f) s+=' · 特征 <b>'+f.id+'</b> '+esc(f.name); }
+  if(SEL.size===1) s+=' · <span class="mono-s">'+fid(Array.from(SEL)[0])+'</span>';
+  if(!SEL.size&&!FEAT) s+=' · 单击模型几何面开始检查';
+  el.innerHTML=s;
+}
+
+/* ---------- 底部 tabs ---------- */
+function tab(k){
+  curTab=k;
+  Array.from(document.querySelectorAll('.btab')).forEach(b=>b.classList.toggle('on',b.dataset.tab===k));
+  renderBottom();
+}
+function renderBottom(){
+  if(!DB) return;
+  const box=document.getElementById('bbody');
+  if(curTab==='pipe'){
+    const st=stageState.length?stageState:DB.stages.map(()=>'done');
+    const total=DB.stages.reduce((a,b)=>a+b.ms,0);
+    let h='<div class="notice n" style="margin-bottom:12px"><b>阶段与耗时来自实际处理进度</b>'
+      +'作业依次经过 QUEUED → READING_CATPART → IMPORTING_GEOMETRY → RECOGNIZING → MESHING → VALIDATING，'
+      +'全部校验通过后才发布同一版本的产物；无法精确计算时显示不定进度，不虚构 100%。</div><div>';
+    DB.stages.forEach((s,i)=>{
+      const state=st[i]||'pend';
+      h+='<div class="stg '+state+'"><span class="d2"></span><span class="nm">'+s.key+'</span>'
+        +'<span class="ds">'+esc(s.note)+'</span><span class="ms">'
+        +(state==='done'?(s.ms/1000).toFixed(2)+' s':(state==='run'?'运行中':'—'))+'</span></div>';
+    });
+    h+='</div><div class="aux" style="margin-top:10px;font-size:12px">总耗时 '+esc(DB.model.elapsed)
+      +'（累计 '+ (total/1000).toFixed(2) +' s）· 引擎 '+esc(DB.model.engine)+'</div>';
+    box.innerHTML=h;
+    return;
+  }
+  if(curTab==='map'){
+    const rows=DB.faces.map(f=>{
+      const s=FSTAT.get(f.id)||{triStart:0,triCount:0,area:0};
+      return '<tr class="'+(SEL.has(f.id)?'on':'')+'" onclick="pickRow(\''+f.id+'\')">'
+        +'<td class="mono-s">'+fid(f.id)+'</td><td>'+esc(f.type)+'</td><td>'+esc(f.name)+'</td>'
+        +'<td class="num">'+s.area.toFixed(0)+'</td><td class="mono-s">'+fid(f.id)+'</td>'
+        +'<td class="num">'+s.triStart+' – '+(s.triStart+s.triCount)+'</td>'
+        +'<td>'+(f.feature?'<span class="ref">'+f.feature+'</span>':'<span class="warnx">未归属</span>')+'</td>'
+        +'<td class="ok">✓ 唯一</td></tr>';
+    }).join('');
+    box.innerHTML='<div class="aux" style="margin-bottom:8px;font-size:12px">面编号在同一 modelRevision + artifactSetId 内唯一；'
+      +'meshKey 与 GLB 节点名一致，三角区间用于拾取回溯。点击行可在模型中定位该面。</div>'
+      +'<div class="tw"><table class="map-tb"><thead><tr><th>faceId</th><th>曲面类型</th><th>名称</th>'
+      +'<th>面积 mm²</th><th>meshKey</th><th>三角区间</th><th>所属特征</th><th>校验</th></tr></thead><tbody>'
+      +rows+'</tbody></table></div>';
+    return;
+  }
+  if(curTab==='diag'){
+    box.innerHTML='<div class="diag">'+DB.diagnostics.map(d=>{
+      const lv=d.level==='warn'?'警告':(d.level==='error'?'错误':'提示');
+      return '<div class="dg '+d.level[0]+'"><div class="lv">'+lv+'</div><div><b>'+esc(d.title)+'</b>'
+        +'<span class="m">'+esc(d.msg)+'</span></div></div>';
+    }).join('')+'</div>';
+    return;
+  }
+  box.innerHTML='<div class="aux" style="margin-bottom:8px;font-size:12px">按技术设计的数据契约输出；'
+    +'空值保持未知（null），不推测公差、粗糙度与材料。确认后写入不可变审核快照。</div>'
+    +'<pre class="code" style="max-height:250px">'+esc(JSON.stringify(contract(),null,2))+'</pre>';
+}
+function pickRow(id){
+  SEL.clear(); SEL.add(id);
+  FEAT=F2F[id]||null;
+  render(); renderTree(); renderDetail(); renderStatBar(); renderBottom();
+}
+function contract(){
+  return {
+    schemaVersion:'1.0', modelId:'M001', modelRevision:DB.model.revision,
+    artifactSetId:DB.model.artifactSet, unit:DB.model.unit,
+    features:DB.features.map(f=>({
+      featureId:f.id,
+      type:f.kind,
+      name:f.name,
+      faceIds:f.faces.map(fid),
+      geometry:f.geometry.reduce((o,g)=>(o[g[0]]=g[1],o),{}),
+      manufacturingRequirements:f.requirements.reduce((o,g)=>(o[g[0]]=g[1],o),{}),
+      source:f.source,
+      recognitionStatus:f.status,
+      confidenceLevel:f.confidence,
+      evidence:{ruleId:f.evidence.split(' · ')[0]},
+      reviewStatus:f.review,
+      revision:1
+    }))
+  };
+}
+
+/* ---------- 顶栏 / 上传 / 确认 ---------- */
+function renderFbar(){
+  const m=DB.model;
+  const snap=window.__snap;
+  document.getElementById('fbar').innerHTML=
+    '<div class="cell grow"><span class="k">源文件</span><span class="v">'+esc(m.fileName)+'</span></div>'
+    +'<div class="cell"><span class="k">大小 / 单位</span><span class="v">'+esc(m.fileSize)+' · '+esc(m.unit)+'</span></div>'
+    +'<div class="cell"><span class="k">解析作业</span><span class="v mono">'+esc(m.jobId)+'</span></div>'
+    +'<div class="cell"><span class="k">状态</span><span class="v"><span class="pill '+(snap?'b':'g')+'"><span class="dot"></span>'
+    +(snap?'已确认 · '+snap:'解析完成')+'</span></span></div>'
+    +'<div class="cell"><span class="k">产物版本</span><span class="v mono">R'+m.revision+' · '+esc(m.artifactSet)+'</span></div>'
+    +'<div class="cell"><span class="k">引擎链路</span><span class="v mono" style="font-size:12px">'+esc(m.engine)+'</span></div>'
+    +'<div class="cell"><span class="k">耗时</span><span class="v">'+esc(m.elapsed)+'</span></div>';
+}
+function openUpload(){
+  modal('上传 CATIA 零件',
+    '<div class="drop" onclick="startParse(\'P02_radial_holes.CATPart\')">'
+    +'<b>拖入 .CATPart / .CATProduct，或点击选择文件</b>'
+    +'<p>服务端用 CATIA V5 适配器打开原生文件并导出 STEP AP242，再复用 OCCT 的几何、识别与网格能力</p>'
+    +'<div class="fmt"><span class="tag">.CATPart</span><span class="tag">.stp / .step</span>'
+    +'<span class="tag">≤ 200 MB</span><span class="tag">单零件 · 单闭合实体</span></div></div>'
+    +'<div class="notice n" style="margin:12px 0 0"><b>首期范围</b>装配 .CATProduct、多实体与纯曲面件会返回明确的范围提示，不做静默丢弃；'
+    +'OpenCASCADE 与 CATIA 读取引擎均部署在内网，文件不出网。</div>',
+    '<button class="btn" data-close>取消</button>');
+}
+function startParse(name){
+  closeLayer();
+  stageState=DB.stages.map(()=>'pend');
+  renderBottom();
+  const load=document.getElementById('vload');
+  const txt=document.getElementById('vloadTxt');
+  load.classList.add('on');
+  let i=0;
+  const step=()=>{
+    if(i>=DB.stages.length){
+      load.classList.remove('on');
+      stageState=DB.stages.map(()=>'done');
+      window.__snap=null; renderFbar(); renderBottom();
+      toast('解析完成 · 18 个几何面 / 12 项特征，面映射覆盖率 100%');
+      return;
+    }
+    stageState[i]='run'; renderBottom();
+    txt.textContent='正在解析 '+name+' · '+DB.stages[i].name+' …';
+    setTimeout(()=>{
+      stageState[i]='done'; i++; renderBottom(); step();
+    }, Math.min(760, Math.max(260, DB.stages[i].ms*0.5)));
+  };
+  step();
+}
+function openConfirm(){
+  const pend=DB.features.filter(f=>f.review!=='confirmed').length;
+  const un=DB.faces.filter(f=>!f.feature).length;
+  const tri=Array.from(FSTAT.values()).reduce((a,b)=>a+b.triCount,0);
+  modal('确认解析结果并进入工艺路线',
+    '<div class="notice '+(pend?'o':'g')+'" style="margin-bottom:14px"><b>'
+    +(pend?'仍有 '+pend+' 项特征待确认':'全部特征已确认')+'</b>'
+    +(pend?'确认后这些特征按「已识别 · 未经人工确认」写入快照，工艺路线节点会标注来源；也可返回逐项确认。'
+          :'将写入不可变审核快照，下一节点消费该快照而非正在编辑的临时结果。')+'</div>'
+    +'<dl class="dl-tight"><div><dt>几何面</dt><dd>'+DB.model.faceCount+' 个 · 映射覆盖 100%</dd></div>'
+    +'<div><dt>三角面</dt><dd class="num">'+tri.toLocaleString('zh-CN')+'</dd></div>'
+    +'<div><dt>特征</dt><dd>'+DB.features.length+' 项</dd></div>'
+    +'<div><dt>产物版本</dt><dd class="mono-s">R'+DB.model.revision+' · '+esc(DB.model.artifactSet)+'</dd></div></dl>'
+    +'<label class="check"><input type="checkbox" checked> 保留 '+un+' 个未归属面为「待补录」，不阻断下一步</label>'
+    +'<label class="check"><input type="checkbox" checked> 缺失公差 / 粗糙度按「未标注」传递，不推测取值</label>'
+    +'<div class="notice n" style="margin:12px 0 0"><b>确认后</b>特征、面关联与审核状态写入不可变快照；'
+    +'重新解析会生成新的产物版本，已有人工面关联需重新确认。</div>',
+    '<button class="btn" data-close>取消</button>'
+    +'<button class="btn pri" onclick="doConfirm()">确认并生成快照</button>');
+}
+function doConfirm(){
+  window.__snap='SN-20261201-01';
+  renderFbar(); closeLayer();
+  toast('已生成审核快照 SN-20261201-01，工艺路线节点将消费该快照');
+}
+function exportJson(){
+  const s=JSON.stringify(contract(),null,2);
+  try{
+    const b=new Blob([s],{type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(b); a.download='features.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1200);
+    toast('已导出 features.json · '+DB.features.length+' 项特征');
+  }catch(e){ toast('导出失败：'+e.message); }
+}
+
+/* ---------- 启动 ---------- */
+(async function boot(){
+  try{
+    const d=await loadData(['cad-model']);
+    DB=d.cadModel;
+  }catch(e){ showLoadError(e); return; }
+  if(!document.getElementById('vloadTxt').textContent) document.getElementById('vloadTxt').textContent='正在重新解析…';
+  DB.features.forEach(f=>f.faces.forEach(x=>{ F2F[x]=f.id; }));
+  QUADS=buildQuads(); buildEdges(); FSTAT=stats();
+  stageState=DB.stages.map(()=>'done');
+  const tri=Array.from(FSTAT.values()).reduce((a,b)=>a+b.triCount,0);
+  document.getElementById('vstat').textContent='面 '+DB.model.faceCount+' · 三角面 '+tri.toLocaleString('zh-CN');
+  document.getElementById('mapCnt').textContent=DB.faces.length;
+  document.getElementById('diagCnt').textContent=DB.diagnostics.length;
+  renderFbar(); renderTree(); renderDetail(); renderStatBar(); renderBottom();
+  fit();
+  new ResizeObserver(()=>{ fit(); render(); }).observe(cv.parentElement);
+  requestAnimationFrame(()=>{ fit(); render(); });
+})();
+
+</script>
+</body>
+</html>
