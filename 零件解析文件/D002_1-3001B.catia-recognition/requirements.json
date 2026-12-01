@@ -1,0 +1,49 @@
+﻿{
+  "requirements": {
+    "material": {
+      "name": "15-5PH",
+      "source": "CATIA_parameter"
+    },
+    "heat_treatments": [
+      {
+        "text": "按AMS2759/3《沉淀硬化不锈钢和马氏体失效钢的热处理》进行，状态H1000，硬度HRC36-42",
+        "source": "CATIA_parameter"
+      }
+    ],
+    "surface_treatments": [],
+    "technical_notes": [
+      {
+        "text": "1: 15-5PH/AMS 5659",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "2: 按AMS 2759/11《钢制零件的应力消除》进行时效",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "1: φ6g7面按AMS 2460 II型镀铬,镀铬厚度为0.01-0.015mm,允许相邻表面与距离A平面2.7mm段为过渡区",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "2: 除φ6g7面外，其余表面按AMS 2700《耐蚀钢的钝化》要求进行钝化",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "3: 外螺纹处涂润滑膜HR7201 Q/6S1746，允许相邻倒角为过渡区",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "零组件代号: D002/1-3001B",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "零组件名称: 活塞杆",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "技术条件: AMS 5659",
+        "source": "CATIA_parameter"
+      }
+    ]
+  }
+}

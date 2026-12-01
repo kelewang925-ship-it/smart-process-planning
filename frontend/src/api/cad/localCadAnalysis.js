@@ -9,6 +9,8 @@ import { localIdentity } from '../localAccounts.js';
 import { createCatpartConverter } from './catpartConverter.js';
 import { maxCadBytes } from './localCadPreview.js';
 import { readRecognitionFolder } from './recognitionFolder.js';
+import { enabledRingGroove } from '../localFeatureLibrary.js';
+import { activeCadFeatures, bindRingRoles, isManufacturingFeature } from './manufacturingFeatures.js';
 
 const worker = fileURLToPath(new URL('../../../../backend/cad-analysis/analyze.py', import.meta.url));
 const failureMessages = {
@@ -24,7 +26,7 @@ const failureMessages = {
   INTERRUPTED: '解析被服务重启打断，请重新解析。',
 };
 const stages = ['QUEUED', 'CONVERTING', 'IMPORTING', 'RECOGNIZING', 'MESHING', 'VALIDATING'];
-const featureTypes = new Set(['plane', 'external_cylinder', 'cylinder', 'through_hole', 'blind_hole', 'hole_candidate', 'groove', 'pocket', 'chamfer', 'fillet', 'other']);
+const featureTypes = new Set(['plane', 'external_cylinder', 'cylinder', 'through_hole', 'blind_hole', 'hole_candidate', 'groove', 'ring_groove', 'pocket', 'chamfer', 'fillet', 'other']);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 
 async function readJson(path) {
@@ -44,7 +46,7 @@ function serviceError(status, code, message) {
 
 function runPython(python, directory, inputKind, onStage) {
   return new Promise(resolve => {
-    const child = spawn(python, [worker, directory, inputKind], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+    const child = spawn(python, ['-B', worker, directory, inputKind], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
     let failure;
     const timeout = setTimeout(() => { failure = 'TIMEOUT'; child.kill(); }, 180_000);
     const output = createInterface({ input: child.stdout });
@@ -103,7 +105,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     return pending;
   }
 
-  async function handle({ user, method, jobId, action, data }) {
+  async function handle({ user, method, jobId, action, data, ringGrooveDefinition }) {
     const owner = join(directory, createHash('sha256').update(user.person.id).digest('hex'));
     const currentPath = join(owner, 'current.json');
     if (!jobId && method === 'GET') {
@@ -157,6 +159,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       await writeFile(join(destination, sourceName), inputFolder?.step ?? new Uint8Array(await file.arrayBuffer()), { flag: 'wx' });
       if (inputFolder) await saveJson(join(destination, 'recognition-folder.json'), inputFolder.summary);
     }
+    await saveJson(join(destination, 'feature-definitions.json'), { ringGroove: ringGrooveDefinition });
     await saveJson(join(destination, 'job.json'), next);
     await saveJson(currentPath, { jobId: id });
     running = { folder: destination, job: next };
@@ -167,14 +170,16 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
   }
 
   return async args => {
-    const user = await store.transaction(db => localIdentity(db, args.role));
+    const { user, ringGrooveDefinition } = await store.transaction(db => ({
+      user: localIdentity(db, args.role), ringGrooveDefinition: enabledRingGroove(db),
+    }));
     requireAction(user, 'task.read');
     if (args.jobId === 'current' && args.method === 'GET' && !args.action) {
       const owner = join(directory, createHash('sha256').update(user.person.id).digest('hex'));
       const saved = await readJson(join(owner, 'current.json'));
       return saved ? handle({ ...args, user, jobId: saved.jobId }) : null;
     }
-    const run = () => handle({ ...args, user });
+    const run = () => handle({ ...args, user, ringGrooveDefinition });
     return args.method === 'GET' ? run() : transact(run);
   };
 }
@@ -186,7 +191,8 @@ async function review(folder, job, input, action) {
   if (input?.expectedRevision !== current.revision) throw serviceError(409, 'CAD_REVIEW_CONFLICT', '审核结果已更新，请刷新后重试。');
   if (action === 'snapshot') {
     const snapshot = { id: `SN-${randomUUID()}`, jobId: job.jobId, revision: current.revision, createdAt: new Date().toISOString(),
-      features: current.features, ignored: current.ignored };
+      features: activeCadFeatures(result, current), ignored: current.ignored,
+      ...(result.featureDefinitions && { featureDefinitions: result.featureDefinitions }) };
     await writeFile(join(folder, `${snapshot.id}.json`), JSON.stringify(snapshot), { flag: 'wx' });
     const next = { ...current, revision: current.revision + 1, snapshot: { id: snapshot.id, createdAt: snapshot.createdAt } };
     await saveJson(join(folder, 'review.json'), next);
@@ -194,26 +200,46 @@ async function review(folder, job, input, action) {
   }
   const { operation, featureId, faceIds, type, note, tolerance, roughness } = input;
   const invalid = () => serviceError(422, 'CAD_INVALID_REVIEW', '审核数据无效，请检查面号、特征类型或必填依据。');
+  if (operation === 'generateManufacturing') {
+    const ids = input.manufacturingIds;
+    const currentIds = new Set(current.features.filter(isManufacturingFeature).map(row => row.id));
+    const matches = new Set(result.features.filter(row => isManufacturingFeature(row) && currentIds.has(row.id)).map(row => row.id));
+    if (!Array.isArray(ids) || new Set(ids).size !== ids.length || !ids.every(id => matches.has(id))) throw invalid();
+    const next = { ...current, revision: current.revision + 1, manufacturingIds: ids, snapshot: null };
+    await saveJson(join(folder, 'review.json'), next);
+    return next;
+  }
   const known = new Set(result.geometry.map(face => face.id));
   const validFaces = Array.isArray(faceIds) && faceIds.length && new Set(faceIds).size === faceIds.length && faceIds.every(id => known.has(id));
   const reason = typeof note === 'string' ? note.trim().slice(0, 400) : '';
-  const existing = current.features.find(feature => feature.id === featureId);
+  const existing = activeCadFeatures(result, current).find(feature => feature.id === featureId);
   let { features, ignored } = current;
   if (operation === 'add' && validFaces && featureTypes.has(type)) {
     features = [...features, { id: `M-${randomUUID().slice(0, 8)}`, type, faceIds, source: 'manual', status: 'pending',
       parameters: {}, requirements: { tolerance: null, roughness: null }, note: reason }];
+  } else if (operation === 'bindRoles' && existing && isManufacturingFeature(existing)) {
+    const bound = bindRingRoles(result.geometry, input.faceRoles);
+    if (!bound || !reason) throw serviceError(422, 'CAD_INVALID_ROLE_BINDING', '请为三个角色选择不同的有效几何面，并填写修改依据。');
+    const changed = Object.entries(bound.faceRoles).some(([role, ids]) =>
+      ids.join() !== [...(existing.faceRoles?.[role] ?? [])].sort().join());
+    if (changed) features = features.map(row => row.id === existing.id ? {
+      ...row, ...bound, status: 'pending', roleBindingSource: 'manual', parameters: {}, note: reason,
+    } : row);
   } else if (operation === 'ignore' && validFaces && reason && !features.some(feature => feature.faceIds.some(id => faceIds.includes(id)))) {
     ignored = [...ignored.filter(row => !faceIds.includes(row.id)), ...faceIds.map(id => ({ id, reason }))];
-  } else if (existing && ['confirm', 'reject', 'edit'].includes(operation)) {
+  } else if (existing && ['confirm', 'reject', 'edit', 'restore'].includes(operation)) {
+    if (operation === 'restore' && existing.status !== 'rejected') throw invalid();
     if (operation === 'edit' && (!featureTypes.has(type) || !reason)) throw invalid();
     if (operation === 'reject' && !reason) throw invalid();
     const marked = value => typeof value === 'string' && value.trim() ? value.trim().slice(0, 120) : null;
-    const next = operation === 'edit' ? { ...existing, type, note: reason, status: 'pending',
+    const resetCombination = type !== existing.type && (existing.definition || existing.faceRoles)
+      ? { definition: undefined, faceRoles: undefined, roleBindingSource: undefined, parameters: {} } : {};
+    const next = operation === 'edit' ? { ...existing, ...resetCombination, type, note: reason, status: 'pending',
       requirements: { tolerance: marked(tolerance), roughness: marked(roughness) }, reviewedManually: true } :
-      { ...existing, status: operation === 'confirm' ? 'confirmed' : 'rejected', ...(reason ? { note: reason } : {}) };
+      { ...existing, status: operation === 'confirm' ? 'confirmed' : operation === 'restore' ? 'pending' : 'rejected', ...(reason ? { note: reason } : {}) };
     features = features.map(feature => feature.id === existing.id ? next : feature);
   } else throw invalid();
-  const next = { revision: current.revision + 1, features, ignored, snapshot: null };
+  const next = { ...current, revision: current.revision + 1, features, ignored, snapshot: null };
   await saveJson(join(folder, 'review.json'), next);
   return next;
 }

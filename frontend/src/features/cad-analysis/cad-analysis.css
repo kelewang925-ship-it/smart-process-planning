@@ -4,7 +4,7 @@
   --cad-muted: #63758c;
   --cad-blue: #1677ff;
   --cad-orange: #ed931f;
-  --cad-work-area: clamp(460px, 61vh, 650px);
+  --cad-work-area: clamp(480px, 68vh, 720px);
   container: cad-analysis / inline-size;
   display: grid;
   gap: 14px;
@@ -68,7 +68,7 @@
 
 .cad-analysis-grid {
   display: grid;
-  grid-template-columns: clamp(175px, 16cqw, 250px) minmax(0, 1fr) clamp(228px, 22cqw, 344px);
+  grid-template-columns: clamp(175px, 19cqw, 288px) minmax(0, 1fr) clamp(228px, 24cqw, 394px);
   gap: 14px;
   align-items: stretch;
 }
@@ -105,6 +105,21 @@
 }
 
 .cad-analysis-tree-body { padding: 6px 8px; }
+.cad-analysis-tree-switch { padding: 7px 9px; border-bottom: 1px solid var(--cad-soft-line); }
+.cad-analysis-tree-name small { display: block; overflow: hidden; color: var(--cad-muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.cad-manufacturing-roles { display: grid; gap: 8px; }
+.cad-manufacturing-roles > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cad-manufacturing-roles .ant-btn[aria-pressed='true'] { border-color: #616ec5; background: #f3f1ff; }
+.cad-role-color, .cad-legend-role { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+.cad-legend-role { background: #7c3aed; }
+.cad-manufacturing-summary { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; padding: 4px 4px 12px; }
+.cad-manufacturing-summary .ant-btn { margin-left: auto; }
+.cad-manufacturing-selected > td { background: #f0f6ff !important; }
+.cad-plan-stats { display: flex; flex-wrap: wrap; gap: 8px 0; margin: 0; padding: 10px 4px; border: 1px solid #dce5ef; border-radius: 8px; background: #f7f9fc; }
+.cad-plan-stats div { padding: 0 14px; border-right: 1px solid #dce5ef; }
+.cad-plan-stats div:last-child { border-right: 0; }
+.cad-plan-stats dd { margin: 0; font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.cad-plan-stats dt { color: #526780; font-size: 12px; }
 .cad-analysis-details > div { padding: 14px 15px; }
 
 .cad-analysis-tree .ant-collapse { background: transparent; }

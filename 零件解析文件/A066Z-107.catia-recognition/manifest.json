@@ -1,0 +1,48 @@
+﻿{
+  "schema_version": "langworld.catia-recognition/v1",
+  "package_id": "CATREC-3484844187eb",
+  "generated_at": "2026-11-10T10:20:13.463614+08:00",
+  "source": {
+    "file_name": "A066Z-107.CATPart",
+    "format": "CATPart",
+    "sha256": "26e73b362121b7e813ff712b33e4fa36281714934ef4b145aa887f7db5748533",
+    "size_bytes": 576434
+  },
+  "origins": [
+    {
+      "file_name": "A066Z-107.CATPart",
+      "format": "CATPart",
+      "sha256": "26e73b362121b7e813ff712b33e4fa36281714934ef4b145aa887f7db5748533",
+      "size_bytes": 576434,
+      "occurrence_paths": [
+        "A066Z-107"
+      ],
+      "instance_count": 1
+    }
+  ],
+  "part": {
+    "part_number": "A066Z-107",
+    "name": "A066Z-107",
+    "revision": null
+  },
+  "client": {
+    "plugin_version": "1.1.3",
+    "catia_version": "",
+    "workstation_id": "XTW001"
+  },
+  "counts": {
+    "main_features": 5,
+    "aux_features": 0,
+    "pmi": 26,
+    "requirements": 0
+  },
+  "capabilities": {
+    "main_profile": true,
+    "viewable_step": true,
+    "diagnostics": true
+  },
+  "warnings": [
+    "主轮廓解析：外圆段 6、端面 7、锥面 0；尺寸挂到轮廓段 8 条。",
+    "已将 16 条非尺寸标注的锚点落到引用特征的 BRep 表面上（含上下轮廓点，inferred）。"
+  ]
+}

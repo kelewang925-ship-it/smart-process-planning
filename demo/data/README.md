@@ -25,6 +25,8 @@
 | `feature-capabilities.json` | `feature_capabilities`（精度能力） | `id`、`feature`、`toleranceGrade`、`roughness`、`methods`、`allowance`、`limit`、`status` | 14 工艺基础数据 |
 | `instances.json` | `process_instances`（工艺实例） | `id`、`sourceTask`、`part`、`material`、`scene`、`opCount`、`totalHours`、`credibility`、`route[]`、`deviations[]`、`actualHours`、`firstPassYield`、`refs[]` | 13 工艺实例库 |
 | `cad-model.json` | `cad_model` + `cad_parse_job` + `cad_feature` + `face-map` | `model{}`（文件名、SHA-256、单位、包围盒、体积、`revision`、`artifactSetId`、`mappingMode`）、`stages[]`（解析阶段与耗时）、`faces[]`（`id`、`type`、`params`、`feature`）、`features[]`（`geometry[]`、`requirements[]`、`source`、`recognitionStatus`、`confidence`、`evidence`、`review`）、`diagnostics[]` | 15 三维模型解析 |
+| `machining-features.json` | `machining_feature` + `machining_plan` + `machining_pending` | `plan[]`（`geo`、`code`、`defVersion`、`defStatus`、`roles[]`（`role`/`required`/`faces`/`source`）、`verdict`、`note`）、`instances[]`（`id`、`code`、`defVersion`、`roleBindings[]`、`params[]`（`name`/`value`/`unit`/`source`）、`status`）、`pending[]`（`kind`、`missing[]`、`candidates[]`） | 15 三维模型解析 · 加工特征生成 |
+| `feature-library.json` | `feature_definition` + `feature_hit` + `feature_unbound` | `definitions[]`（`code`、`name`、`family`、`status`、`version`、`owner`、`roles[]`（`name`/`surface`/`required`/`multi`）、`conditions[]`、`outputs[]`（`name`/`unit`/`source`）、`recognition`（`auto` / `manual`）、`samples{positive,negative}`、`changelog`）、`hits[]`（`featureId`、`code`、`coverage.pct`、`missingRoles[]`、`verdict`、`note`）、`unbound[]` | 16 加工特征库 |
 | `algorithm-settings.json` | `algorithm_settings` | `margin[]`、`check[]`、`quota[]`、`validators[]`，每项含 `key`、`name`、`value`、`range`、`basis`、`status` | 12 系统管理 · 算法与阈值 |
 | `tools.json` | `tool_configs` | `id`、`name`、`kind`、`endpoint`、`inputSchema`、`outputSchema`、`refNodes[]` | 09 工具管理 |
 | `skills.json` | `skill_configs` | `id`、`name`、`purpose`、`inputRequirement`、`outputFormat`、`refNodes[]` | 10 技能管理 |
@@ -62,6 +64,8 @@ d.taskDetails;  // task-details.json
 | `blanks` / `cutting-params` / `time-quotas` / `feature-capabilities` | `GET /api/v1/master-data/:kind`，`kind` 取 `blanks` / `cutting-params` / `time-quotas` / `feature-capabilities`；写操作改为新增版本记录 |
 | `instances` | `GET /api/v1/instances`，只读；实例在任务发送成功后由服务端写入快照 |
 | `algorithm-settings` | `GET /api/v1/admin/algorithm-settings`，按 `margin` / `check` / `quota` / `validators` 分组返回 |
+| `machining-features` | `POST /api/v1/tasks/:taskId/machining-features/generate`（返回计划，不落库）、`GET /api/v1/tasks/:taskId/machining-features`、`PATCH …/machining-features/:id`（确认 / 驳回 / 改定义）、`POST …/machining-features/roles:bind` |
+| `feature-library` | `GET /api/v1/feature-definitions`、`GET /api/v1/feature-definitions/:code`、`POST /api/v1/feature-definitions`、`POST /api/v1/feature-definitions/:code/publish`；解析核对走 `GET /api/v1/cad/jobs/:jobId/feature-hits` |
 | `cad-model` | `GET /api/v1/tasks/:taskId/cad-preview`、`GET /api/v1/cad/jobs/:jobId`、`GET /api/v1/cad/models/:modelId/artifacts/:artifactSetId/manifest`；面与特征按 `features.json` 契约返回，空值保持 `null` |
 | `workflow-nodes` | `GET /api/v1/workflow-versions/:id` |
 | `settings` | `GET /api/v1/admin/roles`、`/admin/mappings/:key`、`/admin/connections/:key` |

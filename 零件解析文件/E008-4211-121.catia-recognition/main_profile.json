@@ -1,0 +1,209 @@
+﻿{
+  "sketch": "草图.21",
+  "axis": "草图Y 为轴向、半径=|草图X|",
+  "axis_mapping": {
+    "axial_component": "y",
+    "radial_component": "x",
+    "reason": "按几何自洽性判定：草图Y 作轴向时轮廓跨度 756.7000 mm，另一约定仅 239.8857 mm，取更长者",
+    "span_if_x_axial": 239.8857,
+    "span_if_y_axial": 756.7,
+    "outer_cylinders_if_x_axial": 11,
+    "outer_cylinders_if_y_axial": 11,
+    "end_faces_if_x_axial": 12,
+    "end_faces_if_y_axial": 11,
+    "radial_origin_mm": -11600.0,
+    "radial_origin_corrected": true,
+    "radial_origin_reason": "长直轮廓线位于偏移坐标 -11600.0000 mm；径向变化仅 46.3950 mm，按该线作为回转轴基准校正",
+    "radial_variation_mm": 46.395,
+    "supported_profile_lines": 11
+  },
+  "radial_origin_mm": -11600.0,
+  "radial_origin_corrected": true,
+  "segments": [
+    {
+      "type": "端面",
+      "axial_mm": 2067.7
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 40.0,
+      "from_mm": 1393.2321,
+      "to_mm": 2024.7,
+      "length_mm": 631.4679
+    },
+    {
+      "type": "端面",
+      "axial_mm": 1334.0
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 45.15,
+      "from_mm": 1331.0,
+      "to_mm": 1334.0,
+      "length_mm": 3.0
+    },
+    {
+      "type": "端面",
+      "axial_mm": 1331.0
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 43.9175,
+      "from_mm": 1315.0,
+      "to_mm": 1331.0,
+      "length_mm": 16.0
+    },
+    {
+      "type": "端面",
+      "axial_mm": 1315.0
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 46.395,
+      "from_mm": 1313.27,
+      "to_mm": 1315.0,
+      "length_mm": 1.73
+    },
+    {
+      "type": "端面",
+      "axial_mm": 1313.27
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 45.0,
+      "from_mm": 1311.0,
+      "to_mm": 1313.27,
+      "length_mm": 2.27
+    },
+    {
+      "type": "端面",
+      "axial_mm": 1311.0
+    },
+    {
+      "type": "端面",
+      "axial_mm": 1381.3
+    },
+    {
+      "type": "端面",
+      "axial_mm": 2057.2
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 42.5,
+      "from_mm": 2057.2,
+      "to_mm": 2067.7,
+      "length_mm": 10.5
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 41.5,
+      "from_mm": 2024.7,
+      "to_mm": 2057.2,
+      "length_mm": 32.5
+    },
+    {
+      "type": "端面",
+      "axial_mm": 2024.7
+    },
+    {
+      "type": "锥面",
+      "from_mm": 1361.5,
+      "to_mm": 1363.2321,
+      "radius_from_mm": 41.0,
+      "radius_to_mm": 40.0,
+      "half_angle_deg": 150.0
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 41.0,
+      "from_mm": 1349.5,
+      "to_mm": 1361.5,
+      "length_mm": 12.0
+    },
+    {
+      "type": "锥面",
+      "from_mm": 1347.7679,
+      "to_mm": 1349.5,
+      "radius_from_mm": 40.0,
+      "radius_to_mm": 41.0,
+      "half_angle_deg": 150.0
+    },
+    {
+      "type": "端面",
+      "axial_mm": 1355.5
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 41.0,
+      "from_mm": 1379.5,
+      "to_mm": 1391.5,
+      "length_mm": 12.0
+    },
+    {
+      "type": "锥面",
+      "from_mm": 1377.7679,
+      "to_mm": 1379.5,
+      "radius_from_mm": 40.0,
+      "radius_to_mm": 41.0,
+      "half_angle_deg": 150.0
+    },
+    {
+      "type": "锥面",
+      "from_mm": 1391.5,
+      "to_mm": 1393.2321,
+      "radius_from_mm": 41.0,
+      "radius_to_mm": 40.0,
+      "half_angle_deg": 150.0
+    },
+    {
+      "type": "端面",
+      "axial_mm": 1385.5
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 40.0,
+      "from_mm": 1363.2321,
+      "to_mm": 1377.7679,
+      "length_mm": 14.5359
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 40.0,
+      "from_mm": 1334.0,
+      "to_mm": 1347.7679,
+      "length_mm": 13.7679
+    }
+  ],
+  "summary": {
+    "cylinders": 11,
+    "faces": 11,
+    "cones": 4,
+    "arcs": 0,
+    "total_length_mm": 756.7,
+    "max_diameter_mm": 92.79
+  },
+  "axis_system": {
+    "origin_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "u_dir": [
+      -1.0,
+      0.0,
+      0.0
+    ],
+    "v_dir": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "normal": [
+      0.0,
+      1.0,
+      -0.0
+    ],
+    "source": "CATIA_Sketch.GetAbsoluteAxisData"
+  },
+  "usable": true
+}

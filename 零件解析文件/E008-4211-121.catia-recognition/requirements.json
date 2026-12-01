@@ -1,0 +1,29 @@
+﻿{
+  "requirements": {
+    "material": {
+      "name": "300M-GJB5061-2001",
+      "source": "CATIA_parameter"
+    },
+    "heat_treatments": [
+      {
+        "text": "2P07010043|热处理Ⅱ类检验：σb=1960±100MPa σ0.2＞1515MPa δ5＞8% ψ＞30%。",
+        "source": "CATIA_parameter"
+      }
+    ],
+    "surface_treatments": [],
+    "technical_notes": [
+      {
+        "text": "零组件代号: E008-4211-121",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "零组件名称: 活塞杆",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "原用代号: RLG3-4211-121",
+        "source": "CATIA_parameter"
+      }
+    ]
+  }
+}

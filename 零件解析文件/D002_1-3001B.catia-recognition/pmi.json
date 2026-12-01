@@ -1,0 +1,1254 @@
+﻿{
+  "items": [
+    {
+      "id": "PMI001",
+      "name": "尺寸.1",
+      "kind": "dimension",
+      "type": "FTA_NonSemanticDimension",
+      "text": "尺寸.1",
+      "value": 6.0,
+      "tolerance": {
+        "mode": 2,
+        "type": "TOL_ALP1",
+        "fit": "g7",
+        "upper": 0.0,
+        "lower": 0.0
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "is_diameter": true,
+      "placement": {
+        "origin_mm": [
+          0.0,
+          0.0,
+          46.756565
+        ],
+        "axis": null,
+        "source": "CATIA_FTA_probe",
+        "measure_points": [
+          [
+            -3.0,
+            0.0,
+            46.756565
+          ],
+          [
+            3.0,
+            -0.0,
+            46.756565
+          ]
+        ],
+        "center_2d_mm": [
+          114.87439,
+          9.480647
+        ],
+        "components": [
+          "几何部件.2"
+        ]
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "profile_hit": "外圆段 Ø6.000（轴向 7.700~85.813）"
+    },
+    {
+      "id": "PMI002",
+      "name": "曲面纹理.1",
+      "kind": "surface_roughness",
+      "type": "FTA_Roughness",
+      "text": "曲面纹理.1",
+      "value": 0.2,
+      "tolerance": null,
+      "prefix_suffix": "Ra0.2",
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "placement": {
+        "origin_mm": [
+          0.0,
+          -0.582035,
+          0.0
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.2"
+        ],
+        "face_normal": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "spread": true,
+        "inferred": true
+      }
+    },
+    {
+      "id": "PMI003",
+      "name": "尺寸.2",
+      "kind": "dimension",
+      "type": "FTA_NonSemanticDimension",
+      "text": "尺寸.2",
+      "value": 5.0,
+      "tolerance": {
+        "mode": 0,
+        "type": null,
+        "fit": null,
+        "upper": 0.0,
+        "lower": 0.0,
+        "unspecified": true,
+        "fallback_standard": "GB/T 1804"
+      },
+      "prefix_suffix": "M",
+      "associated_feature_ids": [
+        "Part/螺纹.2"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "is_diameter": true,
+      "placement": {
+        "origin_mm": [
+          0.0,
+          0.0,
+          92.8
+        ],
+        "axis": null,
+        "source": "CATIA_FTA_probe",
+        "measure_points": [
+          [
+            2.5,
+            0.0,
+            92.8
+          ],
+          [
+            -2.5,
+            -0.0,
+            92.8
+          ]
+        ],
+        "center_2d_mm": [
+          100.945892,
+          -7.810893
+        ],
+        "components": [
+          "几何部件.3"
+        ]
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "profile_hit": "外圆段 Ø5.000（轴向 88.600~97.500）"
+    },
+    {
+      "id": "PMI004",
+      "name": "简单基准.1",
+      "kind": "datum",
+      "type": "FTA_DatumSimple",
+      "text": "A",
+      "value": null,
+      "tolerance": null,
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "Label": "A"
+      },
+      "label": "A",
+      "placement": {
+        "origin_mm": [
+          9.7,
+          0.0,
+          1.0
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.2"
+        ],
+        "face_normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "surface_points": {
+          "plus": [
+            9.7,
+            0.0,
+            1.0
+          ],
+          "minus": [
+            -9.7,
+            0.0,
+            1.0
+          ]
+        },
+        "spread": true,
+        "inferred": true
+      }
+    },
+    {
+      "id": "PMI005",
+      "name": "基准参考系.1",
+      "kind": "datum_reference_frame",
+      "type": "FTA_ReferenceFrame",
+      "text": "A",
+      "value": null,
+      "tolerance": null,
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "Box1": "A"
+      },
+      "label": "A",
+      "placement": {
+        "origin_mm": [
+          0.0,
+          -0.0,
+          1.5
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "face_normal": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "spread": true,
+        "inferred": true
+      }
+    },
+    {
+      "id": "PMI006",
+      "name": "同心度.1",
+      "kind": "concentricity",
+      "type": "FTA_Concentricity",
+      "text": "同心度.1",
+      "value": null,
+      "tolerance": {
+        "value": "0.05mm"
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/螺纹.2"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "TolNumValue": "0.05mm"
+      },
+      "placement": {
+        "origin_mm": [
+          2.5,
+          0.0,
+          92.8
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.3"
+        ],
+        "face_normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "surface_points": {
+          "plus": [
+            2.5,
+            0.0,
+            92.8
+          ],
+          "minus": [
+            -2.5,
+            -0.0,
+            92.8
+          ]
+        },
+        "spread": false,
+        "inferred": true
+      }
+    },
+    {
+      "id": "PMI007",
+      "name": "尺寸.3",
+      "kind": "dimension",
+      "type": "FTA_NonSemanticDimension",
+      "text": "尺寸.3",
+      "value": 97.5,
+      "tolerance": {
+        "mode": 1,
+        "type": "TOL_NUM2",
+        "fit": null,
+        "upper": 0.1,
+        "lower": -0.1
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "is_diameter": false,
+      "placement": {
+        "origin_mm": [
+          0.0,
+          0.0,
+          48.75
+        ],
+        "axis": null,
+        "source": "CATIA_FTA_probe",
+        "measure_points": [
+          [
+            0.0,
+            0.0,
+            97.5
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "center_2d_mm": [
+          51.571823,
+          27.839468
+        ],
+        "components": [
+          "几何部件.4",
+          "几何部件.5"
+        ]
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "profile_hit": "端面距 97.500（轴向 0.000 → 97.500）"
+    },
+    {
+      "id": "PMI008",
+      "name": "尺寸.4",
+      "kind": "dimension",
+      "type": "FTA_NonSemanticDimension",
+      "text": "尺寸.4",
+      "value": 86.5,
+      "tolerance": {
+        "mode": 1,
+        "type": "TOL_NUM2",
+        "fit": null,
+        "upper": 0.1,
+        "lower": -0.1
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "is_diameter": false,
+      "placement": {
+        "origin_mm": [
+          0.0,
+          0.0,
+          45.190382
+        ],
+        "axis": null,
+        "source": "CATIA_FTA_probe",
+        "measure_points": [
+          [
+            0.0,
+            0.0,
+            88.380764
+          ],
+          [
+            0.0,
+            0.0,
+            2.0
+          ]
+        ],
+        "center_2d_mm": [
+          45.725822,
+          21.511173
+        ],
+        "components": [
+          "几何部件.5",
+          "几何部件.6"
+        ]
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "profile_hit": "端面距 86.500（轴向 0.000 → 86.500）"
+    },
+    {
+      "id": "PMI009",
+      "name": "尺寸.5",
+      "kind": "dimension",
+      "type": "FTA_NonSemanticDimension",
+      "text": "尺寸.5",
+      "value": 9.0,
+      "tolerance": {
+        "mode": 1,
+        "type": "TOL_NUM2",
+        "fit": null,
+        "upper": 0.05,
+        "lower": -0.05
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "is_diameter": false,
+      "placement": {
+        "origin_mm": [
+          0.0,
+          0.0,
+          92.940382
+        ],
+        "axis": null,
+        "source": "CATIA_FTA_probe",
+        "measure_points": [
+          [
+            0.0,
+            0.0,
+            88.380764
+          ],
+          [
+            0.0,
+            0.0,
+            97.5
+          ]
+        ],
+        "center_2d_mm": [
+          4.396702,
+          -19.420439
+        ],
+        "components": [
+          "几何部件.7",
+          "几何部件.5"
+        ]
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "profile_hit": "端面距 9.000（轴向 0.000 → 9.000）"
+    },
+    {
+      "id": "PMI010",
+      "name": "垂直.1",
+      "kind": "perpendicularity",
+      "type": "FTA_Perpendicularity",
+      "text": "垂直.1",
+      "value": null,
+      "tolerance": {
+        "value": "0.05mm"
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "TolNumValue": "0.05mm",
+        "ResNumValue": "0.1mm",
+        "UnitBasisLength1": "20mm",
+        "UnitBasisLength2": "20mm"
+      },
+      "placement": {
+        "origin_mm": [
+          9.45,
+          0.0,
+          1.75
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.7",
+          "几何部件.5"
+        ],
+        "face_normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "surface_points": {
+          "plus": [
+            9.45,
+            0.0,
+            1.75
+          ],
+          "minus": [
+            -9.45,
+            -0.0,
+            1.75
+          ]
+        },
+        "spread": true,
+        "inferred": true
+      }
+    },
+    {
+      "id": "PMI011",
+      "name": "垂直.2",
+      "kind": "perpendicularity",
+      "type": "FTA_Perpendicularity",
+      "text": "垂直.2",
+      "value": null,
+      "tolerance": {
+        "value": "0.05mm"
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "TolNumValue": "0.05mm",
+        "ResNumValue": "0.1mm",
+        "UnitBasisLength1": "20mm",
+        "UnitBasisLength2": "20mm"
+      },
+      "placement": {
+        "origin_mm": [
+          0.0,
+          -0.0,
+          2.0
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.7",
+          "几何部件.5"
+        ],
+        "face_normal": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "spread": true,
+        "inferred": true
+      }
+    },
+    {
+      "id": "PMI012",
+      "name": "曲面纹理.2",
+      "kind": "surface_roughness",
+      "type": "FTA_Roughness",
+      "text": "曲面纹理.2",
+      "value": 0.8,
+      "tolerance": null,
+      "prefix_suffix": "Ra0.8",
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "placement": {
+        "origin_mm": [
+          9.7,
+          0.0,
+          3.125
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.7"
+        ],
+        "face_normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "surface_points": {
+          "plus": [
+            9.7,
+            0.0,
+            3.125
+          ],
+          "minus": [
+            -9.7,
+            0.0,
+            3.125
+          ]
+        },
+        "spread": true,
+        "inferred": true
+      }
+    },
+    {
+      "id": "PMI013",
+      "name": "曲面纹理.3",
+      "kind": "surface_roughness",
+      "type": "FTA_Roughness",
+      "text": "曲面纹理.3",
+      "value": 0.8,
+      "tolerance": null,
+      "prefix_suffix": "Ra0.8",
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "placement": {
+        "origin_mm": [
+          -0.0,
+          0.0,
+          4.25
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.5"
+        ],
+        "face_normal": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "spread": true,
+        "inferred": true
+      }
+    },
+    {
+      "id": "PMI014",
+      "name": "尺寸.6",
+      "kind": "dimension",
+      "type": "FTA_NonSemanticDimension",
+      "text": "尺寸.6",
+      "value": 19.4,
+      "tolerance": {
+        "mode": 2,
+        "type": "TOL_ALP1",
+        "fit": "g6",
+        "upper": 0.0,
+        "lower": 0.0
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "is_diameter": true,
+      "placement": {
+        "origin_mm": [
+          0.0,
+          0.0,
+          8.0
+        ],
+        "axis": null,
+        "source": "CATIA_FTA_probe",
+        "measure_points": [
+          [
+            9.7,
+            0.0,
+            8.0
+          ],
+          [
+            -9.7,
+            -0.0,
+            8.0
+          ]
+        ],
+        "center_2d_mm": [
+          -17.08153,
+          0.162138
+        ],
+        "components": [
+          "几何部件.9",
+          "几何部件.n1",
+          "几何部件.n3",
+          "几何部件.n4"
+        ]
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "profile_hit": "外圆段 Ø19.400（轴向 0.000~1.500）"
+    },
+    {
+      "id": "PMI015",
+      "name": "同心度.2",
+      "kind": "concentricity",
+      "type": "FTA_Concentricity",
+      "text": "同心度.2",
+      "value": null,
+      "tolerance": {
+        "value": "0.015mm"
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "TolNumValue": "0.015mm"
+      },
+      "placement": {
+        "origin_mm": [
+          9.45,
+          0.0,
+          4.5
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.9",
+          "几何部件.n1",
+          "几何部件.n3",
+          "几何部件.n4"
+        ],
+        "face_normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "surface_points": {
+          "plus": [
+            9.45,
+            0.0,
+            4.5
+          ],
+          "minus": [
+            -9.45,
+            -0.0,
+            4.5
+          ]
+        },
+        "spread": true,
+        "inferred": true
+      }
+    },
+    {
+      "id": "PMI016",
+      "name": "曲面纹理.4",
+      "kind": "surface_roughness",
+      "type": "FTA_Roughness",
+      "text": "曲面纹理.4",
+      "value": 0.2,
+      "tolerance": null,
+      "prefix_suffix": "Ra0.2",
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "placement": {
+        "origin_mm": [
+          0.0,
+          -0.0,
+          4.75
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.9"
+        ],
+        "face_normal": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "spread": true,
+        "inferred": true
+      }
+    },
+    {
+      "id": "PMI017",
+      "name": "尺寸.7",
+      "kind": "dimension",
+      "type": "FTA_NonSemanticDimension",
+      "text": "尺寸.7",
+      "value": 3.0,
+      "tolerance": {
+        "mode": 0,
+        "type": null,
+        "fit": null,
+        "upper": 0.0,
+        "lower": 0.0,
+        "unspecified": true,
+        "fallback_standard": "GB/T 1804"
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转槽.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "is_diameter": true,
+      "placement": {
+        "origin_mm": [
+          0.0,
+          5.3,
+          6.5
+        ],
+        "axis": null,
+        "source": "CATIA_FTA_probe",
+        "measure_points": [
+          [
+            0.0,
+            3.8,
+            6.5
+          ],
+          [
+            -0.0,
+            6.8,
+            6.5
+          ]
+        ],
+        "center_2d_mm": [
+          17.94442,
+          23.741492
+        ],
+        "components": [
+          "几何部件.10"
+        ]
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "profile_hit": "外圆段 R3.000（轴向 7.700~85.813）"
+    },
+    {
+      "id": "PMI018",
+      "name": "简单基准.2",
+      "kind": "datum",
+      "type": "FTA_DatumSimple",
+      "text": "B",
+      "value": null,
+      "tolerance": null,
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转槽.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "Label": "B"
+      },
+      "label": "B",
+      "placement": {
+        "origin_mm": [
+          -0.0,
+          5.3,
+          6.0
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.10"
+        ],
+        "face_normal": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "spread": true,
+        "inferred": true
+      }
+    },
+    {
+      "id": "PMI019",
+      "name": "线性尺寸.1",
+      "kind": "dimension",
+      "type": "FTA_LinearDimension",
+      "text": "线性尺寸.1",
+      "value": 6.0,
+      "tolerance": {
+        "upper": "0.1mm",
+        "lower": "-0.1mm",
+        "fit": "H7"
+      },
+      "prefix_suffix": "M ×0.75-6H 螺纹有效长度不小于4.5mm",
+      "associated_feature_ids": [],
+      "association_method": "unresolved",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "UpperLimit": "0.1mm",
+        "LowerLimit": "-0.1mm",
+        "TabulatedValue": "H7",
+        "SimpleLimitValue": "0mm"
+      },
+      "value_source": "CATIA_parameter_tree",
+      "view": {
+        "name": "正视图",
+        "normal": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "placement": {
+        "components": [
+          "几何部件.14"
+        ]
+      }
+    },
+    {
+      "id": "PMI020",
+      "name": "基准参考系.2",
+      "kind": "datum_reference_frame",
+      "type": "FTA_ReferenceFrame",
+      "text": "B",
+      "value": null,
+      "tolerance": null,
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转槽.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "Box1": "B"
+      },
+      "label": "B",
+      "placement": {
+        "origin_mm": [
+          1.5,
+          5.3,
+          6.5
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "face_normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "surface_points": {
+          "plus": [
+            1.5,
+            5.3,
+            6.5
+          ],
+          "minus": [
+            -1.5,
+            5.3,
+            6.5
+          ]
+        },
+        "spread": true,
+        "inferred": true
+      }
+    },
+    {
+      "id": "PMI021",
+      "name": "同心度.3",
+      "kind": "concentricity",
+      "type": "FTA_Concentricity",
+      "text": "同心度.3",
+      "value": null,
+      "tolerance": {
+        "value": "0.05mm"
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [],
+      "association_method": "unresolved",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "TolNumValue": "0.05mm"
+      },
+      "placement": {
+        "components": [
+          "几何部件.14"
+        ]
+      }
+    },
+    {
+      "id": "PMI022",
+      "name": "垂直.3",
+      "kind": "perpendicularity",
+      "type": "FTA_Perpendicularity",
+      "text": "垂直.3",
+      "value": null,
+      "tolerance": {
+        "value": "0.05mm"
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转槽.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "TolNumValue": "0.05mm",
+        "ResNumValue": "0.1mm",
+        "UnitBasisLength1": "20mm",
+        "UnitBasisLength2": "20mm"
+      },
+      "placement": {
+        "origin_mm": [
+          -0.0,
+          5.3,
+          6.0
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.15"
+        ],
+        "face_normal": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "spread": true,
+        "inferred": true
+      }
+    },
+    {
+      "id": "PMI023",
+      "name": "曲面纹理.5",
+      "kind": "surface_roughness",
+      "type": "FTA_Roughness",
+      "text": "曲面纹理.5",
+      "value": 0.8,
+      "tolerance": null,
+      "prefix_suffix": "Ra0.8",
+      "associated_feature_ids": [
+        "Part/旋转槽.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "placement": {
+        "origin_mm": [
+          1.5,
+          5.3,
+          7.25
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.15"
+        ],
+        "face_normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "surface_points": {
+          "plus": [
+            1.5,
+            5.3,
+            7.25
+          ],
+          "minus": [
+            -1.5,
+            5.3,
+            7.25
+          ]
+        },
+        "spread": true,
+        "inferred": true
+      }
+    },
+    {
+      "id": "PMI024",
+      "name": "文本.1",
+      "kind": "note",
+      "type": "FTA_Text",
+      "text": "A平面",
+      "value": null,
+      "tolerance": null,
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "full",
+      "geometry_link": "确定",
+      "placement": {
+        "origin_mm": [
+          9.7,
+          0.0,
+          5.875
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.17"
+        ],
+        "face_normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "surface_points": {
+          "plus": [
+            9.7,
+            0.0,
+            5.875
+          ],
+          "minus": [
+            -9.7,
+            0.0,
+            5.875
+          ]
+        },
+        "spread": true,
+        "inferred": true
+      }
+    }
+  ]
+}

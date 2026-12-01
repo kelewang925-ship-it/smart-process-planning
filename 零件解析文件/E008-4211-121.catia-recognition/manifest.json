@@ -1,0 +1,51 @@
+﻿{
+  "schema_version": "langworld.catia-recognition/v1",
+  "package_id": "CATREC-73a4cce5ba4a",
+  "generated_at": "2026-11-10T10:27:41.427002+08:00",
+  "source": {
+    "file_name": "E008-4211-121.CATPart",
+    "format": "CATPart",
+    "sha256": "8eda9616874b4a3ea923835576dbb2d6b1aa7a0fcf81d3f2629ea90ea0b1009f",
+    "size_bytes": 2855729
+  },
+  "origins": [
+    {
+      "file_name": "E008-4211-121.CATPart",
+      "format": "CATPart",
+      "sha256": "8eda9616874b4a3ea923835576dbb2d6b1aa7a0fcf81d3f2629ea90ea0b1009f",
+      "size_bytes": 2855729,
+      "occurrence_paths": [
+        "E008-4211-121"
+      ],
+      "instance_count": 1
+    }
+  ],
+  "part": {
+    "part_number": "E008-4211-121",
+    "name": "E008-4211-121",
+    "revision": null
+  },
+  "client": {
+    "plugin_version": "1.1.3",
+    "catia_version": "",
+    "workstation_id": "XTW001"
+  },
+  "counts": {
+    "main_features": 51,
+    "aux_features": 0,
+    "pmi": 69,
+    "requirements": 0
+  },
+  "capabilities": {
+    "main_profile": true,
+    "viewable_step": true,
+    "diagnostics": true
+  },
+  "warnings": [
+    "已为 1 个阵列关联被阵列特征（CATIA ItemToCopy）。",
+    "主轮廓解析：外圆段 11、端面 11、锥面 4；尺寸挂到轮廓段 12 条。",
+    "已将 3 个 CATIA BRep 圆柱面归属到原特征，未改写其特征类型。",
+    "CATIA BRep 中有 4 个圆柱切削面未能归属到特征树，已标记为待确认，未直接改写成孔。",
+    "已将 36 条非尺寸标注的锚点落到引用特征的 BRep 表面上（含上下轮廓点，inferred）。"
+  ]
+}

@@ -46,7 +46,7 @@ function dispose(scene) {
   materials.forEach(material => material.dispose());
 }
 
-export default function AnalysisViewer({ api, endpoint, faces, picked, featureFaces, selectionLabel, onPick, onClear }) {
+export default function AnalysisViewer({ api, endpoint, faces, picked, featureFaces, roleFaces, roleColors, selectionLabel, onPick, onClear }) {
   const viewport = useRef(null);
   const compass = useRef(null);
   const instance = useRef(null);
@@ -75,6 +75,7 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
       new THREE.MeshStandardMaterial({ color: '#8a9fb9', metalness: 0.2, roughness: 0.5, side: THREE.DoubleSide }),
       new THREE.MeshStandardMaterial({ color: '#1479ea', side: THREE.DoubleSide }),
       new THREE.MeshStandardMaterial({ color: '#ed931f', side: THREE.DoubleSide }),
+      ...Object.values(roleColors).map(color => new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide })),
     ];
     const render = () => {
       renderer.render(scene, camera);
@@ -173,20 +174,23 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
       canvas.remove();
       instance.current = null;
     };
-  }, [api, endpoint, faces]);
+  }, [api, endpoint, faces, roleColors]);
 
   useEffect(() => {
     const current = instance.current;
     if (!ready || !current) return;
     const selected = new Set(picked);
     const highlighted = new Set(featureFaces);
+    const colored = new Map(roleFaces);
+    const roleMaterials = Object.keys(roleColors);
     current.materials.forEach(material => { material.wireframe = wire; });
     for (const [id, mesh] of current.meshes) {
       if (!current.originals.has(mesh)) current.originals.set(mesh, mesh.material);
-      mesh.material = current.materials[selected.has(id) ? 1 : highlighted.has(id) ? 2 : 0];
+      const role = roleMaterials.indexOf(colored.get(id));
+      mesh.material = current.materials[selected.has(id) ? 1 : role >= 0 ? role + 3 : highlighted.has(id) ? 2 : 0];
     }
     current.render();
-  }, [ready, picked, featureFaces, wire]);
+  }, [ready, picked, featureFaces, roleFaces, roleColors, wire]);
 
   return <div className="cad-analysis-viewport">
     <div role="group" aria-label="三维视图控制" className="cad-analysis-viewport-tools">
@@ -211,6 +215,7 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
         <li><i className="cad-legend-idle" />未选中</li>
         <li><i className="cad-legend-selected" />已选几何面</li>
         <li><i className="cad-legend-feature" />当前特征面组</li>
+        {roleFaces.length > 0 && <li><i className="cad-legend-role" />角色绑定</li>}
       </ul>
     </>}
   </div>;

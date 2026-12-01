@@ -1,0 +1,51 @@
+﻿{
+  "schema_version": "langworld.catia-recognition/v1",
+  "package_id": "CATREC-4bf4294cffc6",
+  "generated_at": "2026-11-10T10:25:31.464408+08:00",
+  "source": {
+    "file_name": "D002_1-3001B-HuoSaiGan.CATPart",
+    "format": "CATPart",
+    "sha256": "8703225283edf5e43a402a20762b2dde7f807448cb8ecb956de58d0095751934",
+    "size_bytes": 930983
+  },
+  "origins": [
+    {
+      "file_name": "D002_1-3001B-HuoSaiGan.CATPart",
+      "format": "CATPart",
+      "sha256": "8703225283edf5e43a402a20762b2dde7f807448cb8ecb956de58d0095751934",
+      "size_bytes": 930983,
+      "occurrence_paths": [
+        "D002/1-3001B-活塞杆"
+      ],
+      "instance_count": 1
+    }
+  ],
+  "part": {
+    "part_number": "D002/1-3001B",
+    "name": "D002/1-3001B-活塞杆",
+    "revision": null
+  },
+  "client": {
+    "plugin_version": "1.1.3",
+    "catia_version": "",
+    "workstation_id": "XTW001"
+  },
+  "counts": {
+    "main_features": 9,
+    "aux_features": 0,
+    "pmi": 24,
+    "requirements": 0
+  },
+  "capabilities": {
+    "main_profile": true,
+    "viewable_step": true,
+    "diagnostics": true
+  },
+  "warnings": [
+    "主轮廓解析：外圆段 11、端面 11、锥面 2；尺寸挂到轮廓段 7 条。",
+    "已将 2 个 CATIA BRep 圆柱面归属到原特征，未改写其特征类型。",
+    "CATIA BRep 中有 1 个圆柱切削面未能归属到特征树，已标记为待确认，未直接改写成孔。",
+    "已将 15 条非尺寸标注的锚点落到引用特征的 BRep 表面上（含上下轮廓点，inferred）。",
+    "装配实例标识为 D002/1-3001B-活塞杆，零件属性读取为 D002/1-3001B；以零件属性为准。"
+  ]
+}

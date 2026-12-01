@@ -1,0 +1,54 @@
+﻿{
+  "schema_version": "langworld.catia-recognition/v1",
+  "package_id": "CATREC-0ff48797b2fd",
+  "generated_at": "2026-11-10T10:25:01.286351+08:00",
+  "source": {
+    "file_name": "A119Z-0009.CATPart",
+    "format": "CATPart",
+    "sha256": "7c0a1a6142bf92dbbde4387208b61495fabb605b84774b99bd3e7e91f486302a",
+    "size_bytes": 2706074
+  },
+  "origins": [
+    {
+      "file_name": "A119Z-0009.CATPart",
+      "format": "CATPart",
+      "sha256": "7c0a1a6142bf92dbbde4387208b61495fabb605b84774b99bd3e7e91f486302a",
+      "size_bytes": 2706074,
+      "occurrence_paths": [
+        "A119Z-0009"
+      ],
+      "instance_count": 1
+    }
+  ],
+  "part": {
+    "part_number": "A119Z-0009",
+    "name": "A119Z-0009",
+    "revision": null
+  },
+  "client": {
+    "plugin_version": "1.1.3",
+    "catia_version": "",
+    "workstation_id": "XTW001"
+  },
+  "counts": {
+    "main_features": 39,
+    "aux_features": 0,
+    "pmi": 51,
+    "requirements": 0
+  },
+  "capabilities": {
+    "main_profile": true,
+    "viewable_step": true,
+    "diagnostics": true
+  },
+  "warnings": [
+    "已为 4 个阵列关联被阵列特征（CATIA ItemToCopy）。",
+    "Part/倒角.5 倒角支撑圆边仍不完整：SPA 测量为空",
+    "Part/倒角.7 倒角支撑圆边仍不完整：SPA 测量为空",
+    "Part/倒角.8 倒角支撑圆边仍不完整：SPA 测量为空",
+    "Part/倒角.18 倒角支撑圆边仍不完整：SPA 测量为空",
+    "主轮廓解析：外圆段 5、端面 5、锥面 1；尺寸挂到轮廓段 7 条。",
+    "已将 13 个 CATIA BRep 圆柱面归属到原特征，未改写其特征类型。",
+    "已将 23 条非尺寸标注的锚点落到引用特征的 BRep 表面上（含上下轮廓点，inferred）。"
+  ]
+}

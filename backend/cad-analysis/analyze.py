@@ -5,6 +5,8 @@ import sys
 from pathlib import Path
 from time import perf_counter
 
+from ring_groove import ring_grooves
+
 
 def emit(stage, **fields):
     print(json.dumps({"stage": stage, **fields}), flush=True)
@@ -154,11 +156,126 @@ def cylinder_parameters(face, solid, full_wrap=False):
     return "hole_candidate", params
 
 
+def edge_owners(faces):
+    owners = {}
+    for face in faces:
+        for edge in face.Edges():
+            owners.setdefault(edge.hashCode(), []).append((edge, face))
+    return owners
+
+
+def transition_feature(face, kind, owners):
+    from cadquery import Vector
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+
+    supports = [(edge, neighbor) for edge in face.Edges()
+                for other_edge, neighbor in owners[edge.hashCode()]
+                if neighbor is not face and edge.isSame(other_edge)]
+    surface = BRepAdaptor_Surface(face.wrapped)
+    if kind == "cone":
+        cone = surface.Cone()
+        axis = Vector(*cone.Axis().Direction().Coord())
+        planar_edges = [edge for edge, neighbor in supports if edge.geomType() == "CIRCLE"
+                        and neighbor.geomType() == "PLANE" and abs(neighbor.normalAt().dot(axis)) >= 1 - 1e-6]
+        cylinder_edges = [edge for edge, neighbor in supports if edge.geomType() == "CIRCLE"
+                          and neighbor.geomType() == "CYLINDER"]
+        if not any(not planar.isSame(cylindrical) for planar in planar_edges for cylindrical in cylinder_edges):
+            return None
+        angle = abs(cone.SemiAngle())
+        span = surface.LastVParameter() - surface.FirstVParameter()
+        parameters = {"angleDeg": math.degrees(angle),
+                      "axialSpanMm": span * math.cos(angle), "radialWidthMm": span * math.sin(angle)}
+        return "chamfer", parameters, "圆锥过渡面连接端面与圆柱面，倒角用途待核对。"
+
+    tangent_supports = set()
+    for edge, neighbor in supports:
+        point = edge.positionAt(0.5)
+        if abs(face.normalAt(point).dot(neighbor.normalAt(point))) >= 1 - 1e-6:
+            tangent_supports.add(id(neighbor))
+    if len(tangent_supports) < 2:
+        return None
+    return "fillet", {"radiusMm": surface.Torus().MinorRadius()}, "圆环过渡面与相邻面相切，圆角待核对。"
+
+
+def merge_transition_faces(faces, face_ids, features, owners):
+    from cadquery import Vector
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+
+    surfaces = {}
+    cone_spans = {}
+    for face, face_id in zip(faces, face_ids):
+        kind = face.geomType()
+        if kind not in {"CONE", "TORUS"}:
+            continue
+        surface = BRepAdaptor_Surface(face.wrapped)
+        if kind == "CONE":
+            cone = surface.Cone()
+            origin = Vector(*cone.Apex().Coord())
+            axis = Vector(*cone.Axis().Direction().Coord())
+            # Orient the axis toward the trimmed cone to distinguish opposite branches.
+            if (face.Center() - origin).dot(axis) < 0:
+                axis = -axis
+            surfaces[id(face)] = (face_id, kind, origin, axis, (abs(cone.SemiAngle()),))
+            u = surface.FirstUParameter()
+            ends = (surface.FirstVParameter(), surface.LastVParameter())
+            cone_spans[face_id] = sorted((Vector(*surface.Value(u, v).Coord()) - origin).dot(axis) for v in ends)
+        else:
+            torus = surface.Torus()
+            surfaces[id(face)] = (face_id, kind, Vector(*torus.Location().Coord()),
+                                  Vector(*torus.Axis().Direction().Coord()), (torus.MajorRadius(), torus.MinorRadius()))
+
+    visited = set()
+    groups = {}
+    for face in faces:
+        if id(face) not in surfaces or id(face) in visited:
+            continue
+        _, kind, origin, axis, dimensions = surfaces[id(face)]
+        pending = [face]
+        visited.add(id(face))
+        members = []
+        while pending:
+            current = pending.pop()
+            members.append(surfaces[id(current)][0])
+            for edge in current.Edges():
+                for shared, neighbor in owners[edge.hashCode()]:
+                    key = id(neighbor)
+                    if key in visited or key not in surfaces or not edge.isSame(shared):
+                        continue
+                    _, other_kind, other_origin, other_axis, other_dimensions = surfaces[key]
+                    alignment = axis.dot(other_axis)
+                    if (kind == other_kind and (origin - other_origin).Length <= 1e-5
+                            and (alignment if kind == "CONE" else abs(alignment)) >= 1 - 1e-8
+                            and all(math.isclose(a, b, abs_tol=1e-5) for a, b in zip(dimensions, other_dimensions))):
+                        visited.add(key)
+                        pending.append(neighbor)
+        for face_id in members:
+            groups[face_id] = sorted(members)
+
+    merged = []
+    transition_keys = set()
+    for feature in features:
+        if feature["type"] in {"chamfer", "fillet"}:
+            members = groups[feature["faceIds"][0]]
+            if members[0] in transition_keys:
+                continue
+            transition_keys.add(members[0])
+            feature["faceIds"] = members
+            if feature["type"] == "chamfer" and len(members) > 1:
+                params = feature["parameters"]
+                spans = [cone_spans[face_id] for face_id in members]
+                params["axialSpanMm"] = max(end for _, end in spans) - min(start for start, _ in spans)
+                params["radialWidthMm"] = params["axialSpanMm"] * math.tan(math.radians(params["angleDeg"]))
+        feature["id"] = f"F{len(merged) + 1:03}"
+        merged.append(feature)
+    return merged
+
+
 def describe_faces(faces, solid):
     geometry = []
     features = []
     hole_boundaries = {}
     pairs = half_cylinder_pairs(faces)
+    owners = edge_owners(faces) if any(face.geomType() in {"CONE", "TORUS"} for face in faces) else {}
     face_ids = [f"S001-F{index:06}" for index in range(1, len(faces) + 1)]
     for index, face in enumerate(faces):
         face_id = face_ids[index]
@@ -166,6 +283,7 @@ def describe_faces(faces, solid):
         row = {"id": face_id, "kind": kind, "areaMm2": round(face.Area(), 6)}
         geometry.append(row)
         mate = pairs.get(index)
+        note = None
         if mate is not None:
             row["pairedFaceId"] = face_ids[mate]
             if mate < index:
@@ -188,6 +306,11 @@ def describe_faces(faces, solid):
                                                for value, direction in zip(params["centerMm"], params["axis"]))
                 if mate_type != feature_type:
                     feature_type = "hole_candidate" if {mate_type, feature_type} <= {"through_hole", "blind_hole", "hole_candidate"} else "cylinder"
+        elif kind in {"cone", "torus"}:
+            transition = transition_feature(face, kind, owners)
+            if transition is None:
+                continue
+            feature_type, params, note = transition
         else:
             continue
         feature = {
@@ -196,6 +319,8 @@ def describe_faces(faces, solid):
             "source": "geometry", "status": "pending", "parameters": params,
             "requirements": {"tolerance": None, "roughness": None},
         }
+        if note is not None:
+            feature["note"] = note
         features.append(feature)
         if feature_type in {"through_hole", "blind_hole", "hole_candidate"} and "axis" in params:
             edges = face.Edges() if mate is None else face.Edges() + faces[mate].Edges()
@@ -208,7 +333,96 @@ def describe_faces(faces, solid):
                             item["type"] = "hole_candidate"
                             item["note"] = "与另一圆柱孔面相交，孔型待人工确认。"
                 neighbors.append((edge, feature))
-    return geometry, features
+    return geometry, merge_transition_faces(faces, face_ids, features, owners)
+
+
+def shaft_profile(faces, features):
+    from cadquery import Vector
+    from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
+
+    cylinders = [feature for feature in features if feature["type"] == "external_cylinder"
+                 and "axis" in feature["parameters"]]
+    if not cylinders:
+        return None
+    main = max(cylinders, key=lambda feature: feature["parameters"]["axialSpanMm"])["parameters"]
+    axis = Vector(*main["axis"])
+    if max(axis.toTuple(), key=abs) < 0:
+        axis = -axis
+    center = Vector(*main["centerMm"])
+    origin = center - axis * center.dot(axis)
+
+    def axial(point):
+        return (point - origin).dot(axis)
+
+    def on_axis(point):
+        return (point - origin - axis * axial(point)).Length <= 1e-5
+
+    cylinders = [feature for feature in cylinders
+                 if abs(axis.dot(Vector(*feature["parameters"]["axis"]))) >= 1 - 1e-8
+                 and on_axis(Vector(*feature["parameters"]["centerMm"]))]
+    segments = []
+    for feature in cylinders:
+        params = feature["parameters"]
+        middle = axial(Vector(*params["centerMm"]))
+        half = params["axialSpanMm"] / 2
+        segments.append({"type": "外圆段", "radius_mm": params["diameterMm"] / 2,
+                         "from_mm": middle - half, "to_mm": middle + half, "faceIds": feature["faceIds"]})
+    span = max(row["to_mm"] for row in segments) - min(row["from_mm"] for row in segments)
+    if span <= 2 * max(row["radius_mm"] for row in segments):
+        return None
+
+    face_ids = {id(face): f"S001-F{index:06}" for index, face in enumerate(faces, 1)}
+    owners = edge_owners(faces)
+    outer = {face_id for row in segments for face_id in row["faceIds"]}
+    for kind in ("CONE", "PLANE"):
+        candidates = []
+        for face in faces:
+            if face.geomType() != kind:
+                continue
+            if kind == "PLANE" and abs(face.normalAt().dot(axis)) < 1 - 1e-8:
+                continue
+            if kind == "CONE":
+                cone = BRepAdaptor_Surface(face.wrapped).Cone()
+                if abs(axis.dot(Vector(*cone.Axis().Direction().Coord()))) < 1 - 1e-8:
+                    continue
+            rings = []
+            attached = False
+            for edge in face.Edges():
+                if edge.geomType() != "CIRCLE":
+                    continue
+                ring = BRepAdaptor_Curve(edge.wrapped).Circle()
+                location = Vector(*ring.Location().Coord())
+                if not on_axis(location):
+                    continue
+                rings.append((axial(location), ring.Radius()))
+                attached |= any(face_ids[id(other)] in outer and edge.isSame(shared)
+                                for shared, other in owners[edge.hashCode()])
+            if not attached:
+                continue
+            start, end = min(rings), max(rings)
+            if kind == "CONE" and end[0] - start[0] > 1e-5:
+                candidates.append({"type": "锥面", "from_mm": start[0], "to_mm": end[0],
+                                   "start_radius_mm": start[1], "end_radius_mm": end[1], "faceIds": [face_ids[id(face)]]})
+            elif kind == "PLANE":
+                candidates.append({"type": "端面", "from_mm": start[0],
+                                   "radius_mm": max(radius for _, radius in rings), "faceIds": [face_ids[id(face)]]})
+        outer.update(face_id for row in candidates for face_id in row["faceIds"])
+        for candidate in candidates:
+            match = next((row for row in segments if row["type"] == candidate["type"]
+                          and all(math.isclose(row[key], value, abs_tol=1e-5)
+                                  for key, value in candidate.items() if key not in {"type", "faceIds"})), None)
+            if match is None:
+                segments.append(candidate)
+            else:
+                match["faceIds"].extend(candidate["faceIds"])
+
+    segments.sort(key=lambda row: (row["from_mm"], row.get("to_mm", row["from_mm"])))
+    start = segments[0]["from_mm"]
+    for row in segments:
+        row["from_mm"] -= start
+        if "to_mm" in row:
+            row["to_mm"] -= start
+    return {"originMm": (origin + axis * start).toTuple(), "axis": axis.toTuple(), "segments": segments}
 
 
 def export_glb(faces, geometry, destination):
@@ -268,16 +482,27 @@ def analyze(directory, kind):
         raise ValueError("MODEL_LIMIT")
     emit("RECOGNIZING")
     geometry, features = describe_faces(faces, solid)
+    profile = shaft_profile(faces, features)
+    definition_path = directory / "feature-definitions.json"
+    definition = json.loads(definition_path.read_text(encoding="utf-8")).get("ringGroove") if definition_path.is_file() else None
+    skipped_grooves = []
+    for feature in ring_grooves(faces, profile, definition, skipped=skipped_grooves):
+        feature["id"] = f"F{len(features) + 1:03}"
+        features.append(feature)
     bounds = solid.BoundingBox()
     emit("MESHING")
     triangle_count = export_glb(faces, geometry, directory / "model.glb")
     emit("VALIDATING")
     ids = {row["id"] for row in geometry}
-    if len(ids) != len(geometry) or any(not set(feature["faceIds"]) <= ids for feature in features):
+    mapped = features + (profile["segments"] if profile else [])
+    if len(ids) != len(geometry) or any(not set(item["faceIds"]) <= ids for item in mapped):
         raise ValueError("INVALID_FACE_MAP")
     data = {
         "unit": "mm", "engine": "Open CASCADE (OCP)", "geometry": geometry, "features": features,
-        "warnings": ["首版识别平面、外圆及基础孔候选。相交孔、槽及其他复杂面组由人工核对。",
+        "shaftProfile": profile,
+        "featureDefinitions": {"ringGroove": definition},
+        "manufacturingPlan": {"skippedRingGrooves": skipped_grooves},
+        "warnings": ["基础几何识别覆盖平面、外圆、基础孔及部分倒角和圆角。相交孔和复杂面组需人工核对。",
                      "公差、粗糙度和 PMI 当前未提取。"],
         "triangleCount": triangle_count, "volumeMm3": round(solid.Volume(), 6),
         "sizeMm": [round(value, 6) for value in (bounds.xlen, bounds.ylen, bounds.zlen)],

@@ -1,0 +1,1673 @@
+{
+  "job": {
+    "id": "GY-2026-018",
+    "file": "P02_radial_holes.step",
+    "when": "2026-12-01 11:20",
+    "faces": 18,
+    "features": 12,
+    "engine": "OCCT 7.9 · cadquery 2.8",
+    "note": "本次解析命中的特征与特征库定义的核对结果，未覆盖角色可在此补绑。"
+  },
+  "families": [
+    {
+      "id": "shaft",
+      "name": "轴类",
+      "note": "回转体，以主轴为尺寸基准"
+    },
+    {
+      "id": "disc",
+      "name": "盘类",
+      "note": "端面为主要加工面"
+    },
+    {
+      "id": "box",
+      "name": "箱体类",
+      "note": "多面加工，面组复杂"
+    }
+  ],
+  "definitions": [
+    {
+      "code": "SHAFT_EXTERNAL_CYLINDER",
+      "name": "外圆",
+      "familyId": "shaft",
+      "family": "轴类",
+      "status": "published",
+      "version": "v4",
+      "recognition": "auto",
+      "summary": "回转体外圆柱面，作为同轴度基准与径向尺寸的载体；同一零件可有多个不同直径的外圆。",
+      "owner": "陈工 · 工艺数据维护",
+      "updated": "2026-11-28",
+      "roles": [
+        {
+          "key": "surface",
+          "name": "圆柱面",
+          "required": true,
+          "multiple": true,
+          "surface": "圆柱面",
+          "note": "同一直径、同一轴线的全部圆柱分片归为一个角色"
+        },
+        {
+          "key": "left_edge",
+          "name": "左端界限面",
+          "required": false,
+          "multiple": false,
+          "surface": "平面 / 圆锥面",
+          "note": "仅用于确定轴向起止，不参与参数计算"
+        },
+        {
+          "key": "fillet",
+          "name": "根部圆角",
+          "required": false,
+          "multiple": true,
+          "surface": "环面 / 圆角面",
+          "note": "若存在则记录，不参与尺寸链"
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "拓扑",
+          "text": "面法线到主轴的距离为常数，且母线平行于主轴",
+          "locked": true
+        },
+        {
+          "kind": "几何",
+          "text": "面所属实体与主轴同轴，偏心距 ≤ 0.01 mm",
+          "locked": false
+        },
+        {
+          "kind": "拓扑",
+          "text": "与相邻面以凸边或凹边相连，不出现自由边",
+          "locked": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "直径",
+          "unit": "mm",
+          "source": "OCCT 圆柱面半径 × 2",
+          "required": true
+        },
+        {
+          "name": "长度",
+          "unit": "mm",
+          "source": "两界限面轴向距离",
+          "required": true
+        },
+        {
+          "name": "轴向区间",
+          "unit": "mm",
+          "source": "起点/终点相对左端面",
+          "required": true
+        },
+        {
+          "name": "圆柱度",
+          "unit": "mm",
+          "source": "网格采样拟合残差，仅供参考",
+          "required": false
+        }
+      ],
+      "samples": {
+        "positive": [
+          {
+            "name": "A092-0003",
+            "note": "两段外圆 ⌀40 / ⌀24",
+            "faces": "2 面"
+          },
+          {
+            "name": "D002_1-3001B",
+            "note": "三段外圆",
+            "faces": "3 面"
+          }
+        ],
+        "negative": [
+          {
+            "name": "E008-4211-121",
+            "note": "锥面段被误并为外圆，已排除",
+            "faces": "1 面"
+          }
+        ]
+      },
+      "history": [
+        {
+          "version": "v4",
+          "date": "2026-11-28",
+          "author": "陈工",
+          "note": "补充根部圆角角色，允许一个角色多分片"
+        },
+        {
+          "version": "v3",
+          "date": "2026-10-12",
+          "author": "陈工",
+          "note": "输出参数增加轴向区间"
+        }
+      ],
+      "usage": {
+        "jobs": 26,
+        "instances": 71
+      }
+    },
+    {
+      "code": "SHAFT_FACE",
+      "name": "端面",
+      "familyId": "shaft",
+      "family": "轴类",
+      "status": "published",
+      "version": "v2",
+      "recognition": "auto",
+      "summary": "垂直于主轴的平面，用作轴向尺寸基准；中心孔、倒角常挂在端面上。",
+      "owner": "陈工 · 工艺数据维护",
+      "updated": "2026-11-20",
+      "roles": [
+        {
+          "key": "surface",
+          "name": "端平面",
+          "required": true,
+          "multiple": false,
+          "surface": "平面",
+          "note": "单个平面；若被中心孔打断仍算一个面"
+        },
+        {
+          "key": "edge",
+          "name": "外缘倒角",
+          "required": false,
+          "multiple": true,
+          "surface": "圆锥面",
+          "note": "可选，用于判断端面加工余量"
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "几何",
+          "text": "面法线与主轴夹角 ≤ 0.5°",
+          "locked": true
+        },
+        {
+          "kind": "拓扑",
+          "text": "面边界为单个外环 + 若干内环",
+          "locked": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "外径",
+          "unit": "mm",
+          "source": "外环半径 × 2",
+          "required": true
+        },
+        {
+          "name": "轴向位置",
+          "unit": "mm",
+          "source": "相对左端面",
+          "required": true
+        },
+        {
+          "name": "平面度",
+          "unit": "mm",
+          "source": "OCCT 平面拟合残差",
+          "required": false
+        }
+      ],
+      "samples": {
+        "positive": [
+          {
+            "name": "A092-0003",
+            "note": "左右端面",
+            "faces": "2 面"
+          }
+        ],
+        "negative": []
+      },
+      "history": [
+        {
+          "version": "v2",
+          "date": "2026-11-20",
+          "author": "陈工",
+          "note": "允许端面被中心孔打断"
+        }
+      ],
+      "usage": {
+        "jobs": 24,
+        "instances": 58
+      }
+    },
+    {
+      "code": "SHAFT_RING_GROOVE",
+      "name": "外圆环槽",
+      "familyId": "shaft",
+      "family": "轴类",
+      "status": "published",
+      "version": "v3",
+      "recognition": "auto",
+      "summary": "外圆上沿轴向切出的环形凹槽，用于越程、挡圈或密封；退刀槽与挡圈槽共用本定义，靠槽宽与槽深区分。",
+      "owner": "陈工 · 工艺数据维护",
+      "updated": "2026-11-26",
+      "roles": [
+        {
+          "key": "bottom",
+          "name": "槽底",
+          "required": true,
+          "multiple": false,
+          "surface": "圆柱面",
+          "note": "槽底直径小于两侧外圆"
+        },
+        {
+          "key": "wall_left",
+          "name": "左侧壁",
+          "required": true,
+          "multiple": false,
+          "surface": "平面 / 环面",
+          "note": "与槽底以凹边相连"
+        },
+        {
+          "key": "wall_right",
+          "name": "右侧壁",
+          "required": true,
+          "multiple": false,
+          "surface": "平面 / 环面",
+          "note": "与槽底以凹边相连"
+        },
+        {
+          "key": "fillet",
+          "name": "槽底圆角",
+          "required": false,
+          "multiple": true,
+          "surface": "环面",
+          "note": "R 值记入工艺要求，不参与尺寸链"
+        },
+        {
+          "key": "chamfer",
+          "name": "槽口倒角",
+          "required": false,
+          "multiple": true,
+          "surface": "圆锥面",
+          "note": "可选"
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "几何",
+          "text": "槽底与主轴同轴，偏心距 ≤ 0.01 mm",
+          "locked": true
+        },
+        {
+          "kind": "拓扑",
+          "text": "两侧壁分别与槽底相连，形成封闭凹腔",
+          "locked": true
+        },
+        {
+          "kind": "几何",
+          "text": "外轮廓沿轴向出现半径下降后回升，且下降深度 ≥ 0.5 mm",
+          "locked": true
+        },
+        {
+          "kind": "尺寸",
+          "text": "槽宽 ≥ 1 mm 且槽深 ≥ 0.3 mm",
+          "locked": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "槽宽",
+          "unit": "mm",
+          "source": "两侧壁轴向距离（OCCT 精确计算）",
+          "required": true
+        },
+        {
+          "name": "槽底直径",
+          "unit": "mm",
+          "source": "槽底圆柱半径 × 2",
+          "required": true
+        },
+        {
+          "name": "左槽深",
+          "unit": "mm",
+          "source": "左侧外圆半径 − 槽底半径",
+          "required": true
+        },
+        {
+          "name": "右槽深",
+          "unit": "mm",
+          "source": "右侧外圆半径 − 槽底半径",
+          "required": true
+        },
+        {
+          "name": "轴向位置",
+          "unit": "mm",
+          "source": "槽底中线相对左端面",
+          "required": true
+        }
+      ],
+      "samples": {
+        "positive": [
+          {
+            "name": "A092-0003",
+            "note": "挡圈槽 ⌀32 × 6",
+            "faces": "3 面"
+          },
+          {
+            "name": "A095-0007",
+            "note": "退刀槽",
+            "faces": "3 面"
+          }
+        ],
+        "negative": [
+          {
+            "name": "P05 油孔件",
+            "note": "相交深孔造成的假半径下降，不是环槽",
+            "faces": "2 面"
+          }
+        ]
+      },
+      "history": [
+        {
+          "version": "v3",
+          "date": "2026-11-26",
+          "author": "陈工",
+          "note": "拆分左右槽深，适配非对称槽"
+        },
+        {
+          "version": "v2",
+          "date": "2026-11-02",
+          "author": "陈工",
+          "note": "允许槽底多分片"
+        },
+        {
+          "version": "v1",
+          "date": "2026-10-08",
+          "author": "陈工",
+          "note": "首版"
+        }
+      ],
+      "usage": {
+        "jobs": 18,
+        "instances": 23
+      }
+    },
+    {
+      "code": "SHAFT_FLAT",
+      "name": "扁位平面",
+      "familyId": "shaft",
+      "family": "轴类",
+      "status": "published",
+      "version": "v2",
+      "recognition": "auto",
+      "summary": "轴段上铣出的平面，用于扳手夹持或防转定位；通常成对出现且相互平行。",
+      "owner": "陈工 · 工艺数据维护",
+      "updated": "2026-11-18",
+      "roles": [
+        {
+          "key": "surface",
+          "name": "平面",
+          "required": true,
+          "multiple": true,
+          "surface": "平面",
+          "note": "两平面为一对，也可单个"
+        },
+        {
+          "key": "transition",
+          "name": "根部过渡面",
+          "required": false,
+          "multiple": true,
+          "surface": "圆锥面 / 环面",
+          "note": "铣刀留下的过渡"
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "几何",
+          "text": "平面法线垂直于主轴",
+          "locked": true
+        },
+        {
+          "kind": "几何",
+          "text": "到轴线距离 < 外圆半径",
+          "locked": true
+        },
+        {
+          "kind": "拓扑",
+          "text": "与外圆以直边相交，交线平行于主轴",
+          "locked": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "对边距",
+          "unit": "mm",
+          "source": "两平行平面距离",
+          "required": true
+        },
+        {
+          "name": "铣削长度",
+          "unit": "mm",
+          "source": "沿轴向长度",
+          "required": true
+        },
+        {
+          "name": "剩余壁厚",
+          "unit": "mm",
+          "source": "平面到轴线距离 × 2",
+          "required": false
+        }
+      ],
+      "samples": {
+        "positive": [
+          {
+            "name": "A092-0003",
+            "note": "双扁位 29.5",
+            "faces": "2 面"
+          }
+        ],
+        "negative": []
+      },
+      "history": [
+        {
+          "version": "v2",
+          "date": "2026-11-18",
+          "author": "陈工",
+          "note": "支持单扁位"
+        }
+      ],
+      "usage": {
+        "jobs": 9,
+        "instances": 12
+      }
+    },
+    {
+      "code": "SHAFT_CHAMFER",
+      "name": "端部倒角",
+      "familyId": "shaft",
+      "family": "轴类",
+      "status": "published",
+      "version": "v2",
+      "recognition": "auto",
+      "summary": "端面与外圆之间的 45° 或指定角度过渡锥面，用于去毛刺与装配导入。",
+      "owner": "陈工 · 工艺数据维护",
+      "updated": "2026-11-15",
+      "roles": [
+        {
+          "key": "cone",
+          "name": "锥面",
+          "required": true,
+          "multiple": true,
+          "surface": "圆锥面",
+          "note": "同一角度、同一端可多分片"
+        },
+        {
+          "key": "face",
+          "name": "端面",
+          "required": false,
+          "multiple": false,
+          "surface": "平面",
+          "note": "用于确定倒角起点"
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "几何",
+          "text": "锥面半角在 30°~60° 之间",
+          "locked": true
+        },
+        {
+          "kind": "几何",
+          "text": "锥面位于实体端部，与外圆和端面同时相邻",
+          "locked": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "倒角尺寸",
+          "unit": "mm",
+          "source": "轴向投影长度",
+          "required": true
+        },
+        {
+          "name": "角度",
+          "unit": "°",
+          "source": "锥面半角",
+          "required": true
+        },
+        {
+          "name": "所在端",
+          "unit": "—",
+          "source": "左端 / 右端",
+          "required": true
+        }
+      ],
+      "samples": {
+        "positive": [
+          {
+            "name": "A092-0003",
+            "note": "C1.5 两端",
+            "faces": "2 面"
+          }
+        ],
+        "negative": []
+      },
+      "history": [
+        {
+          "version": "v2",
+          "date": "2026-11-15",
+          "author": "陈工",
+          "note": "增加角度输出"
+        }
+      ],
+      "usage": {
+        "jobs": 21,
+        "instances": 34
+      }
+    },
+    {
+      "code": "SHAFT_RADIAL_HOLE",
+      "name": "径向通孔",
+      "familyId": "shaft",
+      "family": "轴类",
+      "status": "published",
+      "version": "v3",
+      "recognition": "auto",
+      "summary": "垂直于主轴、贯穿整个轴径的孔；钻孔方向与轴线正交。",
+      "owner": "陈工 · 工艺数据维护",
+      "updated": "2026-11-24",
+      "roles": [
+        {
+          "key": "wall",
+          "name": "孔壁",
+          "required": true,
+          "multiple": true,
+          "surface": "圆柱面",
+          "note": "贯穿时两端开口，中间可能被内腔打断"
+        },
+        {
+          "key": "mouth_in",
+          "name": "入口端面",
+          "required": false,
+          "multiple": false,
+          "surface": "平面 / 曲面",
+          "note": "可选"
+        },
+        {
+          "key": "mouth_out",
+          "name": "出口端面",
+          "required": false,
+          "multiple": false,
+          "surface": "平面 / 曲面",
+          "note": "可选"
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "几何",
+          "text": "孔轴线与主轴夹角 90° ± 1°",
+          "locked": true
+        },
+        {
+          "kind": "拓扑",
+          "text": "孔壁两端均为开口边，非封闭",
+          "locked": true
+        },
+        {
+          "kind": "几何",
+          "text": "孔径沿轴向不变",
+          "locked": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "孔径",
+          "unit": "mm",
+          "source": "孔壁圆柱半径 × 2",
+          "required": true
+        },
+        {
+          "name": "轴向位置",
+          "unit": "mm",
+          "source": "孔轴线相对左端面",
+          "required": true
+        },
+        {
+          "name": "周向角度",
+          "unit": "°",
+          "source": "相对基准平面",
+          "required": true
+        },
+        {
+          "name": "贯穿长度",
+          "unit": "mm",
+          "source": "两出口距离",
+          "required": false
+        }
+      ],
+      "samples": {
+        "positive": [
+          {
+            "name": "A092-0003",
+            "note": "⌀8 贯穿",
+            "faces": "1 面"
+          }
+        ],
+        "negative": [
+          {
+            "name": "P05 油孔件",
+            "note": "斜油孔角度超差，转人工",
+            "faces": "2 面"
+          }
+        ]
+      },
+      "history": [
+        {
+          "version": "v3",
+          "date": "2026-11-24",
+          "author": "陈工",
+          "note": "允许孔壁被内腔打断为多分片"
+        }
+      ],
+      "usage": {
+        "jobs": 14,
+        "instances": 19
+      }
+    },
+    {
+      "code": "SHAFT_RADIAL_BLIND_HOLE",
+      "name": "径向盲孔",
+      "familyId": "shaft",
+      "family": "轴类",
+      "status": "published",
+      "version": "v2",
+      "recognition": "auto",
+      "summary": "从外圆径向钻入但不贯穿的孔，孔底为钻尖锥面或平底。",
+      "owner": "陈工 · 工艺数据维护",
+      "updated": "2026-11-10",
+      "roles": [
+        {
+          "key": "wall",
+          "name": "孔壁",
+          "required": true,
+          "multiple": false,
+          "surface": "圆柱面",
+          "note": "单段圆柱"
+        },
+        {
+          "key": "bottom",
+          "name": "孔底",
+          "required": true,
+          "multiple": false,
+          "surface": "圆锥面 / 平面",
+          "note": "钻尖或平底"
+        },
+        {
+          "key": "mouth",
+          "name": "孔口",
+          "required": false,
+          "multiple": false,
+          "surface": "平面",
+          "note": "所在外圆面"
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "几何",
+          "text": "孔轴线与主轴近似正交",
+          "locked": true
+        },
+        {
+          "kind": "拓扑",
+          "text": "孔壁一端开口、一端封闭",
+          "locked": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "孔径",
+          "unit": "mm",
+          "source": "孔壁半径 × 2",
+          "required": true
+        },
+        {
+          "name": "孔深",
+          "unit": "mm",
+          "source": "孔口到孔底最低点",
+          "required": true
+        },
+        {
+          "name": "轴向位置",
+          "unit": "mm",
+          "source": "孔轴线相对左端面",
+          "required": true
+        }
+      ],
+      "samples": {
+        "positive": [
+          {
+            "name": "A092-0003",
+            "note": "⌀6 × 12",
+            "faces": "2 面"
+          }
+        ],
+        "negative": []
+      },
+      "history": [
+        {
+          "version": "v2",
+          "date": "2026-11-10",
+          "author": "陈工",
+          "note": "孔底支持平底"
+        }
+      ],
+      "usage": {
+        "jobs": 8,
+        "instances": 11
+      }
+    },
+    {
+      "code": "SHAFT_AXIAL_HOLE",
+      "name": "轴向孔",
+      "familyId": "shaft",
+      "family": "轴类",
+      "status": "published",
+      "version": "v2",
+      "recognition": "auto",
+      "summary": "沿主轴方向钻入的孔，包括中心孔与深孔；孔底形貌影响后续镗削与铰削工序。",
+      "owner": "陈工 · 工艺数据维护",
+      "updated": "2026-11-08",
+      "roles": [
+        {
+          "key": "wall",
+          "name": "孔壁",
+          "required": true,
+          "multiple": true,
+          "surface": "圆柱面",
+          "note": "阶梯孔按段拆分"
+        },
+        {
+          "key": "bottom",
+          "name": "孔底",
+          "required": true,
+          "multiple": false,
+          "surface": "圆锥面 / 平面",
+          "note": "钻尖或平底"
+        },
+        {
+          "key": "mouth",
+          "name": "端面孔口",
+          "required": true,
+          "multiple": false,
+          "surface": "平面",
+          "note": "所在端面"
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "几何",
+          "text": "孔轴线与主轴同轴，偏心 ≤ 0.02 mm",
+          "locked": true
+        },
+        {
+          "kind": "拓扑",
+          "text": "孔口位于端面，孔壁向实体内部延伸",
+          "locked": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "孔径",
+          "unit": "mm",
+          "source": "孔壁半径 × 2",
+          "required": true
+        },
+        {
+          "name": "孔深",
+          "unit": "mm",
+          "source": "孔口到孔底",
+          "required": true
+        },
+        {
+          "name": "孔底形式",
+          "unit": "—",
+          "source": "锥底 / 平底",
+          "required": true
+        },
+        {
+          "name": "深径比",
+          "unit": "—",
+          "source": "孔深 ÷ 孔径",
+          "required": false
+        }
+      ],
+      "samples": {
+        "positive": [
+          {
+            "name": "A092-0003",
+            "note": "⌀10 × 40",
+            "faces": "2 面"
+          }
+        ],
+        "negative": []
+      },
+      "history": [
+        {
+          "version": "v2",
+          "date": "2026-11-08",
+          "author": "陈工",
+          "note": "增加深径比，用于判断是否需要深孔钻"
+        }
+      ],
+      "usage": {
+        "jobs": 11,
+        "instances": 15
+      }
+    },
+    {
+      "code": "SHAFT_TAPER",
+      "name": "锥面",
+      "familyId": "shaft",
+      "family": "轴类",
+      "status": "draft",
+      "version": "v1",
+      "recognition": "auto",
+      "summary": "两段外圆之间的圆锥过渡面，用于台阶过渡或锥度配合；半角与长度共同决定刀具路径。",
+      "owner": "陈工 · 工艺数据维护",
+      "updated": "2026-11-30",
+      "roles": [
+        {
+          "key": "cone",
+          "name": "锥面",
+          "required": true,
+          "multiple": false,
+          "surface": "圆锥面",
+          "note": "单个连续锥面"
+        },
+        {
+          "key": "big_end",
+          "name": "大端外圆",
+          "required": false,
+          "multiple": false,
+          "surface": "圆柱面",
+          "note": "用于确定锥度方向"
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "几何",
+          "text": "面为圆锥面且轴线与主轴同轴",
+          "locked": true
+        },
+        {
+          "kind": "几何",
+          "text": "两端半径差 ≥ 0.2 mm",
+          "locked": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "大端直径",
+          "unit": "mm",
+          "source": "大端圆半径 × 2",
+          "required": true
+        },
+        {
+          "name": "小端直径",
+          "unit": "mm",
+          "source": "小端圆半径 × 2",
+          "required": true
+        },
+        {
+          "name": "锥角",
+          "unit": "°",
+          "source": "圆锥半角 × 2",
+          "required": true
+        },
+        {
+          "name": "长度",
+          "unit": "mm",
+          "source": "轴向投影",
+          "required": true
+        }
+      ],
+      "samples": {
+        "positive": [
+          {
+            "name": "A092-0003",
+            "note": "45° 过渡",
+            "faces": "1 面"
+          }
+        ],
+        "negative": []
+      },
+      "history": [
+        {
+          "version": "v1",
+          "date": "2026-11-30",
+          "author": "陈工",
+          "note": "草稿，待补反例"
+        }
+      ],
+      "usage": {
+        "jobs": 0,
+        "instances": 3
+      }
+    },
+    {
+      "code": "SHAFT_THREAD",
+      "name": "外螺纹",
+      "familyId": "shaft",
+      "family": "轴类",
+      "status": "published",
+      "version": "v1",
+      "recognition": "manual",
+      "summary": "轴端外螺纹。STEP 中通常不带螺旋几何，也没有螺纹标注时，自动识别无法可靠判定，只能人工选面录入。",
+      "owner": "陈工 · 工艺数据维护",
+      "updated": "2026-11-22",
+      "roles": [
+        {
+          "key": "cyl",
+          "name": "螺纹外圆",
+          "required": true,
+          "multiple": false,
+          "surface": "圆柱面",
+          "note": "螺坯直径对应的圆柱面"
+        },
+        {
+          "key": "runout",
+          "name": "螺纹收尾",
+          "required": false,
+          "multiple": true,
+          "surface": "环面 / 圆锥面",
+          "note": "退刀收尾"
+        },
+        {
+          "key": "start",
+          "name": "螺纹起始端面",
+          "required": true,
+          "multiple": false,
+          "surface": "平面",
+          "note": "用于确定旋入方向"
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "几何",
+          "text": "零件文件中存在螺旋面，或图纸标注 M 规格",
+          "locked": false
+        },
+        {
+          "kind": "拓扑",
+          "text": "螺纹外圆两端有收尾或倒角，且直径与标注一致",
+          "locked": false
+        },
+        {
+          "kind": "标注",
+          "text": "PMI 中存在螺纹标注或螺纹规格文本",
+          "locked": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "规格",
+          "unit": "M",
+          "source": "人工录入或 PMI 标注",
+          "required": true
+        },
+        {
+          "name": "螺距",
+          "unit": "mm",
+          "source": "人工录入",
+          "required": true
+        },
+        {
+          "name": "旋向",
+          "unit": "—",
+          "source": "右旋 / 左旋",
+          "required": true
+        },
+        {
+          "name": "螺纹长度",
+          "unit": "mm",
+          "source": "起始端面到收尾起点",
+          "required": true
+        }
+      ],
+      "samples": {
+        "positive": [
+          {
+            "name": "A119Z-0009",
+            "note": "M30×2 端部螺纹",
+            "faces": "3 面"
+          }
+        ],
+        "negative": [
+          {
+            "name": "A092-0003",
+            "note": "同直径光轴，不得判为螺纹",
+            "faces": "1 面"
+          }
+        ]
+      },
+      "history": [
+        {
+          "version": "v1",
+          "date": "2026-11-22",
+          "author": "陈工",
+          "note": "首版，识别方式定为仅人工录入"
+        }
+      ],
+      "usage": {
+        "jobs": 6,
+        "instances": 7
+      }
+    },
+    {
+      "code": "SHAFT_KEYWAY",
+      "name": "键槽",
+      "familyId": "shaft",
+      "family": "轴类",
+      "status": "published",
+      "version": "v1",
+      "recognition": "manual",
+      "summary": "轴上的键槽，由两侧壁、槽底与两端半圆或直端组成；开式与封闭式共用本定义。",
+      "owner": "陈工 · 工艺数据维护",
+      "updated": "2026-11-19",
+      "roles": [
+        {
+          "key": "bottom",
+          "name": "槽底",
+          "required": true,
+          "multiple": true,
+          "surface": "平面",
+          "note": "可为多分片"
+        },
+        {
+          "key": "wall",
+          "name": "侧壁",
+          "required": true,
+          "multiple": true,
+          "surface": "平面",
+          "note": "两侧壁各一个角色实例"
+        },
+        {
+          "key": "end",
+          "name": "端部",
+          "required": false,
+          "multiple": true,
+          "surface": "圆柱面 / 平面",
+          "note": "半圆端或直端"
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "几何",
+          "text": "槽底平面平行于主轴",
+          "locked": true
+        },
+        {
+          "kind": "拓扑",
+          "text": "两侧壁与槽底垂直相连",
+          "locked": true
+        },
+        {
+          "kind": "尺寸",
+          "text": "槽宽与深度符合 GB/T 1095 常用系列",
+          "locked": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "槽宽",
+          "unit": "mm",
+          "source": "两侧壁距离",
+          "required": true
+        },
+        {
+          "name": "槽深",
+          "unit": "mm",
+          "source": "外圆最高点到槽底",
+          "required": true
+        },
+        {
+          "name": "有效长度",
+          "unit": "mm",
+          "source": "两端部之间距离",
+          "required": true
+        },
+        {
+          "name": "中心位置",
+          "unit": "mm",
+          "source": "相对端面",
+          "required": true
+        }
+      ],
+      "samples": {
+        "positive": [
+          {
+            "name": "D002_1-3001B",
+            "note": "8 × 4 平键槽",
+            "faces": "4 面"
+          }
+        ],
+        "negative": []
+      },
+      "history": [
+        {
+          "version": "v1",
+          "date": "2026-11-19",
+          "author": "陈工",
+          "note": "首版，含开式与封闭式"
+        }
+      ],
+      "usage": {
+        "jobs": 4,
+        "instances": 5
+      }
+    },
+    {
+      "code": "DISC_FACE_GROOVE",
+      "name": "端面环槽",
+      "familyId": "disc",
+      "family": "盘类",
+      "status": "draft",
+      "version": "v1",
+      "recognition": "auto",
+      "summary": "盘类端面上的环形槽，用于密封圈安装；与轴类环槽的区别是槽的开口朝向轴向而非径向。",
+      "owner": "陈工 · 工艺数据维护",
+      "updated": "2026-11-29",
+      "roles": [
+        {
+          "key": "bottom",
+          "name": "槽底",
+          "required": true,
+          "multiple": false,
+          "surface": "平面",
+          "note": "垂直于轴线的平面"
+        },
+        {
+          "key": "wall_out",
+          "name": "外壁",
+          "required": true,
+          "multiple": false,
+          "surface": "圆柱面",
+          "note": "靠近外缘的一侧"
+        },
+        {
+          "key": "wall_in",
+          "name": "内壁",
+          "required": true,
+          "multiple": false,
+          "surface": "圆柱面",
+          "note": "靠近中心的一侧"
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "几何",
+          "text": "槽底平面垂直于主轴",
+          "locked": true
+        },
+        {
+          "kind": "拓扑",
+          "text": "内外壁与槽底相连，开口朝向端面",
+          "locked": true
+        },
+        {
+          "kind": "几何",
+          "text": "内外壁同轴",
+          "locked": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "槽宽",
+          "unit": "mm",
+          "source": "内外壁半径差",
+          "required": true
+        },
+        {
+          "name": "槽深",
+          "unit": "mm",
+          "source": "端面到槽底",
+          "required": true
+        },
+        {
+          "name": "槽中心直径",
+          "unit": "mm",
+          "source": "内外壁半径均值 × 2",
+          "required": true
+        }
+      ],
+      "samples": {
+        "positive": [
+          {
+            "name": "E008-4211-121",
+            "note": "端面密封槽",
+            "faces": "3 面"
+          }
+        ],
+        "negative": []
+      },
+      "history": [
+        {
+          "version": "v1",
+          "date": "2026-11-29",
+          "author": "陈工",
+          "note": "草稿，待补反例"
+        }
+      ],
+      "usage": {
+        "jobs": 0,
+        "instances": 2
+      }
+    },
+    {
+      "code": "DISC_BOLT_CIRCLE",
+      "name": "均布螺栓孔",
+      "familyId": "disc",
+      "family": "盘类",
+      "status": "published",
+      "version": "v2",
+      "recognition": "auto",
+      "summary": "沿同一节圆均布的一组孔，按组输出；单孔不作为独立特征参与工时估算。",
+      "owner": "陈工 · 工艺数据维护",
+      "updated": "2026-11-21",
+      "roles": [
+        {
+          "key": "wall",
+          "name": "孔壁",
+          "required": true,
+          "multiple": true,
+          "surface": "圆柱面",
+          "note": "每孔一个实例"
+        },
+        {
+          "key": "mouth",
+          "name": "孔口",
+          "required": false,
+          "multiple": true,
+          "surface": "平面",
+          "note": "所在端面"
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "几何",
+          "text": "各孔轴线平行且到主轴距离相等，偏差 ≤ 0.05 mm",
+          "locked": true
+        },
+        {
+          "kind": "几何",
+          "text": "相邻孔周向夹角一致，偏差 ≤ 0.2°",
+          "locked": true
+        },
+        {
+          "kind": "尺寸",
+          "text": "孔数 ≥ 3",
+          "locked": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "孔数",
+          "unit": "个",
+          "source": "计数",
+          "required": true
+        },
+        {
+          "name": "孔径",
+          "unit": "mm",
+          "source": "孔壁半径 × 2",
+          "required": true
+        },
+        {
+          "name": "节圆直径",
+          "unit": "mm",
+          "source": "孔轴线到主轴距离 × 2",
+          "required": true
+        },
+        {
+          "name": "起始角度",
+          "unit": "°",
+          "source": "相对基准平面",
+          "required": true
+        }
+      ],
+      "samples": {
+        "positive": [
+          {
+            "name": "E008-4211-121",
+            "note": "6 × ⌀11 均布",
+            "faces": "6 面"
+          }
+        ],
+        "negative": []
+      },
+      "history": [
+        {
+          "version": "v2",
+          "date": "2026-11-21",
+          "author": "陈工",
+          "note": "允许孔口缺失"
+        },
+        {
+          "version": "v1",
+          "date": "2026-10-30",
+          "author": "陈工",
+          "note": "首版"
+        }
+      ],
+      "usage": {
+        "jobs": 7,
+        "instances": 9
+      }
+    },
+    {
+      "code": "BOX_POCKET",
+      "name": "型腔",
+      "familyId": "box",
+      "family": "箱体类",
+      "status": "draft",
+      "version": "v2",
+      "recognition": "manual",
+      "summary": "箱体内部的封闭或半封闭腔体，常由多张曲面围成；目前自动识别不稳定，约定人工选面录入。",
+      "owner": "陈工 · 工艺数据维护",
+      "updated": "2026-11-27",
+      "roles": [
+        {
+          "key": "bottom",
+          "name": "腔底",
+          "required": true,
+          "multiple": true,
+          "surface": "平面 / 曲面",
+          "note": "可为多张面"
+        },
+        {
+          "key": "wall",
+          "name": "侧壁",
+          "required": true,
+          "multiple": true,
+          "surface": "平面 / 曲面",
+          "note": "允许倾斜壁"
+        },
+        {
+          "key": "opening",
+          "name": "开口",
+          "required": true,
+          "multiple": false,
+          "surface": "平面",
+          "note": "面向外部的开口轮廓"
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "拓扑",
+          "text": "腔底与侧壁闭合围成腔体",
+          "locked": false
+        },
+        {
+          "kind": "几何",
+          "text": "开口面朝向外部",
+          "locked": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "长",
+          "unit": "mm",
+          "source": "包围盒",
+          "required": true
+        },
+        {
+          "name": "宽",
+          "unit": "mm",
+          "source": "包围盒",
+          "required": true
+        },
+        {
+          "name": "深",
+          "unit": "mm",
+          "source": "开口面到腔底最深点",
+          "required": true
+        }
+      ],
+      "samples": {
+        "positive": [
+          {
+            "name": "A066Z-107",
+            "note": "内部型腔",
+            "faces": "7 面"
+          }
+        ],
+        "negative": []
+      },
+      "history": [
+        {
+          "version": "v2",
+          "date": "2026-11-27",
+          "author": "陈工",
+          "note": "改为仅人工录入"
+        },
+        {
+          "version": "v1",
+          "date": "2026-10-25",
+          "author": "陈工",
+          "note": "首版尝试自动识别"
+        }
+      ],
+      "usage": {
+        "jobs": 2,
+        "instances": 2
+      }
+    },
+    {
+      "code": "BOX_TAPPED_HOLE",
+      "name": "螺纹孔",
+      "familyId": "box",
+      "family": "箱体类",
+      "status": "published",
+      "version": "v1",
+      "recognition": "auto+manual",
+      "summary": "箱体上的螺纹连接孔。底孔可自动识别，螺纹规格由 PMI 或人工录入补齐。",
+      "owner": "陈工 · 工艺数据维护",
+      "updated": "2026-11-23",
+      "roles": [
+        {
+          "key": "wall",
+          "name": "底孔壁",
+          "required": true,
+          "multiple": false,
+          "surface": "圆柱面",
+          "note": "螺纹底孔"
+        },
+        {
+          "key": "bottom",
+          "name": "孔底",
+          "required": true,
+          "multiple": false,
+          "surface": "圆锥面 / 平面",
+          "note": "钻尖或平底"
+        },
+        {
+          "key": "mouth",
+          "name": "孔口",
+          "required": true,
+          "multiple": false,
+          "surface": "平面",
+          "note": "所在安装面"
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "几何",
+          "text": "孔轴线垂直于安装面",
+          "locked": true
+        },
+        {
+          "kind": "拓扑",
+          "text": "孔壁一端开口、一端封闭",
+          "locked": true
+        },
+        {
+          "kind": "标注",
+          "text": "PMI 螺纹标注用于确定规格",
+          "locked": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "底孔直径",
+          "unit": "mm",
+          "source": "孔壁半径 × 2",
+          "required": true
+        },
+        {
+          "name": "孔深",
+          "unit": "mm",
+          "source": "孔口到孔底",
+          "required": true
+        },
+        {
+          "name": "螺纹规格",
+          "unit": "M",
+          "source": "PMI 标注或人工录入",
+          "required": true
+        }
+      ],
+      "samples": {
+        "positive": [
+          {
+            "name": "A066Z-107",
+            "note": "M8 连接孔",
+            "faces": "3 面"
+          }
+        ],
+        "negative": []
+      },
+      "history": [
+        {
+          "version": "v1",
+          "date": "2026-11-23",
+          "author": "陈工",
+          "note": "首版"
+        }
+      ],
+      "usage": {
+        "jobs": 3,
+        "instances": 4
+      }
+    }
+  ],
+  "hits": [
+    {
+      "feature": "F01 大端外圆",
+      "code": "SHAFT_EXTERNAL_CYLINDER",
+      "coverage": "1/1",
+      "missing": [],
+      "verdict": "matched",
+      "note": "⌀40，两段圆柱面已合并"
+    },
+    {
+      "feature": "F02 台阶外圆",
+      "code": "SHAFT_EXTERNAL_CYLINDER",
+      "coverage": "1/1",
+      "missing": [],
+      "verdict": "matched",
+      "note": "⌀24"
+    },
+    {
+      "feature": "F03 扁位 A",
+      "code": "SHAFT_FLAT",
+      "coverage": "1/1",
+      "missing": [],
+      "verdict": "matched",
+      "note": "单扁位，对边距待成对计算"
+    },
+    {
+      "feature": "F04 扁位 B",
+      "code": "SHAFT_FLAT",
+      "coverage": "1/1",
+      "missing": [],
+      "verdict": "matched",
+      "note": ""
+    },
+    {
+      "feature": "F05 环形槽",
+      "code": "SHAFT_RING_GROOVE",
+      "coverage": "1/3",
+      "missing": [
+        "左侧壁",
+        "右侧壁"
+      ],
+      "verdict": "partial",
+      "note": "槽底已识别，两侧壁挂在未归属面 116 / 117，需人工绑定"
+    },
+    {
+      "feature": "F06 径向通孔",
+      "code": "SHAFT_RADIAL_HOLE",
+      "coverage": "1/1",
+      "missing": [],
+      "verdict": "matched",
+      "note": "⌀8 贯穿"
+    },
+    {
+      "feature": "F07 径向盲孔",
+      "code": "SHAFT_RADIAL_BLIND_HOLE",
+      "coverage": "2/3",
+      "missing": [
+        "孔口"
+      ],
+      "verdict": "partial",
+      "note": "孔口面被并入外圆，可忽略"
+    },
+    {
+      "feature": "F08 轴向盲孔",
+      "code": "SHAFT_AXIAL_HOLE",
+      "coverage": "3/3",
+      "missing": [],
+      "verdict": "matched",
+      "note": "⌀10 × 40"
+    },
+    {
+      "feature": "F09 台阶过渡锥面",
+      "code": "SHAFT_TAPER",
+      "coverage": "2/2",
+      "missing": [],
+      "verdict": "blocked",
+      "note": "定义尚未发布（草稿），本次仅记录不产出参数"
+    },
+    {
+      "feature": "F10 左端面",
+      "code": "SHAFT_FACE",
+      "coverage": "2/2",
+      "missing": [],
+      "verdict": "matched",
+      "note": ""
+    },
+    {
+      "feature": "F11 右端面",
+      "code": "SHAFT_FACE",
+      "coverage": "2/2",
+      "missing": [],
+      "verdict": "matched",
+      "note": ""
+    },
+    {
+      "feature": "F12 端部倒角",
+      "code": "SHAFT_CHAMFER",
+      "coverage": "2/2",
+      "missing": [],
+      "verdict": "matched",
+      "note": "C1.5，两端"
+    }
+  ],
+  "unbound": [
+    {
+      "face": "116",
+      "type": "平面",
+      "guess": "环槽左侧壁",
+      "code": "SHAFT_RING_GROOVE",
+      "role": "wall_left"
+    },
+    {
+      "face": "117",
+      "type": "平面",
+      "guess": "环槽右侧壁",
+      "code": "SHAFT_RING_GROOVE",
+      "role": "wall_right"
+    }
+  ]
+}

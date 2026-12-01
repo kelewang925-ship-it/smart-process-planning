@@ -1,0 +1,2548 @@
+﻿{
+  "part": {
+    "part_number": "A066Z-107",
+    "name": "A066Z-107",
+    "revision": null
+  },
+  "features": [
+    {
+      "id": "Part/旋转体.1",
+      "name": "旋转体.1",
+      "kind": "step_face",
+      "catia_type": "Shaft",
+      "parent_id": null,
+      "dimensions_mm": {
+        "total_length_mm": 189.0,
+        "max_diameter_mm": 5.8,
+        "cylinder_segments": 6,
+        "face_segments": 7
+      },
+      "position": {
+        "origin_mm": null,
+        "axis": null
+      },
+      "source": "CATIA_parameter_tree",
+      "profile_summary": {
+        "cylinders": 6,
+        "faces": 7,
+        "cones": 0,
+        "arcs": 0,
+        "total_length_mm": 189.0,
+        "max_diameter_mm": 5.8
+      }
+    },
+    {
+      "id": "Part/倒角.1",
+      "name": "倒角.1",
+      "kind": "chamfer",
+      "catia_type": "Chamfer",
+      "parent_id": null,
+      "dimensions_mm": {
+        "length1_mm": 2.0,
+        "length2_mm": 1.0,
+        "angle_deg": 20.0
+      },
+      "position": {
+        "origin_mm": null,
+        "axis": null
+      },
+      "source": "CATIA_parameter_tree",
+      "support_probe": {
+        "type_members": [
+          "QueryInterface",
+          "AddRef",
+          "Release",
+          "GetTypeInfoCount",
+          "GetTypeInfo",
+          "GetIDsOfNames",
+          "Invoke",
+          "Destructor",
+          "GetMetaObject",
+          "IsA",
+          "IsAKindOf",
+          "GetImpl",
+          "SetImpl",
+          "IsNull",
+          "IsEqual",
+          "SurChargeQI",
+          "ChangeComponentState",
+          "Application",
+          "Parent",
+          "Name",
+          "GetItem",
+          "Mode",
+          "Propagation",
+          "Orientation",
+          "Length1",
+          "Length2",
+          "Angle",
+          "ElementsToChamfer",
+          "AddElementToChamfer",
+          "WithdrawElementToChamfer"
+        ],
+        "properties": {
+          "Mode": 1.0,
+          "Angle": 20.0,
+          "Propagation": 0.0,
+          "ElementsToChamfer": "available",
+          "Length1": 2.0,
+          "Length2": 1.0,
+          "Orientation": 0.0
+        },
+        "faces": [
+          {
+            "center": [
+              -0.0,
+              187.841849,
+              0.0
+            ],
+            "plane_point": null,
+            "axis_point": [
+              0.0,
+              -1.064178,
+              0.0
+            ],
+            "axis_dir": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "normal": null,
+            "radius": null,
+            "area": 2.3e-05,
+            "geometry": 6,
+            "is_cylinder": false,
+            "reference_name": "Selection_RSur:(Face:(Brp:(Chamfer.1_ResultOUT;(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));Brp:(Shaft.1;0:(Brp:(Sketch.1;4)))));None:();Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)"
+          }
+        ],
+        "edges": [
+          {
+            "reference_name": "Selection_REdge:(Edge:(Face:(Brp:(Chamfer.1_ResultOUT;(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));Brp:(Shaft.1;0:(Brp:(Sketch.1;4)))));None:();Cf14:());Face:(Brp:(EdgeFillet.1_ResultOUT;(Brp:(Chamfer.1_ResultOUT;(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));Brp:(Shaft.1;0:(Brp:(Sketch.1;4)))));Brp:(Shaft.1;0:(Brp:(Sketch.1;4)))));None:();Cf14:());None:(Limits1:();Limits2:());Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)",
+            "points_mm": [
+              -0.906978,
+              188.67101,
+              -1.660213,
+              1.660213,
+              188.67101,
+              -0.906978,
+              -0.906978,
+              188.67101,
+              -1.660213
+            ],
+            "closed": true,
+            "length_mm": 11.886543,
+            "radius_mm": 1.891802,
+            "geometry": 9,
+            "center_mm": [
+              1.5650666584932083e-07,
+              188.67101,
+              -5.349789167219399e-07
+            ],
+            "axis": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "support_faces": [
+              {
+                "center": [
+                  0.0,
+                  189.0,
+                  -0.0
+                ],
+                "plane_point": [
+                  0.0,
+                  189.0,
+                  2.5
+                ],
+                "axis_point": null,
+                "axis_dir": null,
+                "normal": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "radius": null,
+                "area": 6e-06,
+                "geometry": 7,
+                "is_cylinder": false,
+                "reference_name": "Selection_RSur:(Face:(Brp:(Shaft.1;0:(Brp:(Sketch.1;4)));None:();Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)"
+              },
+              {
+                "center": [
+                  -0.0,
+                  99.955918,
+                  -0.0
+                ],
+                "plane_point": null,
+                "axis_point": [
+                  0.0,
+                  88.0,
+                  0.0
+                ],
+                "axis_dir": [
+                  0.0,
+                  -1.0,
+                  0.0
+                ],
+                "normal": null,
+                "radius": 2.5,
+                "area": 0.002732,
+                "geometry": 4,
+                "is_cylinder": true,
+                "reference_name": "Selection_RSur:(Face:(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));None:();Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)"
+              }
+            ],
+            "measurement_fallback": "",
+            "recovery_source": "CATIA_current_chamfer_face_boundaries"
+          },
+          {
+            "reference_name": "Selection_REdge:(Edge:(Face:(Brp:(EdgeFillet.1_ResultOUT;(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));Brp:(Chamfer.1_ResultOUT;(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));Brp:(Shaft.1;0:(Brp:(Sketch.1;4)))))));None:();Cf14:());Face:(Brp:(Chamfer.1_ResultOUT;(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));Brp:(Shaft.1;0:(Brp:(Sketch.1;4)))));None:();Cf14:());None:(Limits1:();Limits2:());Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)",
+            "points_mm": [
+              1.184107,
+              187.082847,
+              2.167494,
+              -2.167494,
+              187.082847,
+              1.184107,
+              1.184107,
+              187.082847,
+              2.167494
+            ],
+            "closed": true,
+            "length_mm": 15.518502,
+            "radius_mm": 2.469846,
+            "geometry": 9,
+            "center_mm": [
+              -2.919009534085859e-08,
+              187.082847,
+              1.00071255948464e-07
+            ],
+            "axis": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "support_faces": [
+              {
+                "center": [
+                  0.0,
+                  189.0,
+                  -0.0
+                ],
+                "plane_point": [
+                  0.0,
+                  189.0,
+                  2.5
+                ],
+                "axis_point": null,
+                "axis_dir": null,
+                "normal": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "radius": null,
+                "area": 6e-06,
+                "geometry": 7,
+                "is_cylinder": false,
+                "reference_name": "Selection_RSur:(Face:(Brp:(Shaft.1;0:(Brp:(Sketch.1;4)));None:();Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)"
+              },
+              {
+                "center": [
+                  -0.0,
+                  99.955918,
+                  -0.0
+                ],
+                "plane_point": null,
+                "axis_point": [
+                  0.0,
+                  88.0,
+                  0.0
+                ],
+                "axis_dir": [
+                  0.0,
+                  -1.0,
+                  0.0
+                ],
+                "normal": null,
+                "radius": 2.5,
+                "area": 0.002732,
+                "geometry": 4,
+                "is_cylinder": true,
+                "reference_name": "Selection_RSur:(Face:(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));None:();Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)"
+              }
+            ],
+            "measurement_fallback": "",
+            "recovery_source": "CATIA_current_chamfer_face_boundaries"
+          }
+        ],
+        "support_faces": [
+          {
+            "center": [
+              0.0,
+              189.0,
+              -0.0
+            ],
+            "plane_point": [
+              0.0,
+              189.0,
+              2.5
+            ],
+            "axis_point": null,
+            "axis_dir": null,
+            "normal": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "radius": null,
+            "area": 6e-06,
+            "geometry": 7,
+            "is_cylinder": false,
+            "reference_name": "Selection_RSur:(Face:(Brp:(Shaft.1;0:(Brp:(Sketch.1;4)));None:();Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)"
+          },
+          {
+            "center": [
+              -0.0,
+              99.955918,
+              -0.0
+            ],
+            "plane_point": null,
+            "axis_point": [
+              0.0,
+              88.0,
+              0.0
+            ],
+            "axis_dir": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "normal": null,
+            "radius": 2.5,
+            "area": 0.002732,
+            "geometry": 4,
+            "is_cylinder": true,
+            "reference_name": "Selection_RSur:(Face:(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));None:();Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)"
+          }
+        ],
+        "recovery": {
+          "used": true,
+          "source": "CATIA_current_chamfer_face_boundaries",
+          "recovered_edge_count": 2
+        }
+      }
+    },
+    {
+      "id": "Part/倒圆角.1",
+      "name": "倒圆角.1",
+      "kind": "fillet",
+      "catia_type": "ConstRadEdgeFillet",
+      "parent_id": null,
+      "dimensions_mm": {
+        "radius_mm": 0.5
+      },
+      "position": {
+        "origin_mm": null,
+        "axis": null
+      },
+      "source": "CATIA_parameter_tree"
+    },
+    {
+      "id": "Part/倒圆角.2",
+      "name": "倒圆角.2",
+      "kind": "fillet",
+      "catia_type": "ConstRadEdgeFillet",
+      "parent_id": null,
+      "dimensions_mm": {
+        "radius_mm": 0.2
+      },
+      "position": {
+        "origin_mm": null,
+        "axis": null
+      },
+      "source": "CATIA_parameter_tree"
+    },
+    {
+      "id": "Part/倒圆角.3",
+      "name": "倒圆角.3",
+      "kind": "fillet",
+      "catia_type": "ConstRadEdgeFillet",
+      "parent_id": null,
+      "dimensions_mm": {
+        "radius_mm": 0.3
+      },
+      "position": {
+        "origin_mm": null,
+        "axis": null
+      },
+      "source": "CATIA_parameter_tree"
+    }
+  ],
+  "geometric_features": [
+    {
+      "id": "Part/旋转体.1",
+      "name": "旋转体.1",
+      "kind": "step_face",
+      "catia_type": "Shaft",
+      "parent_id": null,
+      "dimensions_mm": {
+        "total_length_mm": 189.0,
+        "max_diameter_mm": 5.8,
+        "cylinder_segments": 6,
+        "face_segments": 7
+      },
+      "position": {
+        "origin_mm": null,
+        "axis": null
+      },
+      "source": "CATIA_parameter_tree",
+      "profile_summary": {
+        "cylinders": 6,
+        "faces": 7,
+        "cones": 0,
+        "arcs": 0,
+        "total_length_mm": 189.0,
+        "max_diameter_mm": 5.8
+      }
+    },
+    {
+      "id": "Part/倒角.1",
+      "name": "倒角.1",
+      "kind": "chamfer",
+      "catia_type": "Chamfer",
+      "parent_id": null,
+      "dimensions_mm": {
+        "length1_mm": 2.0,
+        "length2_mm": 1.0,
+        "angle_deg": 20.0
+      },
+      "position": {
+        "origin_mm": null,
+        "axis": null
+      },
+      "source": "CATIA_parameter_tree",
+      "support_probe": {
+        "type_members": [
+          "QueryInterface",
+          "AddRef",
+          "Release",
+          "GetTypeInfoCount",
+          "GetTypeInfo",
+          "GetIDsOfNames",
+          "Invoke",
+          "Destructor",
+          "GetMetaObject",
+          "IsA",
+          "IsAKindOf",
+          "GetImpl",
+          "SetImpl",
+          "IsNull",
+          "IsEqual",
+          "SurChargeQI",
+          "ChangeComponentState",
+          "Application",
+          "Parent",
+          "Name",
+          "GetItem",
+          "Mode",
+          "Propagation",
+          "Orientation",
+          "Length1",
+          "Length2",
+          "Angle",
+          "ElementsToChamfer",
+          "AddElementToChamfer",
+          "WithdrawElementToChamfer"
+        ],
+        "properties": {
+          "Mode": 1.0,
+          "Angle": 20.0,
+          "Propagation": 0.0,
+          "ElementsToChamfer": "available",
+          "Length1": 2.0,
+          "Length2": 1.0,
+          "Orientation": 0.0
+        },
+        "faces": [
+          {
+            "center": [
+              -0.0,
+              187.841849,
+              0.0
+            ],
+            "plane_point": null,
+            "axis_point": [
+              0.0,
+              -1.064178,
+              0.0
+            ],
+            "axis_dir": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "normal": null,
+            "radius": null,
+            "area": 2.3e-05,
+            "geometry": 6,
+            "is_cylinder": false,
+            "reference_name": "Selection_RSur:(Face:(Brp:(Chamfer.1_ResultOUT;(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));Brp:(Shaft.1;0:(Brp:(Sketch.1;4)))));None:();Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)"
+          }
+        ],
+        "edges": [
+          {
+            "reference_name": "Selection_REdge:(Edge:(Face:(Brp:(Chamfer.1_ResultOUT;(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));Brp:(Shaft.1;0:(Brp:(Sketch.1;4)))));None:();Cf14:());Face:(Brp:(EdgeFillet.1_ResultOUT;(Brp:(Chamfer.1_ResultOUT;(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));Brp:(Shaft.1;0:(Brp:(Sketch.1;4)))));Brp:(Shaft.1;0:(Brp:(Sketch.1;4)))));None:();Cf14:());None:(Limits1:();Limits2:());Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)",
+            "points_mm": [
+              -0.906978,
+              188.67101,
+              -1.660213,
+              1.660213,
+              188.67101,
+              -0.906978,
+              -0.906978,
+              188.67101,
+              -1.660213
+            ],
+            "closed": true,
+            "length_mm": 11.886543,
+            "radius_mm": 1.891802,
+            "geometry": 9,
+            "center_mm": [
+              1.5650666584932083e-07,
+              188.67101,
+              -5.349789167219399e-07
+            ],
+            "axis": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "support_faces": [
+              {
+                "center": [
+                  0.0,
+                  189.0,
+                  -0.0
+                ],
+                "plane_point": [
+                  0.0,
+                  189.0,
+                  2.5
+                ],
+                "axis_point": null,
+                "axis_dir": null,
+                "normal": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "radius": null,
+                "area": 6e-06,
+                "geometry": 7,
+                "is_cylinder": false,
+                "reference_name": "Selection_RSur:(Face:(Brp:(Shaft.1;0:(Brp:(Sketch.1;4)));None:();Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)"
+              },
+              {
+                "center": [
+                  -0.0,
+                  99.955918,
+                  -0.0
+                ],
+                "plane_point": null,
+                "axis_point": [
+                  0.0,
+                  88.0,
+                  0.0
+                ],
+                "axis_dir": [
+                  0.0,
+                  -1.0,
+                  0.0
+                ],
+                "normal": null,
+                "radius": 2.5,
+                "area": 0.002732,
+                "geometry": 4,
+                "is_cylinder": true,
+                "reference_name": "Selection_RSur:(Face:(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));None:();Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)"
+              }
+            ],
+            "measurement_fallback": "",
+            "recovery_source": "CATIA_current_chamfer_face_boundaries"
+          },
+          {
+            "reference_name": "Selection_REdge:(Edge:(Face:(Brp:(EdgeFillet.1_ResultOUT;(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));Brp:(Chamfer.1_ResultOUT;(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));Brp:(Shaft.1;0:(Brp:(Sketch.1;4)))))));None:();Cf14:());Face:(Brp:(Chamfer.1_ResultOUT;(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));Brp:(Shaft.1;0:(Brp:(Sketch.1;4)))));None:();Cf14:());None:(Limits1:();Limits2:());Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)",
+            "points_mm": [
+              1.184107,
+              187.082847,
+              2.167494,
+              -2.167494,
+              187.082847,
+              1.184107,
+              1.184107,
+              187.082847,
+              2.167494
+            ],
+            "closed": true,
+            "length_mm": 15.518502,
+            "radius_mm": 2.469846,
+            "geometry": 9,
+            "center_mm": [
+              -2.919009534085859e-08,
+              187.082847,
+              1.00071255948464e-07
+            ],
+            "axis": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "support_faces": [
+              {
+                "center": [
+                  0.0,
+                  189.0,
+                  -0.0
+                ],
+                "plane_point": [
+                  0.0,
+                  189.0,
+                  2.5
+                ],
+                "axis_point": null,
+                "axis_dir": null,
+                "normal": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "radius": null,
+                "area": 6e-06,
+                "geometry": 7,
+                "is_cylinder": false,
+                "reference_name": "Selection_RSur:(Face:(Brp:(Shaft.1;0:(Brp:(Sketch.1;4)));None:();Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)"
+              },
+              {
+                "center": [
+                  -0.0,
+                  99.955918,
+                  -0.0
+                ],
+                "plane_point": null,
+                "axis_point": [
+                  0.0,
+                  88.0,
+                  0.0
+                ],
+                "axis_dir": [
+                  0.0,
+                  -1.0,
+                  0.0
+                ],
+                "normal": null,
+                "radius": 2.5,
+                "area": 0.002732,
+                "geometry": 4,
+                "is_cylinder": true,
+                "reference_name": "Selection_RSur:(Face:(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));None:();Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)"
+              }
+            ],
+            "measurement_fallback": "",
+            "recovery_source": "CATIA_current_chamfer_face_boundaries"
+          }
+        ],
+        "support_faces": [
+          {
+            "center": [
+              0.0,
+              189.0,
+              -0.0
+            ],
+            "plane_point": [
+              0.0,
+              189.0,
+              2.5
+            ],
+            "axis_point": null,
+            "axis_dir": null,
+            "normal": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "radius": null,
+            "area": 6e-06,
+            "geometry": 7,
+            "is_cylinder": false,
+            "reference_name": "Selection_RSur:(Face:(Brp:(Shaft.1;0:(Brp:(Sketch.1;4)));None:();Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)"
+          },
+          {
+            "center": [
+              -0.0,
+              99.955918,
+              -0.0
+            ],
+            "plane_point": null,
+            "axis_point": [
+              0.0,
+              88.0,
+              0.0
+            ],
+            "axis_dir": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "normal": null,
+            "radius": 2.5,
+            "area": 0.002732,
+            "geometry": 4,
+            "is_cylinder": true,
+            "reference_name": "Selection_RSur:(Face:(Brp:(Shaft.1;0:(Brp:(Sketch.1;5)));None:();Cf14:());EdgeFillet.3_ResultOUT;Z0;G10454)"
+          }
+        ],
+        "recovery": {
+          "used": true,
+          "source": "CATIA_current_chamfer_face_boundaries",
+          "recovered_edge_count": 2
+        }
+      }
+    },
+    {
+      "id": "Part/倒圆角.1",
+      "name": "倒圆角.1",
+      "kind": "fillet",
+      "catia_type": "ConstRadEdgeFillet",
+      "parent_id": null,
+      "dimensions_mm": {
+        "radius_mm": 0.5
+      },
+      "position": {
+        "origin_mm": null,
+        "axis": null
+      },
+      "source": "CATIA_parameter_tree"
+    },
+    {
+      "id": "Part/倒圆角.2",
+      "name": "倒圆角.2",
+      "kind": "fillet",
+      "catia_type": "ConstRadEdgeFillet",
+      "parent_id": null,
+      "dimensions_mm": {
+        "radius_mm": 0.2
+      },
+      "position": {
+        "origin_mm": null,
+        "axis": null
+      },
+      "source": "CATIA_parameter_tree"
+    },
+    {
+      "id": "Part/倒圆角.3",
+      "name": "倒圆角.3",
+      "kind": "fillet",
+      "catia_type": "ConstRadEdgeFillet",
+      "parent_id": null,
+      "dimensions_mm": {
+        "radius_mm": 0.3
+      },
+      "position": {
+        "origin_mm": null,
+        "axis": null
+      },
+      "source": "CATIA_parameter_tree"
+    }
+  ],
+  "main_profile": {
+    "sketch": "草图.1",
+    "axis": "草图X 为轴向、半径=|草图Y|",
+    "axis_mapping": {
+      "axial_component": "x",
+      "radial_component": "y",
+      "reason": "按几何自洽性判定：草图X 作轴向时轮廓跨度 189.0000 mm，另一约定仅 2.9000 mm，取更长者",
+      "span_if_x_axial": 189.0,
+      "span_if_y_axial": 2.9,
+      "outer_cylinders_if_x_axial": 6,
+      "outer_cylinders_if_y_axial": 6,
+      "end_faces_if_x_axial": 7,
+      "end_faces_if_y_axial": 7,
+      "radial_origin_mm": 0.0,
+      "radial_origin_corrected": false,
+      "radial_origin_reason": "未发现足够的偏移回转轴证据"
+    },
+    "radial_origin_mm": 0.0,
+    "radial_origin_corrected": false,
+    "segments": [
+      {
+        "type": "端面",
+        "axial_mm": 0.0
+      },
+      {
+        "type": "外圆段",
+        "radius_mm": 2.9,
+        "from_mm": 0.0,
+        "to_mm": 2.0,
+        "length_mm": 2.0
+      },
+      {
+        "type": "端面",
+        "axial_mm": 13.0
+      },
+      {
+        "type": "外圆段",
+        "radius_mm": 2.5,
+        "from_mm": 13.0,
+        "to_mm": 189.0,
+        "length_mm": 176.0
+      },
+      {
+        "type": "端面",
+        "axial_mm": 189.0
+      },
+      {
+        "type": "端面",
+        "axial_mm": 2.0
+      },
+      {
+        "type": "外圆段",
+        "radius_mm": 1.6,
+        "from_mm": 2.0,
+        "to_mm": 7.3,
+        "length_mm": 5.3
+      },
+      {
+        "type": "端面",
+        "axial_mm": 7.3
+      },
+      {
+        "type": "外圆段",
+        "radius_mm": 2.9,
+        "from_mm": 7.3,
+        "to_mm": 8.5,
+        "length_mm": 1.2
+      },
+      {
+        "type": "端面",
+        "axial_mm": 8.5
+      },
+      {
+        "type": "外圆段",
+        "radius_mm": 2.0,
+        "from_mm": 8.5,
+        "to_mm": 12.0,
+        "length_mm": 3.5
+      },
+      {
+        "type": "端面",
+        "axial_mm": 12.0
+      },
+      {
+        "type": "外圆段",
+        "radius_mm": 2.9,
+        "from_mm": 12.0,
+        "to_mm": 13.0,
+        "length_mm": 1.0
+      }
+    ],
+    "summary": {
+      "cylinders": 6,
+      "faces": 7,
+      "cones": 0,
+      "arcs": 0,
+      "total_length_mm": 189.0,
+      "max_diameter_mm": 5.8
+    },
+    "axis_system": {
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "u_dir": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "v_dir": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "normal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "source": "CATIA_Sketch.GetAbsoluteAxisData"
+    },
+    "usable": true
+  },
+  "pmi": [
+    {
+      "id": "PMI001",
+      "name": "尺寸.1",
+      "kind": "dimension",
+      "type": "FTA_NonSemanticDimension",
+      "text": "尺寸.1",
+      "value": 5.0,
+      "tolerance": {
+        "mode": 0,
+        "type": null,
+        "fit": "f7",
+        "upper": 0.0,
+        "lower": 0.0
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "is_diameter": true,
+      "placement": {
+        "origin_mm": [
+          0.0,
+          99.955918,
+          0.0
+        ],
+        "axis": null,
+        "source": "CATIA_FTA_probe",
+        "measure_points": [
+          [
+            0.0,
+            99.955918,
+            -2.5
+          ],
+          [
+            -0.0,
+            99.955918,
+            2.5
+          ]
+        ],
+        "center_2d_mm": [
+          214.194733,
+          9.060944
+        ],
+        "components": [
+          "几何部件.1"
+        ]
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "profile_hit": "外圆段 Ø5.000（轴向 13.000~189.000）"
+    },
+    {
+      "id": "PMI002",
+      "name": "尺寸.2",
+      "kind": "dimension",
+      "type": "FTA_NonSemanticDimension",
+      "text": "尺寸.2",
+      "value": 13.0,
+      "tolerance": {
+        "mode": 1,
+        "type": "TOL_NUM2",
+        "fit": null,
+        "upper": 0.5,
+        "lower": -0.5
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "is_diameter": false,
+      "placement": {
+        "origin_mm": [
+          0.0,
+          6.5,
+          0.0
+        ],
+        "axis": null,
+        "source": "CATIA_FTA_probe",
+        "measure_points": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            13.0,
+            0.0
+          ]
+        ],
+        "center_2d_mm": [
+          6.272595,
+          -12.994793
+        ],
+        "components": [
+          "几何部件.5",
+          "几何部件.6"
+        ]
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "profile_hit": "端面距 13.000（轴向 0.000 → 13.000）"
+    },
+    {
+      "id": "PMI003",
+      "name": "尺寸.3",
+      "kind": "dimension",
+      "type": "FTA_NonSemanticDimension",
+      "text": "尺寸.3",
+      "value": 5.8,
+      "tolerance": {
+        "mode": 0,
+        "type": null,
+        "fit": "f7",
+        "upper": 0.0,
+        "lower": 0.0
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "is_diameter": true,
+      "placement": {
+        "origin_mm": [
+          0.0,
+          7.9,
+          0.0
+        ],
+        "axis": null,
+        "source": "CATIA_FTA_probe",
+        "measure_points": [
+          [
+            0.0,
+            7.9,
+            2.9
+          ],
+          [
+            0.0,
+            7.9,
+            -2.9
+          ]
+        ],
+        "center_2d_mm": [
+          -24.464046,
+          12.13813
+        ],
+        "components": [
+          "几何部件.13",
+          "几何部件.n1",
+          "几何部件.n3"
+        ]
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "profile_hit": "外圆段 Ø5.800（轴向 0.000~2.000）"
+    },
+    {
+      "id": "PMI004",
+      "name": "尺寸.4",
+      "kind": "dimension",
+      "type": "FTA_NonSemanticDimension",
+      "text": "尺寸.4",
+      "value": 3.2,
+      "tolerance": {
+        "mode": 0,
+        "type": null,
+        "fit": "h8",
+        "upper": 0.0,
+        "lower": 0.0
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "is_diameter": true,
+      "placement": {
+        "origin_mm": [
+          0.0,
+          4.65,
+          0.0
+        ],
+        "axis": null,
+        "source": "CATIA_FTA_probe",
+        "measure_points": [
+          [
+            0.0,
+            4.65,
+            -1.6
+          ],
+          [
+            -0.0,
+            4.65,
+            1.6
+          ]
+        ],
+        "center_2d_mm": [
+          -7.297767,
+          10.456222
+        ],
+        "components": [
+          "几何部件.7"
+        ]
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "profile_hit": "外圆段 Ø3.200（轴向 2.000~7.300）"
+    },
+    {
+      "id": "PMI005",
+      "name": "尺寸.5",
+      "kind": "dimension",
+      "type": "FTA_NonSemanticDimension",
+      "text": "尺寸.5",
+      "value": 4.0,
+      "tolerance": {
+        "mode": 0,
+        "type": null,
+        "fit": "h8",
+        "upper": 0.0,
+        "lower": 0.0
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "is_diameter": true,
+      "placement": {
+        "origin_mm": [
+          0.0,
+          10.25,
+          0.0
+        ],
+        "axis": null,
+        "source": "CATIA_FTA_probe",
+        "measure_points": [
+          [
+            0.0,
+            10.25,
+            -2.0
+          ],
+          [
+            0.0,
+            10.25,
+            2.0
+          ]
+        ],
+        "center_2d_mm": [
+          -14.007332,
+          11.420241
+        ],
+        "components": [
+          "几何部件.8"
+        ]
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "profile_hit": "外圆段 Ø4.000（轴向 8.500~12.000）"
+    },
+    {
+      "id": "PMI006",
+      "name": "曲面纹理.1",
+      "kind": "surface_roughness",
+      "type": "FTA_Roughness",
+      "text": "曲面纹理.1",
+      "value": 0.8,
+      "tolerance": null,
+      "prefix_suffix": "Ra0.8",
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "placement": {
+        "origin_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.8"
+        ],
+        "face_normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "spread": true,
+        "inferred": true
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "PMI007",
+      "name": "曲面纹理.2",
+      "kind": "surface_roughness",
+      "type": "FTA_Roughness",
+      "text": "曲面纹理.2",
+      "value": 0.8,
+      "tolerance": null,
+      "prefix_suffix": "Ra0.8",
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "placement": {
+        "origin_mm": [
+          0.0,
+          1.0,
+          2.9
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.7"
+        ],
+        "face_normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "surface_points": {
+          "plus": [
+            0.0,
+            1.0,
+            2.9
+          ],
+          "minus": [
+            0.0,
+            1.0,
+            -2.9
+          ]
+        },
+        "spread": true,
+        "inferred": true
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "PMI008",
+      "name": "尺寸.6",
+      "kind": "dimension",
+      "type": "FTA_NonSemanticDimension",
+      "text": "尺寸.6",
+      "value": 5.3,
+      "tolerance": {
+        "mode": 0,
+        "type": null,
+        "fit": "H12",
+        "upper": 0.0,
+        "lower": 0.0
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "is_diameter": false,
+      "placement": {
+        "origin_mm": [
+          0.0,
+          4.65,
+          0.0
+        ],
+        "axis": null,
+        "source": "CATIA_FTA_probe",
+        "measure_points": [
+          [
+            0.0,
+            2.0,
+            0.0
+          ],
+          [
+            0.0,
+            7.3,
+            0.0
+          ]
+        ],
+        "center_2d_mm": [
+          -0.108308,
+          25.922567
+        ],
+        "components": [
+          "几何部件.9",
+          "几何部件.10"
+        ]
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "profile_hit": "外圆段长 5.300（轴向 2.000~7.300）"
+    },
+    {
+      "id": "PMI009",
+      "name": "尺寸.7",
+      "kind": "dimension",
+      "type": "FTA_NonSemanticDimension",
+      "text": "尺寸.7",
+      "value": 3.5,
+      "tolerance": {
+        "mode": 0,
+        "type": null,
+        "fit": "H12",
+        "upper": 0.0,
+        "lower": 0.0
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "is_diameter": false,
+      "placement": {
+        "origin_mm": [
+          0.0,
+          10.25,
+          0.0
+        ],
+        "axis": null,
+        "source": "CATIA_FTA_probe",
+        "measure_points": [
+          [
+            0.0,
+            8.5,
+            0.0
+          ],
+          [
+            0.0,
+            12.0,
+            0.0
+          ]
+        ],
+        "center_2d_mm": [
+          24.53744,
+          19.031298
+        ],
+        "components": [
+          "几何部件.11",
+          "几何部件.12"
+        ]
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "profile_hit": "外圆段长 3.500（轴向 8.500~12.000）"
+    },
+    {
+      "id": "PMI010",
+      "name": "曲面纹理.3",
+      "kind": "surface_roughness",
+      "type": "FTA_Roughness",
+      "text": "曲面纹理.3",
+      "value": 1.6,
+      "tolerance": null,
+      "prefix_suffix": "Ra1.6",
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "placement": {
+        "origin_mm": [
+          0.0,
+          2.0,
+          0.0
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.11",
+          "几何部件.12"
+        ],
+        "face_normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "spread": true,
+        "inferred": true
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "PMI011",
+      "name": "曲面纹理.4",
+      "kind": "surface_roughness",
+      "type": "FTA_Roughness",
+      "text": "曲面纹理.4",
+      "value": 1.6,
+      "tolerance": null,
+      "prefix_suffix": "Ra1.6",
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "placement": {
+        "origin_mm": [
+          0.0,
+          4.65,
+          1.6
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.11",
+          "几何部件.12"
+        ],
+        "face_normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "surface_points": {
+          "plus": [
+            0.0,
+            4.65,
+            1.6
+          ],
+          "minus": [
+            -0.0,
+            4.65,
+            -1.6
+          ]
+        },
+        "spread": true,
+        "inferred": true
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "PMI012",
+      "name": "曲面纹理.5",
+      "kind": "surface_roughness",
+      "type": "FTA_Roughness",
+      "text": "曲面纹理.5",
+      "value": 1.6,
+      "tolerance": null,
+      "prefix_suffix": "Ra1.6",
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "placement": {
+        "origin_mm": [
+          0.0,
+          7.3,
+          0.0
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.9",
+          "几何部件.10"
+        ],
+        "face_normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "spread": true,
+        "inferred": true
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "PMI013",
+      "name": "曲面纹理.6",
+      "kind": "surface_roughness",
+      "type": "FTA_Roughness",
+      "text": "曲面纹理.6",
+      "value": 1.6,
+      "tolerance": null,
+      "prefix_suffix": "Ra1.6",
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "placement": {
+        "origin_mm": [
+          0.0,
+          7.9,
+          2.9
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.9",
+          "几何部件.10"
+        ],
+        "face_normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "surface_points": {
+          "plus": [
+            0.0,
+            7.9,
+            2.9
+          ],
+          "minus": [
+            0.0,
+            7.9,
+            -2.9
+          ]
+        },
+        "spread": true,
+        "inferred": true
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "PMI014",
+      "name": "尺寸.8",
+      "kind": "dimension",
+      "type": "FTA_NonSemanticDimension",
+      "text": "尺寸.8",
+      "value": 189.0,
+      "tolerance": {
+        "mode": 1,
+        "type": "TOL_NUM2",
+        "fit": null,
+        "upper": 0.0,
+        "lower": -0.1
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "is_diameter": false,
+      "placement": {
+        "origin_mm": [
+          0.0,
+          94.5,
+          0.0
+        ],
+        "axis": null,
+        "source": "CATIA_FTA_probe",
+        "measure_points": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            189.0,
+            0.0
+          ]
+        ],
+        "center_2d_mm": [
+          94.817963,
+          -31.922981
+        ],
+        "components": [
+          "几何部件.14",
+          "几何部件.5"
+        ]
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "profile_hit": "端面距 189.000（轴向 0.000 → 189.000）"
+    },
+    {
+      "id": "PMI015",
+      "name": "曲面纹理.9",
+      "kind": "surface_roughness",
+      "type": "FTA_Roughness",
+      "text": "曲面纹理.9",
+      "value": 0.2,
+      "tolerance": null,
+      "prefix_suffix": "Ra0.2",
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "placement": {
+        "origin_mm": [
+          -0.0,
+          8.5,
+          -0.0
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.1"
+        ],
+        "face_normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "spread": true,
+        "inferred": true
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "PMI016",
+      "name": "曲面纹理.10",
+      "kind": "surface_roughness",
+      "type": "FTA_Roughness",
+      "text": "曲面纹理.10",
+      "value": 0.2,
+      "tolerance": null,
+      "prefix_suffix": "Ra0.2",
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "placement": {
+        "origin_mm": [
+          0.0,
+          10.25,
+          2.0
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.13",
+          "几何部件.n1",
+          "几何部件.n3"
+        ],
+        "face_normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "surface_points": {
+          "plus": [
+            0.0,
+            10.25,
+            2.0
+          ],
+          "minus": [
+            0.0,
+            10.25,
+            -2.0
+          ]
+        },
+        "spread": true,
+        "inferred": true
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "PMI017",
+      "name": "尺寸.9",
+      "kind": "dimension",
+      "type": "FTA_NonSemanticDimension",
+      "text": "尺寸.9",
+      "value": 0.2,
+      "tolerance": {
+        "mode": 0,
+        "type": null,
+        "fit": null,
+        "upper": 0.0,
+        "lower": 0.0,
+        "unspecified": true,
+        "fallback_standard": "GB/T 1804"
+      },
+      "prefix_suffix": "（抛光）",
+      "associated_feature_ids": [
+        "Part/倒圆角.2"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "placement": {
+        "origin_mm": [
+          0.0,
+          8.426093,
+          0.0
+        ],
+        "axis": null,
+        "source": "CATIA_FTA_probe",
+        "center_2d_mm": [
+          -10.088241,
+          20.456924
+        ],
+        "components": [
+          "几何部件.15",
+          "几何部件.n1",
+          "几何部件.n3",
+          "几何部件.n4",
+          "几何部件.n5",
+          "几何部件.n6"
+        ]
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "PMI018",
+      "name": "尺寸.10",
+      "kind": "dimension",
+      "type": "FTA_NonSemanticDimension",
+      "text": "尺寸.10",
+      "value": 0.5,
+      "tolerance": {
+        "mode": 0,
+        "type": null,
+        "fit": null,
+        "upper": 0.0,
+        "lower": 0.0,
+        "unspecified": true,
+        "fallback_standard": "GB/T 1804"
+      },
+      "prefix_suffix": "（抛光）",
+      "associated_feature_ids": [
+        "Part/倒圆角.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "placement": {
+        "origin_mm": [
+          -0.0,
+          188.876762,
+          0.0
+        ],
+        "axis": null,
+        "source": "CATIA_FTA_probe",
+        "center_2d_mm": [
+          207.025555,
+          15.89878
+        ],
+        "components": [
+          "几何部件.20"
+        ]
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "PMI019",
+      "name": "曲面纹理.11",
+      "kind": "surface_roughness",
+      "type": "FTA_Roughness",
+      "text": "曲面纹理.11",
+      "value": 0.8,
+      "tolerance": null,
+      "prefix_suffix": "Ra0.8",
+      "associated_feature_ids": [
+        "Part/倒角.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "placement": {
+        "origin_mm": [
+          -0.0,
+          187.841849,
+          0.0
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.21"
+        ],
+        "spread": false,
+        "inferred": true
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "PMI020",
+      "name": "简单基准.1",
+      "kind": "datum",
+      "type": "FTA_DatumSimple",
+      "text": "A",
+      "value": null,
+      "tolerance": null,
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "Label": "A"
+      },
+      "label": "A",
+      "placement": {
+        "origin_mm": [
+          0.0,
+          12.0,
+          0.0
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.1"
+        ],
+        "face_normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "spread": true,
+        "inferred": true
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "PMI021",
+      "name": "基准参考系.1",
+      "kind": "datum_reference_frame",
+      "type": "FTA_ReferenceFrame",
+      "text": "A",
+      "value": null,
+      "tolerance": null,
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "Box1": "A"
+      },
+      "label": "A",
+      "placement": {
+        "origin_mm": [
+          0.0,
+          12.5,
+          2.9
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "face_normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "surface_points": {
+          "plus": [
+            0.0,
+            12.5,
+            2.9
+          ],
+          "minus": [
+            0.0,
+            12.5,
+            -2.9
+          ]
+        },
+        "spread": true,
+        "inferred": true
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "PMI022",
+      "name": "同心度.1",
+      "kind": "concentricity",
+      "type": "FTA_Concentricity",
+      "text": "同心度.1",
+      "value": null,
+      "tolerance": {
+        "value": "0.1mm"
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "TolNumValue": "0.1mm"
+      },
+      "placement": {
+        "origin_mm": [
+          0.0,
+          13.0,
+          0.0
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.8"
+        ],
+        "face_normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "spread": true,
+        "inferred": true
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "PMI023",
+      "name": "同心度.2",
+      "kind": "concentricity",
+      "type": "FTA_Concentricity",
+      "text": "同心度.2",
+      "value": null,
+      "tolerance": {
+        "value": "0.1mm"
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "TolNumValue": "0.1mm"
+      },
+      "placement": {
+        "origin_mm": [
+          0.0,
+          99.955918,
+          2.5
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.13",
+          "几何部件.n1",
+          "几何部件.n3"
+        ],
+        "face_normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "surface_points": {
+          "plus": [
+            0.0,
+            99.955918,
+            2.5
+          ],
+          "minus": [
+            -0.0,
+            99.955918,
+            -2.5
+          ]
+        },
+        "spread": true,
+        "inferred": true
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "PMI024",
+      "name": "简单基准.2",
+      "kind": "datum",
+      "type": "FTA_DatumSimple",
+      "text": "B",
+      "value": null,
+      "tolerance": null,
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "Label": "B"
+      },
+      "label": "B",
+      "placement": {
+        "origin_mm": [
+          0.0,
+          189.0,
+          -0.0
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.13",
+          "几何部件.n1",
+          "几何部件.n3"
+        ],
+        "face_normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "spread": true,
+        "inferred": true
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "PMI025",
+      "name": "基准参考系.2",
+      "kind": "datum_reference_frame",
+      "type": "FTA_ReferenceFrame",
+      "text": "B",
+      "value": null,
+      "tolerance": null,
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "Box1": "B"
+      },
+      "label": "B",
+      "placement": {
+        "origin_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "face_normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "spread": true,
+        "inferred": true
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "PMI026",
+      "name": "圆跳动度.1",
+      "kind": "annotation",
+      "type": "FTA_CircularRunOut",
+      "text": "圆跳动度.1",
+      "value": null,
+      "tolerance": {
+        "value": "0.05mm"
+      },
+      "prefix_suffix": null,
+      "associated_feature_ids": [
+        "Part/旋转体.1"
+      ],
+      "association_method": "annotation_surface_feature",
+      "source": "Part.AnnotationSets[1].Annotations",
+      "readability": "metadata_only",
+      "geometry_link": "确定",
+      "parameter_values": {
+        "TolNumValue": "0.05mm"
+      },
+      "placement": {
+        "origin_mm": [
+          0.0,
+          0.0,
+          2.9
+        ],
+        "axis": null,
+        "source": "feature_face_surface",
+        "components": [
+          "几何部件.7"
+        ],
+        "face_normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "surface_points": {
+          "plus": [
+            0.0,
+            0.0,
+            2.9
+          ],
+          "minus": [
+            0.0,
+            0.0,
+            -2.9
+          ]
+        },
+        "spread": true,
+        "inferred": true
+      },
+      "view": {
+        "name": "正视图",
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "plane": [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    }
+  ],
+  "manufacturing_requirements": {
+    "material": {
+      "name": "30CrMnSiNi2A",
+      "source": "CATIA_parameter"
+    },
+    "heat_treatments": [
+      {
+        "text": "热处理σb=1665±100MPa",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "热处理按HB5013-1996规定的Ⅲ类级别检查",
+        "source": "CATIA_parameter"
+      }
+    ],
+    "surface_treatments": [],
+    "technical_notes": [
+      {
+        "text": "1: 发蓝。",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "1: 30CrMnSiNi2A/GJB1951-1994,GJB1951A-2020",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "零组件代号: A066Z-107",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "零组件名称: 压紧活塞杆",
+        "source": "CATIA_parameter"
+      }
+    ]
+  },
+  "annotation_types": {},
+  "warnings": [
+    "主轮廓解析：外圆段 6、端面 7、锥面 0；尺寸挂到轮廓段 8 条。",
+    "已将 16 条非尺寸标注的锚点落到引用特征的 BRep 表面上（含上下轮廓点，inferred）。"
+  ]
+}

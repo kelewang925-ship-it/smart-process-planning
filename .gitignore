@@ -12,3 +12,6 @@ frontend/src/api/data/agent-conversations.json
 backend/target/
 backend/.env
 frontend/shots/
+
+.venv-cad/
+frontend/vite-runtime*.log

@@ -1,4 +1,5 @@
 import { masterDataRequest } from './localMasterData.js';
+import { featureLibraryRequest } from './localFeatureLibrary.js';
 import { algorithmRequest, instanceRequest } from './localProcessData.js';
 import { accountsRequest, localIdentity } from './localAccounts.js';
 import { randomUUID } from 'node:crypto';
@@ -92,6 +93,7 @@ export function demoRequest(db, url, { role, method, data, idempotencyKey, agent
     throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作');
   }
   if (area === 'master-data') return masterDataRequest(db, parts, method, data, user);
+  if (area === 'feature-library' && parts.length <= 2) return featureLibraryRequest(db, parts, method, data, user);
   if (area === 'instances') return instanceRequest(db, parts, method, user);
   if (area === 'tasks' || area === 'files') return taskRequest(db, parts, method, data, user, idempotencyKey);
   if (area === 'workflows' || area === 'workflow-versions') return workflowRequest(db, parts, method, data, user, url.searchParams);

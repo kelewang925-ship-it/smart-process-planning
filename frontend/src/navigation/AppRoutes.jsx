@@ -14,6 +14,7 @@ import KnowledgeReviews from '../features/catalog/KnowledgeReviews';
 import { Scenes, Skills, Tools } from '../features/admin/Management';
 import Settings from '../features/admin/Settings';
 import CadAnalysisPage from '../features/cad-analysis/CadAnalysisPage';
+import FeatureLibraryPage from '../features/cad-analysis/FeatureLibraryPage';
 
 const pages = {
   '/tasks': TaskList,
@@ -27,6 +28,7 @@ const pages = {
   '/rules': Rules,
   '/resources': Resources,
   '/master-data': MasterData,
+  '/feature-library': FeatureLibraryPage,
   '/instances': Instances,
   '/tools': Tools,
   '/skills': Skills,

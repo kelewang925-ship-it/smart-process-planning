@@ -437,12 +437,147 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
 .drop b{display:block;font-size:14px;margin-bottom:4px}
 .drop p{margin:0;font-size:12.5px;color:var(--muted)}
 .fmt{display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+
+/* ============ 加工特征层 ============ */
+/* 顶部阶段条 */
+.steps{display:flex;align-items:center;gap:0;background:#fff;border:1px solid var(--line);border-radius:var(--r);
+  padding:11px 16px;margin:0 0 12px}
+.steps .step{display:flex;align-items:center;gap:9px;min-width:0}
+.steps .step i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;
+  font-size:11.5px;font-weight:600;background:#eef2f7;color:#8d9cb0;border:1px solid #e0e7ef;flex:0 0 auto}
+.steps .step div{display:flex;flex-direction:column;min-width:0}
+.steps .step span{font-size:13px;color:#5c6b80;white-space:nowrap}
+.steps .step em{font-style:normal;font-size:11.5px;color:#93a3b6;white-space:nowrap}
+.steps .step.done i{background:var(--g-bg);color:var(--g);border-color:var(--g-bd)}
+.steps .step.done span{color:#1f3348;font-weight:500}
+.steps .step.cur i{background:var(--primary);color:#fff;border-color:var(--primary);box-shadow:0 0 0 3px rgba(22,119,255,.12)}
+.steps .step.cur span{color:var(--primary-ink);font-weight:600}
+.steps .step.cur em{color:var(--primary)}
+.steps .sbar{flex:1;height:1px;background:#e6ebf2;margin:0 14px;min-width:16px}
+
+/* 树的分段切换 */
+.seg{display:flex;gap:2px;padding:7px 8px;border-bottom:1px solid var(--line);background:#fafcfe}
+.seg button{flex:1;height:26px;border:1px solid transparent;background:transparent;border-radius:5px;
+  font-size:12.5px;color:#5d6c81;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.seg button:hover{background:#eff4fa;color:#25507f}
+.seg button.on{background:#fff;border-color:#cfdded;color:var(--primary-ink);font-weight:600;
+  box-shadow:0 1px 2px rgba(20,50,90,.06)}
+.seg .cnt{font-size:11px;color:#8794a6;background:#eef2f7;border-radius:8px;padding:0 5px;line-height:15px}
+.seg button.on .cnt{background:#e8f1ff;color:var(--primary-ink)}
+
+/* 树里的定义行 / 参数摘要 */
+.dcode-line{font-size:10.5px;color:#9aa8ba;font-family:ui-monospace,Consolas,monospace;padding:1px 10px 3px 24px;
+  letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow.mfg{height:auto;min-height:40px;padding:5px 8px;align-items:center}
+.frow.mfg .ic{align-self:flex-start;margin-top:3px}
+.frow.mfg .txt{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 auto}
+.frow.mfg .nm{font-size:12.5px;line-height:1.35}
+.frow.mfg .msum{font-size:10.5px;color:#93a1b3;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;letter-spacing:.1px;font-family:ui-monospace,Consolas,monospace}
+.frow.mfg.on .msum{color:#8a6a3a}
+.frow.mfg .st{align-self:center}
+.tghead .cnt.warn{color:#b42318;background:#fff0ec;border-color:#fedcd5}
+.tempty{padding:18px 12px;font-size:12.5px;color:#7d8b9e;line-height:1.7}
+.tempty b{display:block;color:#39495f;font-size:13px;margin-bottom:5px}
+
+/* 右栏：角色表 / 参数表 */
+.rb{border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.rbr{display:flex;align-items:flex-start;gap:8px;padding:7px 10px;border-bottom:1px solid #f0f4f9;font-size:12.5px}
+.rbr:last-child{border-bottom:0}
+.rbr{align-items:center}
+.rbr .rn{display:flex;align-items:center;gap:6px;flex:0 0 112px;color:#2b3d54;white-space:nowrap}
+.rbr .rn i{width:8px;height:8px;border-radius:2px;flex:0 0 auto}
+.rbr .rn b{font-size:10px;font-weight:500;color:#8a97a8;border:1px solid #e2e8f0;border-radius:3px;
+  padding:0 3px;line-height:13px;margin-left:2px;background:#fafcfe;white-space:nowrap;flex:0 0 auto}
+.rbr .rn b.opt{color:#98a4b4;border-style:dashed;background:#fff}
+.rbr .rf{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.rbr .unb{font-size:11.5px;color:#b0913f;background:#fff9ec;border:1px dashed #f0dcb4;border-radius:3px;padding:0 5px}
+.ptb{width:100%;border-collapse:collapse;font-size:12.5px}
+.ptb th{text-align:left;font-weight:500;color:#7d8b9e;font-size:11.5px;padding:5px 8px;
+  border-bottom:1px solid var(--line);background:#fafcfe;white-space:nowrap}
+.ptb td{padding:6px 8px;border-bottom:1px solid #f2f5f9;color:#243449}
+.ptb tr:last-child td{border-bottom:0}
+.ptb .unit{font-size:11px;color:#8d9aad}
+.tag.src{border-style:solid;font-size:11px;line-height:17px;padding:0 5px;margin:0;white-space:nowrap}
+.tag.src.c{background:#edf8f1;border-color:#d3eadb;color:#13623c}
+.tag.src.b{background:#edf5ff;border-color:#d3e6ff;color:#0b56b3}
+.tag.src.o{background:#fff5e5;border-color:#f6dfb9;color:#824600}
+.tag.src.n{background:#f4f6f9;border-color:#e4eaf1;color:#5b6a7e}
+
+/* 待处理 */
+.miss{display:flex;flex-wrap:wrap;gap:5px}
+.mchip{font-size:12px;color:#a35a00;background:#fff5e5;border:1px solid #f6dfb9;border-radius:4px;padding:1px 7px}
+.cand{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed #eef1f5;font-size:12.5px}
+.cand:last-child{border-bottom:0}
+.cand .cid{color:#0b56b3}
+.cand .cty{color:#5b6a7e}
+.cand .chint{color:#8b98aa;font-size:11.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cand .btn{flex:0 0 auto}
+
+/* 底部：统计条与加工特征表 */
+.mstat,.pstat{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:6px;
+  background:#fafcfe;padding:8px 4px;margin-bottom:12px;overflow:hidden}
+.mstat>div,.pstat>div{display:flex;flex-direction:column;align-items:center;padding:0 16px;border-right:1px solid #edf1f7;min-width:0}
+.mstat>div:last-child,.pstat>div:last-child{border-right:0}
+.mstat b,.pstat b{font-size:17px;line-height:1.2;color:#1f3348;font-variant-numeric:tabular-nums}
+.mstat b.ok,.pstat b.ok{color:var(--g)}
+.mstat b.warn,.pstat b.warn{color:#b45309}
+.pstat b.gen{color:var(--primary-ink)}
+.mstat span,.pstat span{font-size:11.5px;color:#8794a6;white-space:nowrap}
+.mstat .grow,.pstat .grow{flex:1;flex-direction:row;justify-content:flex-end;gap:8px}
+.mstat .grow span{overflow:hidden;text-overflow:ellipsis}
+.mempty{padding:26px 18px;text-align:center;color:#66768c;font-size:13px}
+.mempty b{display:block;font-size:14.5px;color:#22364e;margin-bottom:6px}
+.mempty p{max-width:620px;margin:0 auto 14px;line-height:1.75;font-size:12.5px;color:#75849a}
+.mfg-tb,.plan-tb{width:100%;border-collapse:collapse;font-size:12.5px}
+.mfg-tb th,.plan-tb th{text-align:left;font-weight:500;font-size:11.5px;color:#7d8b9e;padding:7px 9px;
+  border-bottom:1px solid var(--line);background:#fafcfe;white-space:nowrap}
+.mfg-tb td,.plan-tb td{padding:8px 9px;border-bottom:1px solid #f2f5f9;vertical-align:middle}
+.mfg-tb tr:last-child td,.plan-tb tr:last-child td{border-bottom:0}
+.mfg-tb tbody tr,.plan-tb tbody tr{cursor:pointer}
+.mfg-tb tbody tr:hover,.plan-tb tbody tr:hover{background:#f7fafd}
+.mfg-tb tr.on{background:#eef5ff}
+.mfg-tb .mid{color:#0b56b3;margin-right:6px}
+.mfg-tb .mgeo,.plan-tb .mgeo{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#5b6a7e;
+  background:#f2f5f9;border-radius:3px;padding:0 4px;margin-right:6px}
+.mfg-tb .mcode,.plan-tb .mcode{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#2b3d54}
+.mfg-tb .mver,.plan-tb .mver{font-size:11px;color:#98a4b4;margin-left:5px}
+.mfg-tb .mpar{color:#4d5f76;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mfg-tb .mop{white-space:nowrap}
+.lnk{border:0;background:none;color:var(--primary-ink);font-size:12.5px;padding:0 6px}
+.lnk:hover{text-decoration:underline}
+.cov{display:flex;align-items:center;gap:7px;min-width:92px}
+.covbar{flex:1;height:5px;border-radius:3px;background:#eef2f7;overflow:hidden;min-width:44px}
+.covbar i{display:block;height:100%;background:#52c41a;border-radius:3px}
+.covbar i.part{background:#fa8c16}
+.covbar i.block{background:#d4380d}
+.covtx{font-size:11px;color:#7d8b9e;font-variant-numeric:tabular-nums;flex:0 0 auto}
+.plan-tb tr.skip{background:#fcfdfe}
+.plan-tb tr.skip td{color:#a3aebd}
+.plan-tb tr.gen{background:#f2fbf5}
+.gcell{width:74px;color:#98a4b4}
+.okmark{color:#1f9254;font-weight:700}
+.okmark.tick{animation:pop .22s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+.skipmark{font-size:11.5px;color:#a3aebd}
+
+/* 表单行 */
+.fl{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:13px}
+.fl>span{flex:0 0 68px;color:#5b6a7e}
+.sel{height:32px;border:1px solid #cfdae6;border-radius:6px;padding:0 8px;background:#fff;min-width:0;flex:1}
+
+@media (max-width:1240px){
+  .steps{padding:10px 12px}
+  .steps .step em{display:none}
+  .steps .sbar{margin:0 8px}
+  .mstat>div,.pstat>div{padding:0 10px}
+}
 </style>
 </head>
 <body data-role="engineer">
 <aside class="side">
   <div class="brand"><span class="brand-mark">智</span><span>智能工艺系统</span></div>
-  <nav class="nav" aria-label="主导航"><div class="nav-group">工艺编制</div><a class="nav-link" href="01-智能工艺任务.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>智能工艺任务</span><span class="nav-badge">5</span></a><a class="nav-link" href="02-工艺编制工作台.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M9 10h12"/></svg><span>工艺编制工作台</span></a><a class="nav-link on" aria-current="page" href="15-三维模型解析.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8l-9-4.5L3 8v8l9 4.5z"/><path d="M3.3 7.8L12 12.3l8.7-4.5M12 21.3v-9"/></svg><span>三维模型解析</span></a><a class="nav-link" href="03-工作流管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8.2 6H13a4 4 0 0 1 4 4v5.8"/></svg><span>工作流管理</span></a><a class="nav-link" href="04-工作流编排.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-6M4 11V3M12 21v-9M12 8V3M20 21v-4M20 13V3"/><path d="M1 13h6M9 8h6M17 15h6"/></svg><span>工作流编排</span></a><div class="nav-group">工艺数据</div><a class="nav-link" href="05-知识库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>知识库</span></a><a class="nav-link" href="06-知识审核.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.6 2.6 4.6-5.6"/></svg><span>知识审核</span><span class="nav-badge">3</span></a><a class="nav-link" href="07-规则库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5.5L12 2 4 5.5V12c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg><span>规则库</span></a><a class="nav-link" href="08-工艺资源库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8l-9-4.5L3 8v8l9 4.5z"/><path d="M3.3 7.8L12 12.3l8.7-4.5M12 21.3v-9"/></svg><span>工艺资源库</span></a><a class="nav-link" href="13-工艺实例库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5L12 3l9 4.5-9 4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/></svg><span>工艺实例库</span></a><a class="nav-link" href="14-工艺基础数据.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg><span>工艺基础数据</span></a><div class="nav-group">系统配置</div><a class="nav-link" href="09-工具管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l7.5-7.5"/><path d="M14 4.5a4.5 4.5 0 0 0 5.5 5.5l-2 2-3.5-3.5z"/><path d="M12.5 8L5 15.5 8.5 19 16 11.5z"/></svg><span>工具管理</span></a><a class="nav-link" href="10-技能管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21.5h4"/><path d="M12 2a6 6 0 0 0-3.5 10.9V16h7v-3.1A6 6 0 0 0 12 2z"/></svg><span>技能管理</span></a><a class="nav-link" href="11-工艺场景.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span>工艺场景</span></a><a class="nav-link" href="12-系统管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/></svg><span>系统管理</span></a></nav>
+  <nav class="nav" aria-label="主导航"><div class="nav-group">工艺编制</div><a class="nav-link" href="01-智能工艺任务.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>智能工艺任务</span><span class="nav-badge">5</span></a><a class="nav-link" href="02-工艺编制工作台.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M9 10h12"/></svg><span>工艺编制工作台</span></a><a class="nav-link on" aria-current="page" href="15-三维模型解析.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8l-9-4.5L3 8v8l9 4.5z"/><path d="M3.3 7.8L12 12.3l8.7-4.5M12 21.3v-9"/></svg><span>三维模型解析</span></a><a class="nav-link" href="03-工作流管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8.2 6H13a4 4 0 0 1 4 4v5.8"/></svg><span>工作流管理</span></a><a class="nav-link" href="04-工作流编排.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-6M4 11V3M12 21v-9M12 8V3M20 21v-4M20 13V3"/><path d="M1 13h6M9 8h6M17 15h6"/></svg><span>工作流编排</span></a><div class="nav-group">工艺数据</div><a class="nav-link" href="05-知识库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>知识库</span></a><a class="nav-link" href="06-知识审核.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.6 2.6 4.6-5.6"/></svg><span>知识审核</span><span class="nav-badge">3</span></a><a class="nav-link" href="07-规则库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5.5L12 2 4 5.5V12c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg><span>规则库</span></a><a class="nav-link" href="08-工艺资源库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8l-9-4.5L3 8v8l9 4.5z"/><path d="M3.3 7.8L12 12.3l8.7-4.5M12 21.3v-9"/></svg><span>工艺资源库</span></a><a class="nav-link" href="13-工艺实例库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5L12 3l9 4.5-9 4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/></svg><span>工艺实例库</span></a><a class="nav-link" href="14-工艺基础数据.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg><span>工艺基础数据</span></a><a class="nav-link" href="16-加工特征库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16.5" r="2.5"/></svg><span>加工特征库</span></a><div class="nav-group">系统配置</div><a class="nav-link" href="09-工具管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l7.5-7.5"/><path d="M14 4.5a4.5 4.5 0 0 0 5.5 5.5l-2 2-3.5-3.5z"/><path d="M12.5 8L5 15.5 8.5 19 16 11.5z"/></svg><span>工具管理</span></a><a class="nav-link" href="10-技能管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21.5h4"/><path d="M12 2a6 6 0 0 0-3.5 10.9V16h7v-3.1A6 6 0 0 0 12 2z"/></svg><span>技能管理</span></a><a class="nav-link" href="11-工艺场景.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span>工艺场景</span></a><a class="nav-link" href="12-系统管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/></svg><span>系统管理</span></a></nav>
   <div class="side-foot"><b>离线演示</b>数据与工艺依据均为模拟<br>刷新后重置 · v0.1</div>
 </aside>
 <header class="top">
@@ -462,14 +597,24 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
 <div class="head">
   <div>
     <h1>三维模型解析</h1>
-    <p>上传 CATIA 原生零件或 STEP，服务端完成几何导入、加工特征识别与逐面网格化；在页面内检查识别结果、点击几何面建立特征映射，确认后进入工艺路线生成。</p>
+    <p>上传 CATIA 原生零件或 STEP，服务端完成几何导入、加工特征识别与逐面网格化；生成加工特征时按特征库的定义把面组收敛成有加工语义的特征实例，核对后进入工艺路线生成。</p>
   </div>
   <div class="actions">
     <button class="btn" onclick="openUpload()">上传 CATPart</button>
     <button class="btn" onclick="startParse('P02_radial_holes.CATPart')">重新解析</button>
     <button class="btn" onclick="exportJson()">导出 features.json</button>
-    <button class="btn pri" onclick="openConfirm()">确认进入工艺路线</button>
+    <button class="btn pri" id="btnGen" onclick="openPlan()">生成加工特征</button>
   </div>
+</div>
+
+<div class="steps" id="steps">
+  <div class="step done"><i>1</i><div><span>几何解析</span><em>4.50 s · 18 面</em></div></div>
+  <div class="sbar"></div>
+  <div class="step cur" id="stp2"><i>2</i><div><span>生成加工特征</span><em id="stp2em">待生成</em></div></div>
+  <div class="sbar"></div>
+  <div class="step" id="stp3"><i>3</i><div><span>核对特征</span><em id="stp3em">—</em></div></div>
+  <div class="sbar"></div>
+  <div class="step" id="stp4"><i>4</i><div><span>确认进路线</span><em id="stp4em">—</em></div></div>
 </div>
 
 <div class="fbar" id="fbar"></div>
@@ -477,6 +622,10 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
 <div class="mlay">
   <aside class="panel">
     <div class="p-h"><h2>特征树</h2><span class="aux" id="treeCnt">—</span></div>
+    <div class="seg" id="treeSeg">
+      <button class="on" data-v="geo" onclick="setTreeView('geo')">几何特征</button>
+      <button data-v="mfg" onclick="setTreeView('mfg')">加工特征<span class="cnt" id="mfgCnt">0</span></button>
+    </div>
     <div class="tree" id="tree"></div>
     <div class="tree-foot" id="treeFoot"></div>
   </aside>
@@ -502,10 +651,11 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
       </div>
       <div class="vhint">拖动旋转 · 滚轮缩放 · 单击选面 · Ctrl 多选</div>
       <div class="vstat" id="vstatBar">—</div>
-      <div class="vlegend">
+      <div class="vlegend" id="vlegend">
         <div><i style="background:#9fb0c4"></i>未选中</div>
         <div><i style="background:#1677ff"></i>已选几何面</div>
         <div><i style="background:#fa8c16"></i>当前特征面组</div>
+        <div class="lg-role" id="lgRole" style="display:none"><i style="background:#722ed1"></i>角色绑定</div>
       </div>
       <div class="vload" id="vload"><div><div class="spin"></div><div id="vloadTxt">正在重新解析…</div></div></div>
     </div>
@@ -521,6 +671,7 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
   <div class="btabs">
     <button class="btab on" data-tab="pipe" onclick="tab('pipe')">解析流水线</button>
     <button class="btab" data-tab="map" onclick="tab('map')">面映射表<span class="cnt" id="mapCnt">18</span></button>
+    <button class="btab" data-tab="mfg" onclick="tab('mfg')">加工特征<span class="cnt" id="mfgTabCnt">0</span></button>
     <button class="btab" data-tab="diag" onclick="tab('diag')">解析诊断<span class="cnt" id="diagCnt">5</span></button>
     <button class="btab" data-tab="json" onclick="tab('json')">features.json</button>
   </div>
@@ -580,6 +731,7 @@ document.addEventListener('click',e=>{
 /* ===================== 三维模型解析 ===================== */
 const PFX='S001-F';
 const fid=n=>PFX+String(n).padStart(6,'0');
+const fsid=n=>'S'+n;
 const faceById=id=>DB?DB.faces.find(f=>f.id===id):null;
 const featById=id=>DB?DB.features.find(f=>f.id===id):null;
 
@@ -587,6 +739,19 @@ let DB=null, QUADS=[], PICK=[], HOLESP=[], FSTAT=new Map(), stageState=[];
 const F2F={};
 const SEL=new Set();
 let HOVER=null, FEAT=null, curTab='pipe';
+
+/* 加工特征层：几何特征是解析产物，加工特征是「几何特征 × 特征库定义」生成出来的实例 */
+let MF=null, MFSTATE='none', MFI=null, PEND=null, treeView='geo', planBusy=false;
+const ROLEMAP={};
+const ROLE_COLORS=[
+  {hex:'#722ed1',rgb:[114,46,209]},
+  {hex:'#13c2c2',rgb:[19,194,194]},
+  {hex:'#eb2f96',rgb:[235,47,150]},
+  {hex:'#52c41a',rgb:[82,196,26]},
+  {hex:'#fa8c16',rgb:[250,140,22]}
+];
+const VERDICT={matched:['g','已匹配'],partial:['o','缺角色'],blocked:['r','定义未发布']};
+const MSTAT={pending:['p','待核'],confirmed:['c','已核'],incomplete:['o','缺参数'],rejected:['r','已驳回']};
 const collapsed=new Set();
 const view={yaw:-0.62,pitch:0.36,zoom:1,wire:false};
 
@@ -761,7 +926,9 @@ function render(){
     const lam=Math.max(0,it.n[0]*LIGHT[0]+it.n[1]*LIGHT[1]+it.n[2]*LIGHT[2]);
     let base=steel(0.06+Math.min(1,lam/0.78));
     const isSel=SEL.has(f), isFeat=FEAT&&F2F[f]===FEAT, isHov=HOVER===f;
+    const rl=ROLEMAP[f]||null;
     if(isFeat) base=mixc(base,[250,140,22],0.58);
+    if(rl) base=mixc(base,rl.rgb,0.16);
     if(isSel) base=mixc(base,[22,119,255],0.62);
     else if(isHov&&!isFeat) base=mixc(base,[64,169,255],0.3);
     const p=it.pts;
@@ -772,15 +939,15 @@ function render(){
     ctx.lineTo(p[3][0],p[3][1]);
     ctx.closePath();
     if(view.wire){
-      ctx.strokeStyle=isSel?'#0958d9':(isFeat?'#d46b08':'#93a7bc');
-      ctx.lineWidth=isSel||isFeat?1.3:0.6;
+      ctx.strokeStyle=isSel?'#0958d9':(rl?rl.hex:(isFeat?'#d46b08':'#93a7bc'));
+      ctx.lineWidth=isSel||isFeat||rl?1.3:0.6;
       ctx.stroke();
       continue;
     }
     const c=rgb(base);
     ctx.fillStyle=c; ctx.fill();
-    ctx.strokeStyle=c;
-    ctx.lineWidth=0.85;
+    ctx.strokeStyle=rl?rl.hex:c;
+    ctx.lineWidth=rl?2:0.85;
     ctx.lineJoin='round';
     ctx.stroke();
     let any=false;
@@ -859,6 +1026,7 @@ function drawHoles(s,cx,cy){
     };
     const isSel=SEL.has(h.f);
     const isFeat=FEAT&&F2F[h.f]===FEAT;
+    const rl=ROLEMAP[h.f]||null;
     ctx.save(); path(); ctx.clip();
     let g;
     if(Math.hypot(bx-mx,by-my)<6){
@@ -875,14 +1043,15 @@ function drawHoles(s,cx,cy){
       g.addColorStop(1,'#222932');
     }
     ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-    if(isSel||isFeat){
-      ctx.fillStyle=isSel?'rgba(22,119,255,.62)':'rgba(250,140,22,.62)';
+    if(isSel||isFeat||rl){
+      const tint=isSel?'rgba(22,119,255,.62)':(isFeat?'rgba(250,140,22,.62)':('rgba('+rl.rgb.join(',')+',.58)'));
+      ctx.fillStyle=tint;
       ctx.fillRect(0,0,W,H);
     }
     ctx.restore();
     path();
-    ctx.strokeStyle=isSel?'#0958d9':(isFeat?'#d46b08':'rgba(34,44,56,.5)');
-    ctx.lineWidth=isSel||isFeat?1.7:0.9;
+    ctx.strokeStyle=isSel?'#0958d9':(rl?rl.hex:(isFeat?'#d46b08':'rgba(34,44,56,.5)'));
+    ctx.lineWidth=isSel||isFeat||rl?1.7:0.9;
     ctx.stroke();
     HOLESP.push({f:h.f,pts,z:zs/pts.length});
   });
@@ -983,6 +1152,7 @@ function ic(k){
 const REV={confirmed:['c','已确认'],pending:['p','待确认'],ambiguous:['a','待判定']};
 function renderTree(){
   if(!DB) return;
+  if(treeView==='mfg'){ renderMfgTree(); return; }
   const el=document.getElementById('tree');
   let h='';
   GRP.forEach(g=>{
@@ -1011,6 +1181,90 @@ function renderTree(){
     +'待确认 <b>'+pend+'</b> · 未归属面 <b>'+un.length+'</b> · 映射 <b>'+DB.faces.length+'/'+DB.model.faceCount+'</b>';
 }
 
+/* ---------- 加工特征层：树 ---------- */
+function setTreeView(v){
+  if(v===treeView) return;
+  treeView=v;
+  Array.from(document.querySelectorAll('#treeSeg button')).forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  if(v==='geo'){ MFI=null; PEND=null; clearRoleMap(); }
+  else { FEAT=null; SEL.clear(); }
+  render(); renderTree(); renderDetail(); renderStatBar(); renderBottom();
+}
+function clearRoleMap(){ Object.keys(ROLEMAP).forEach(k=>delete ROLEMAP[k]); }
+function mfgIcon(code){
+  if(/HOLE/.test(code)) return 'hole';
+  if(/CHAMFER|TAPER/.test(code)) return 'chamfer';
+  if(/FLAT|FACE|POCKET|GROOVE/.test(code)) return 'plane';
+  return 'cyl';
+}
+function mfgSummary(it){
+  const p=(it.params||[]).slice(0,2).map(x=>x[1]).filter(Boolean);
+  return p.join(' · ');
+}
+function mfgGroups(){
+  const g=new Map();
+  if(!MF) return [];
+  MF.instances.forEach(it=>{
+    if(!g.has(it.code)) g.set(it.code,{code:it.code,name:it.defName,version:it.defVersion,items:[]});
+    g.get(it.code).items.push(it);
+  });
+  return Array.from(g.values());
+}
+function renderMfgTree(){
+  const el=document.getElementById('tree');
+  const cnt=document.getElementById('mfgCnt');
+  const foot=document.getElementById('treeFoot');
+  if(!MF){ el.innerHTML='<div class="tempty">未加载加工特征数据</div>'; return; }
+  if(MFSTATE!=='generated'){
+    cnt.textContent='0';
+    el.innerHTML='<div class="tempty"><b>尚未生成加工特征</b>'
+      +'几何解析已完成，共 '+MF.plan.length+' 项几何特征。'
+      +'生成时按特征库定义把面组收敛成有加工语义的特征实例。</div>'
+      +'<button class="btn sm pri" style="width:calc(100% - 16px);margin:0 8px 8px" onclick="openPlan()">生成加工特征</button>';
+    document.getElementById('treeCnt').textContent='—';
+    foot.innerHTML='已匹配 <b>'+MF.plan.filter(p=>p.verdict==='matched').length+'</b> · 缺角色 <b>'
+      +MF.plan.filter(p=>p.verdict==='partial').length+'</b> · 未发布 <b>'
+      +MF.plan.filter(p=>p.verdict==='blocked').length+'</b>';
+    return;
+  }
+  const groups=mfgGroups();
+  cnt.textContent=MF.instances.length;
+  let h='';
+  groups.forEach(g=>{
+    const key='m:'+g.code, cl=collapsed.has(key);
+    const open=MFI&&g.items.some(x=>x.id===MFI);
+    h+='<div class="tghead'+(cl?' cl':'')+'" onclick="toggleGrp(\''+key+'\')"><span class="arw">▾</span>'
+      +esc(g.name)+'<span class="cnt">'+g.items.length+'</span></div>';
+    if(cl) return;
+    h+='<div class="dcode-line">'+esc(g.code)+' · '+esc(g.version)+'</div>';
+    g.items.forEach(it=>{
+      const st=MSTAT[it.status]||['p',it.status];
+      h+='<button class="frow mfg'+(MFI===it.id?' on':'')+'" onclick="selectMfg(\''+it.id+'\')" title="'+esc(it.id)+' · '+esc(it.defName)+' · '+esc(it.geo)+'">'
+        +ic(mfgIcon(it.code))+'<span class="txt"><span class="nm">'+esc(it.note||it.defName)+'</span>'
+        +'<span class="msum">'+esc(mfgSummary(it))+'</span></span>'
+        +'<span class="st '+st[0]+'">'+st[1]+'</span></button>';
+    });
+  });
+  const pd=MF.pending||[];
+  h+='<div class="tghead'+(collapsed.has('pd')?' cl':'')+'" onclick="toggleGrp(\'pd\')"><span class="arw">▾</span>待处理'
+    +'<span class="cnt warn">'+pd.length+'</span></div>';
+  if(!collapsed.has('pd')){
+    h+=pd.map(x=>{
+      const bad=x.kind==='draft_def';
+      return '<button class="frow'+(PEND===x.id?' on':'')+'" onclick="selectPending(\''+x.id+'\')">'
+        +ic(bad?'chamfer':'plane')+'<span class="nm">'+esc(x.name)+'</span>'
+        +'<span class="st '+(bad?'r':'o')+'">'+(bad?'定义未发布':'缺 '+x.missing.length+' 角色')+'</span></button>';
+    }).join('');
+  }
+  el.innerHTML=h;
+  const conf=MF.instances.filter(i=>i.status==='confirmed').length;
+  document.getElementById('treeCnt').textContent=MF.instances.length+' 实例';
+  foot.innerHTML='<b>'+MF.instances.length+'</b> 项加工特征 · <b>'+groups.length+'</b> 个定义<br>'
+    +'已确认 <b>'+conf+'</b> · 待核对 <b>'+(MF.instances.length-conf)+'</b> · 待处理 <b>'+pd.length+'</b>';
+}
+
+function renderMfgDetailPlaceholder(){}
+
 /* ---------- 右：属性面板 ---------- */
 function reqRow(r){
   const v=r[1];
@@ -1025,6 +1279,7 @@ function renderDetail(){
   const t=document.getElementById('dTitle');
   const sub=document.getElementById('dSub');
   if(!DB){ box.innerHTML=''; return; }
+  if(MFI||PEND){ renderMfgDetail(); return; }
 
   /* 1. 选中几何面：先看面，再进特征 */
   if(SEL.size){
@@ -1104,7 +1359,28 @@ function renderDetail(){
     return;
   }
 
-  /* 3. 空选：模型信息 */
+  /* 3. 加工特征视图未生成 */
+  if(treeView==='mfg'&&MFSTATE!=='generated'&&MF){
+    t.textContent='加工特征'; sub.textContent='未生成';
+    const c=planCounts();
+    box.innerHTML='<div class="fhead"><div><h3>还没有加工特征</h3>'
+      +'<div class="sub">几何解析已完成 · '+MF.plan.length+' 项几何特征</div></div></div>'
+      +'<div class="facts"><span class="pill g"><span class="dot"></span>几何已解析</span>'
+      +'<span class="pill n"><span class="dot"></span>加工特征 0</span></div>'
+      +'<div class="sec-t first"><span>需先处理的三类情况</span></div>'
+      +'<dl class="dl-tight">'
+      +'<div class="full"><dt>已匹配</dt><dd>'+c.matched+' 项 · 必需角色齐，可直接生成</dd></div>'
+      +'<div class="full"><dt>缺角色</dt><dd>'+c.partial+' 项 · 需补绑后才能算参数</dd></div>'
+      +'<div class="full"><dt>定义未发布</dt><dd>'+c.blocked+' 项 · 命中的是草稿，不参与生成</dd></div>'
+      +'</dl>'
+      +'<div class="notice n" style="margin:12px 0 0"><b>生成做什么</b>'
+      +'按特征库的定义，把几何面组收敛成有加工语义的特征实例：绑定角色、计算输出参数、'
+      +'记录定义版本。生成后可在左树按定义分组核对。</div>'
+      +'<button class="btn sm pri" style="width:100%;margin-top:12px" onclick="openPlan()">生成加工特征</button>';
+    return;
+  }
+
+  /* 4. 空选：模型信息 */
   const m=DB.model;
   t.textContent='模型信息'; sub.textContent='未选中';
   box.innerHTML='<div class="fhead"><div><h3>'+esc(m.partName)+'</h3><div class="sub">'+esc(m.fileName)+'</div></div></div>'
@@ -1124,6 +1400,218 @@ function renderDetail(){
     +'<div class="notice n" style="margin:0"><b>如何检查识别结果</b>单击模型上的几何面定位该面与其所属特征；'
     +'单击左侧特征可高亮它的全部面组；按住 Ctrl 多选面后可人工补录特征。</div>';
 }
+/* ---------- 加工特征层：详情 ---------- */
+function srcTag(x){
+  const m={'OCCT':['c','OCCT 精确'],'网格采样':['b','网格采样'],'人工':['o','人工'],'计算':['n','计算']};
+  const v=m[x]||['n',x];
+  return '<span class="tag src '+v[0]+'">'+esc(v[1])+'</span>';
+}
+function buildRoleMap(it){
+  clearRoleMap();
+  if(!it) return;
+  it.roleBindings.forEach((rb,i)=>{
+    const c=ROLE_COLORS[i%ROLE_COLORS.length];
+    (rb.faces||[]).forEach(f=>{ ROLEMAP[f]={hex:c.hex,rgb:c.rgb,role:rb.role}; });
+  });
+}
+function renderMfgDetail(){
+  const box=document.getElementById('dbox');
+  const t=document.getElementById('dTitle'), sub=document.getElementById('dSub');
+
+  /* 待处理项 */
+  if(PEND){
+    const pd=MF.pending.find(x=>x.id===PEND);
+    if(!pd){ box.innerHTML=''; return; }
+    const bad=pd.kind==='draft_def';
+    t.textContent='待处理'; sub.textContent=pd.id;
+    let h='<div class="fhead"><div><h3>'+esc(pd.name)+'</h3><div class="sub">'
+      +esc(pd.defName)+' '+esc(pd.defVersion)+' · 来源 '+esc(pd.geo)+'</div></div></div>'
+      +'<div class="facts"><span class="pill '+(bad?'r':'o')+'"><span class="dot"></span>'
+      +(bad?'定义未发布':'缺角色')+'</span><span class="pill n"><span class="dot"></span>'
+      +pd.missing.length+' 项未绑定</span></div>'
+      +'<div class="sec-t first"><span>缺失的角色</span></div><div class="miss">'
+      +pd.missing.map(m=>'<span class="mchip">'+esc(m)+'</span>').join('')
+      +'</div>';
+    if(bad){
+      h+='<div class="notice r" style="margin:12px 0 0"><b>定义还是草稿</b>'+esc(pd.msg)
+        +'</div><div class="aux" style="font-size:12.5px;margin-top:10px">草稿定义不参与参数计算——'
+        +'没有发布就没有经过反例验收，算出来的参数不能作为工艺依据。</div>'
+        +'<button class="btn sm" style="width:100%;margin-top:12px" onclick="toLibrary()">去加工特征库查看定义</button>';
+    }else{
+      h+='<div class="notice o" style="margin:12px 0 0"><b>补绑后可生成</b>'+esc(pd.msg)+'</div>'
+        +'<div class="sec-t"><span>候选面</span><span>按相邻关系推荐</span></div>';
+      (pd.candidates||[]).forEach(c=>{
+        h+='<div class="cand"><span class="cid mono-s" title="'+fid(c.face)+'">'+fsid(c.face)+'</span>'
+          +'<span class="cty">'+esc(c.type)+'</span><span class="chint">'+esc(c.hint)+'</span>'
+          +'<button class="btn sm" onclick="bindRole(\''+pd.id+'\')">绑定</button></div>';
+      });
+      h+='<div class="sec-t"><span>说明</span></div><div class="aux" style="font-size:12.5px">'
+        +'补绑只写入角色与面的对应关系，几何参数仍由 OCCT 从面本身测量，不因人工指定而改变。</div>';
+    }
+    box.innerHTML=h;
+    return;
+  }
+
+  /* 已生成的实例 */
+  const it=(MF.instances||[]).find(x=>x.id===MFI);
+  if(!it){ box.innerHTML=''; return; }
+  const geo=featById(it.geo);
+  const st=MSTAT[it.status]||['p',it.status];
+  const bound=it.roleBindings.filter(r=>r.faces&&r.faces.length).length;
+  t.textContent=it.id+' · '+it.defName; sub.textContent=it.code+' · '+it.defVersion;
+
+  let h='<div class="fhead"><div><h3>'+esc(it.defName)+'</h3><div class="sub">'
+    +esc(it.note||'')+' · 来源几何特征 '+esc(it.geo)+(geo?' '+esc(geo.name):'')+'</div></div></div>'
+    +'<div class="facts"><span class="pill '+st[0]+'"><span class="dot"></span>'+st[1]+'</span>'
+    +'<span class="pill n"><span class="dot"></span>角色 '+bound+'/'+it.roleBindings.length+'</span>'
+    +'<span class="pill n"><span class="dot"></span>'+esc(it.defVersion)+'</span></div>';
+
+  /* 角色 ↔ 面 */
+  h+='<div class="sec-t first"><span>角色 ↔ 几何面</span><span>点击面号在模型定位</span></div><div class="rb">';
+  it.roleBindings.forEach((rb,i)=>{
+    const c=ROLE_COLORS[i%ROLE_COLORS.length];
+    const fs=rb.faces||[];
+    h+='<div class="rbr"><span class="rn"><i style="background:'+c.hex+'"></i>'+esc(rb.role)
+      +(rb.required?'<b>必需</b>':'<b class="opt">可选</b>')+'</span><span class="rf">';
+    if(fs.length) h+=fs.map(f=>'<button class="fchip" onclick="selectFace(\''+f+'\',true)" title="'+fid(f)+'">'+fsid(f)+'</button>').join('');
+    else h+='<span class="unb">未绑定</span>';
+    h+='</span></div>';
+  });
+  h+='</div>';
+
+  /* 输出参数 */
+  if(!it.params||!it.params.length){
+    const miss=it.roleBindings.filter(r=>r.required&&(!r.faces||!r.faces.length)).map(r=>r.role);
+    h+='<div class="sec-t"><span>输出参数</span><span>未生成</span></div>'
+      +'<div class="notice o" style="margin:0"><b>参数未生成</b>'
+      +(it.code==='SHAFT_TAPER'?'命中的定义仍为草稿，未发布不参与参数计算。':'必需角色未齐（'
+        +esc(miss.join('、'))+'），补绑后重新生成。')
+      +'</div>';
+  }else{
+    h+='<div class="sec-t"><span>输出参数</span><span>'+it.params.length+' 项 · 每项带测量来源</span></div>'
+      +'<div class="tw"><table class="ptb"><thead><tr><th>参数</th><th>值</th><th>来源</th></tr></thead><tbody>';
+    it.params.forEach(x=>{
+      h+='<tr><td>'+esc(x[0])+'</td><td class="num">'+esc(x[1])+(x[2]&&x[2]!=='—'?' <span class="unit">'+esc(x[2])+'</span>':'')
+        +'</td><td>'+srcTag(x[3])+'</td></tr>';
+    });
+    h+='</tbody></table></div>';
+  }
+
+  /* 版本锁定 */
+  h+='<div class="sec-t"><span>定义版本</span></div>'
+    +'<div class="notice n" style="margin:0"><b>锁定在 '+esc(it.defVersion)+'</b>'
+    +'特征库后续升版不回溯本实例；如需按新版本重算，保留人工绑定的面号，重算后回到待核对。</div>';
+
+  /* 动作 */
+  h+='<div style="display:flex;gap:8px;margin-top:12px">'
+    +'<button class="btn sm pri" style="flex:1" onclick="confirmMfg(\''+it.id+'\')">确认本特征</button>'
+    +'<button class="btn sm" onclick="rejectMfg(\''+it.id+'\')">驳回</button></div>'
+    +'<button class="btn sm" style="width:100%;margin-top:8px" onclick="changeMfgDef(\''+it.id+'\')">更换定义 / 合并同组</button>'
+    +'<button class="btn sm" style="width:100%;margin-top:8px" onclick="toLibrary()">查看定义来源</button>';
+  box.innerHTML=h;
+}
+function selectMfg(id){
+  MFI=id; PEND=null; FEAT=null; SEL.clear();
+  const it=MF.instances.find(x=>x.id===id);
+  buildRoleMap(it);
+  document.getElementById('lgRole').style.display='';
+  render(); renderTree(); renderDetail(); renderStatBar(); renderBottom();
+}
+function selectPending(id){
+  PEND=id; MFI=null; FEAT=null; SEL.clear();
+  clearRoleMap();
+  const pd=MF.pending.find(x=>x.id===id);
+  const c=ROLE_COLORS[0];
+  (pd&&pd.candidates||[]).forEach(x=>{ ROLEMAP[x.face]={hex:c.hex,rgb:c.rgb,role:'候选'}; });
+  document.getElementById('lgRole').style.display=(pd&&pd.candidates&&pd.candidates.length)?'':'none';
+  render(); renderTree(); renderDetail(); renderStatBar(); renderBottom();
+}
+function confirmMfg(id){
+  const it=MF.instances.find(x=>x.id===id); if(!it) return;
+  it.status='confirmed';
+  renderFbar(); renderTree(); renderDetail(); renderStatBar(); renderBottom(); syncSteps();
+  const left=MF.instances.filter(x=>x.status!=='confirmed').length;
+  toast('已确认 '+it.id+' · '+it.defName+(left?'，还剩 '+left+' 项待核对':'，全部核对完成'));
+}
+function rejectMfg(id){
+  const it=MF.instances.find(x=>x.id===id); if(!it) return;
+  modal('驳回加工特征 '+it.id,
+    '<div class="notice o" style="margin-bottom:12px"><b>驳回不会删除几何解析结果</b>'
+    +'该实例被标记为驳回，不参与工艺路线；可在底部的「加工特征」表格里恢复。</div>'
+    +'<dl class="dl-tight"><div><dt>特征</dt><dd>'+esc(it.defName)+' · '+esc(it.geo)+'</dd></div>'
+    +'<div><dt>驳回原因</dt><dd><select class="sel" style="width:100%">'
+    +'<option>识别错误，面组不属于该加工特征</option><option>应由人工录入，不使用自动识别</option>'
+    +'<option>与其他特征重复</option><option>定义版本不适用</option></select></dd></div></dl>'
+    +'<div class="notice n" style="margin:12px 0 0"><b>记录用途</b>驳回原因会回流到加工特征库的实例核对，'
+    +'作为该定义的反例样本来源。</div>',
+    '<button class="btn" data-close>取消</button>'
+    +'<button class="btn pri" onclick="doReject(\''+id+'\')">确认驳回</button>');
+}
+function doReject(id){
+  const it=MF.instances.find(x=>x.id===id); if(!it) return;
+  it.status='rejected';
+  closeLayer();
+  renderFbar(); renderTree(); renderDetail(); renderStatBar(); renderBottom(); syncSteps();
+  toast('已驳回 '+it.id+'，原因会作为反例样本回流特征库');
+}
+function changeMfgDef(id){
+  const it=MF.instances.find(x=>x.id===id); if(!it) return;
+  modal('更换定义 · '+it.id,
+    '<div class="notice n" style="margin-bottom:12px"><b>更换定义会重新解析角色</b>'
+    +'已绑定的人工面号会保留，但参数按新定义的输出项重算，完成后回到待核对状态。</div>'
+    +'<label class="fl"><span>当前定义</span><input class="inp" value="'+esc(it.code)+' '+esc(it.defVersion)+'" readonly></label>'
+    +'<label class="fl"><span>更换为</span><select class="sel">'
+    +MF.definitions.filter(d=>d.code!==it.code).map(d=>'<option>'+esc(d.code)+' · '+esc(d.name)+' '+esc(d.version)+'</option>').join('')
+    +'</select></label>'
+    +'<label class="check"><input type="checkbox" checked> 保留人工绑定的面号</label>'
+    +'<label class="check"><input type="checkbox"> 同时合并到同组实例</label>',
+    '<button class="btn" data-close>取消</button>'
+    +'<button class="btn pri" onclick="closeLayer();toast(\'演示：已更换定义并按新定义重算，回到待核对\')">更换并重算</button>');
+}
+function toLibrary(){
+  toast('演示：跳转到《加工特征库》对应定义（左侧菜单「工艺数据 › 加工特征库」）');
+}
+function bindRole(pdId){
+  const pd=MF.pending.find(x=>x.id===pdId); if(!pd) return;
+  const cand=pd.candidates||[];
+  modal('补绑角色 · '+pd.name,
+    '<div class="notice o" style="margin-bottom:12px"><b>缺 '+pd.missing.length+' 个角色</b>'
+    +'补绑后即可生成本项加工特征；只写角色与面的对应关系，不改变几何本身。</div>'
+    +'<label class="fl"><span>角色</span><select class="sel" id="bndRole">'
+    +pd.missing.map(m=>'<option>'+esc(m)+'</option>').join('')+'</select></label>'
+    +'<label class="fl"><span>几何面</span><select class="sel" id="bndFace">'
+    +cand.map(c=>'<option value="'+c.face+'">'+fid(c.face)+' · '+esc(c.type)+' · '+esc(c.hint)+'</option>').join('')
+    +'</select></label>'
+    +'<div class="sec-t"><span>绑定后影响</span></div>'
+    +'<div class="aux" style="font-size:12.5px">该面会从「未归属几何面」移入 '+esc(pd.code)+' 的角色组，'
+    +'对应实例状态变为可生成；原几何解析结果不变。</div>',
+    '<button class="btn" data-close>取消</button>'
+    +'<button class="btn pri" onclick="doBindRole(\''+pdId+'\')">确认绑定</button>');
+}
+function doBindRole(pdId){
+  const pd=MF.pending.find(x=>x.id===pdId); if(!pd) return;
+  const roleSel=document.getElementById('bndRole');
+  const faceSel=document.getElementById('bndFace');
+  const role=roleSel?roleSel.value:'';
+  const face=faceSel?faceSel.value:'';
+  const cand=pd.candidates.find(c=>c.face===face);
+  pd.missing=pd.missing.filter(m=>m!==role);
+  pd.candidates=pd.candidates.filter(c=>c.face!==face);
+  const plan=MF.plan.find(p=>p.geo===pd.geo);
+  if(plan){
+    const rb=plan.roles.find(r=>r.role===role);
+    if(rb){ rb.faces.push(face); rb.source='manual'; }
+    const miss=plan.roles.filter(r=>r.required&&r.faces.length===0).length;
+    plan.verdict=miss?'partial':'matched';
+  }
+  if(!pd.missing.length){ MF.pending=MF.pending.filter(x=>x.id!==pd.id); PEND=null; }
+  closeLayer();
+  renderTree(); renderDetail(); renderStatBar(); renderBottom();
+  const left=pd.missing.length;
+  toast('已把 '+fsid(face)+' 绑定为「'+role+'」'+(cand?'，来源标记为人工':'')
+    +(left?'，还缺 '+left+' 个角色':'，重新生成即可生成本项'));
+}
+
 function openFeature(id){
   FEAT=id; SEL.clear();
   render(); renderTree(); renderDetail(); renderStatBar(); renderBottom();
@@ -1178,6 +1666,20 @@ function doNewFeature(){
 
 function renderStatBar(){
   const el=document.getElementById('vstatBar');
+  if(MFI&&MF){
+    const it=MF.instances.find(x=>x.id===MFI);
+    if(it){
+      const bound=it.roleBindings.filter(r=>r.faces&&r.faces.length).length;
+      el.innerHTML='加工特征 <b>'+it.id+'</b> '+esc(it.defName)+' · 角色 <b>'+bound+'/'+it.roleBindings.length
+        +'</b> · 关联面 <b>'+Object.keys(ROLEMAP).length+'</b>';
+      return;
+    }
+  }
+  if(PEND&&MF){
+    const pd=MF.pending.find(x=>x.id===PEND);
+    if(pd){ el.innerHTML='待处理 <b>'+esc(pd.name)+'</b> · 缺 '+pd.missing.length+' 个角色'
+      +(pd.candidates&&pd.candidates.length?' · 候选面 <b>'+pd.candidates.length+'</b>（已高亮）':''); return; }
+  }
   let s='已选面 <b>'+SEL.size+'</b>';
   if(FEAT){ const f=featById(FEAT); if(f) s+=' · 特征 <b>'+f.id+'</b> '+esc(f.name); }
   if(SEL.size===1) s+=' · <span class="mono-s">'+fid(Array.from(SEL)[0])+'</span>';
@@ -1188,6 +1690,7 @@ function renderStatBar(){
 /* ---------- 底部 tabs ---------- */
 function tab(k){
   curTab=k;
+  if(k==='mfg'&&MFSTATE==='generated'&&treeView!=='mfg'){ setTreeView('mfg'); }
   Array.from(document.querySelectorAll('.btab')).forEach(b=>b.classList.toggle('on',b.dataset.tab===k));
   renderBottom();
 }
@@ -1228,6 +1731,10 @@ function renderBottom(){
       +rows+'</tbody></table></div>';
     return;
   }
+  if(curTab==='mfg'){
+    box.innerHTML=renderMfgBottom();
+    return;
+  }
   if(curTab==='diag'){
     box.innerHTML='<div class="diag">'+DB.diagnostics.map(d=>{
       const lv=d.level==='warn'?'警告':(d.level==='error'?'错误':'提示');
@@ -1240,13 +1747,227 @@ function renderBottom(){
     +'空值保持未知（null），不推测公差、粗糙度与材料。确认后写入不可变审核快照。</div>'
     +'<pre class="code" style="max-height:250px">'+esc(JSON.stringify(contract(),null,2))+'</pre>';
 }
+function renderMfgBottom(){
+  if(!MF) return '<div class="aux">未加载加工特征数据</div>';
+  if(MFSTATE!=='generated'){
+    return '<div class="mempty"><b>还没有生成加工特征</b>'
+      +'<p>几何解析产出的是面组（几何特征）；加工特征是「几何特征 × 特征库定义」的结果，'
+      +'带角色绑定、输出参数与定义版本。生成前可先预览每项几何特征命中了哪个定义、角色是否齐全。</p>'
+      +'<button class="btn pri" onclick="openPlan()">生成加工特征</button></div>';
+  }
+  const inst=MF.instances, pd=MF.pending||[];
+  const conf=inst.filter(i=>i.status==='confirmed').length;
+  const inc=inst.filter(i=>i.status==='incomplete').length;
+  let h='<div class="mstat">'
+    +'<div><b>'+inst.length+'</b><span>加工特征</span></div>'
+    +'<div><b>'+MF.definitions.length+'</b><span>命中定义</span></div>'
+    +'<div><b class="'+(conf?'ok':'')+'">'+conf+'</b><span>已确认</span></div>'
+    +'<div><b class="'+(inc?'warn':'')+'">'+(inst.length-conf-inc)+'</b><span>待核对</span></div>'
+    +'<div><b class="'+(pd.length?'warn':'')+'">'+pd.length+'</b><span>待处理</span></div>'
+    +'<div class="grow"><span>规则来源 '+esc(MF.model.ruleBase)+' · 生成于 '+esc(MF.model.planAt)+'</span></div>'
+    +'</div>';
+  h+='<div class="tw"><table class="mfg-tb"><thead><tr><th>实例</th><th>定义</th><th>角色覆盖</th>'
+    +'<th>主要参数</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+  inst.forEach(it=>{
+    const st=MSTAT[it.status]||['p',it.status];
+    const tot=it.roleBindings.length;
+    const bnd=it.roleBindings.filter(r=>r.faces&&r.faces.length).length;
+    const pct=tot?Math.round(bnd/tot*100):0;
+    const reqOk=it.roleBindings.filter(r=>r.required).every(r=>r.faces&&r.faces.length);
+    const covCls=reqOk?'':(it.status==='incomplete'&&/TAPER/.test(it.code)?'block':'part');
+    const ps=it.params&&it.params.length
+      ? it.params.slice(0,2).map(x=>esc(x[0])+' '+esc(x[1])).join(' · ')
+      : '<span class="warnx">参数未生成</span>';
+    h+='<tr class="'+(MFI===it.id?'on':'')+'" onclick="selectRowMfg(\''+it.id+'\')">'
+      +'<td><span class="mid mono-s">'+it.id+'</span><span class="mgeo">'+esc(it.geo)+'</span></td>'
+      +'<td><span class="mcode">'+esc(it.code)+'</span><span class="mver">'+esc(it.defVersion)+'</span></td>'
+      +'<td><div class="cov"><div class="covbar"><i class="'+covCls+'" style="width:'+pct+'%"></i></div>'
+      +'<span class="covtx">'+bnd+'/'+tot+'</span></div></td>'
+      +'<td class="mpar">'+ps+'</td>'
+      +'<td><span class="pill '+st[0]+'"><span class="dot"></span>'+st[1]+'</span></td>'
+      +'<td class="mop"><button class="lnk" onclick="event.stopPropagation();selectMfg(\''+it.id+'\');setTreeView&&0">定位</button>'
+      +(it.status!=='confirmed'?'<button class="lnk" onclick="event.stopPropagation();confirmMfg(\''+it.id+'\')">确认</button>':'')
+      +'</td></tr>';
+  });
+  h+='</tbody></table></div>';
+  if(pd.length){
+    h+='<div class="sec-t" style="margin-top:14px"><span>待处理</span><span>'+pd.length+' 项不参与生成</span></div>'
+      +'<div class="tw"><table class="mfg-tb pend"><thead><tr><th>来源</th><th>命中定义</th><th>缺失</th>'
+      +'<th>说明</th><th>操作</th></tr></thead><tbody>';
+    pd.forEach(x=>{
+      const bad=x.kind==='draft_def';
+      h+='<tr onclick="selectPending(\''+x.id+'\')">'
+        +'<td><span class="mgeo">'+esc(x.geo)+'</span>'+esc(x.name)+'</td>'
+        +'<td><span class="mcode">'+esc(x.code)+'</span><span class="mver">'+esc(x.defVersion)+'</span></td>'
+        +'<td>'+(bad?'<span class="warnx">定义未发布</span>':x.missing.map(m=>'<span class="tag" style="font-size:11px;line-height:16px;margin-right:4px">'+esc(m)+'</span>').join(''))+'</td>'
+        +'<td class="mpar">'+esc(x.msg)+'</td>'
+        +'<td class="mop">'+(bad
+          ? '<button class="lnk" onclick="event.stopPropagation();toLibrary()">去特征库</button>'
+          : '<button class="lnk" onclick="event.stopPropagation();selectPending(\''+x.id+'\');bindRole(\''+x.id+'\')">补绑</button>')+'</td></tr>';
+    });
+    h+='</tbody></table></div>';
+  }
+  return h;
+}
+function selectRowMfg(id){ if(treeView!=='mfg') setTreeView('mfg'); selectMfg(id); }
+
+/* ---------- 生成加工特征 ---------- */
+function planCounts(){
+  const c={matched:0,partial:0,blocked:0};
+  MF.plan.forEach(p=>c[p.verdict]++);
+  return c;
+}
+function openPlan(){
+  if(!MF){ toast('加工特征数据未加载'); return; }
+  const c=planCounts();
+  const gen=MFSTATE==='generated';
+  const body='<div class="notice '+(c.partial||c.blocked?'o':'g')+'" style="margin-bottom:12px"><b>先预览再生成</b>'
+    +'按特征库定义逐项核对：命中哪个定义、必需角色是否齐全、定义是否已发布。'
+    +'只有角色齐全且定义已发布的项才会生成参数。</div>'
+    +'<div class="pstat"><div><b>'+MF.plan.length+'</b><span>几何特征</span></div>'
+    +'<div><b class="ok">'+c.matched+'</b><span>已匹配</span></div>'
+    +'<div><b class="warn">'+c.partial+'</b><span>缺角色</span></div>'
+    +'<div><b class="'+(c.blocked?'warn':'')+'">'+c.blocked+'</b><span>定义未发布</span></div>'
+    +'<div><b class="gen" id="planProg">—</b><span>本次将生成</span></div></div>'
+    +'<label class="check" style="margin-bottom:6px"><input type="checkbox" id="optFull" checked onchange="refreshPlan()"> '
+    +'只生成必需角色齐全的（缺角色项进待处理，可事后补绑）</label>'
+    +'<label class="check"><input type="checkbox" id="optDraft" onchange="refreshPlan()"> '
+    +'草稿定义也生成（仅记录角色，不计算参数）</label>'
+    +'<div class="sec-t" style="margin-top:12px"><span>生成计划</span><span>逐项核对</span></div>'
+    +'<div class="tw"><table class="plan-tb"><thead><tr><th>几何特征</th><th>匹配定义</th>'
+    +'<th>角色覆盖</th><th>结论</th><th>生成</th></tr></thead><tbody id="planBody">'
+    +MF.plan.map(p=>planRow(p)).join('')+'</tbody></table></div>';
+  const foot='<span class="aux" style="margin-right:auto;font-size:12px">'
+    +(gen?'重新生成会新建实例，已有的人工绑定按面号保留。':'生成后可逐项核对、补绑、驳回。')+'</span>'
+    +'<button class="btn" data-close>取消</button>'
+    +'<button class="btn pri" id="planGo" onclick="doGenerate()">'+(gen?'重新生成':'生成')+' <b id="planN">'+c.matched+'</b> 项</button>';
+  drawer(gen?'重新生成加工特征':'生成加工特征', body, foot, true);
+  refreshPlan();
+}
+function planRow(p){
+  const v=VERDICT[p.verdict];
+  const tot=p.roles.length;
+  const bnd=p.roles.filter(r=>r.faces&&r.faces.length).length;
+  const pct=Math.round(bnd/tot*100);
+  const reqOk=p.roles.filter(r=>r.required).every(r=>r.faces&&r.faces.length);
+  const covCls=p.verdict==='blocked'?'block':(reqOk?'':'part');
+  return '<tr data-geo="'+p.geo+'" data-verdict="'+p.verdict+'">'
+    +'<td><span class="mgeo">'+p.geo+'</span>'+esc(p.name)+'</td>'
+    +'<td><span class="mcode">'+esc(p.code)+'</span><span class="mver">'+esc(p.defVersion)
+    +(p.defStatus==='draft'?' · 草稿':'')+'</span></td>'
+    +'<td><div class="cov"><div class="covbar"><i class="'+covCls
+    +'" style="width:'+pct+'%"></i></div><span class="covtx">'+bnd+'/'+tot+'</span></div></td>'
+    +'<td><span class="pill '+v[0]+'"><span class="dot"></span>'+v[1]+'</span></td>'
+    +'<td class="gcell">—</td></tr>';
+}
+function planTargets(){
+  const full=document.getElementById('optFull');
+  const draft=document.getElementById('optDraft');
+  const onlyFull=full?full.checked:true;
+  const incDraft=draft?draft.checked:false;
+  return MF.plan.filter(p=>{
+    if(p.verdict==='blocked') return incDraft;
+    if(p.verdict==='partial') return !onlyFull;
+    return true;
+  });
+}
+function refreshPlan(){
+  const t=planTargets();
+  const set=new Set(t.map(p=>p.geo));
+  Array.from(document.querySelectorAll('#planBody tr')).forEach(tr=>{
+    const on=set.has(tr.dataset.geo);
+    tr.dataset.gen=on?'1':'0';
+    tr.classList.toggle('skip',!on);
+    const g=tr.querySelector('.gcell');
+    if(g) g.innerHTML=on?'<span class="okmark">✓</span>':'<span class="skipmark">跳过</span>';
+  });
+  const n=document.getElementById('planN');
+  if(n) n.textContent=t.length;
+  const pg=document.getElementById('planGo');
+  if(pg) pg.disabled=!t.length;
+  const prog=document.getElementById('planProg');
+  if(prog) prog.textContent=t.length;
+}
+function doGenerate(){
+  if(planBusy) return;
+  const targets=planTargets();
+  if(!targets.length){ toast('没有可生成的项'); return; }
+  planBusy=true;
+  const prog=document.getElementById('planProg');
+  const go=document.getElementById('planGo');
+  if(go) go.disabled=true;
+  const rows=Array.from(document.querySelectorAll('#planBody tr')).filter(tr=>tr.dataset.gen==='1');
+  let i=0;
+  const step=()=>{
+    if(i>=rows.length){ finishGenerate(targets); return; }
+    rows[i].classList.add('gen');
+    const g=rows[i].querySelector('.gcell');
+    if(g) g.innerHTML='<span class="okmark tick">✓</span>';
+    if(prog) prog.textContent=(i+1)+' / '+rows.length;
+    i++;
+    setTimeout(step,120);
+  };
+  step();
+}
+function finishGenerate(targets){
+  /* 重置为初始 9 条，再按本次选择补齐不完整实例 */
+  MF.instances=MF.instances.filter(x=>!x.incomplete);
+  let seq=MF.instances.length;
+  const pendSeen=new Set(MF.pending.map(p=>p.geo));
+  targets.forEach(p=>{
+    if(MF.instances.some(x=>x.geo===p.geo)) return;
+    seq++;
+    const ps=(p.params||[]).slice();
+    const ok=ps.length>0;
+    MF.instances.push({
+      id:'MF-'+String(seq).padStart(2,'0'), geo:p.geo, code:p.code, defName:p.defName, defVersion:p.defVersion,
+      roleBindings:p.roles.map(r=>({role:r.role,required:r.required,faces:r.faces.slice(),source:r.source})),
+      params:ps, status:ok?'pending':'incomplete', incomplete:!ok,
+      note:ok?p.name:'参数未生成（'+(p.verdict==='blocked'?'定义未发布':'缺角色')+'）'
+    });
+    pendSeen.add(p.geo);
+  });
+  MFSTATE='generated';
+  planBusy=false;
+  closeLayer();
+  treeView='mfg';
+  Array.from(document.querySelectorAll('#treeSeg button')).forEach(b=>b.classList.toggle('on',b.dataset.v==='mfg'));
+  MFI=MF.instances[0]?MF.instances[0].id:null;
+  if(MFI) buildRoleMap(MF.instances.find(x=>x.id===MFI));
+  document.getElementById('lgRole').style.display='';
+  document.getElementById('mfgCnt').textContent=MF.instances.length;
+  document.getElementById('mfgTabCnt').textContent=MF.instances.length;
+  const bg=document.getElementById('btnGen');
+  if(bg) bg.textContent='重新生成';
+  renderFbar(); renderTree(); renderDetail(); renderStatBar(); syncSteps();
+  curTab='mfg';
+  Array.from(document.querySelectorAll('.btab')).forEach(b=>b.classList.toggle('on',b.dataset.tab==='mfg'));
+  renderBottom(); render();
+  toast('已生成 '+MF.instances.length+' 项加工特征，待核对 '+MF.instances.filter(x=>x.status!=='confirmed').length+' 项');
+}
+function syncSteps(){
+  const g=MFSTATE==='generated';
+  const s2=document.getElementById('stp2'), s3=document.getElementById('stp3'), s4=document.getElementById('stp4');
+  const e2=document.getElementById('stp2em'), e3=document.getElementById('stp3em'), e4=document.getElementById('stp4em');
+  if(!s2) return;
+  s2.classList.toggle('done',g); s2.classList.toggle('cur',!g);
+  if(e2) e2.textContent=g?(MF.instances.length+' 项 · '+MF.model.elapsed):'待生成';
+  const inst=g?MF.instances:[];
+  const conf=inst.filter(x=>x.status==='confirmed').length;
+  const all=g&&inst.length&&conf===inst.length;
+  s3.classList.toggle('done',all); s3.classList.toggle('cur',g&&!all);
+  if(e3) e3.textContent=g?('已确认 '+conf+' / '+inst.length):'—';
+  s4.classList.toggle('cur',all);
+  if(e4) e4.textContent=all?'可确认':'—';
+}
+
 function pickRow(id){
   SEL.clear(); SEL.add(id);
   FEAT=F2F[id]||null;
   render(); renderTree(); renderDetail(); renderStatBar(); renderBottom();
 }
 function contract(){
-  return {
+  const o={
     schemaVersion:'1.0', modelId:'M001', modelRevision:DB.model.revision,
     artifactSetId:DB.model.artifactSet, unit:DB.model.unit,
     features:DB.features.map(f=>({
@@ -1264,7 +1985,18 @@ function contract(){
       revision:1
     }))
   };
+  if(MSTATE_OK()) o.machiningFeatures=MF.instances.map(x=>({
+    instanceId:x.id,
+    definitionCode:x.code,
+    definitionVersion:x.defVersion,
+    sourceFeatureId:x.geo,
+    roleBindings:x.roleBindings.map(r=>({role:r.role,required:r.required,faceIds:(r.faces||[]).map(fid),bindingSource:r.source||null})),
+    parameters:x.params.reduce((acc,v)=>(acc[v[0]]={value:v[1],unit:v[2],source:v[3]},acc),{}),
+    reviewStatus:x.status
+  }));
+  return o;
 }
+function MSTATE_OK(){ return MFSTATE==='generated'&&MF&&MF.instances&&MF.instances.length; }
 
 /* ---------- 顶栏 / 上传 / 确认 ---------- */
 function renderFbar(){
@@ -1277,6 +2009,9 @@ function renderFbar(){
     +'<div class="cell"><span class="k">状态</span><span class="v"><span class="pill '+(snap?'b':'g')+'"><span class="dot"></span>'
     +(snap?'已确认 · '+snap:'解析完成')+'</span></span></div>'
     +'<div class="cell"><span class="k">产物版本</span><span class="v mono">R'+m.revision+' · '+esc(m.artifactSet)+'</span></div>'
+    +'<div class="cell"><span class="k">加工特征</span><span class="v">'
+    +(MSTATE_OK()?(MF.instances.length+' 项 · 已确认 '+MF.instances.filter(x=>x.status==='confirmed').length)
+                  :'<span class="warnx">未生成</span>')+'</span></div>'
     +'<div class="cell"><span class="k">引擎链路</span><span class="v mono" style="font-size:12px">'+esc(m.engine)+'</span></div>'
     +'<div class="cell"><span class="k">耗时</span><span class="v">'+esc(m.elapsed)+'</span></div>';
 }
@@ -1318,6 +2053,9 @@ function startParse(name){
 function openConfirm(){
   const pend=DB.features.filter(f=>f.review!=='confirmed').length;
   const un=DB.faces.filter(f=>!f.feature).length;
+  const mfg=MSTATE_OK()?MF.instances:[];
+  const mfgPend=mfg.filter(x=>x.status!=='confirmed').length;
+  const mfgInc=mfg.filter(x=>x.status==='incomplete').length;
   const tri=Array.from(FSTAT.values()).reduce((a,b)=>a+b.triCount,0);
   modal('确认解析结果并进入工艺路线',
     '<div class="notice '+(pend?'o':'g')+'" style="margin-bottom:14px"><b>'
@@ -1326,8 +2064,14 @@ function openConfirm(){
           :'将写入不可变审核快照，下一节点消费该快照而非正在编辑的临时结果。')+'</div>'
     +'<dl class="dl-tight"><div><dt>几何面</dt><dd>'+DB.model.faceCount+' 个 · 映射覆盖 100%</dd></div>'
     +'<div><dt>三角面</dt><dd class="num">'+tri.toLocaleString('zh-CN')+'</dd></div>'
-    +'<div><dt>特征</dt><dd>'+DB.features.length+' 项</dd></div>'
+    +'<div><dt>特征</dt><dd>'+DB.features.length+' 项几何特征'+(mfg.length?' · '+mfg.length+' 项加工特征':'')+'</dd></div>'
     +'<div><dt>产物版本</dt><dd class="mono-s">R'+DB.model.revision+' · '+esc(DB.model.artifactSet)+'</dd></div></dl>'
+    +(mfg.length
+      ? '<div class="notice '+(mfgPend||mfgInc?'o':'g')+'" style="margin:10px 0"><b>加工特征 '+mfg.length+' 项</b>'
+        +(mfgInc?'其中 '+mfgInc+' 项未生成参数（缺角色或定义未发布）；':'')
+        +(mfgPend?'仍有 '+mfgPend+' 项待核对，将以「未确认」写入快照。':'全部已核对。')+'</div>'
+      : '<div class="notice o" style="margin:10px 0"><b>尚未生成加工特征</b>'
+        +'确认后快照只有几何特征，工艺路线节点拿不到角色与参数，需要在该节点重新生成。</div>')
     +'<label class="check"><input type="checkbox" checked> 保留 '+un+' 个未归属面为「待补录」，不阻断下一步</label>'
     +'<label class="check"><input type="checkbox" checked> 缺失公差 / 粗糙度按「未标注」传递，不推测取值</label>'
     +'<div class="notice n" style="margin:12px 0 0"><b>确认后</b>特征、面关联与审核状态写入不可变快照；'
@@ -1348,15 +2092,17 @@ function exportJson(){
     a.href=URL.createObjectURL(b); a.download='features.json';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),1200);
-    toast('已导出 features.json · '+DB.features.length+' 项特征');
+    toast('已导出 features.json · '+DB.features.length+' 项几何特征'
+      +(MSTATE_OK()?' + '+MF.instances.length+' 项加工特征':''));
   }catch(e){ toast('导出失败：'+e.message); }
 }
 
 /* ---------- 启动 ---------- */
 (async function boot(){
   try{
-    const d=await loadData(['cad-model']);
+    const d=await loadData(['cad-model','machining-features']);
     DB=d.cadModel;
+    MF=d.machiningFeatures||null;
   }catch(e){ showLoadError(e); return; }
   if(!document.getElementById('vloadTxt').textContent) document.getElementById('vloadTxt').textContent='正在重新解析…';
   DB.features.forEach(f=>f.faces.forEach(x=>{ F2F[x]=f.id; }));
@@ -1366,7 +2112,9 @@ function exportJson(){
   document.getElementById('vstat').textContent='面 '+DB.model.faceCount+' · 三角面 '+tri.toLocaleString('zh-CN');
   document.getElementById('mapCnt').textContent=DB.faces.length;
   document.getElementById('diagCnt').textContent=DB.diagnostics.length;
-  renderFbar(); renderTree(); renderDetail(); renderStatBar(); renderBottom();
+  document.getElementById('mfgTabCnt').textContent='0';
+  if(MF) MF.definitions.forEach(d=>{ d.count=MF.plan.filter(p=>p.code===d.code).length; });
+  renderFbar(); renderTree(); renderDetail(); renderStatBar(); renderBottom(); syncSteps();
   fit();
   new ResizeObserver(()=>{ fit(); render(); }).observe(cv.parentElement);
   requestAnimationFrame(()=>{ fit(); render(); });

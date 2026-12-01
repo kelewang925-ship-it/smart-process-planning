@@ -1,0 +1,1119 @@
+{
+  "model": {
+    "file": "P02_radial_holes.CATPart",
+    "jobId": "JOB-20261201-0042",
+    "planAt": "2026-12-01 19:26",
+    "ruleBase": "加工特征库 · 12 项定义（轴类 11 / 盘类 1）",
+    "elapsed": "0.86 s",
+    "note": "生成结果只读引用几何解析产物；定义版本在生成时锁定，不随定义升版回溯。"
+  },
+  "definitions": [
+    {
+      "code": "SHAFT_EXTERNAL_CYLINDER",
+      "name": "外圆",
+      "version": "v4",
+      "status": "published",
+      "count": 2,
+      "family": "轴类"
+    },
+    {
+      "code": "SHAFT_FLAT",
+      "name": "扁位平面",
+      "version": "v2",
+      "status": "published",
+      "count": 2,
+      "family": "轴类"
+    },
+    {
+      "code": "SHAFT_FACE",
+      "name": "端面",
+      "version": "v2",
+      "status": "published",
+      "count": 2,
+      "family": "轴类"
+    },
+    {
+      "code": "SHAFT_RING_GROOVE",
+      "name": "外圆环槽",
+      "version": "v3",
+      "status": "published",
+      "count": 1,
+      "family": "轴类"
+    },
+    {
+      "code": "SHAFT_RADIAL_HOLE",
+      "name": "径向通孔",
+      "version": "v3",
+      "status": "published",
+      "count": 1,
+      "family": "轴类"
+    },
+    {
+      "code": "SHAFT_RADIAL_BLIND_HOLE",
+      "name": "径向盲孔",
+      "version": "v2",
+      "status": "published",
+      "count": 1,
+      "family": "轴类"
+    },
+    {
+      "code": "SHAFT_AXIAL_HOLE",
+      "name": "轴向孔",
+      "version": "v2",
+      "status": "published",
+      "count": 1,
+      "family": "轴类"
+    },
+    {
+      "code": "SHAFT_TAPER",
+      "name": "锥面",
+      "version": "v1",
+      "status": "draft",
+      "count": 1,
+      "family": "轴类"
+    },
+    {
+      "code": "SHAFT_CHAMFER",
+      "name": "端部倒角",
+      "version": "v2",
+      "status": "published",
+      "count": 1,
+      "family": "轴类"
+    }
+  ],
+  "plan": [
+    {
+      "geo": "F01",
+      "name": "大端外圆",
+      "code": "SHAFT_EXTERNAL_CYLINDER",
+      "defName": "外圆",
+      "defVersion": "v4",
+      "defStatus": "published",
+      "roles": [
+        {
+          "role": "圆柱面",
+          "required": true,
+          "faces": [
+            "101",
+            "103"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "左端界限面",
+          "required": false,
+          "faces": [
+            "108"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "根部圆角",
+          "required": false,
+          "faces": [],
+          "source": ""
+        }
+      ],
+      "verdict": "matched",
+      "note": "主角色由命中面直接绑定；可选角色按相邻关系自动关联。",
+      "params": []
+    },
+    {
+      "geo": "F02",
+      "name": "台阶外圆",
+      "code": "SHAFT_EXTERNAL_CYLINDER",
+      "defName": "外圆",
+      "defVersion": "v4",
+      "defStatus": "published",
+      "roles": [
+        {
+          "role": "圆柱面",
+          "required": true,
+          "faces": [
+            "105"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "左端界限面",
+          "required": false,
+          "faces": [
+            "104"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "根部圆角",
+          "required": false,
+          "faces": [],
+          "source": ""
+        }
+      ],
+      "verdict": "matched",
+      "note": "与 F01 同为外圆定义，按定义分组后合并到同一组。",
+      "params": []
+    },
+    {
+      "geo": "F03",
+      "name": "扁位 A",
+      "code": "SHAFT_FLAT",
+      "defName": "扁位平面",
+      "defVersion": "v2",
+      "defStatus": "published",
+      "roles": [
+        {
+          "role": "平面",
+          "required": true,
+          "faces": [
+            "106"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "根部过渡面",
+          "required": false,
+          "faces": [],
+          "source": ""
+        }
+      ],
+      "verdict": "matched",
+      "note": "根部过渡面为可选角色，缺失不影响生成。",
+      "params": []
+    },
+    {
+      "geo": "F04",
+      "name": "扁位 B",
+      "code": "SHAFT_FLAT",
+      "defName": "扁位平面",
+      "defVersion": "v2",
+      "defStatus": "published",
+      "roles": [
+        {
+          "role": "平面",
+          "required": true,
+          "faces": [
+            "107"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "根部过渡面",
+          "required": false,
+          "faces": [],
+          "source": ""
+        }
+      ],
+      "verdict": "matched",
+      "note": "与 F03 对称，定义与角色一致。",
+      "params": []
+    },
+    {
+      "geo": "F05",
+      "name": "环形槽",
+      "code": "SHAFT_RING_GROOVE",
+      "defName": "外圆环槽",
+      "defVersion": "v3",
+      "defStatus": "published",
+      "roles": [
+        {
+          "role": "槽底",
+          "required": true,
+          "faces": [
+            "102"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "左侧壁",
+          "required": true,
+          "faces": [],
+          "source": ""
+        },
+        {
+          "role": "右侧壁",
+          "required": true,
+          "faces": [],
+          "source": ""
+        },
+        {
+          "role": "槽底圆角",
+          "required": false,
+          "faces": [],
+          "source": ""
+        },
+        {
+          "role": "槽口倒角",
+          "required": false,
+          "faces": [],
+          "source": ""
+        }
+      ],
+      "verdict": "partial",
+      "note": "两侧壁未参与识别，模型中有 2 个未归属平面（S116 / S117）可补绑。",
+      "params": [
+        [
+          "槽宽",
+          "6.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "槽底直径",
+          "⌀32.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "左槽深",
+          "2.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "右槽深",
+          "2.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "轴向位置",
+          "X = −44.50",
+          "mm",
+          "OCCT"
+        ]
+      ]
+    },
+    {
+      "geo": "F06",
+      "name": "径向通孔",
+      "code": "SHAFT_RADIAL_HOLE",
+      "defName": "径向通孔",
+      "defVersion": "v3",
+      "defStatus": "published",
+      "roles": [
+        {
+          "role": "孔壁",
+          "required": true,
+          "faces": [
+            "111"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "入口端面",
+          "required": false,
+          "faces": [
+            "106"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "出口端面",
+          "required": false,
+          "faces": [
+            "107"
+          ],
+          "source": "auto"
+        }
+      ],
+      "verdict": "matched",
+      "note": "入口 / 出口端面由孔壁两端的相邻平面自动关联。",
+      "params": []
+    },
+    {
+      "geo": "F07",
+      "name": "径向盲孔",
+      "code": "SHAFT_RADIAL_BLIND_HOLE",
+      "defName": "径向盲孔",
+      "defVersion": "v2",
+      "defStatus": "published",
+      "roles": [
+        {
+          "role": "孔壁",
+          "required": true,
+          "faces": [
+            "112"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "孔底",
+          "required": true,
+          "faces": [
+            "113"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "孔口",
+          "required": false,
+          "faces": [],
+          "source": ""
+        }
+      ],
+      "verdict": "matched",
+      "note": "孔口为可选角色，未绑定不影响参数计算；可后续补绑关联孔口倒角。",
+      "params": []
+    },
+    {
+      "geo": "F08",
+      "name": "轴向盲孔",
+      "code": "SHAFT_AXIAL_HOLE",
+      "defName": "轴向孔",
+      "defVersion": "v2",
+      "defStatus": "published",
+      "roles": [
+        {
+          "role": "孔壁",
+          "required": true,
+          "faces": [
+            "114"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "孔底",
+          "required": true,
+          "faces": [
+            "115"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "端面孔口",
+          "required": true,
+          "faces": [
+            "108"
+          ],
+          "source": "auto"
+        }
+      ],
+      "verdict": "matched",
+      "note": "端面孔口与左端面共用同一平面 S108，面可被多个特征共享。",
+      "params": []
+    },
+    {
+      "geo": "F09",
+      "name": "台阶过渡锥面",
+      "code": "SHAFT_TAPER",
+      "defName": "锥面",
+      "defVersion": "v1",
+      "defStatus": "draft",
+      "roles": [
+        {
+          "role": "锥面",
+          "required": true,
+          "faces": [
+            "104"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "大端外圆",
+          "required": false,
+          "faces": [
+            "101"
+          ],
+          "source": "auto"
+        }
+      ],
+      "verdict": "blocked",
+      "note": "命中的定义 SHAFT_TAPER v1 仍为草稿，未发布不参与生成；需在加工特征库发布后才能计算参数。",
+      "params": []
+    },
+    {
+      "geo": "F10",
+      "name": "左端面",
+      "code": "SHAFT_FACE",
+      "defName": "端面",
+      "defVersion": "v2",
+      "defStatus": "published",
+      "roles": [
+        {
+          "role": "端平面",
+          "required": true,
+          "faces": [
+            "108"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "外缘倒角",
+          "required": false,
+          "faces": [
+            "110"
+          ],
+          "source": "auto"
+        }
+      ],
+      "verdict": "matched",
+      "note": "外缘倒角以可选角色关联，与 F12 倒角实例共享同一锥面。",
+      "params": []
+    },
+    {
+      "geo": "F11",
+      "name": "右端面",
+      "code": "SHAFT_FACE",
+      "defName": "端面",
+      "defVersion": "v2",
+      "defStatus": "published",
+      "roles": [
+        {
+          "role": "端平面",
+          "required": true,
+          "faces": [
+            "109"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "外缘倒角",
+          "required": false,
+          "faces": [
+            "118"
+          ],
+          "source": "auto"
+        }
+      ],
+      "verdict": "matched",
+      "note": "与 F10 同定义，参数按各自轴向位置分别测量。",
+      "params": []
+    },
+    {
+      "geo": "F12",
+      "name": "端部倒角",
+      "code": "SHAFT_CHAMFER",
+      "defName": "端部倒角",
+      "defVersion": "v2",
+      "defStatus": "published",
+      "roles": [
+        {
+          "role": "锥面",
+          "required": true,
+          "faces": [
+            "110",
+            "118"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "端面",
+          "required": false,
+          "faces": [
+            "108",
+            "109"
+          ],
+          "source": "auto"
+        }
+      ],
+      "verdict": "matched",
+      "note": "一个角色可对应多个面分片，两端倒角合并为一项加工特征。",
+      "params": []
+    }
+  ],
+  "instances": [
+    {
+      "id": "MF-01",
+      "geo": "F01",
+      "code": "SHAFT_EXTERNAL_CYLINDER",
+      "defName": "外圆",
+      "defVersion": "v4",
+      "roles": [
+        "圆柱面"
+      ],
+      "params": [
+        [
+          "直径",
+          "⌀40.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "长度",
+          "93.50",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "轴向区间",
+          "X −80.00 ~ −47.50",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "圆柱度",
+          "0.008",
+          "mm",
+          "网格采样"
+        ]
+      ],
+      "note": "大端外圆，与环槽相邻",
+      "status": "pending",
+      "roleBindings": [
+        {
+          "role": "圆柱面",
+          "required": true,
+          "faces": [
+            "101",
+            "103"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "左端界限面",
+          "required": false,
+          "faces": [
+            "108"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "根部圆角",
+          "required": false,
+          "faces": [],
+          "source": ""
+        }
+      ]
+    },
+    {
+      "id": "MF-02",
+      "geo": "F02",
+      "code": "SHAFT_EXTERNAL_CYLINDER",
+      "defName": "外圆",
+      "defVersion": "v4",
+      "roles": [
+        "圆柱面"
+      ],
+      "params": [
+        [
+          "直径",
+          "⌀24.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "长度",
+          "48.50",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "轴向区间",
+          "X −14.50 ~ 30.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "圆柱度",
+          "0.006",
+          "mm",
+          "网格采样"
+        ]
+      ],
+      "note": "台阶小端外圆",
+      "status": "pending",
+      "roleBindings": [
+        {
+          "role": "圆柱面",
+          "required": true,
+          "faces": [
+            "105"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "左端界限面",
+          "required": false,
+          "faces": [
+            "104"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "根部圆角",
+          "required": false,
+          "faces": [],
+          "source": ""
+        }
+      ]
+    },
+    {
+      "id": "MF-03",
+      "geo": "F03",
+      "code": "SHAFT_FLAT",
+      "defName": "扁位平面",
+      "defVersion": "v2",
+      "roles": [
+        "平面"
+      ],
+      "params": [
+        [
+          "对边距",
+          "27.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "铣削长度",
+          "93.50",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "剩余壁厚",
+          "13.00",
+          "mm",
+          "OCCT"
+        ]
+      ],
+      "note": "+Y 侧扁位，径向孔入口",
+      "status": "pending",
+      "roleBindings": [
+        {
+          "role": "平面",
+          "required": true,
+          "faces": [
+            "106"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "根部过渡面",
+          "required": false,
+          "faces": [],
+          "source": ""
+        }
+      ]
+    },
+    {
+      "id": "MF-04",
+      "geo": "F04",
+      "code": "SHAFT_FLAT",
+      "defName": "扁位平面",
+      "defVersion": "v2",
+      "roles": [
+        "平面"
+      ],
+      "params": [
+        [
+          "对边距",
+          "27.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "铣削长度",
+          "93.50",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "剩余壁厚",
+          "13.00",
+          "mm",
+          "OCCT"
+        ]
+      ],
+      "note": "−Y 侧扁位，通孔出口",
+      "status": "pending",
+      "roleBindings": [
+        {
+          "role": "平面",
+          "required": true,
+          "faces": [
+            "107"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "根部过渡面",
+          "required": false,
+          "faces": [],
+          "source": ""
+        }
+      ]
+    },
+    {
+      "id": "MF-05",
+      "geo": "F06",
+      "code": "SHAFT_RADIAL_HOLE",
+      "defName": "径向通孔",
+      "defVersion": "v3",
+      "roles": [
+        "孔壁"
+      ],
+      "params": [
+        [
+          "孔径",
+          "⌀8.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "轴向位置",
+          "X = −8.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "周向角度",
+          "0.00",
+          "°",
+          "OCCT"
+        ],
+        [
+          "贯穿长度",
+          "27.00",
+          "mm",
+          "OCCT"
+        ]
+      ],
+      "note": "+Y→−Y 贯穿，孔口在扁位面",
+      "status": "pending",
+      "roleBindings": [
+        {
+          "role": "孔壁",
+          "required": true,
+          "faces": [
+            "111"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "入口端面",
+          "required": false,
+          "faces": [
+            "106"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "出口端面",
+          "required": false,
+          "faces": [
+            "107"
+          ],
+          "source": "auto"
+        }
+      ]
+    },
+    {
+      "id": "MF-06",
+      "geo": "F07",
+      "code": "SHAFT_RADIAL_BLIND_HOLE",
+      "defName": "径向盲孔",
+      "defVersion": "v2",
+      "roles": [
+        "孔壁",
+        "孔底"
+      ],
+      "params": [
+        [
+          "孔径",
+          "⌀6.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "孔深",
+          "12.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "轴向位置",
+          "X = 8.00",
+          "mm",
+          "OCCT"
+        ]
+      ],
+      "note": "扁位面钻入的径向盲孔",
+      "status": "pending",
+      "roleBindings": [
+        {
+          "role": "孔壁",
+          "required": true,
+          "faces": [
+            "112"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "孔底",
+          "required": true,
+          "faces": [
+            "113"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "孔口",
+          "required": false,
+          "faces": [],
+          "source": ""
+        }
+      ]
+    },
+    {
+      "id": "MF-07",
+      "geo": "F08",
+      "code": "SHAFT_AXIAL_HOLE",
+      "defName": "轴向孔",
+      "defVersion": "v2",
+      "roles": [
+        "孔壁",
+        "孔底",
+        "端面孔口"
+      ],
+      "params": [
+        [
+          "孔径",
+          "⌀10.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "孔深",
+          "40.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "孔底形式",
+          "平底",
+          "—",
+          "人工"
+        ],
+        [
+          "深径比",
+          "4.00",
+          "—",
+          "计算"
+        ]
+      ],
+      "note": "中心轴向盲孔，平底",
+      "status": "pending",
+      "roleBindings": [
+        {
+          "role": "孔壁",
+          "required": true,
+          "faces": [
+            "114"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "孔底",
+          "required": true,
+          "faces": [
+            "115"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "端面孔口",
+          "required": true,
+          "faces": [
+            "108"
+          ],
+          "source": "auto"
+        }
+      ]
+    },
+    {
+      "id": "MF-08",
+      "geo": "F10",
+      "code": "SHAFT_FACE",
+      "defName": "端面",
+      "defVersion": "v2",
+      "roles": [
+        "端平面"
+      ],
+      "params": [
+        [
+          "外径",
+          "⌀37.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "轴向位置",
+          "X = −80.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "平面度",
+          "0.012",
+          "mm",
+          "网格采样"
+        ]
+      ],
+      "note": "左端面，含轴向孔孔口",
+      "status": "pending",
+      "roleBindings": [
+        {
+          "role": "端平面",
+          "required": true,
+          "faces": [
+            "108"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "外缘倒角",
+          "required": false,
+          "faces": [
+            "110"
+          ],
+          "source": "auto"
+        }
+      ]
+    },
+    {
+      "id": "MF-09",
+      "geo": "F11",
+      "code": "SHAFT_FACE",
+      "defName": "端面",
+      "defVersion": "v2",
+      "roles": [
+        "端平面"
+      ],
+      "params": [
+        [
+          "外径",
+          "⌀21.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "轴向位置",
+          "X = 30.00",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "平面度",
+          "0.010",
+          "mm",
+          "网格采样"
+        ]
+      ],
+      "note": "右端面，倒角后直径",
+      "status": "pending",
+      "roleBindings": [
+        {
+          "role": "端平面",
+          "required": true,
+          "faces": [
+            "109"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "外缘倒角",
+          "required": false,
+          "faces": [
+            "118"
+          ],
+          "source": "auto"
+        }
+      ]
+    },
+    {
+      "id": "MF-10",
+      "geo": "F12",
+      "code": "SHAFT_CHAMFER",
+      "defName": "端部倒角",
+      "defVersion": "v2",
+      "roles": [
+        "锥面"
+      ],
+      "params": [
+        [
+          "倒角尺寸",
+          "C1.5",
+          "mm",
+          "OCCT"
+        ],
+        [
+          "角度",
+          "45.00",
+          "°",
+          "OCCT"
+        ],
+        [
+          "所在端",
+          "两端",
+          "—",
+          "人工"
+        ]
+      ],
+      "note": "两端倒角合并 · 2 个锥面",
+      "status": "pending",
+      "roleBindings": [
+        {
+          "role": "锥面",
+          "required": true,
+          "faces": [
+            "110",
+            "118"
+          ],
+          "source": "auto"
+        },
+        {
+          "role": "端面",
+          "required": false,
+          "faces": [
+            "108",
+            "109"
+          ],
+          "source": "auto"
+        }
+      ]
+    }
+  ],
+  "pending": [
+    {
+      "id": "PD-01",
+      "kind": "missing_role",
+      "geo": "F05",
+      "name": "环形槽",
+      "code": "SHAFT_RING_GROOVE",
+      "defName": "外圆环槽",
+      "defVersion": "v3",
+      "missing": [
+        "左侧壁",
+        "右侧壁"
+      ],
+      "candidates": [
+        {
+          "face": "116",
+          "type": "平面",
+          "hint": "与槽底相邻，法向 +X"
+        },
+        {
+          "face": "117",
+          "type": "平面",
+          "hint": "与槽底相邻，法向 −X"
+        }
+      ],
+      "msg": "两侧壁未参与识别，补绑后可生成槽宽、左右槽深等参数。"
+    },
+    {
+      "id": "PD-02",
+      "kind": "draft_def",
+      "geo": "F09",
+      "name": "台阶过渡锥面",
+      "code": "SHAFT_TAPER",
+      "defName": "锥面",
+      "defVersion": "v1",
+      "missing": [
+        "锥面",
+        "大端外圆"
+      ],
+      "candidates": [],
+      "msg": "命中的定义仍为草稿（v1），不参与生成。需在加工特征库发布后才能计算锥角与长度。"
+    }
+  ]
+}

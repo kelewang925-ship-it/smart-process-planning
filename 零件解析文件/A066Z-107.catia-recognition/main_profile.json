@@ -1,0 +1,124 @@
+﻿{
+  "sketch": "草图.1",
+  "axis": "草图X 为轴向、半径=|草图Y|",
+  "axis_mapping": {
+    "axial_component": "x",
+    "radial_component": "y",
+    "reason": "按几何自洽性判定：草图X 作轴向时轮廓跨度 189.0000 mm，另一约定仅 2.9000 mm，取更长者",
+    "span_if_x_axial": 189.0,
+    "span_if_y_axial": 2.9,
+    "outer_cylinders_if_x_axial": 6,
+    "outer_cylinders_if_y_axial": 6,
+    "end_faces_if_x_axial": 7,
+    "end_faces_if_y_axial": 7,
+    "radial_origin_mm": 0.0,
+    "radial_origin_corrected": false,
+    "radial_origin_reason": "未发现足够的偏移回转轴证据"
+  },
+  "radial_origin_mm": 0.0,
+  "radial_origin_corrected": false,
+  "segments": [
+    {
+      "type": "端面",
+      "axial_mm": 0.0
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 2.9,
+      "from_mm": 0.0,
+      "to_mm": 2.0,
+      "length_mm": 2.0
+    },
+    {
+      "type": "端面",
+      "axial_mm": 13.0
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 2.5,
+      "from_mm": 13.0,
+      "to_mm": 189.0,
+      "length_mm": 176.0
+    },
+    {
+      "type": "端面",
+      "axial_mm": 189.0
+    },
+    {
+      "type": "端面",
+      "axial_mm": 2.0
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 1.6,
+      "from_mm": 2.0,
+      "to_mm": 7.3,
+      "length_mm": 5.3
+    },
+    {
+      "type": "端面",
+      "axial_mm": 7.3
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 2.9,
+      "from_mm": 7.3,
+      "to_mm": 8.5,
+      "length_mm": 1.2
+    },
+    {
+      "type": "端面",
+      "axial_mm": 8.5
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 2.0,
+      "from_mm": 8.5,
+      "to_mm": 12.0,
+      "length_mm": 3.5
+    },
+    {
+      "type": "端面",
+      "axial_mm": 12.0
+    },
+    {
+      "type": "外圆段",
+      "radius_mm": 2.9,
+      "from_mm": 12.0,
+      "to_mm": 13.0,
+      "length_mm": 1.0
+    }
+  ],
+  "summary": {
+    "cylinders": 6,
+    "faces": 7,
+    "cones": 0,
+    "arcs": 0,
+    "total_length_mm": 189.0,
+    "max_diameter_mm": 5.8
+  },
+  "axis_system": {
+    "origin_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "u_dir": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "v_dir": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "source": "CATIA_Sketch.GetAbsoluteAxisData"
+  },
+  "usable": true
+}

@@ -1,0 +1,46 @@
+﻿{
+  "requirements": {
+    "material": {
+      "name": "05Cr15Ni5Cu4Nb",
+      "source": "CATIA_parameter"
+    },
+    "heat_treatments": [
+      {
+        "text": "1.HRC=36～42；2.热处理检验类别按照Ⅲ类检验。",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "HRC=36～42，热处理检验类别按照Ⅲ类检验",
+        "source": "CATIA_parameter"
+      }
+    ],
+    "surface_treatments": [
+      {
+        "text": "未注表面粗糙度按Ra3.2。",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "Φ55f7外表面镀铬（0.025~0.04）mm，尺寸包括镀层，允许表面两端0~3mm范围内有过渡区，其余表面钝化。",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "Φ55f7外表面镀铬（0.025~0.04）mm，尺寸包括镀层，允许表面两端0~3mm范围内有过渡区，其余表面钝化",
+        "source": "CATIA_parameter"
+      }
+    ],
+    "technical_notes": [
+      {
+        "text": "材料标准: 05Cr15Ni5Cu4Nb/GJB8268-2014",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "零组件代号: A119Z-0009",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "零组件名称: 活塞杆",
+        "source": "CATIA_parameter"
+      }
+    ]
+  }
+}

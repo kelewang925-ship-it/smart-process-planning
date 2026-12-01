@@ -1,0 +1,37 @@
+﻿{
+  "requirements": {
+    "material": {
+      "name": "30CrMnSiNi2A",
+      "source": "CATIA_parameter"
+    },
+    "heat_treatments": [
+      {
+        "text": "热处理σb=1665±100MPa",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "热处理按HB5013-1996规定的Ⅲ类级别检查",
+        "source": "CATIA_parameter"
+      }
+    ],
+    "surface_treatments": [],
+    "technical_notes": [
+      {
+        "text": "1: 发蓝。",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "1: 30CrMnSiNi2A/GJB1951-1994,GJB1951A-2020",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "零组件代号: A066Z-107",
+        "source": "CATIA_parameter"
+      },
+      {
+        "text": "零组件名称: 压紧活塞杆",
+        "source": "CATIA_parameter"
+      }
+    ]
+  }
+}
