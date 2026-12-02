@@ -46,7 +46,7 @@ function settingsRequest(db, parts, method, data, user, agentConnection) {
   const settings = db.settings;
   requireAction(user, method === 'GET' ? 'settings.read' : 'settings.write');
   if (group === 'algorithms') return algorithmRequest(db, key, method, data, user);
-  if (group === 'agents' || group === 'agent-intake') return agentSettingsRequest(db, group, key, method, data);
+  if (['agents', 'agent-intake', 'agent-cad-analysis'].includes(group)) return agentSettingsRequest(db, group, key, method, data);
   if (group === 'users' || group === 'roles') {
     if (method !== 'GET' && method !== (key ? 'PATCH' : 'POST')) {
       throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此请求方法');

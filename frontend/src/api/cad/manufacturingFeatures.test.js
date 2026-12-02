@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { activeCadFeatures, bindFeatureRoles, recognitionStateOf } from './manufacturingFeatures.js';
+import { addPartGrooves, partFaceEvidence, partGrooveGroups, reattachPartFeatures } from './partGrooves.js';
 
 test('the generation scope hides excluded automatic candidates and retains manual and geometric features', () => {
   const features = [{ id: 'F1', type: 'ring_groove' }, { id: 'F2', type: 'ring_groove' }, { id: 'F3', type: 'plane' }];
@@ -22,4 +23,27 @@ test('missing legacy rule data is different from an explicitly disabled or enabl
   expect(recognitionStateOf({ featureDefinitions: {} })).toBe('unknown');
   expect(recognitionStateOf({ featureDefinitions: { ringGroove: null } })).toBe('disabled');
   expect(recognitionStateOf({ featureDefinitions: { ringGroove: { minimumWidthMm: 0.2, minimumDepthMm: 0.1 } } })).toBe('enabled');
+});
+
+test('part grooves are counted once, stay outside the automatic selection and keep their source on reparse', () => {
+  const geometry = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7'].map(id => ({ id, kind: 'plane', meshKey: id, areaMm2: 14, triangleCount: 2 }));
+  const parameters = { widthMm: 15, bottomLengthMm: 14.4, bottomDiameterMm: 50, leftDepthMm: 1.9, rightDepthMm: 1.9, startMm: 0, endMm: 15 };
+  const result = { geometry, features: [{ id: 'F1', type: 'plane', faceIds: ['S1'] },
+    { id: 'F2', type: 'ring_groove', faceIds: ['S4', 'S5', 'S6'], faceRoles: { bottom: ['S4'], leftWall: ['S5'], rightWall: ['S6'] }, parameters }],
+  manufacturingPlan: { skipped: [{ decision: 'threshold', definition: { code: 'SHAFT_RING_GROOVE' }, parameters,
+    faceRoles: { bottom: ['S1'], leftWall: ['S2'], rightWall: ['S3'], transition: ['S7'] } }] } };
+  const review = { features: result.features, manufacturingIds: [], revision: 0 };
+  expect(partGrooveGroups([['S1']], result)).toBeNull();
+  expect(partGrooveGroups([['S1', 'S2', 'S6']], result)).toBeNull();
+  expect(partGrooveGroups([['S1', 'S2', 'S3', 'S6']], result)).toBeNull();
+  const groups = partGrooveGroups([['S2', 'S1', 'S3'], ['S1', 'S2', 'S3', 'S7'], ['S4', 'S5', 'S6']], result);
+  const update = addPartGrooves(review, groups, result);
+  expect(update.createdCount).toBe(1);
+  const local = update.review.features.at(-1);
+  expect(local).toMatchObject({ type: 'groove', faceIds: ['S1', 'S2', 'S3', 'S7'], source: 'assistant', scope: 'part', status: 'pending' });
+  expect(activeCadFeatures(result, update.review).map(row => row.id)).toEqual(['F1', 'F2', local.id]);
+  expect(addPartGrooves(update.review, groups, result)).toMatchObject({ changed: false, createdCount: 0 });
+  const carry = { features: [local], evidence: partFaceEvidence([local], geometry) };
+  expect(reattachPartFeatures(carry, result)).toEqual([local]);
+  expect(reattachPartFeatures(carry, { ...result, geometry: [{ ...geometry[0], areaMm2: 15 }, ...geometry.slice(1)] })).toEqual([]);
 });

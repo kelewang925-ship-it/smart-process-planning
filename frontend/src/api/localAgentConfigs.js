@@ -1,4 +1,4 @@
-import { AGENT_ENVIRONMENTS, AGENT_KINDS, INTAKE_AGENT, INTAKE_CATALOGS, INTAKE_CAPABILITIES, isAgentConnection } from './agentConfig.js';
+import { AGENT_ENVIRONMENTS, AGENT_KINDS, CAD_ANALYSIS_AGENT, INTAKE_AGENT, INTAKE_CATALOGS, INTAKE_CAPABILITIES, isAgentConnection } from './agentConfig.js';
 import { LocalApiError, requireAction, requiredRow, upsert } from './demoTransport.js';
 
 const CONFIG_FIELDS = ['name', 'kind', 'environment', 'connectionKey', 'definitionId', 'version'];
@@ -38,13 +38,15 @@ function saveAgent(db, id, data) {
   }
   const references = current ? db['workflow-versions'].filter(version => workflowAgentIds(version).includes(id)) : [];
   const intakeReference = current && settings.intakeAgent?.agentConfigId === id;
+  const cadReference = current && settings.cadAnalysisAgent?.agentConfigId === id;
   const immutable = current && references.some(version => version.status === 'PUBLISHED')
     && INTERFACE_FIELDS.some(field => current[field] !== config[field]);
   if (immutable) {
     throw new LocalApiError(409, 'AGENT_CONFIG_IN_USE', '该配置已被发布版本引用，请新建配置版本后在工作流草稿中切换');
   }
-  if ((references.length || intakeReference) && (!config.enabled || config.kind !== current?.kind)) {
-    throw new LocalApiError(409, 'AGENT_CONFIG_IN_USE', '该配置已被工作流或智能录入引用，请先解除引用');
+  if ((references.length || intakeReference || cadReference) && (!config.enabled || config.kind !== current?.kind)) {
+    throw new LocalApiError(409, 'AGENT_CONFIG_IN_USE', cadReference
+      ? '该配置已被解析助手引用，请先解除引用' : '该配置已被工作流或智能录入引用，请先解除引用');
   }
   const record = upsert(configs, id, config, 'AG');
   settings.agentConfigs = configs;
@@ -56,6 +58,15 @@ export function agentSettingsRequest(db, group, id, method, data) {
   if (group === 'agents') {
     if (method === 'GET' && !id) return settings.agentConfigs ?? [];
     if ((method === 'POST' && !id) || (method === 'PATCH' && id)) return saveAgent(db, id, data);
+  }
+  if (group === 'agent-cad-analysis' && !id) {
+    if (method === 'GET') return settings.cadAnalysisAgent ?? { agentConfigId: null };
+    if (method === 'PUT') {
+      const { agentConfigId } = data;
+      requireAgentConfig(db, agentConfigId, CAD_ANALYSIS_AGENT);
+      settings.cadAnalysisAgent = { agentConfigId: agentConfigId ?? null };
+      return settings.cadAnalysisAgent;
+    }
   }
   if (group === 'agent-intake' && !id) {
     if (method === 'GET') return settings.intakeAgent ?? { agentConfigId: null, catalogs: [] };

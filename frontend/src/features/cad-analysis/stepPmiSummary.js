@@ -32,3 +32,29 @@ export function groupStepPmi(rows) {
   for (const row of rows) groups[stepPmiKind(row)].push(row);
   return groups;
 }
+
+export function hasStepPmiValue(row) {
+  const dimension = row.dimension;
+  return [dimension?.nominalValue, dimension?.lowerLimit, dimension?.upperLimit, row.geometricTolerance?.value,
+    row.surfaceTexture?.value].some(Number.isFinite) || Boolean(row.datum?.label);
+}
+
+export function catiaPmiValue(row, kind, annotations = []) {
+  // Compare names only within the CATIA package imported with this job.
+  const name = row.presentation?.name ?? row.semanticName;
+  if (!name || !exactStepPmiFaceIds(row).length) return null;
+  const matches = annotations.filter(item => item.name === name);
+  if (matches.length !== 1) return null;
+  const [item] = matches;
+  if (kind === 'tolerance' && item.kind === 'annotation' && /^\d+(?:\.\d+)?\s*(?:mm|°)$/i.test(item.tolerance?.value ?? '')) {
+    return item.tolerance.value.trim();
+  }
+  if (kind === 'roughness' && item.kind === 'surface_roughness' && /^(?:Ra|Rz)\s*\d+(?:\.\d+)?$/i.test(item.prefix_suffix ?? '')) {
+    return item.prefix_suffix;
+  }
+  if ((kind === 'dimension' || kind === 'tolerance') && item.kind === 'dimension' && Number.isFinite(item.value)) {
+    const fit = item.tolerance?.fit;
+    return `${item.is_diameter ? '⌀' : ''}${item.value}${fit ? ` ${fit}` : ''}${item.unit ? ` ${item.unit}` : ''}`;
+  }
+  return null;
+}

@@ -27,6 +27,8 @@ export const endpoints = {
   cadPreview: id => get(`${task(id)}/cad-preview`),
   uploadCadPreview: id => post(`${task(id)}/cad-preview`),
   cadPreviewModel: (id, jobId) => get(`${task(id)}/cad-preview/${key(jobId)}/model`),
+  cadAssistantStatus: get('/cad-analysis/assistant'),
+  askCadAssistant: id => post(`/cad-analysis/jobs/${key(id)}/assistant`),
   taskDiagnostics: id => get(`${task(id)}/diagnostics`),
   agentConversation: (id, scope, nodeKey) => get(`${task(id)}/agent-conversation?scope=${key(scope)}${nodeKey ? `&nodeKey=${key(nodeKey)}` : ''}`),
   sendAgentMessage: id => post(`${task(id)}/agent-conversation`),
@@ -76,6 +78,8 @@ export const endpoints = {
   saveAgentConfig: id => id ? patch(`/admin/agents/${key(id)}`) : post('/admin/agents'),
   intakeAgent: get('/admin/agent-intake'),
   saveIntakeAgent: put('/admin/agent-intake'),
+  cadAnalysisAgent: get('/admin/agent-cad-analysis'),
+  saveCadAnalysisAgent: put('/admin/agent-cad-analysis'),
   availableAgents: kind => get(`/agent-configs/available?kind=${key(kind)}`),
 };
 

@@ -61,10 +61,10 @@ function json(res, status, value) {
 export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysisOptions } = {}) {
   function configure(server, options) {
     const store = createLocalDataStore(dataDir ?? resolve(server.config.root, 'src/api/data'));
-    const agents = createLocalAgentRoutes(store, options);
     const convertCatpart = createCatpartConverter(cadOptions ?? {});
     const cad = createLocalCadPreview({ directory: resolve(server.config.root, '../backend/target/cad-preview'), store, convertCatpart });
     const analysis = createLocalCadAnalysis({ directory: resolve(server.config.root, '../backend/target/cad-analysis'), store, ...cadAnalysisOptions });
+    const agents = createLocalAgentRoutes(store, options, analysis);
     server.middlewares.use(async (req, res, next) => {
       const path = req.url ?? '';
       if (path !== prefix && !path.startsWith(`${prefix}/`)) return next();

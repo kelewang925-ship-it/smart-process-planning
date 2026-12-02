@@ -87,3 +87,130 @@ it('answers catalog questions with the bound definition and keeps personal recor
     vi.unstubAllGlobals();
   }
 });
+
+it('resolves the bound CAD skill against authorized job geometry and rejects unrecognized actions', async () => {
+  const jobId = '00000000-0000-4000-8000-000000000001';
+  const db = { settings: { cadAnalysisAgent: { agentConfigId: 'cad' },
+    agentConfigs: [{ id: 'cad', enabled: true, kind: 'CAD_ANALYSIS', environment: 'dev', definitionId: 'cad-definition', connectionKey: 'agent' }],
+    connections: [{ key: 'agent', protocol: 'AGENT_API' }] } };
+  const job = { jobId, status: 'SUCCEEDED', fileName: 'shaft.step', review: { revision: 2 }, result: {
+    geometry: ['S1', 'S2', 'S3'].map(id => ({ id, kind: 'plane', meshKey: id, triangleCount: 4 })),
+    features: [
+      { id: 'G1', type: 'other', faceIds: ['S1', 'S2'] }, { id: 'G2', type: 'other', faceIds: ['S3'] },
+      { id: 'M1', type: 'ring_groove', definition: { code: 'SHAFT_RING_GROOVE' }, faceIds: ['S1'], parameters: { widthMm: 4 } },
+    ],
+    manufacturingPlan: { skipped: [{ decision: 'threshold', definition: { code: 'SHAFT_RING_GROOVE' },
+      faceRoles: { bottom: ['S1'], leftWall: ['S2'], rightWall: ['S3'] },
+      parameters: { widthMm: 15, bottomLengthMm: 14.4, bottomDiameterMm: 50, leftDepthMm: 1.9, rightDepthMm: 1.9, startMm: 0, endMm: 15 },
+    }] },
+  } };
+  const analysis = vi.fn().mockResolvedValue(job);
+  const upstream = payload => new Response(`data: ${JSON.stringify({ type: 'TEXT_BLOCK_DELTA', delta: typeof payload === 'string' ? payload : JSON.stringify(payload) })}\n\ndata: {"type":"AGENT_END"}\n\n`,
+    { headers: { 'Content-Type': 'text/event-stream' } });
+  const fetchMock = vi.fn().mockResolvedValueOnce(upstream({ answer: '查看已使用的几何特征。', action: { name: 'highlight_used_geometry', faceIds: ['S3'] },
+    evidenceFeatureIds: ['M1', 'FAKE'] })).mockResolvedValueOnce(upstream({ answer: '定位几何面。', action: { name: 'highlight_faces', faceIds: ['S1', 'S999'] } }))
+    .mockResolvedValueOnce(upstream({ answer: '更新。', action: { name: 'delete_model' } }));
+  vi.stubGlobal('fetch', fetchMock);
+  try {
+    const routes = createLocalAgentRoutes({ transaction: handler => handler(db) }, { baseUrl: 'http://localhost:33000', token: 'test' }, analysis);
+    const url = new URL(`/cad-analysis/jobs/${jobId}/assistant`, 'http://local.invalid');
+    const ask = (question = '核对这份 CAD 特征的加工依据', faceIds = ['S999']) => routes.match(url.pathname, 'POST')({ role: 'planner', url,
+      data: { question, faceIds, featureId: 'G1' } }, new EventEmitter());
+    const grooveFaces = ['S1', 'S2', 'S3'];
+    expect(await routes.match('/cad-analysis/assistant', 'GET')({ role: 'planner' })).toMatchObject({ available: true });
+    expect(await ask('高亮全部已被使用的几何特征')).toMatchObject({
+      operation: { name: 'highlight_used_geometry', faceIds: ['S1', 'S2'], featureCount: 1, jobId, revision: 2 },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await ask('将选中定义成一个凹槽', ['S1'])).toMatchObject({ answer: expect.stringContaining('完整槽底和两侧槽壁') });
+    expect(await ask('把选中的面定义成一个孔', grooveFaces)).toMatchObject({ answer: expect.stringContaining('有几何验证依据') });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await ask()).toMatchObject({ operation: { name: 'highlight_used_geometry', faceIds: ['S1', 'S2'], featureCount: 1, jobId, revision: 2 },
+      evidence: [{ id: 'M1', definitionCode: 'SHAFT_RING_GROOVE', parameters: [{ key: 'widthMm', value: 4 }] }] });
+    expect(analysis).toHaveBeenCalledWith({ role: 'planner', jobId, method: 'GET' });
+    const request = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(request.agentId).toBe('cad-definition');
+    expect(request.prompt).toContain('shaft.step');
+    expect(request.prompt).not.toContain('S999');
+    expect(await ask()).toMatchObject({ operation: undefined, actionError: expect.stringContaining('面号无效') });
+    expect(await ask()).toMatchObject({ operation: undefined, actionError: '该查看器操作未开放。' });
+    const markdown = '## 当前选中的几何面\n\n| 面 ID | 特征 |\n| --- | --- |\n| `S1` | G1 |\n\n**结论**：该面已高亮。';
+    const mixedLineBreaks = JSON.stringify({ answer: markdown,
+      action: { name: 'highlight_faces', faceIds: ['S1'], focus: true }, evidenceFeatureIds: ['G1'],
+    }).replace(/\\n\|/g, '\n|');
+    expect(() => JSON.parse(mixedLineBreaks)).toThrow();
+    fetchMock.mockResolvedValueOnce(new Response([
+      { type: 'TEXT_BLOCK_DELTA', delta: '正在核对选中面。' },
+      { type: 'AGENT_RESULT', result: { content: [{ type: 'text', text: '```json\n' + mixedLineBreaks + '\n```' }] } },
+      { type: 'AGENT_END' },
+    ].map(event => `data: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'Content-Type': 'text/event-stream' } }));
+    expect(await ask()).toMatchObject({ answer: markdown, evidence: [{ id: 'G1' }],
+      operation: { name: 'highlight_faces', faceIds: ['S1'], focus: true, jobId, revision: 2 } });
+    fetchMock.mockResolvedValueOnce(new Response([
+      { type: 'TEXT_BLOCK_DELTA', delta: mixedLineBreaks },
+      { type: 'AGENT_RESULT', result: { content: [{ type: 'text', text: '已完成核对。' }] } },
+      { type: 'AGENT_END' },
+    ].map(event => `data: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'Content-Type': 'text/event-stream' } }));
+    expect(await ask()).toMatchObject({ answer: markdown, evidence: [{ id: 'G1' }] });
+    const update = { review: { revision: 3 }, createdCount: 1, instanceIds: ['M-1'] };
+    const queued = { jobId: 'retry-id', status: 'QUEUED' };
+    fetchMock.mockResolvedValueOnce(upstream({ answer: '将这个面组归为当前零件的凹槽。',
+      action: { name: 'save_local_grooves', faceGroups: [['S2', 'S1', 'S3']], reparse: true } }));
+    analysis.mockResolvedValueOnce(job).mockResolvedValueOnce(update).mockResolvedValueOnce(queued);
+    expect(await ask('把选中的面添加为凹槽，然后重新解析', grooveFaces)).toMatchObject({ partUpdate: { ...update, jobId, nextJob: queued } });
+    expect(analysis).toHaveBeenCalledWith({ role: 'planner', method: 'POST', jobId, action: 'review', data: {
+      operation: 'addLocalGrooves', faceGroups: [grooveFaces], expectedRevision: 2,
+    } });
+    expect(analysis).toHaveBeenLastCalledWith({ role: 'planner', method: 'POST', jobId, action: 'retry' });
+    const localized = '{“answer”：“已收到请求：将“槽底”，记为凹槽。\\n\\n| 面 ID | 几何类型 |\\n| --- | --- |\\n| S1 | 平面 |”,”action”:{“name”:“save_local_grooves”,“faceGroups”:[[“S2”,“S1”]],“reparse”:true}} &#x20;';
+    fetchMock.mockResolvedValueOnce(upstream(localized));
+    analysis.mockResolvedValueOnce(job).mockResolvedValueOnce(update);
+    expect(await ask('把选中的面添加为凹槽', grooveFaces)).toMatchObject({
+      answer: '已收到请求：将“槽底”，记为凹槽。\n\n| 面 ID | 几何类型 |\n| --- | --- |\n| S1 | 平面 |',
+      partUpdate: { ...update, jobId, nextJob: undefined },
+    });
+    expect(analysis).toHaveBeenLastCalledWith({ role: 'planner', method: 'POST', jobId, action: 'review', data: {
+      operation: 'addLocalGrooves', faceGroups: [grooveFaces], expectedRevision: 2,
+    } });
+    fetchMock.mockResolvedValueOnce(upstream('{“answer”：“可以保留这段正文。”,“action”:{“name”:“save_local_grooves”'));
+    expect(await ask()).toEqual({ answer: '可以保留这段正文。', actionError: expect.stringContaining('未执行模型操作') });
+    expect(analysis).toHaveBeenLastCalledWith({ role: 'planner', method: 'GET', jobId });
+    const structured = JSON.stringify({ answer: markdown,
+      action: { name: 'save_local_grooves', faceGroups: [['S1', 'S2']] } });
+    const escaped = JSON.stringify(structured).slice(1, -1);
+    fetchMock.mockResolvedValueOnce(new Response([
+      { type: 'AGENT_RESULT', result: { content: [{ type: 'text', text: '你选中的面构成一处外圆凹槽。\n\n我将提交这组面。' },
+        { type: 'text', text: escaped }] } },
+      { type: 'AGENT_END' },
+    ].map(event => `data: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'Content-Type': 'text/event-stream' } }));
+    analysis.mockResolvedValueOnce(job).mockResolvedValueOnce(update);
+    expect(await ask('把我选中的定义为凹槽', grooveFaces)).toMatchObject({ answer: markdown, partUpdate: { ...update, jobId } });
+    expect(analysis).toHaveBeenLastCalledWith({ role: 'planner', method: 'POST', jobId, action: 'review', data: {
+      operation: 'addLocalGrooves', faceGroups: [grooveFaces], expectedRevision: 2,
+    } });
+    fetchMock.mockResolvedValueOnce(upstream('这是已完成的分析。\n\n```json\n{"answer":"正文截断","action":'));
+    expect(await ask()).toEqual({ answer: '这是已完成的分析。', actionError: expect.stringContaining('未执行模型操作') });
+    expect(analysis).toHaveBeenLastCalledWith({ role: 'planner', method: 'GET', jobId });
+    fetchMock.mockResolvedValueOnce(upstream({ answer: '归为凹槽。',
+      action: { name: 'save_local_grooves', faceGroups: [['S999']], reparse: true } }));
+    expect(await ask('将识别到的凹槽纳入加工特征')).toMatchObject({ answer: expect.stringContaining('完整槽底和两侧槽壁') });
+    expect(analysis).toHaveBeenLastCalledWith({ role: 'planner', method: 'GET', jobId });
+    fetchMock.mockResolvedValueOnce(upstream('**这里有 1 项加工特征。**'));
+    expect(await ask()).toEqual({ answer: '**这里有 1 项加工特征。**' });
+    fetchMock.mockResolvedValueOnce(upstream('{"answer":"## 核对结果\\n\\n这个 "槽底" 可定位。","action":{"name":"save_local_grooves"'));
+    expect(await ask()).toEqual({ answer: '## 核对结果\n\n这个 "槽底" 可定位。', actionError: expect.stringContaining('未执行模型操作') });
+    expect(analysis).toHaveBeenLastCalledWith({ role: 'planner', method: 'GET', jobId });
+    fetchMock.mockResolvedValueOnce(upstream('```json\n{"answer":"已识别出 1 项，仍需核对'));
+    expect(await ask()).toEqual({ answer: '已识别出 1 项，仍需核对', actionError: expect.stringContaining('未执行模型操作') });
+    fetchMock.mockResolvedValueOnce(upstream('{"answer":'));
+    expect(await ask()).toEqual({ answer: '本次回复没有可显示的正文。', actionError: expect.stringContaining('未执行模型操作') });
+    fetchMock.mockResolvedValueOnce(upstream({ answer: '添加。', action: { name: 'save_local_grooves', faceGroups: [grooveFaces] } }));
+    expect(await ask('这个零件有什么加工特征？')).toMatchObject({ answer: expect.stringContaining('有几何验证依据') });
+    expect(analysis).toHaveBeenLastCalledWith({ role: 'planner', method: 'GET', jobId });
+    analysis.mockRejectedValueOnce(new Error('解析作业不存在'));
+    await expect(ask()).rejects.toThrow('解析作业不存在');
+    expect(fetchMock).toHaveBeenCalledTimes(16);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

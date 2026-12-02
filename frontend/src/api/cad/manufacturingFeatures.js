@@ -1,6 +1,8 @@
 import { featureSchema, ringCode } from './featureDefinitions.js';
 
-export const isManufacturingFeature = feature => Boolean(featureSchema(feature));
+export const isPartFeature = feature => feature?.scope === 'part';
+export const isManufacturingFeature = feature => isPartFeature(feature) || Boolean(featureSchema(feature));
+export const isUsedGeometry = (faceIds, usedFaces) => faceIds.some(id => usedFaces.has(id));
 
 export function jobFeatureDefinitions(result) {
   const settings = result?.featureDefinitions;

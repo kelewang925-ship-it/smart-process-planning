@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { groupStepPmi, linkedStepPmi } from './stepPmiSummary';
+import { catiaPmiValue, groupStepPmi, hasStepPmiValue, linkedStepPmi } from './stepPmiSummary';
 
 test('uses exact model-face references and preserves graphic manufacturing categories', () => {
   const ref = (id, mappingStatus) => ({ faceIds: [id], mappingStatus });
@@ -12,4 +12,15 @@ test('uses exact model-face references and preserves graphic manufacturing categ
   expect(linkedStepPmi([roughness, tolerance, label], ['face-1'])).toEqual([roughness]);
   expect(linkedStepPmi([roughness, tolerance, label], ['face-1', 'face-2'])).toEqual([roughness, tolerance]);
   expect(groupStepPmi([roughness, tolerance, label])).toMatchObject({ roughness: [roughness], tolerance: [tolerance], other: [label] });
+});
+
+test('shows sourced values for graphic callouts only when their CATIA annotation can be matched', () => {
+  const row = { presentation: { name: '尺寸.5' }, references: [{ mappingStatus: 'exact', faceIds: ['F1'] }] };
+  const annotation = { name: '尺寸.5', kind: 'dimension', value: 4.2, tolerance: { fit: 'H12' } };
+  expect(hasStepPmiValue(row)).toBe(false);
+  expect(hasStepPmiValue({ geometricTolerance: { value: 0 } })).toBe(true);
+  expect(catiaPmiValue(row, 'dimension', [annotation])).toBe('4.2 H12');
+  expect(catiaPmiValue(row, 'dimension', [annotation, annotation])).toBeNull();
+  expect(catiaPmiValue({ ...row, references: [] }, 'dimension', [annotation])).toBeNull();
+  expect(catiaPmiValue(row, 'roughness', [annotation])).toBeNull();
 });

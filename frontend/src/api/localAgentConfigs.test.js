@@ -57,3 +57,17 @@ it('lists the agent and process connections and uses the server default for a bl
     .toThrow('HTTP(S)');
   expect(connection).not.toHaveProperty('defaultEndpoint');
 });
+
+it('binds an enabled CAD assistant without changing the existing intake binding', () => {
+  const request = setup();
+  const config = { ...preset, name: '解析助手', kind: 'CAD_ANALYSIS' };
+  const assistant = request('POST', '/admin/agents', config);
+  const intake = request('POST', '/admin/agents', { ...preset, kind: 'CATALOG_INTAKE' });
+  request('PUT', '/admin/agent-intake', { agentConfigId: intake.id, catalogs: ['knowledge'] });
+  expect(request('GET', '/admin/agent-cad-analysis')).toEqual({ agentConfigId: null });
+  expect(() => request('PUT', '/admin/agent-cad-analysis', { agentConfigId: intake.id })).toThrow('同类型');
+  expect(() => request('PUT', '/admin/agent-cad-analysis', { agentConfigId: assistant.id }, 'planner')).toThrow('权限');
+  expect(request('PUT', '/admin/agent-cad-analysis', { agentConfigId: assistant.id })).toEqual({ agentConfigId: assistant.id });
+  expect(() => request('PATCH', `/admin/agents/${assistant.id}`, { ...config, enabled: false })).toThrow('请先解除引用');
+  expect(request('GET', '/admin/agent-intake').agentConfigId).toBe(intake.id);
+});

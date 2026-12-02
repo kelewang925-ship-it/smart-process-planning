@@ -1,17 +1,23 @@
 import { masterFields, masterTables } from './masterData.js';
 import { localIdentity } from './localAccounts.js';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { INTAKE_AGENT, PROCESS_AGENT, INTAKE_CATALOGS, INTAKE_ENUMS, intakeCapabilities } from './agentConfig.js';
+import { CAD_ANALYSIS_AGENT, INTAKE_AGENT, PROCESS_AGENT, INTAKE_CATALOGS, INTAKE_ENUMS, intakeCapabilities } from './agentConfig.js';
 import { createAgentGateway } from './agentGateway.js';
 import { demoRequest, LocalApiError, requireAction, requiredRow } from './demoTransport.js';
 import { countVisibleCatalog, intakeContext, requireIntakeCapability, searchVisibleCatalog } from './localCatalog.js';
 import { taskRequest } from './localTasks.js';
 import { versionId } from './localWorkflows.js';
 import { catalogReadActions, catalogSearchParams, isCatalogCountQuestion } from './catalogSearch.js';
+import { cadAssistantContext, cadAssistantPrompt, cadAssistantResult, isUsedGeometryHighlightQuestion, usedGeometryHighlight } from './cad/cadAssistant.js';
+import { isSimilarGrooveQuestion, similarGrooveResult } from './cad/similarGrooves.js';
+import { invalidPartGroove, partGrooveGroups } from './cad/partGrooves.js';
 
 const conversationRoute = /^\/tasks\/([^/]+)\/agent-conversation$/;
 const catalogAssistantRoute = /^\/catalog\/(knowledge|rules|resources)\/assistant$/;
 const masterIntakeRoute = /^\/master-data\/(blanks|cutting-params|time-quotas|feature-capabilities)\/intake$/;
+const cadAssistantRoute = /^\/cad-analysis\/jobs\/([\da-f-]{36})\/assistant$/;
+const cadWriteIntent = /添加|新增|新建|定义|当成|作为|纳入|归为|归入|记为|定为|设为|设成|保存|录入|建立/;
+const unsupportedCadWrite = '解析助手只能保存有几何验证依据的加工特征。当前支持添加经 OCCT 验证的外圆凹槽。';
 const runId = () => randomBytes(12).toString('hex');
 const timestamp = () => new Date().toISOString();
 
@@ -129,9 +135,77 @@ function catalogEvidence(items) {
   }));
 }
 
-export function createLocalAgentRoutes(store, options = {}) {
+export function createLocalAgentRoutes(store, options = {}, analysis) {
   const gateway = createAgentGateway(options);
   const active = new Set();
+
+  function cadAgent(role) {
+    return store.transaction(db => {
+      requireAction(localIdentity(db, role), 'task.read');
+      const id = db.settings.cadAnalysisAgent?.agentConfigId;
+      return { bound: Boolean(id), agent: id ? configuredAgent(db, id, CAD_ANALYSIS_AGENT) : null };
+    });
+  }
+
+  async function cadStatus({ role }) {
+    const { bound, agent } = await cadAgent(role);
+    return { available: Boolean(agent && gateway.ready), agentName: agent?.name ?? null,
+      reason: !bound ? '请在系统配置的「智能体配置」中绑定解析助手。'
+        : !agent || !gateway.ready ? '解析助手已绑定，智能体配置或平台连接当前不可用。' : null };
+  }
+
+  async function askCad({ role, data, url }, res) {
+    const question = typeof data.question === 'string' ? data.question.trim() : '';
+    if (!question || question.length > 4000) throw new LocalApiError(422, 'INVALID_CAD_QUESTION', '问题长度须为 1 至 4000 字符');
+    const { agent } = await cadAgent(role);
+    if (!agent || !gateway.ready) throw new LocalApiError(503, 'CAD_ASSISTANT_UNAVAILABLE', '请先绑定解析助手并配置智能体平台连接');
+    const jobId = url.pathname.match(cadAssistantRoute)[1];
+    const job = await analysis({ role, method: 'GET', jobId });
+    if (!job.result) throw new LocalApiError(409, 'CAD_NOT_READY', '模型解析完成后才能提问');
+    const context = cadAssistantContext(job, data);
+    if (isUsedGeometryHighlightQuestion(question)) return usedGeometryHighlight(context, job);
+    if (isSimilarGrooveQuestion(question, context.facts.selectedFeature?.type)) {
+      return similarGrooveResult(job, context.facts.selection.length ? context.facts.selection : context.facts.selectedFeature?.faceIds ?? []);
+    }
+    const refersToSelection = /选中|所选|选的|选择的|当前选择|刚选|把这个|把这些|将这个|将这些/.test(question);
+    const requestsWrite = cadWriteIntent.test(question) && !/为什么|为何|是否|是不是|能否|能不能|怎么|如何/.test(question)
+      && !/(?:不要|不用|不需要|别|无需)\s*(?:添加|新增|新建|定义|纳入|保存|录入|建立)/.test(question);
+    const requestsRingGroove = requestsWrite && /凹槽|外圆槽|环形槽|环槽/.test(question)
+      && !/键槽|内孔槽|内环槽|开口槽|轴向槽/.test(question);
+    const selectedGrooves = refersToSelection ? partGrooveGroups([data.faceIds], job.result) : undefined;
+    if (refersToSelection && requestsWrite && !requestsRingGroove) return { answer: unsupportedCadWrite };
+    if (selectedGrooves === null && requestsRingGroove) return { answer: invalidPartGroove };
+    const controller = new AbortController();
+    const onClose = () => controller.abort();
+    res.once('close', onClose);
+    if (res.destroyed) controller.abort();
+    try {
+      let streamedText = '';
+      let finalText;
+      for await (const event of gateway.execute({ ...agent, sessionId: runId(), signal: controller.signal,
+        prompt: cadAssistantPrompt(context, data, question) })) {
+        if (event.type === 'delta') streamedText += event.text;
+        if (event.type === 'final') finalText = event.text;
+      }
+      const { partGrooves, ...reply } = cadAssistantResult(finalText ?? streamedText, context, job, streamedText, selectedGrooves);
+      if (!partGrooves || controller.signal.aborted) return reply;
+      if (!requestsRingGroove) return { answer: unsupportedCadWrite };
+      const update = await analysis({ role, method: 'POST', jobId, action: 'review', data: {
+        operation: 'addLocalGrooves', faceGroups: partGrooves.faceGroups, expectedRevision: job.review?.revision ?? 0,
+      } });
+      let nextJob;
+      let reparseError;
+      const reparseRequested = /重新解析|再次解析|再解析|重解析|重新提取/.test(question)
+        && !/不(?:要|用|必|需要|做)?\s*(?:重新解析|再次解析|再解析|重解析|重新提取)/.test(question);
+      if (partGrooves.reparse && reparseRequested && !controller.signal.aborted) {
+        try { nextJob = await analysis({ role, method: 'POST', jobId, action: 'retry' }); }
+        catch (error) { reparseError = error instanceof LocalApiError ? error.message : '无法启动重新解析，请在当前作业重试。'; }
+      }
+      return { ...reply, partUpdate: { jobId, ...update, nextJob, reparseError } };
+    } finally {
+      res.off('close', onClose);
+    }
+  }
 
   async function taskConversation(params, res) {
     const { method, role, data, url } = params;
@@ -366,6 +440,8 @@ export function createLocalAgentRoutes(store, options = {}) {
   return {
     connection: { baseUrl: gateway.baseUrl, ready: gateway.ready },
     match(path, method) {
+      if (analysis && method === 'GET' && path === '/cad-analysis/assistant') return cadStatus;
+      if (analysis && method === 'POST' && cadAssistantRoute.test(path)) return askCad;
       if (conversationRoute.test(path)) return taskConversation;
       if (method === 'POST' && catalogAssistantRoute.test(path)) return catalogAssistant;
       if (method === 'POST' && masterIntakeRoute.test(path) && gateway.ready) return masterIntake;

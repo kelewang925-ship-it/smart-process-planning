@@ -41,7 +41,7 @@
   height: max(510px, calc(100dvh - 168px));
   max-height: 900px;
 }
-.catalog-assistant-scope, .catalog-pin {
+.catalog-pin {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -52,24 +52,12 @@
   font-size: 13px;
   overflow-wrap: anywhere;
 }
-.catalog-assistant-scope > div { display: flex; align-items: baseline; gap: 4px 8px; flex-wrap: wrap; }
-.catalog-chat-frame, .catalog-turns { flex: 1; min-height: 0; }
-.catalog-turns { overflow: auto; padding: 12px; overflow-wrap: anywhere; }
-.catalog-turn + .catalog-turn { margin-top: 16px; }
-.catalog-question { margin: 0 0 8px auto; width: fit-content; max-width: 94%; padding: 7px 10px; border-radius: 8px; background: #e8f3ff; white-space: pre-wrap; }
-.catalog-answer { margin: 0; border: 1px solid #e1e7ef; border-radius: 8px; padding: 10px; background: #f8fafc; }
-.catalog-answer-heading { font-weight: 600; }
-.catalog-agent-answer { margin: 5px 0 10px; overflow-wrap: anywhere; }
-.catalog-match-group { margin: 8px 0; }
-.catalog-match-group summary { cursor: pointer; color: #526178; }
-.catalog-citations { list-style: none; margin: 10px 0; padding: 0; }
-.catalog-citations li { border-top: 1px solid #dfe7f0; padding: 8px 0; }
+.catalog-citations { list-style: none; margin: 0; padding: 0; }
+.catalog-citations li { border-top: 1px dashed #e8eef5; padding: 8px; }
 .catalog-citations .ant-btn { text-align: left; white-space: normal; height: auto; max-width: 100%; padding: 0; font-weight: 600; }
 .catalog-citation-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; color: #526178; }
 .catalog-citations p { margin: 5px 0 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: pre-wrap; }
-.catalog-quick-questions { margin-top: 10px; }
-.catalog-quick-questions .ant-btn { height: auto; min-height: 24px; white-space: normal; }
-.catalog-compose { padding: 12px; border-top: 1px solid #e5eaf0; }
+.catalog-citation-actions { padding: 0 8px 8px; }
 .catalog-assistant-rail { margin-top: 0; }
 
 .catalog-tree-search { padding: 10px 12px; }
@@ -102,7 +90,6 @@
   .catalog-workspace { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
   .catalog-assistant-area { height: 100%; min-height: 0; }
   .catalog-assistant { height: 100%; max-height: none; overflow: auto; }
-  .catalog-chat-frame { min-height: 48px; }
   .catalog-structure, .catalog-records { display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
   .catalog-records { overflow: auto; }
   .catalog-tree-content, .catalog-table { min-height: 0; max-height: none; }

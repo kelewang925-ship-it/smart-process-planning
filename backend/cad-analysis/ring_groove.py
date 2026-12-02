@@ -170,13 +170,13 @@ def ring_grooves(faces, profile, definition, *, skipped=None):
             failed.append("depth")
         if maximum_bottom_length is not None and bottom_length > maximum_bottom_length + tolerance:
             failed.append("bottomLength")
-        if failed:
-            if skipped is not None:
-                skipped.append({"decision": "threshold", "failed": failed, "faceRoles": roles,
-                                "definition": rule, "parameters": parameters})
-            continue
         transitions = left.transitions | right.transitions | left_rim.transitions | right_rim.transitions
         role_faces = {face_id for group in roles.values() for face_id in group}
+        if failed:
+            if skipped is not None:
+                skipped.append({"decision": "threshold", "failed": failed, "faceRoles": {**roles, "transition": sorted(transitions)},
+                                "definition": rule, "parameters": parameters})
+            continue
         if transitions:
             roles["transition"] = sorted(transitions)
         grooves.append({

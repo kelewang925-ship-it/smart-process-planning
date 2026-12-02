@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, Descriptions, Space, Tag } from 'antd';
 import Modal from '../shared/ViewportModal';
-import { AGENT_ENVIRONMENTS, AGENT_KINDS, INTAKE_AGENT, INTAKE_CAPABILITIES, INTAKE_CATALOGS, PROCESS_AGENT, intakeCapabilities, isAgentConnection } from '../../api/agentConfig';
+import { AGENT_ENVIRONMENTS, AGENT_KINDS, CAD_ANALYSIS_AGENT, INTAKE_AGENT, INTAKE_CAPABILITIES, INTAKE_CATALOGS, PROCESS_AGENT, intakeCapabilities, isAgentConnection } from '../../api/agentConfig';
 import { endpoints } from '../../api/endpoints';
 import RecordForm, { fieldDef } from '../shared/RecordForm';
 import { DataTable, fields, listOf, PageCard, Resource, useCommand, useResource } from '../shared/business';
@@ -12,14 +12,18 @@ export default function AgentSettings({ api, editable }) {
   const agents = useResource(endpoints.agentConfigs, api);
   const connections = useResource(endpoints.connections, api);
   const intake = useResource(endpoints.intakeAgent, api);
+  const cadAssistant = useResource(endpoints.cadAnalysisAgent, api);
   const [editing, setEditing] = useState(null);
   const [editingIntake, setEditingIntake] = useState(false);
+  const [editingCadAssistant, setEditingCadAssistant] = useState(false);
   const { run, busy } = useCommand();
 
   const rows = listOf(agents);
   const availableConnections = listOf(connections).filter(isAgentConnection);
   const binding = intake.data;
   const intakeOptions = rows.filter(item => item.enabled && item.kind === INTAKE_AGENT)
+    .map(item => ({ value: item.id, label: `${item.name} · ${item.version}` }));
+  const cadOptions = rows.filter(item => item.enabled && item.kind === CAD_ANALYSIS_AGENT)
     .map(item => ({ value: item.id, label: `${item.name} · ${item.version}` }));
   const definition = [
     fieldDef('名称', 'name'),
@@ -35,7 +39,7 @@ export default function AgentSettings({ api, editable }) {
 
   return <>
     <Alert type="info" showIcon message="智能体定义由管理员配置。会话标识由后端按任务和节点管理，连接凭据由服务端管理。"
-      description="本地开发模式可连接已配置的智能体平台。工作台对话使用工艺推理配置，智能录入使用下方绑定的配置。"
+      description="本地开发模式可连接已配置的智能体平台。智能录入和三维模型解析使用下方绑定的配置。"
       className="business-filters" />
     <Resource resource={agents}>{() => <PageCard title="智能体定义" actions={editable &&
       <Button type="primary" onClick={() => setEditing({ kind: PROCESS_AGENT, environment: 'dev',
@@ -49,6 +53,12 @@ export default function AgentSettings({ api, editable }) {
         ...(editable ? [{ title: '操作', render: (_, row) =>
           <Button type="link" onClick={() => setEditing({ ...row, status: row.enabled ? 'enabled' : 'disabled' })}>编辑</Button>,
         }] : []),
+      ]} />
+    </PageCard>}</Resource>
+    <Resource resource={cadAssistant}>{binding => <PageCard title="解析助手绑定" actions={editable &&
+      <Button onClick={() => setEditingCadAssistant(true)}>配置解析助手</Button>}>
+      <Descriptions column={1} size="small" items={[
+        { key: 'agent', label: '三维模型解析', children: rows.find(item => item.id === binding.agentConfigId)?.name ?? '未绑定' },
       ]} />
     </PageCard>}</Resource>
     <Resource resource={intake}>{() => <PageCard title="智能录入绑定" actions={editable &&
@@ -89,6 +99,16 @@ export default function AgentSettings({ api, editable }) {
           setEditingIntake(false);
           intake.refresh();
         }, '智能录入绑定已保存')} />}
+    </Modal>
+    <Modal title="配置解析助手" open={editingCadAssistant} onCancel={() => setEditingCadAssistant(false)} footer={null} destroyOnHidden width={480}>
+      {editingCadAssistant && <RecordForm initialValues={{ agentConfigId: cadAssistant.data?.agentConfigId ?? '' }} busy={busy}
+        definition={[fieldDef('解析助手', 'agentConfigId', { required: false,
+          options: [{ value: '', label: '解除绑定' }, ...cadOptions] })]}
+        onSave={values => run(async () => {
+          await api(endpoints.saveCadAnalysisAgent, { data: { agentConfigId: values.agentConfigId || null } });
+          setEditingCadAssistant(false);
+          cadAssistant.refresh();
+        }, '解析助手绑定已保存')} />}
     </Modal>
   </>;
 }

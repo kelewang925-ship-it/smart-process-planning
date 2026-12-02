@@ -47,7 +47,7 @@ function dispose(scene) {
   materials.forEach(material => material.dispose());
 }
 
-export default function AnalysisViewer({ api, endpoint, faces, picked, featureFaces, roleFaces, roleColors, focusRequest,
+export default function AnalysisViewer({ api, endpoint, faces, picked, featureFaces, assistantFaces, roleFaces, roleColors, focusRequest,
   selectionLabel, onPick, onClear, pmiAnnotations, visiblePmi, onTogglePmi, followPmi, onToggleFollowPmi }) {
   const viewport = useRef(null);
   const compass = useRef(null);
@@ -79,6 +79,7 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
       new THREE.MeshStandardMaterial({ color: '#8a9fb9', metalness: 0.2, roughness: 0.5, side: THREE.DoubleSide }),
       new THREE.MeshStandardMaterial({ color: '#1479ea', side: THREE.DoubleSide }),
       new THREE.MeshStandardMaterial({ color: '#ed931f', side: THREE.DoubleSide }),
+      new THREE.MeshStandardMaterial({ color: '#0c9e88', side: THREE.DoubleSide }),
       ...Object.values(roleColors).map(color => new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide })),
     ];
     const render = () => {
@@ -207,16 +208,18 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
     if (!ready || !current) return;
     const selected = new Set(picked);
     const highlighted = new Set(featureFaces);
+    const assisted = new Set(assistantFaces);
     const colored = new Map(roleFaces);
     const roleMaterials = Object.keys(roleColors);
     current.materials.forEach(material => { material.wireframe = wire; });
     for (const [id, mesh] of current.meshes) {
       if (!current.originals.has(mesh)) current.originals.set(mesh, mesh.material);
       const role = roleMaterials.indexOf(colored.get(id));
-      mesh.material = current.materials[selected.has(id) ? 1 : role >= 0 ? role + 3 : highlighted.has(id) ? 2 : 0];
+      const material = selected.has(id) ? 1 : role >= 0 ? role + 4 : highlighted.has(id) ? 2 : assisted.has(id) ? 3 : 0;
+      mesh.material = current.materials[material];
     }
     current.render();
-  }, [ready, picked, featureFaces, roleFaces, roleColors, wire]);
+  }, [ready, picked, featureFaces, assistantFaces, roleFaces, roleColors, wire]);
 
   useEffect(() => {
     const current = instance.current;
@@ -270,11 +273,13 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
     {ready && <>
       <div className="cad-analysis-viewport-status" aria-live="polite">
         已选面 <b>{picked.length}</b>{selectionLabel && <> · 特征 <b>{selectionLabel}</b></>}{picked.length === 1 && <> · <code>{picked[0]}</code></>}
+        {assistantFaces.length > 0 && <> · 助手高亮 <b>{assistantFaces.length}</b> 面{assistantFaces.length === 1 && <> · <code>{assistantFaces[0]}</code></>}</>}
       </div>
       <ul className="cad-analysis-viewport-legend" aria-label="高亮图例">
         <li><i className="cad-legend-idle" />未选中</li>
         <li><i className="cad-legend-selected" />已选几何面</li>
         <li><i className="cad-legend-feature" />当前特征面组</li>
+        {assistantFaces.length > 0 && <li><i className="cad-legend-assistant" />助手高亮</li>}
         {roleFaces.length > 0 && <li><i className="cad-legend-role" />角色绑定</li>}
       </ul>
     </>}

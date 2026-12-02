@@ -1,9 +1,11 @@
 export const PROCESS_AGENT = 'PROCESS_REASONING';
 export const INTAKE_AGENT = 'CATALOG_INTAKE';
+export const CAD_ANALYSIS_AGENT = 'CAD_ANALYSIS';
 
 export const AGENT_KINDS = {
   [PROCESS_AGENT]: '工艺推理',
   [INTAKE_AGENT]: '智能录入',
+  [CAD_ANALYSIS_AGENT]: '解析助手',
 };
 
 export const AGENT_ENVIRONMENTS = {

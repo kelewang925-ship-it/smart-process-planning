@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Empty, Input, Space, Tree } from 'antd';
+import { Button, Empty, Input, Tree } from 'antd';
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { endpoints } from '../../api/endpoints';
 import { readSseJson } from '../../api/sse';
 import { AgentProcess, appendAgentActivity } from '../shared/AgentProcess';
 import { AgentResponse } from '../shared/AgentResponse';
-import { ChatInput, LatestReplyButton } from '../shared/ChatControls';
+import { AssistantConversation, AssistantIntro, AssistantTurn } from '../shared/AssistantConversation';
+import { ChatInput } from '../shared/ChatControls';
 import { useConversationScroll } from '../shared/useConversationScroll';
 import { StateTag, useCommand } from '../shared/business';
 
@@ -111,7 +112,9 @@ function CatalogMatches({ items, onOpen, onLocate, onUpdate, canModify, question
       {(item.source ?? item.sourceClause) && <small className="muted">{item.source ?? item.sourceClause}</small>}
       {canModify(item) && <div><Button size="small" type="link" onClick={() => onUpdate(item, question)}>生成修改预览</Button></div>}
     </li>)}</ul>
-    <Button size="small" onClick={() => onLocate(items.map(item => item.id))}>定位这些条目</Button>
+    <div className="catalog-citation-actions">
+      <Button size="small" onClick={() => onLocate(items.map(item => item.id))}>定位这些条目</Button>
+    </div>
   </>;
 }
 
@@ -196,18 +199,17 @@ function CatalogAssistant({ area, historyKey, api, rows, filters, count, onReset
       <div><h3>{config.name}</h3><span className="muted">库内检索与智能体问答</span></div>
       <Button type="text" icon={<LeftOutlined />} aria-label="收起对话" onClick={onCollapse} />
     </header>
-    <div className="catalog-assistant-scope">
-      <div><span className="muted">检索范围</span><strong>{scope}</strong><span className="muted">{count} 条</span></div>
-      <Button type="link" size="small" onClick={onReset}>重置</Button>
-    </div>
-    <div className="chat-scroll-frame catalog-chat-frame">
-    <div ref={transcript} className="catalog-turns" role="log" aria-live="polite" onScroll={viewport.onScroll}>
-      {turns.length === 0 && <>
-        <p className="catalog-answer">{config.intro}</p>
-        <Space className="catalog-quick-questions" wrap size={[6, 6]}>
-          {config.questions.map(question => <Button key={question} size="small" disabled={busy} onClick={() => send(question)}>{question}</Button>)}
-        </Space>
-      </>}
+    <AssistantConversation contextLabel="当前检索上下文" context={[
+      ['检索范围', scope], ['条目', `${count} 条`],
+    ]} contextAction={<Button type="link" size="small" onClick={onReset}>重置</Button>}
+      label={`${config.name}对话`} transcript={transcript} viewport={viewport} footer={
+        <form onSubmit={event => { event.preventDefault(); send(input); }}>
+          <ChatInput aria-label="向助手提问" placeholder={config.questions[0]} rows={2}
+            value={input} onChange={event => setInput(event.target.value)} disabled={busy}
+            sending={busy} sendLabel="发送" onStop={() => request.current?.abort()} />
+        </form>
+      }>
+      {turns.length === 0 && <AssistantIntro prompts={config.questions} disabled={busy} onAsk={send}>{config.intro}</AssistantIntro>}
       {turns.map(turn => {
         const { id, question, scope: turnScope, itemIds, pending, total, source, answer, answerError, agentName, matchReasons, excludedCount } = turn;
         const items = pending ? [] : (itemIds ?? []).map(itemId => rows.find(row => row.id === itemId)).filter(Boolean);
@@ -216,38 +218,32 @@ function CatalogAssistant({ area, historyKey, api, rows, filters, count, onReset
           ? items.filter(item => item.scope !== '个人级' && mentionedIds.has(item.id.toUpperCase())) : [];
         const candidates = items.filter(item => !cited.includes(item));
         const matchActions = { onOpen, onLocate, onUpdate, canModify, question, matchReasons };
-        return <div className="catalog-turn" key={id}>
-        <p className="catalog-question">{question}</p>
-        <div className="catalog-answer">
+        return <AssistantTurn key={id} question={question}>
           <AgentProcess activity={activity?.id === id ? activity : null} waiting={pending && !answer} />
-          {answer && <><strong>{source === 'COUNT' ? '库内统计' : agentName ?? '智能体回复'}</strong><div className="catalog-agent-answer"><AgentResponse text={answer} /></div></>}
-          {answerError && <p className="catalog-agent-answer" role="status">智能体回复失败。{answerError}</p>}
-          {source === 'SEARCH' && !answerError && <p className="catalog-agent-answer muted">当前库未绑定智能体，已返回库内检索结果。</p>}
-          {!pending && source === 'SEARCH' && !total && <div className="catalog-answer-heading">当前范围没有直接匹配的条目</div>}
+          {answer && <>
+            <small className="muted">{source === 'COUNT' ? '库内统计' : agentName ?? '智能体回复'}</small>
+            <AgentResponse text={answer} />
+          </>}
+          {answerError && <p className="assistant-error" role="status">智能体回复失败。{answerError}</p>}
+          {source === 'SEARCH' && !answerError && <p className="muted">当前库未绑定智能体，已返回库内检索结果。</p>}
+          {!pending && source === 'SEARCH' && !total && <strong>当前范围没有直接匹配的条目</strong>}
           <small className="muted">{turnScope}{excludedCount > 0 && ` · 排除 ${excludedCount} 条已失效或未生效知识`}</small>
-          {cited.length > 0 && <details className="catalog-match-group">
+          {cited.length > 0 && <details className="assistant-evidence">
             <summary>查看回复引用 · {cited.length} 条</summary>
             <CatalogMatches items={cited} {...matchActions} />
           </details>}
-          {candidates.length > 0 && <details className="catalog-match-group">
+          {candidates.length > 0 && <details className="assistant-evidence">
             <summary>查看检索候选 · {candidates.length} 条</summary>
             <CatalogMatches items={candidates} {...matchActions} />
           </details>}
-          <Space wrap size={4}>
+          {(answerError || (!pending && onIntake)) && <div className="assistant-actions">
             {answerError && <Button size="small" disabled={busy} onClick={() => send(question, turn)}>重试</Button>}
             {!pending && onIntake && <Button size="small" onClick={() => onIntake(question)}>转为录入草稿</Button>}
-          </Space>
-        </div>
-      </div>})}
+          </div>}
+        </AssistantTurn>;
+      })}
       {historyError && <p className="muted" role="status">浏览器暂时无法保存对话历史。</p>}
-    </div>
-    {viewport.showLatest && <LatestReplyButton onClick={viewport.jumpToLatest} />}
-    </div>
-    <form className="catalog-compose" onSubmit={event => { event.preventDefault(); send(input); }}>
-      <ChatInput aria-label="向助手提问" placeholder={config.questions[0]} rows={2}
-        value={input} onChange={event => setInput(event.target.value)} disabled={busy}
-        sending={busy} sendLabel="发送" onStop={() => request.current?.abort()} />
-    </form>
+    </AssistantConversation>
   </aside>;
 }
 

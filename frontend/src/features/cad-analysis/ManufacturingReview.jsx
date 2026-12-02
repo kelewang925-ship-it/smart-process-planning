@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Button, Drawer, Empty, Form, Input, Modal, Progress, Select, Space, Table, Tag } from 'antd';
 import { Link } from 'react-router-dom';
 import { featureDefinitions, featureSchema } from '../../api/cad/featureDefinitions';
+import { isPartFeature } from '../../api/cad/manufacturingFeatures';
 
 const statuses = { pending: ['待确认', 'orange'], confirmed: ['已确认', 'green'], rejected: ['已驳回', 'red'] };
 const requiredRoles = row => featureSchema(row)?.roles.filter(role => !role.optional) ?? [];
@@ -23,7 +24,7 @@ const thresholdReasons = {
   maximumHoleDepth: parameters => `${formatMm(parameters.depthMm, '孔深')}，超过上限`,
   axisAngle: parameters => `孔轴与主轴夹角 ${parameters.axisAngleDeg.toFixed(2)}°，超出垂直容差`,
 };
-const name = row => row.definition?.name ?? featureSchema(row)?.name ?? '加工特征';
+const name = row => isPartFeature(row) && row.type === 'groove' ? '凹槽' : row.definition?.name ?? featureSchema(row)?.name ?? '加工特征';
 const emptyPlan = {
   unknown: ['作业未记录加工特征识别条件', '重新解析将使用加工特征库里的当前设置。'],
   disabled: ['本次作业停用了加工特征识别', '可在加工特征库启用识别，再重新解析当前模型。'],
@@ -33,8 +34,9 @@ const emptyPlan = {
 function commonColumns() {
   return [
     { title: '实例', key: 'instance', render: (_, row) => <><strong>{name(row)}</strong> <code>{row.id}</code></> },
-    { title: '匹配定义', key: 'definition', render: (_, row) => row.definition?.code ?? '人工录入' },
-    { title: '角色覆盖', key: 'coverage', render: (_, row) => roleCoverage(row) },
+    { title: '定义或来源', key: 'definition', render: (_, row) => isPartFeature(row)
+      ? <Tag color="purple">解析助手添加 · 当前零件</Tag> : row.definition?.code ?? '人工录入' },
+    { title: '角色覆盖', key: 'coverage', render: (_, row) => isPartFeature(row) ? '—' : roleCoverage(row) },
     { title: '主要参数', key: 'parameters', render: (_, row) => featureSchema(row)?.outputs
       .filter(field => typeof row.parameters?.[field.key] === 'number').slice(0, 2)
       .map(field => [field.label, Number(row.parameters[field.key].toFixed(4)), field.unit].join(' ')).join(' · ') || '—' },
@@ -42,6 +44,7 @@ function commonColumns() {
 }
 
 export function ManufacturingTable({ features, selected, recognitionState, candidateCount, busy, onLocate, onReview, onPlan }) {
+  const pending = features.some(row => row.status === 'pending');
   const columns = [...commonColumns(),
     { title: '状态', key: 'status', render: (_, row) => <Tag color={statuses[row.status]?.[1]}>{statuses[row.status]?.[0]}</Tag> },
     { title: '操作', key: 'actions', render: (_, row) => <Space size={4}>
@@ -55,7 +58,10 @@ export function ManufacturingTable({ features, selected, recognitionState, candi
     <div className="cad-manufacturing-summary">
       <span>加工特征 <b>{features.length}</b></span>
       {Object.entries(statuses).map(([key, [label]]) => <span key={key}>{label} <b>{features.filter(row => row.status === key).length}</b></span>)}
-      <Button size="small" onClick={onPlan}>生成预览</Button>
+      <Space wrap size={8} className="cad-manufacturing-actions">
+        <Button size="small" disabled={busy} onClick={onPlan}>生成预览</Button>
+        <Button size="small" type="primary" disabled={busy || !pending} onClick={() => onReview('confirmAllManufacturing')}>全部确认</Button>
+      </Space>
     </div>
     {features.length ? <Table size="small" rowKey="id" columns={columns} dataSource={features} scroll={{ x: 720 }}
       pagination={{ pageSize: 10, hideOnSinglePage: true }} rowClassName={row => row.id === selected ? 'cad-manufacturing-selected' : ''} /> :

@@ -41,6 +41,8 @@ export function valueLabel(row) {
     const name = toleranceNames[tolerance.type] ?? tolerance.type;
     return [name, tolerance.value == null ? '数值未读出' : `${tolerance.value} ${tolerance.unit}`, ...datums].join(' · ');
   }
+  const texture = row.surfaceTexture;
+  if (Number.isFinite(texture?.value)) return [texture.parameter, texture.value, texture.unit].filter(value => value != null).join(' ');
   return row.datum?.label ?? row.presentation?.name ?? row.semanticName ?? '—';
 }
 

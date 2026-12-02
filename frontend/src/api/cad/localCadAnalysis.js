@@ -11,7 +11,8 @@ import { maxCadBytes } from './localCadPreview.js';
 import { readRecognitionFolder } from './recognitionFolder.js';
 import { enabledFeatureSettings } from '../localFeatureLibrary.js';
 import { featureDefinitions } from './featureDefinitions.js';
-import { activeCadFeatures, bindFeatureRoles, isManufacturingFeature } from './manufacturingFeatures.js';
+import { activeCadFeatures, bindFeatureRoles, isManufacturingFeature, isPartFeature } from './manufacturingFeatures.js';
+import { addPartGrooves, invalidPartGroove, partFaceEvidence, partGrooveGroups, reattachPartFeatures } from './partGrooves.js';
 
 const worker = fileURLToPath(new URL('../../../../backend/cad-analysis/analyze.py', import.meta.url));
 const failureMessages = {
@@ -73,7 +74,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
   let running;
   let queue = Promise.resolve();
 
-  async function execute(folder, job, inputKind) {
+  async function execute(folder, job, inputKind, carry) {
     const advance = name => {
       if (job.status === name) return;
       const time = Date.now();
@@ -91,6 +92,13 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       if (!failure) failure = await runPython(python, folder, inputKind === 'CATPART' && !externalConverter ? 'CATPART' : 'STEP', advance);
       const result = !failure && await readJson(join(folder, 'result.json'));
       if (!failure && !result) failure = 'PARSE_FAILED';
+      if (!failure && carry) {
+        const carried = reattachPartFeatures(carry, result);
+        if (carried.length) {
+          await saveJson(join(folder, 'review.json'), { revision: 1, features: [...result.features, ...carried], ignored: [] });
+        }
+        job.partFeatureCarry = { restored: carried.length, skipped: carry.features.length - carried.length };
+      }
     } catch {
       failure = 'PARSE_FAILED';
     }
@@ -99,6 +107,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     const metadata = { ...job, status: failure ? 'FAILED' : 'SUCCEEDED', elapsedMs: time - job.stages[0].startedAt };
     if (failure) metadata.error = { code: failure, message: failureMessages[failure] };
     await saveJson(join(folder, 'job.json'), metadata);
+    return metadata;
   }
 
   function transact(operation) {
@@ -142,7 +151,6 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     const file = !job && !folderMode && data?.get?.('file');
     const name = job?.fileName ?? inputFolder?.name ?? (typeof file?.name === 'string' ? basename(file.name) : '');
     const kind = extname(name).toLowerCase();
-    if (kind === '.catpart' && !catpartEnabled) throw serviceError(503, 'CATIA_UNAVAILABLE', '服务端尚未配置 PyCATIA / CATIA V5 或独立转换器。');
     const bytes = job?.fileSize ?? inputFolder?.size ?? file?.size;
     if ((!folderMode && !['.catpart', '.step', '.stp'].includes(kind)) || !bytes || bytes > maxCadBytes) {
       throw serviceError(422, 'CAD_INVALID_UPLOAD', '请选择不超过 24 MB 的 CATPart 或 STEP 单零件。');
@@ -153,19 +161,40 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     const sourceName = inputKind === 'CATPART' ? 'source.CATPart' : 'input.step';
     const next = { jobId: id, fileName: name, fileSize: bytes, inputKind, status: 'QUEUED',
       stages: [{ name: 'QUEUED', startedAt: Date.now() }] };
+    let carry;
+    if (job) {
+      const previousReview = await readJson(join(folder, 'review.json'));
+      const features = previousReview?.features.filter(isPartFeature) ?? [];
+      if (job.status === 'SUCCEEDED' && features.length) {
+        const previous = await readJson(join(folder, 'result.json'));
+        if (previous) carry = { features, evidence: partFaceEvidence(features, previous.geometry) };
+      } else if (job.status !== 'SUCCEEDED') {
+        carry = await readJson(join(folder, 'part-features.json'));
+      }
+    }
+    if (kind === '.catpart' && !catpartEnabled && !carry) {
+      throw serviceError(503, 'CATIA_UNAVAILABLE', '服务端尚未配置 PyCATIA / CATIA V5 或独立转换器。');
+    }
     await mkdir(destination, { recursive: true });
     if (job) {
       await copyFile(join(folder, sourceName), join(destination, sourceName));
       if (folderMode) await copyFile(join(folder, 'recognition-folder.json'), join(destination, 'recognition-folder.json'));
+      if (carry) {
+        // Reuse the same STEP conversion so job-local face IDs stay tied to the original topology.
+        if (inputKind === 'CATPART') await copyFile(join(folder, 'input.step'), join(destination, 'input.step'));
+        await saveJson(join(destination, 'part-features.json'), carry);
+      }
     } else {
       await writeFile(join(destination, sourceName), inputFolder?.step ?? new Uint8Array(await file.arrayBuffer()), { flag: 'wx' });
       if (inputFolder) await saveJson(join(destination, 'recognition-folder.json'), inputFolder.summary);
     }
     await saveJson(join(destination, 'feature-definitions.json'), { definitions });
     await saveJson(join(destination, 'job.json'), next);
-    await saveJson(currentPath, { jobId: id });
+    const previousId = job?.status === 'SUCCEEDED' ? job.jobId : null;
+    await saveJson(currentPath, previousId ? { jobId: previousId, reparseJobId: id } : { jobId: id });
     running = { folder: destination, job: next };
-    void execute(destination, next, inputKind)
+    void execute(destination, next, carry && inputKind === 'CATPART' ? 'STEP' : inputKind, carry)
+      .then(completed => previousId && saveJson(currentPath, { jobId: completed.status === 'SUCCEEDED' ? id : previousId }))
       .catch(error => console.error('CAD analysis failed to save job:', error.code))
       .finally(() => { running = null; });
     return next;
@@ -179,7 +208,12 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     if (args.jobId === 'current' && args.method === 'GET' && !args.action) {
       const owner = join(directory, createHash('sha256').update(user.person.id).digest('hex'));
       const saved = await readJson(join(owner, 'current.json'));
-      return saved ? handle({ ...args, user, jobId: saved.jobId }) : null;
+      if (!saved) return null;
+      if (!saved.reparseJobId) return handle({ ...args, user, jobId: saved.jobId });
+      const reparse = await handle({ ...args, user, jobId: saved.reparseJobId });
+      if (reparse.status === 'SUCCEEDED') return reparse;
+      const previous = await handle({ ...args, user, jobId: saved.jobId });
+      return reparse.status === 'FAILED' ? previous : { ...previous, reparseJob: reparse };
     }
     const run = () => handle({ ...args, user, definitions });
     return args.method === 'GET' ? run() : transact(run);
@@ -202,12 +236,28 @@ async function review(folder, job, input, action) {
   }
   const { operation, featureId, faceIds, type, note, tolerance, roughness } = input;
   const invalid = () => serviceError(422, 'CAD_INVALID_REVIEW', '审核数据无效，请检查面号、特征类型或必填依据。');
+  if (operation === 'addLocalGrooves') {
+    const groups = partGrooveGroups(input.faceGroups, result);
+    if (!groups) throw serviceError(422, 'CAD_INVALID_GROOVE', invalidPartGroove);
+    const { changed, ...update } = addPartGrooves(current, groups, result);
+    if (changed) await saveJson(join(folder, 'review.json'), update.review);
+    return update;
+  }
   if (operation === 'generateManufacturing') {
     const ids = input.manufacturingIds;
     const currentIds = new Set(current.features.filter(isManufacturingFeature).map(row => row.id));
     const matches = new Set(result.features.filter(row => isManufacturingFeature(row) && currentIds.has(row.id)).map(row => row.id));
     if (!Array.isArray(ids) || new Set(ids).size !== ids.length || !ids.every(id => matches.has(id))) throw invalid();
     const next = { ...current, revision: current.revision + 1, manufacturingIds: ids, snapshot: null };
+    await saveJson(join(folder, 'review.json'), next);
+    return next;
+  }
+  if (operation === 'confirmAllManufacturing') {
+    const pending = new Set(activeCadFeatures(result, current)
+      .filter(row => row.status === 'pending' && isManufacturingFeature(row)).map(row => row.id));
+    if (!pending.size) return current;
+    const features = current.features.map(row => pending.has(row.id) ? { ...row, status: 'confirmed' } : row);
+    const next = { ...current, revision: current.revision + 1, features, snapshot: null };
     await saveJson(join(folder, 'review.json'), next);
     return next;
   }
@@ -219,7 +269,7 @@ async function review(folder, job, input, action) {
   if (operation === 'add' && validFaces && featureTypes.has(type)) {
     features = [...features, { id: `M-${randomUUID().slice(0, 8)}`, type, faceIds, source: 'manual', status: 'pending',
       parameters: {}, requirements: { tolerance: null, roughness: null }, note: reason }];
-  } else if (operation === 'bindRoles' && existing && isManufacturingFeature(existing)) {
+  } else if (operation === 'bindRoles' && existing && !isPartFeature(existing) && isManufacturingFeature(existing)) {
     const bound = bindFeatureRoles(existing, result.geometry, input.faceRoles);
     if (!bound || !reason) throw serviceError(422, 'CAD_INVALID_ROLE_BINDING', '请为必需角色选择不同的有效几何面，并填写修改依据。');
     const roles = new Set([...Object.keys(bound.faceRoles), ...Object.keys(existing.faceRoles ?? {})]);

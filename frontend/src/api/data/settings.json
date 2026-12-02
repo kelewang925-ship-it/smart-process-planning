@@ -188,6 +188,17 @@
   ],
   "agentConfigs": [
     {
+      "name": "智能工艺系统-解析助手",
+      "kind": "CAD_ANALYSIS",
+      "environment": "dev",
+      "connectionKey": "agent",
+      "definitionId": "7dbdd7485b07488c87d96b27f4fec775",
+      "version": "1",
+      "enabled": true,
+      "id": "AG-23B05039",
+      "updatedAt": "2026-12-02T05:12:52.451Z"
+    },
+    {
       "name": "智能工艺系统-工艺推理",
       "kind": "PROCESS_REASONING",
       "environment": "dev",
@@ -217,5 +228,8 @@
       "rules",
       "resources"
     ]
+  },
+  "cadAnalysisAgent": {
+    "agentConfigId": "AG-23B05039"
   }
 }

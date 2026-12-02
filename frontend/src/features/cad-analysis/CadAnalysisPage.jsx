@@ -1,16 +1,17 @@
-import { Alert, App, Button, Collapse, Empty, Form, Input, Modal, Segmented, Select, Space, Table, Tabs, Tag, Upload } from 'antd';
-import { BorderOutlined, DatabaseOutlined, InboxOutlined } from '@ant-design/icons';
+import { Alert, App, Button, Collapse, Empty, Form, Input, Modal, Progress, Segmented, Select, Space, Table, Tabs, Tag, Upload } from 'antd';
+import { BorderOutlined, DatabaseOutlined, FullscreenExitOutlined, FullscreenOutlined, InboxOutlined } from '@ant-design/icons';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useBusiness } from '../shared/business';
 import { recognitionFileName, recognitionFolderFiles } from '../../api/cad/recognitionFolderFiles';
 import RecognitionFolderDetails, { display, formatTolerance } from './RecognitionFolderDetails';
 import StepPmiDetails, { valueLabel as stepPmiValue } from './StepPmiDetails';
-import { exactStepPmiFaceIds, groupStepPmi, linkedStepPmi } from './stepPmiSummary';
+import { catiaPmiValue, exactStepPmiFaceIds, groupStepPmi, hasStepPmiValue, linkedStepPmi } from './stepPmiSummary';
 import { recognitionOverview } from './recognitionOverview';
-import { activeCadFeatures, isManufacturingFeature, jobFeatureDefinitions, recognitionStateOf } from '../../api/cad/manufacturingFeatures';
+import { activeCadFeatures, isManufacturingFeature, isPartFeature, isUsedGeometry, jobFeatureDefinitions, recognitionStateOf } from '../../api/cad/manufacturingFeatures';
 import { featureDefinitions, featureSchema } from '../../api/cad/featureDefinitions';
 import { GenerationPlan, ManufacturingTable, RoleBindingDialog } from './ManufacturingReview';
+import CadAssistantPanel from './CadAssistantPanel';
 import './cad-analysis.css';
 
 const AnalysisViewer = lazy(() => import('./AnalysisViewer'));
@@ -45,6 +46,7 @@ const formatCount = value => new Intl.NumberFormat('zh-CN').format(value);
 const formatTime = value => value == null ? '—' : `${(value / 1000).toFixed(2)} s`;
 const formatSize = value => value >= 1024 * 1024 ? `${(value / 1024 / 1024).toFixed(2)} MB` : `${(value / 1024).toFixed(1)} KB`;
 const featureName = feature => {
+  if (isPartFeature(feature) && feature.type === 'groove') return '凹槽';
   const name = feature.definition?.name ?? types[feature.type];
   if (feature.parameters?.widthMm != null && feature.type === 'ring_groove') return `${name} · ${round(feature.parameters.widthMm)} mm`;
   return feature.parameters?.diameterMm == null ? name : `${name} Ø${round(feature.parameters.diameterMm)}`;
@@ -70,7 +72,7 @@ const groups = [
   ['其他特征', ['chamfer', 'fillet', 'other']],
 ];
 
-const geometryUsage = (faceIds, usedFaces) => faceIds.some(id => usedFaces.has(id)) ? 'used' : 'unused';
+const geometryUsage = (faceIds, usedFaces) => isUsedGeometry(faceIds, usedFaces) ? 'used' : 'unused';
 const usageLabels = { used: '已使用', unused: '未使用' };
 
 function FeatureTree({ features, mode, imported, stepProfile, unassigned, ignored, selected, related, picked, usedFaces, treeTarget, onFeature, onFace, onPlan }) {
@@ -88,12 +90,14 @@ function FeatureTree({ features, mode, imported, stepProfile, unassigned, ignore
       {name}{usage && <span className="cad-analysis-visually-hidden"> · {usageLabels[usage]}</span>}
     </span>;
   };
-  const items = (mode === 'manufacturing' ? featureDefinitions.map(schema => [
-    features.find(row => row.type === schema.type)?.definition?.name ?? schema.name, [schema.type],
-  ]) : groups).map(([label, kinds]) => {
-    const rows = features.filter(item => kinds.includes(item.type));
-    if (rows.some(containsTarget)) targetGroups.push(kinds[0]);
-    return { key: kinds[0], label: groupLabel(label, rows.length), children: rows.map(item =>
+  const treeGroups = isGeometry ? groups.map(([label, kinds]) => [kinds[0], label, features.filter(row => kinds.includes(row.type))])
+    : [['part', '当前零件', features.filter(isPartFeature)], ...featureDefinitions.map(schema => {
+      const rows = features.filter(row => row.type === schema.type && !isPartFeature(row));
+      return [schema.type, rows[0]?.definition?.name ?? schema.name, rows];
+    })];
+  const items = treeGroups.map(([key, label, rows]) => {
+    if (rows.some(containsTarget)) targetGroups.push(key);
+    return { key, label: groupLabel(label, rows.length), children: rows.map(item =>
       <button key={item.id} type="button" className="cad-analysis-tree-row" aria-pressed={selected === item.id}
         data-tree-target={containsTarget(item) || undefined}
         data-related={related.some(match => match.id === item.id)} onClick={() => onFeature(item.id)}>
@@ -101,6 +105,7 @@ function FeatureTree({ features, mode, imported, stepProfile, unassigned, ignore
         {isGeometry ? geometryName(featureName(item), item, item.id) : <span className="cad-analysis-tree-name" title={item.id}>
           {featureName(item)}<small>{item.id}{item.definition && ` · ${item.definition.code}`}</small>
         </span>}
+        {item.source === 'assistant' && <Tag color="purple">解析助手添加</Tag>}
         <Tag color={reviewColors[item.status]}>{statusNames[item.status]}</Tag>
       </button>) };
   }).filter(item => item.children.length);
@@ -158,7 +163,7 @@ function FeatureTree({ features, mode, imported, stepProfile, unassigned, ignore
   }, [targetId, treeTarget]);
 
   if (!isGeometry) {
-    return items.length ? <Collapse size="small" ghost defaultActiveKey={items.map(item => item.key)} items={items} /> :
+    return items.length ? <Collapse size="small" ghost defaultActiveKey={['part', ...items.filter(item => item.key !== 'part').map(item => item.key)]} items={items} /> :
       <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无加工特征"><Button size="small" onClick={onPlan}>生成预览</Button></Empty>;
   }
   return <div ref={tree}><Collapse size="small" ghost activeKey={activeKeys}
@@ -218,9 +223,16 @@ function ImportedDetails({ row, onFace }) {
   </>;
 }
 
-function PmiRequirements({ pmi, rows, manual, faceIds, onInspect, onShowGraphics }) {
+function PmiRequirements({ pmi, rows, manual, faceIds, catiaAnnotations, onInspect, onShowGraphics }) {
   const scoped = Boolean(faceIds);
   const groups = groupStepPmi(rows);
+  const names = new Map();
+  if (catiaAnnotations?.length) {
+    for (const row of pmi?.annotations ?? []) {
+      const name = row.presentation?.name ?? row.semanticName;
+      if (name) names.set(name, (names.get(name) ?? 0) + 1);
+    }
+  }
   const empty = scoped && pmi?.annotations.length ? '当前选择未关联' : '未读取到';
   const kinds = [['tolerance', '公差'], ['roughness', '粗糙度'], ['dimension', '尺寸'], ['datum', '基准']];
   const fromEdge = scoped && rows.some(row => row.references.some(ref => ref.geometryType === 'edge'
@@ -230,19 +242,28 @@ function PmiRequirements({ pmi, rows, manual, faceIds, onInspect, onShowGraphics
     <DetailGrid items={kinds.flatMap(([key, label]) => {
       const annotations = groups[key];
       if (scoped && !annotations.length && key !== 'tolerance' && key !== 'roughness') return [];
-      const semantics = annotations.filter(row => row.dimension || row.geometricTolerance || row.surfaceTexture || row.datum);
-      const graphics = annotations.filter(row => row.parseStatus === 'graphic_only');
-      const displayable = graphics.filter(row => row.presentation?.polylines?.length);
-      return [{ key, label, children: <Space wrap size={4}>
+      const values = annotations.flatMap(row => {
+        if (hasStepPmiValue(row)) return [{ id: row.annotationId, text: stepPmiValue(row) }];
+        const text = names.get(row.presentation?.name ?? row.semanticName) === 1 ? catiaPmiValue(row, key, catiaAnnotations) : null;
+        return text ? [{ id: row.annotationId, text, source: 'CATIA' }] : [];
+      });
+      const displayable = annotations.filter(row => row.presentation?.polylines?.length);
+      const unavailableGraphics = annotations.filter(row => row.parseStatus === 'graphic_only' && !row.presentation?.polylines?.length);
+      return [{ key, label, children: <div className="cad-pmi-requirement">
         {manual?.[key] && <span>{manual[key]} <Tag>人工</Tag></span>}
-        {semantics.length > 0 && <span>{semantics.slice(0, 2).map(stepPmiValue).join('、')}</span>}
-        {semantics.length > 2 && <Button size="small" type="link" onClick={onInspect}>共 {semantics.length} 条</Button>}
+        {values.slice(0, scoped ? values.length : 2).map(value => <span key={value.id}>
+          {value.text}{value.source && <small className="muted"> · {value.source}</small>}
+        </span>)}
+        {!manual?.[key] && !annotations.length && <span className="muted">{empty}</span>}
+        {values.length < annotations.length && <span className="muted">
+          {values.length ? `${annotations.length - values.length} 条未读取到数值` : '未读取到数值'}
+        </span>}
+        {values.length > 2 && !scoped && <Button size="small" type="link" onClick={onInspect}>共 {values.length} 条</Button>}
         {displayable.length > 0 && <Button size="small" type="link"
           onClick={() => onShowGraphics(displayable.map(row => row.annotationId))}>{displayable.length} 条原始图形</Button>}
-        {graphics.length > displayable.length && <Button size="small" type="link" onClick={onInspect}>
-          {graphics.length - displayable.length} 条图形待核对</Button>}
-        {!manual?.[key] && !semantics.length && !graphics.length && <span className="muted">{empty}</span>}
-      </Space> }];
+        {unavailableGraphics.length > 0 && <Button size="small" type="link" onClick={onInspect}>
+          {unavailableGraphics.length} 条图形待核对</Button>}
+      </div> }];
     })} />
     {(fromEdge || crossFace) && <Space wrap size={4}>
       {fromEdge && <Tag>含相邻边标注</Tag>}{crossFace && <Tag>含跨面标注</Tag>}
@@ -252,9 +273,10 @@ function PmiRequirements({ pmi, rows, manual, faceIds, onInspect, onShowGraphics
 }
 
 function AnalysisDetails({ job, result, feature, importedRow, imported, folderData, picked, faces, related, onFeature, onFace, onReview,
-  onRole, selectedRole, onRoleFace, ignored, saving, selectionPmi, selectionFaces, onInspectPmi, onShowPmi }) {
+  onRole, selectedRole, onRoleFace, ignored, saving, reparsing, selectionPmi, selectionFaces, onInspectPmi, onShowPmi }) {
   const face = picked.length === 1 ? faces.find(item => item.id === picked[0]) : null;
   const pmi = result.pmi;
+  const catiaAnnotations = folderData?.pmi;
   const schema = featureSchema(feature);
   const outputs = feature && (Array.isArray(feature.definition?.outputs)
     ? schema?.outputs.filter(({ key }) => Object.hasOwn(feature.parameters, key))
@@ -263,11 +285,12 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
   if (importedRow) return <>
     <ImportedDetails row={importedRow} onFace={onFace} />
     {importedRow.family === 'stepProfile' && pmi && <PmiRequirements pmi={pmi} rows={selectionPmi} faceIds={selectionFaces}
-      onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
+      catiaAnnotations={catiaAnnotations} onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
   </>;
   if (feature) return <>
     <h3>{featureName(feature)}</h3>
-    <Space wrap><Tag color={feature.source === 'manual' ? 'purple' : 'blue'}>{feature.source === 'manual' ? '人工录入' : 'OCCT 几何'}</Tag>
+    <Space wrap><Tag color={feature.source === 'geometry' ? 'blue' : 'purple'}>{feature.source === 'assistant' ? '解析助手添加' : feature.source === 'manual' ? '人工录入' : 'OCCT 几何'}</Tag>
+      {isPartFeature(feature) && <Tag>仅当前零件</Tag>}
       <Tag color={reviewColors[feature.status]}>{statusNames[feature.status]}</Tag>
       {feature.roleBindingSource === 'manual' && <Tag color="purple">人工绑面</Tag>}
       {feature.definition && <Tag>{feature.definition.code}</Tag>}</Space>
@@ -284,7 +307,7 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
       <DetailGrid items={outputs} />
     </DetailSection>}
     {feature.roleBindingSource === 'manual' && <Alert showIcon type="info" message="绑定已人工调整，尺寸待复核。" />}
-    <PmiRequirements pmi={pmi} rows={selectionPmi} manual={feature.requirements} faceIds={selectionFaces}
+    <PmiRequirements pmi={pmi} rows={selectionPmi} manual={feature.requirements} faceIds={selectionFaces} catiaAnnotations={catiaAnnotations}
       onInspect={onInspectPmi} onShowGraphics={onShowPmi} />
     {feature.note && <p>{feature.note}</p>}
     {!feature.faceRoles && <DetailSection title="关联面组" detail={`${feature.faceIds.length} 个面`}>
@@ -292,12 +315,12 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
     </DetailSection>}
     <Space wrap className="cad-analysis-detail-actions">
       {feature.status === 'rejected' && isManufacturingFeature(feature)
-        ? <Button size="small" loading={saving} onClick={() => onReview('restore')}>恢复待确认</Button>
-        : <Button size="small" type="primary" loading={saving} disabled={feature.status === 'confirmed'} onClick={() => onReview('confirm')}>确认特征</Button>}
-      <Button size="small" onClick={() => onReview('edit')}>修改</Button>
-      {isManufacturingFeature(feature) && <Button size="small" onClick={() => onReview('bindRoles')}>编辑角色绑定</Button>}
-      <Button size="small" disabled={feature.status === 'rejected'} onClick={() => onReview('reject')}>驳回</Button>
-      {isManufacturingFeature(feature) && <Link to="/feature-library">查看定义来源</Link>}
+        ? <Button size="small" loading={saving} disabled={reparsing} onClick={() => onReview('restore')}>恢复待确认</Button>
+        : <Button size="small" type="primary" loading={saving} disabled={reparsing || feature.status === 'confirmed'} onClick={() => onReview('confirm')}>确认特征</Button>}
+      <Button size="small" disabled={reparsing} onClick={() => onReview('edit')}>修改</Button>
+      {schema && !isPartFeature(feature) && <Button size="small" disabled={reparsing} onClick={() => onReview('bindRoles')}>编辑角色绑定</Button>}
+      <Button size="small" disabled={reparsing || feature.status === 'rejected'} onClick={() => onReview('reject')}>驳回</Button>
+      {schema && !isPartFeature(feature) && <Link to="/feature-library">查看定义来源</Link>}
     </Space>
   </>;
   if (picked.length) return <>
@@ -322,7 +345,8 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
         ]} />
       </DetailSection>}
     </> : <p>{picked.join('、')}</p>}
-    {pmi && <PmiRequirements pmi={pmi} rows={selectionPmi} faceIds={selectionFaces} onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
+    {pmi && <PmiRequirements pmi={pmi} rows={selectionPmi} faceIds={selectionFaces} catiaAnnotations={catiaAnnotations}
+      onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
     <DetailSection title="所属特征" detail={related.length ? `${related.length} 项` : undefined}>
       {related.length ? <Space wrap size={4}>{related.map(item =>
         <Button key={item.id} size="small" type="dashed" onClick={() => onFeature(item.id)}>{item.id} {featureName(item)} →</Button>)}</Space>
@@ -334,8 +358,8 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
     {related.flatMap(item => imported.matchesByGeometry.get(item.id) ?? []).map(row =>
       <Button key={row.id} type="link" size="small" onClick={() => onFeature(row.id)}>查看 CATIA 轮廓候选 · {row.name}</Button>)}
     <Space wrap className="cad-analysis-detail-actions">
-      <Button size="small" type="primary" onClick={() => onReview('add')}>用所选面新建特征</Button>
-      {!related.length && <Button size="small" onClick={() => onReview('ignore')}>记录忽略</Button>}
+      <Button size="small" type="primary" disabled={reparsing} onClick={() => onReview('add')}>用所选面新建特征</Button>
+      {!related.length && <Button size="small" disabled={reparsing} onClick={() => onReview('ignore')}>记录忽略</Button>}
     </Space>
   </>;
   return <>
@@ -357,7 +381,7 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
     { key: 'faces', label: '几何面', children: formatCount(faces.length) },
     { key: 'mapping', label: '映射模式', children: '逐面网格' },
     ]} /></DetailSection>
-    {pmi && <PmiRequirements pmi={pmi} rows={pmi.annotations} onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
+    {pmi && <PmiRequirements pmi={pmi} rows={pmi.annotations} catiaAnnotations={catiaAnnotations} onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
     {folderData && <DetailSection title="技术要求">
       {['heat_treatments', 'surface_treatments', 'technical_notes'].flatMap(key => folderData.requirements?.[key] ?? [])
         .filter(item => typeof item?.text === 'string').slice(0, 5).map((item, index) => <p key={index}>{item.text}</p>)}
@@ -390,17 +414,18 @@ function ReviewDialog({ operation, feature, saving, onCancel, onSave }) {
 }
 
 export default function CadAnalysisPage() {
-  const { api, user } = useBusiness();
-  return <CadAnalysisWorkspace key={user.person.id} api={api} />;
+  const { api, can, user } = useBusiness();
+  return <CadAnalysisWorkspace key={user.person.id} api={api} canReadLibrary={can('master-data.read')} />;
 }
 
-function CadAnalysisWorkspace({ api }) {
+function CadAnalysisWorkspace({ api, canReadLibrary }) {
   const { message } = App.useApp();
   const [searchParams] = useSearchParams();
   const linkedJob = searchParams.get('job');
   const linkedFeature = searchParams.get('feature');
   const [config, setConfig] = useState(null);
   const [job, setJob] = useState(null);
+  const [reparseJob, setReparseJob] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -418,11 +443,20 @@ function CadAnalysisWorkspace({ api }) {
   const [followPmi, setFollowPmi] = useState(false);
   const [expandPairedFace, setExpandPairedFace] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantHighlight, setAssistantHighlight] = useState(null);
+  const [assistantTurns, setAssistantTurns] = useState([]);
   const folderInput = useRef(null);
   const workspaceGrid = useRef(null);
   const bottomPanel = useRef(null);
+  const fullscreenButton = useRef(null);
+  const restoreViewButton = useRef(null);
+  const ownsBrowserFullscreen = useRef(false);
   const jobId = job?.jobId;
-  const isActive = active(job);
+  const pollJobId = reparseJob?.jobId ?? (active(job) ? jobId : null);
+  const reparsing = Boolean(reparseJob);
+  const isActive = Boolean(pollJobId);
 
   useEffect(() => {
     const controller = new window.AbortController();
@@ -432,6 +466,8 @@ function CadAnalysisWorkspace({ api }) {
         if (controller.signal.aborted) return;
         setConfig(capabilities);
         setJob(current);
+        setReparseJob(current?.reparseJob ?? null);
+        setAssistantTurns([]);
         setError('');
         const linked = activeCadFeatures(current?.result, current?.review).find(feature => feature.id === linkedFeature);
         setSelected(linked?.id ?? null);
@@ -444,24 +480,90 @@ function CadAnalysisWorkspace({ api }) {
   }, [api, linkedJob, linkedFeature, refresh]);
 
   useEffect(() => {
-    if (!jobId || !isActive) return;
+    if (!pollJobId) return;
     const controller = new window.AbortController();
     let timer;
     async function tick() {
       try {
-        const next = await api(jobEndpoint('GET', jobId), { signal: controller.signal });
+        const next = await api(jobEndpoint('GET', pollJobId), { signal: controller.signal });
         if (controller.signal.aborted) return;
-        setJob(next);
+        if (reparsing) {
+          setError('');
+          if (active(next)) setReparseJob(next);
+          else {
+            setReparseJob(null);
+            if (next.result) {
+              const ids = new Set(next.result.geometry.map(face => face.id));
+              const availableFeatures = new Set(activeCadFeatures(next.result, next.review).map(row => row.id));
+              setSelected(previous => availableFeatures.has(previous) ? previous : null);
+              setPicked(previous => previous.filter(id => ids.has(id)));
+              setSelectedRole(null);
+              setTreeTarget(null);
+              setFocusRequest(null);
+              setVisiblePmi(null);
+              setAssistantHighlight(null);
+              setJob(next);
+              message.success('重新解析完成');
+            } else message.error(next.error?.message ?? '重新解析失败');
+          }
+        } else setJob(next);
         if (active(next)) timer = window.setTimeout(tick, 750);
       } catch (failure) {
-        if (!controller.signal.aborted) setError(failure.message);
+        if (!controller.signal.aborted) {
+          setError(failure.message);
+          if (reparsing) timer = window.setTimeout(tick, 1500);
+        }
       }
     }
     tick();
     return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [api, jobId, isActive]);
+  }, [api, message, pollJobId, reparsing]);
 
   const result = job?.result;
+  const reviewRevision = job?.review?.revision ?? 0;
+  const assistantFaces = assistantHighlight?.jobId === jobId && assistantHighlight?.revision === reviewRevision
+    ? assistantHighlight.faceIds : noRows;
+  const viewerFullscreen = fullscreen && Boolean(result);
+  useEffect(() => {
+    if (!viewerFullscreen) return;
+    function onFullscreenChange() {
+      if (ownsBrowserFullscreen.current && !document.fullscreenElement) {
+        ownsBrowserFullscreen.current = false;
+        setFullscreen(false);
+        fullscreenButton.current?.focus({ preventScroll: true });
+      }
+    }
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    restoreViewButton.current?.focus({ preventScroll: true });
+    return () => {
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      if (ownsBrowserFullscreen.current && document.fullscreenElement === document.documentElement) {
+        void document.exitFullscreen().catch(() => {});
+      }
+      ownsBrowserFullscreen.current = false;
+    };
+  }, [viewerFullscreen]);
+
+  async function enterFullscreen() {
+    setFullscreen(true);
+    if (!document.fullscreenEnabled || document.fullscreenElement) return;
+    ownsBrowserFullscreen.current = true;
+    try {
+      // Keep Ant Design dialogs and popup menus, which render under body, visible in fullscreen.
+      await document.documentElement.requestFullscreen();
+      if (!ownsBrowserFullscreen.current && document.fullscreenElement === document.documentElement) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      ownsBrowserFullscreen.current = false;
+    }
+  }
+
+  function restoreView() {
+    setFullscreen(false);
+    fullscreenButton.current?.focus({ preventScroll: true });
+  }
+
   const roleColors = useMemo(() => {
     const settings = jobFeatureDefinitions(result);
     return Object.fromEntries(featureDefinitions.flatMap(schema =>
@@ -535,9 +637,43 @@ function CadAnalysisWorkspace({ api }) {
     setVisiblePmi({ jobId, annotationIds: new Set(ids) });
     workspaceGrid.current?.scrollIntoView({ block: 'nearest' });
   }
-  function inspectPmi() {
-    setBottomTab('step-pmi');
-    bottomPanel.current?.scrollIntoView({ block: 'start' });
+  function showBottomTab(tab) {
+    setBottomTab(tab);
+    if (viewerFullscreen) {
+      restoreView();
+      window.requestAnimationFrame(() => bottomPanel.current?.scrollIntoView({ block: 'start' }));
+    } else {
+      bottomPanel.current?.scrollIntoView({ block: 'start' });
+    }
+  }
+  function openAssistant() {
+    setAssistantOpen(true);
+    workspaceGrid.current?.scrollIntoView({ block: 'nearest' });
+  }
+  function applyAssistantOperation(operation) {
+    if (operation.jobId !== jobId || operation.revision !== reviewRevision) return false;
+    setAssistantHighlight(operation.name === 'clear_highlight' ? null : operation);
+    if (operation.name === 'highlight_used_geometry') setTreeMode('geometry');
+    if (operation.focus) setFocusRequest(featureFocus(operation));
+    return true;
+  }
+  function applyAssistantPartUpdate(update) {
+    if (update.jobId !== jobId) return;
+    const summary = update.createdCount ? `解析助手已添加 ${update.createdCount} 项凹槽 · 仅当前零件` : '指定凹槽已纳入当前零件的加工特征';
+    clear();
+    setAssistantHighlight(null);
+    setTreeMode('manufacturing');
+    setJob(previous => previous?.jobId === jobId && (previous.review?.revision ?? 0) <= update.review.revision
+      ? { ...previous, review: update.review } : previous);
+    setSelected(update.instanceIds[0] ?? null);
+    if (update.nextJob) {
+      setError('');
+      setReparseJob(update.nextJob);
+      message.success(`${summary}，正在重新解析`);
+      return;
+    }
+    setBottomTab('manufacturing');
+    if (update.reparseError) message.warning(update.reparseError);
   }
   function locatePmiFaces(ids) {
     clear();
@@ -582,10 +718,19 @@ function CadAnalysisWorkspace({ api }) {
     setError('');
     try {
       const next = await api(jobEndpoint('POST', body ? null : jobId, body ? null : 'retry'), { data: body });
+      if (!body && result) {
+        setPlanOpen(false);
+        setAssistantTurns(previous => previous.filter(turn => turn.reply || turn.error));
+        setReparseJob(next);
+        return;
+      }
       clear();
       setPlanOpen(false);
       setTreeMode(null);
       setBottomTab('pipeline');
+      setFullscreen(false);
+      setAssistantHighlight(null);
+      setAssistantTurns(previous => body ? [] : previous.filter(turn => turn.reply || turn.error));
       setJob(next);
       setUpload(false);
     } catch (failure) {
@@ -637,7 +782,7 @@ function CadAnalysisWorkspace({ api }) {
     window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
   }
   async function saveReview(operation, values = {}) {
-    if (!jobId || saving) return;
+    if (!jobId || saving || reparsing) return;
     setSaving(true);
     try {
       const review = await api(jobEndpoint('POST', jobId, operation === 'snapshot' ? 'snapshot' : 'review'), {
@@ -651,7 +796,10 @@ function CadAnalysisWorkspace({ api }) {
         setTreeMode('manufacturing');
         setBottomTab('manufacturing');
       }
-      message.success(operation === 'snapshot' ? '已生成审核快照' : operation === 'generateManufacturing' ? '加工特征生成范围已更新' : '审核已保存');
+      const success = {
+        snapshot: '已生成审核快照', generateManufacturing: '加工特征生成范围已更新', confirmAllManufacturing: '全部待确认加工特征已确认',
+      };
+      message.success(success[operation] ?? '审核已保存');
     } catch (failure) {
       message.error(failure.message);
     } finally { setSaving(false); }
@@ -673,9 +821,10 @@ function CadAnalysisWorkspace({ api }) {
       <Space wrap>
         <Button disabled={!config || isActive} onClick={() => setUpload(true)}>上传模型</Button>
         <Button disabled={!jobId || isActive || saving} loading={busy && !upload} onClick={() => start()}>重新解析</Button>
-        <Button disabled={!result || saving} onClick={() => setPlanOpen(true)}>加工特征生成预览</Button>
+        <Button disabled={!result || saving || reparsing} onClick={() => setPlanOpen(true)}>加工特征生成预览</Button>
         <Button disabled={!result} onClick={exportJson}>导出 features.json</Button>
-        <Button type="primary" disabled={!result} onClick={() => setDialog('snapshot')}>生成审核快照</Button>
+        <Button disabled={!result} onClick={openAssistant}>问助手</Button>
+        <Button type="primary" disabled={!result || reparsing} onClick={() => setDialog('snapshot')}>生成审核快照</Button>
       </Space>
     </header>
     {error && <Alert showIcon type="error" message={error} action={<Button size="small" onClick={() => setRefresh(value => value + 1)}>重试</Button>} />}
@@ -694,14 +843,23 @@ function CadAnalysisWorkspace({ api }) {
           { key: 'time', label: '耗时', children: formatTime(job.elapsedMs) },
         ] : []),
       ]} />
+      {result && <div className="cad-analysis-meta-action">
+        <Button ref={fullscreenButton} type="text" aria-label="全屏" icon={<FullscreenOutlined aria-hidden="true" />}
+          onClick={enterFullscreen} />
+      </div>}
     </section>}
     {job?.error && <Alert showIcon type="error" message={job.error.message} />}
-    {isActive && <Alert showIcon type="info" message={`正在处理 · ${stages[job.status]}`} />}
+    {job?.partFeatureCarry?.skipped > 0 && <Alert showIcon type="warning"
+      message={`${job.partFeatureCarry.skipped} 项当前零件特征因面映射变化未沿用，请重新定位对应几何面。`} />}
+    {active(job) && <Alert showIcon type="info" message={`正在处理 · ${stages[job.status]}`} />}
     {result && folderData && <div className="cad-analysis-folder-summary" aria-label="CATIA 数据概览">
       <Tag color="purple">CATIA 数据已导入</Tag><strong>{display(folderData.partNumber)}</strong>
       <span>设计特征 {imported.catia.length} · 主轮廓 {imported.profile.length} 段 · PMI {folderData.pmi.length} 条</span>
     </div>}
-    {result ? <div className="cad-analysis-grid" ref={workspaceGrid}>
+    {result ? <div className="cad-analysis-grid" ref={workspaceGrid} data-fullscreen={viewerFullscreen}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && viewerFullscreen && !dialog && !planOpen) restoreView();
+      }}>
       <aside className="cad-analysis-panel cad-analysis-tree">
         <header><h2>特征树</h2><span>{treeFeatures.length} 项</span></header>
         <div className="cad-analysis-tree-switch">
@@ -726,10 +884,19 @@ function CadAnalysisWorkspace({ api }) {
       </aside>
       <section className="cad-analysis-panel cad-analysis-model">
         <header><div><h2>三维查看器</h2><span>model.glb · 逐面网格 · {mappedCount}/{faces.length} 面已映射</span></div>
-          <span>面 {formatCount(faces.length)} · 三角面 {formatCount(result.triangleCount)}</span></header>
+          <span>面 {formatCount(faces.length)} · 三角面 {formatCount(result.triangleCount)}</span>
+          {viewerFullscreen && <Button ref={restoreViewButton} size="small" icon={<FullscreenExitOutlined aria-hidden="true" />}
+            onClick={restoreView}>还原视图</Button>}
+        </header>
+        {reparseJob && <div className="cad-analysis-reparse" role="status">
+          <span>正在重新解析 · {stages[reparseJob.status]}</span>
+          <Progress aria-label="重新解析进度" showInfo={false} status="active" size="small"
+            percent={(Object.keys(stageDetails).indexOf(reparseJob.status) + 1) * 100 / (Object.keys(stageDetails).length + 1)} />
+        </div>}
         <Suspense fallback={<p role="status">正在加载 Three.js</p>}>
           <AnalysisViewer key={jobId} api={api} endpoint={jobEndpoint('GET', jobId, 'model')} faces={faces}
-            picked={picked} featureFaces={selectedRole ? noRows : highlightedGroup} roleFaces={coloredRoles} roleColors={roleColors} onPick={pickModelFace} onClear={clear}
+            picked={picked} featureFaces={selectedRole ? noRows : highlightedGroup} roleFaces={coloredRoles} roleColors={roleColors}
+            assistantFaces={assistantFaces} onPick={pickModelFace} onClear={() => { clear(); setAssistantHighlight(null); }}
             focusRequest={focusRequest}
             pmiAnnotations={pmiAnnotations} visiblePmi={pmiDisplay} followPmi={followPmi}
             onToggleFollowPmi={() => { setVisiblePmi(null); setFollowPmi(previous => !previous); }}
@@ -739,14 +906,26 @@ function CadAnalysisWorkspace({ api }) {
         </Suspense>
       </section>
       <aside className="cad-analysis-panel cad-analysis-details">
-        <header><h2>{importedRow?.family === 'stepProfile' ? 'STEP 轮廓属性' : importedRow ? 'CATIA 属性' : feature ? isManufacturingFeature(feature) ? '加工特征详情' : '特征属性' : picked.length ? '几何面详情' : '模型信息'}</h2>
-          <span>{feature?.id ?? importedRow?.name ?? (picked.length === 1 ? picked[0] : picked.length ? `${picked.length} 个面` : '未选中')}</span></header>
-        <div><AnalysisDetails job={job} result={result} feature={feature} importedRow={importedRow} imported={imported} folderData={folderData} picked={picked} related={related} faces={faces} ignored={ignored}
-          saving={saving} onFeature={selectFeature} onFace={pick} selectedRole={selectedRole}
-          selectionPmi={selectionPmi} selectionFaces={selectionFaces} onInspectPmi={inspectPmi} onShowPmi={viewPmiGroup}
-          onRole={role => { setVisiblePmi(null); setPicked([]); setSelectedRole(previous => previous === role ? null : role); }}
-          onRoleFace={(role, id) => { setVisiblePmi(null); setPicked([id]); setSelectedRole(role); }}
-          onReview={operation => ['confirm', 'restore'].includes(operation) ? saveReview(operation) : setDialog(operation)} /></div>
+        <div className="cad-analysis-details-switch">
+          <Segmented block value={assistantOpen ? 'assistant' : 'details'} aria-label="模型信息面板视图" options={[
+            { value: 'details', label: '特征属性' }, { value: 'assistant', label: '解析助手' },
+          ]} onChange={value => setAssistantOpen(value === 'assistant')} />
+        </div>
+        {!assistantOpen && <>
+          <header><h2>{importedRow?.family === 'stepProfile' ? 'STEP 轮廓属性' : importedRow ? 'CATIA 属性' : feature ? isManufacturingFeature(feature) ? '加工特征详情' : '特征属性' : picked.length ? '几何面详情' : '模型信息'}</h2>
+            <span>{feature?.id ?? importedRow?.name ?? (picked.length === 1 ? picked[0] : picked.length ? `${picked.length} 个面` : '未选中')}</span></header>
+          <div className="cad-analysis-details-body"><AnalysisDetails job={job} result={result} feature={feature} importedRow={importedRow} imported={imported} folderData={folderData} picked={picked} related={related} faces={faces} ignored={ignored}
+            saving={saving} reparsing={reparsing} onFeature={selectFeature} onFace={pick} selectedRole={selectedRole}
+            selectionPmi={selectionPmi} selectionFaces={selectionFaces} onInspectPmi={() => showBottomTab('step-pmi')} onShowPmi={viewPmiGroup}
+            onRole={role => { setVisiblePmi(null); setPicked([]); setSelectedRole(previous => previous === role ? null : role); }}
+            onRoleFace={(role, id) => { setVisiblePmi(null); setPicked([id]); setSelectedRole(role); }}
+            onReview={operation => { if (!reparsing) return ['confirm', 'restore'].includes(operation) ? saveReview(operation) : setDialog(operation); }} /></div>
+        </>}
+        <CadAssistantPanel key={jobId} active={assistantOpen} reparsing={reparsing} api={api} job={job} turns={assistantTurns} setTurns={setAssistantTurns} canReadLibrary={canReadLibrary}
+          context={{ view: mode, faceIds: selectionFaces, featureId: feature?.id,
+            selection: feature ? `${feature.id} ${featureName(feature)}` : picked.join('、') || importedRow?.name || '未选中',
+            stage: manufacturing.length ? '加工特征已生成' : '待生成加工特征' }}
+          onApply={applyAssistantOperation} onPartUpdate={applyAssistantPartUpdate} onShowMapping={() => showBottomTab('mapping')} />
       </aside>
     </div> : !job && config && <section className="cad-analysis-panel cad-analysis-empty"><Empty description="上传模型后查看三维几何与加工特征" /></section>}
     {job && <section className="cad-analysis-panel cad-analysis-bottom" ref={bottomPanel}>
@@ -757,7 +936,7 @@ function CadAnalysisWorkspace({ api }) {
           </li>)}</ol> },
         ...(result ? [{ key: 'manufacturing', label: `加工特征 · ${manufacturing.length}`, children:
           <ManufacturingTable features={manufacturing} selected={selected} recognitionState={recognitionState} candidateCount={candidates.length}
-            busy={saving} onLocate={selectFeature} onPlan={() => setPlanOpen(true)}
+            busy={saving || reparsing} onLocate={selectFeature} onPlan={() => setPlanOpen(true)}
             onReview={(operation, featureId) => saveReview(operation, { featureId })} /> }] : []),
         { key: 'mapping', label: `面映射表 · ${faces.length}`, children: <Table rowKey="id" size="small" dataSource={faces} columns={mapColumns} pagination={{ pageSize: 10 }} scroll={{ x: 650 }} /> },
         ...(result?.pmi ? [{ key: 'step-pmi', label: `STEP PMI · ${result.pmi.annotations.length}`,
