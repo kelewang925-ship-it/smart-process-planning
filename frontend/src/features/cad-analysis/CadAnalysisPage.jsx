@@ -840,7 +840,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate }) {
   }
 
   async function saveAnalysisResult() {
-    if (!jobId || saving || reparsing) return;
+    if (!canOperate || !result || !jobId || saving || reparsing) return;
     setSaving(true);
     try {
       const record = await api(jobEndpoint('POST', jobId, 'save-result'), { data: { expectedRevision: job.review?.revision ?? 0 } });
@@ -877,8 +877,9 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate }) {
         <Button disabled={!result || saving || reparsing} onClick={() => setPlanOpen(true)}>加工特征生成预览</Button>
         <Button disabled={!result} onClick={exportJson}>导出 features.json</Button>
         <Button disabled={!result} onClick={openAssistant}>问助手</Button>
-        <Link to="/cad-results">零件解析档案</Link>
-        {canOperate && <Button type="primary" disabled={!result || reparsing} onClick={() => setSaveOpen(true)}>保存</Button>}
+        <span title={!canOperate ? '当前账号没有保存权限' : undefined}>
+          <Button type="primary" disabled={!canOperate || !result || saving || reparsing} onClick={() => setSaveOpen(true)}>保存</Button>
+        </span>
       </Space>
     </header>
     {error && <Alert showIcon type="error" message={error} action={<Button size="small" onClick={() => setRefresh(value => value + 1)}>重试</Button>} />}
