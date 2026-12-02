@@ -1,5 +1,12 @@
+export const CAD_RESULT_SAVE = 'task.cad.save';
+
+export function canSaveCadResult(actions) {
+  return actions.includes(CAD_RESULT_SAVE) || actions.includes('task.operate');
+}
+
 export const permissions = {
   'task.read': '查看本人任务', 'task.read.all': '查看全部工艺任务', 'task.create': '创建工艺任务', 'task.operate': '处理工艺任务', 'task.send': '发送工艺任务',
+  [CAD_RESULT_SAVE]: '保存 CAD 解析档案',
   'workflow.edit': '查看与编辑工作流', 'workflow.publish': '发布工作流',
   'knowledge.read': '查看知识库', 'knowledge.write': '变更知识库', 'knowledge.submit': '提交知识共享申请',
   'knowledge.review': '审核共享知识', 'rule.read': '查看规则库', 'rule.write': '变更规则库',

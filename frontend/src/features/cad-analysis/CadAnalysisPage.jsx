@@ -3,6 +3,7 @@ import { BorderOutlined, DatabaseOutlined, FullscreenExitOutlined, FullscreenOut
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useBusiness } from '../shared/business';
+import { canSaveCadResult } from '../../api/permissions';
 import { recognitionFileName, recognitionFolderFiles } from '../../api/cad/recognitionFolderFiles';
 import RecognitionFolderDetails, { display, formatTolerance } from './RecognitionFolderDetails';
 import StepPmiDetails, { valueLabel as stepPmiValue } from './StepPmiDetails';
@@ -429,10 +430,11 @@ function ReviewDialog({ operation, feature, saving, onCancel, onSave }) {
 
 export default function CadAnalysisPage() {
   const { api, can, user } = useBusiness();
-  return <CadAnalysisWorkspace key={user.person.id} api={api} canReadLibrary={can('master-data.read')} canOperate={can('task.operate')} />;
+  return <CadAnalysisWorkspace key={user.person.id} api={api} canReadLibrary={can('master-data.read')}
+    canOperate={can('task.operate')} canSave={canSaveCadResult(user.allowedActions)} />;
 }
 
-function CadAnalysisWorkspace({ api, canReadLibrary, canOperate }) {
+function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave }) {
   const navigate = useNavigate();
   const { message } = App.useApp();
   const [searchParams] = useSearchParams();
@@ -840,7 +842,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate }) {
   }
 
   async function saveAnalysisResult() {
-    if (!canOperate || !result || !jobId || saving || reparsing) return;
+    if (!canSave || !result || !jobId || saving || reparsing) return;
     setSaving(true);
     try {
       const canPublishFeatures = manufacturing.some(row => row.status === 'confirmed')
@@ -879,8 +881,8 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate }) {
         <Button disabled={!result || saving || reparsing} onClick={() => setPlanOpen(true)}>加工特征生成预览</Button>
         <Button disabled={!result} onClick={exportJson}>导出 features.json</Button>
         <Button disabled={!result} onClick={openAssistant}>问助手</Button>
-        <span title={!canOperate ? '当前账号没有保存权限' : undefined}>
-          <Button type="primary" disabled={!canOperate || !result || saving || reparsing} onClick={() => setSaveOpen(true)}>保存</Button>
+        <span title={!canSave ? '当前账号没有保存权限' : undefined}>
+          <Button type="primary" disabled={!canSave || !result || saving || reparsing} onClick={() => setSaveOpen(true)}>保存</Button>
         </span>
       </Space>
     </header>

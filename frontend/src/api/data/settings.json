@@ -28,6 +28,7 @@
         "master-data.read",
         "instance.read",
         "task.read.all",
+        "task.cad.save",
         "workflow.edit",
         "workflow.publish",
         "knowledge.write",

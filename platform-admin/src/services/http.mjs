@@ -1,7 +1,7 @@
 export async function requestHub(config, { path, method = 'GET', body: requestBody, formData }) {
   if (formData !== undefined && (!(formData instanceof FormData) || requestBody !== undefined)) throw new Error('multipart请求须为FormData且不能同时传JSON请求体');
   const token = String(config.token ?? '').replace(/^Bearer\s+/i, '').trim();
-  if (!token || /[\r\n]/.test(token)) throw new Error('未配置有效PLATFORM_ADMIN_TOKEN鉴权；请通过客户端进程环境传入');
+  if (!token || /[\r\n]/.test(token)) throw new Error('未配置有效的管理 Token；请检查 .token.local 或 PLATFORM_ADMIN_TOKEN');
   if (!Number.isFinite(config.timeoutMs) || config.timeoutMs < 1 || config.timeoutMs > 30000) throw new Error('AI Hub超时须为1至30000毫秒');
   let base;
   try { base = new URL(config.baseUrl); }

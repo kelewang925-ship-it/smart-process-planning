@@ -12,7 +12,7 @@ import { readRecognitionFolder } from './recognitionFolder.js';
 import { recognitionChecksumFile, recognitionFolderFiles, recognitionStepFile } from './recognitionFolderFiles.js';
 import { enabledFeatureSettings } from '../localFeatureLibrary.js';
 import { featureDefinitions } from './featureDefinitions.js';
-import { saveCadResult } from './localCadResults.js';
+import { requireCadResultSave, saveCadResult } from './localCadResults.js';
 import { reviewManufacturingRequirement } from './cadResultSnapshot.js';
 import { activeCadFeatures, bindFeatureRoles, isManufacturingFeature, isPartFeature } from './manufacturingFeatures.js';
 import { addCustomPartFeature, addPartGrooves, customFeatureInput, invalidCustomFeature, invalidPartGroove, partFaceEvidence, partGrooveGroups, reattachPartFeatures } from './partGrooves.js';
@@ -196,7 +196,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
 
     if (method !== 'POST') throw serviceError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作。');
     if (job && action === 'save-result') {
-      requireAction(user, 'task.operate');
+      requireCadResultSave(user);
       const { result, current } = await reviewState(folder, job, data);
       const recognition = job.inputKind === 'CATIA_FOLDER' ? await readJson(join(folder, 'recognition-folder.json')) : null;
       const artifactHashes = await cadArtifactHashes(folder, job);

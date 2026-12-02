@@ -68,6 +68,8 @@ it('answers catalog questions with the bound definition and keeps personal recor
     const payload = JSON.parse(options.body);
     expect(payload.agentId).toBe('bound-definition');
     expect(payload.prompt).toContain('公开检验要求');
+    expect(payload.prompt).toContain('当前页面已确定目标库为知识库');
+    expect(payload.prompt).toContain('"area":"knowledge"');
     expect(payload.prompt).not.toMatch(/个人草稿内容|他人草稿内容/);
 
     const count = (role, question, filters) => routes.match(url.pathname, 'POST')({
@@ -124,10 +126,10 @@ it('resolves the bound CAD skill against authorized job geometry and rejects unr
     agentConfigs: [{ id: 'cad', enabled: true, kind: 'CAD_ANALYSIS', environment: 'dev', definitionId: 'cad-definition', connectionKey: 'agent' }],
     connections: [{ key: 'agent', protocol: 'AGENT_API' }] } };
   const job = { jobId, status: 'SUCCEEDED', fileName: 'shaft.step', review: { revision: 2 }, result: {
-    geometry: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'].map(id => ({ id, kind: 'plane', meshKey: id, triangleCount: 4 })),
+      geometry: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S001-F000125'].map(id => ({ id, kind: 'plane', meshKey: id, triangleCount: 4 })),
     features: [
       { id: 'G1', type: 'other', faceIds: ['S1', 'S2'] }, { id: 'G2', type: 'other', faceIds: ['S3'] },
-      { id: 'M1', type: 'ring_groove', definition: { code: 'SHAFT_RING_GROOVE' }, faceIds: ['S1'], parameters: { widthMm: 4 } },
+      { id: 'M1', type: 'ring_groove', definition: { code: 'SHAFT_RING_GROOVE' }, faceIds: ['S1'], faceRoles: { bottom: ['S1'] }, parameters: { widthMm: 4 } },
       { id: 'F125', type: 'rounded_radial_slot', definition: { code: 'SHAFT_ROUNDED_RADIAL_SLOT' }, faceIds: ['S4', 'S5', 'S6'] },
     ],
     pmi: { status: 'graphic_only', annotations: [
@@ -163,6 +165,20 @@ it('resolves the bound CAD skill against authorized job geometry and rejects unr
     ] });
     expect(pmi.answer).toContain('未提取数值');
     expect(pmi.answer).not.toContain('其他面的粗糙度');
+    const mixedQuestion = '当前选中的面是什么几何，属于哪个加工特征，在里面起什么作用，有没有关联 PMI？';
+    const selected = await ask(mixedQuestion, ['S1']);
+    expect(selected.answer).toContain('`S1` · plane');
+    expect(selected.answer).toContain('`M1`（槽底）');
+    expect(selected.pmiEvidence).toMatchObject([{ id: 'PMI:#11' }]);
+    const withoutPmi = await ask(mixedQuestion, ['S4']);
+    expect(withoutPmi.answer).toContain('`F125`');
+    expect(withoutPmi.answer).toContain('没有查到可关联的 PMI');
+    expect(await ask('S001-F000125 有没有 PMI？', [])).toMatchObject({
+      source: 'LOCAL_PMI', pmiEvidence: [], answer: expect.stringContaining('没有查到可关联的 PMI'),
+    });
+    expect(await ask('为什么选中面没有识别进加工特征？', [])).toEqual({
+      answer: '当前未选中几何面。请在三维查看器中选中要核对的面，或提供当前作业中的面号。',
+    });
     expect(await ask('高亮全部已被使用的几何特征')).toMatchObject({
       operation: { name: 'highlight_used_geometry', faceIds: ['S1', 'S2'], featureCount: 1, jobId, revision: 2 },
     });
@@ -188,6 +204,7 @@ it('resolves the bound CAD skill against authorized job geometry and rejects unr
     const request = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(request.agentId).toBe('cad-definition');
     expect(request.prompt).toContain('shaft.step');
+    expect(request.prompt).toContain(jobId);
     expect(request.prompt).not.toContain('S999');
     expect(await ask()).toMatchObject({ operation: undefined, actionError: expect.stringContaining('面号无效') });
     expect(await ask()).toMatchObject({ operation: undefined, actionError: '该查看器操作未开放。' });

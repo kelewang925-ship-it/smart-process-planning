@@ -1,5 +1,6 @@
 import { LocalApiError, localTime, newId, requireAction, requiredRow } from '../demoTransport.js';
 import { taskRequest } from '../localTasks.js';
+import { CAD_RESULT_SAVE, canSaveCadResult } from '../permissions.js';
 import { buildCadSnapshot } from './cadResultSnapshot.js';
 import { jsonSha256 } from './manufacturingModel.js';
 import { verifyManufacturingArchive } from './processPlanningInput.js';
@@ -7,8 +8,12 @@ import { isManufacturingFeature } from './manufacturingFeatures.js';
 
 const conflict = (code, message) => new LocalApiError(409, code, message);
 
+export function requireCadResultSave(user) {
+  if (!canSaveCadResult(user.allowedActions)) requireAction(user, CAD_RESULT_SAVE);
+}
+
 export function saveCadResult(db, user, job, result, review, folder, { draft = false } = {}) {
-  requireAction(user, 'task.operate');
+  requireCadResultSave(user);
   const payload = buildCadSnapshot(job, result, review, folder);
   const features = payload.features.filter(isManufacturingFeature);
   if (!draft && (!features.some(row => row.status === 'confirmed') || features.some(row => !['confirmed', 'rejected'].includes(row.status)))) {

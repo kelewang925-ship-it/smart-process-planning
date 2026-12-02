@@ -24,7 +24,7 @@ export function cadAssistantContext(job, data) {
         outputs: schema.outputs.map(({ key, label, unit }) => ({ key, label, unit })) } };
   };
   const facts = {
-    fileName: job.fileName, unit: result.unit, engine: result.engine, stage: job.status,
+    jobId: job.jobId, fileName: job.fileName, unit: result.unit, engine: result.engine, stage: job.status,
     view: data.view === 'manufacturing' ? 'manufacturing' : 'geometry', selection,
     selectedFeature: selectedFeature && toFeature(selectedFeature),
     counts: { faces: geometry.size, features: features.length, usedGeometry: usedGeometry.length },
@@ -33,6 +33,39 @@ export function cadAssistantContext(job, data) {
     truncated: features.length > MAX_CONTEXT_ROWS || geometry.size > MAX_CONTEXT_ROWS,
   };
   return { facts, geometry, featureMap, usedGeometry };
+}
+
+export function mentionedCadFaceIds(question) {
+  return [...new Set(question.match(/\bS\d+-F\d+\b/gi)?.map(id => id.toUpperCase()))];
+}
+
+export function cadFaceEvidenceReply(context, question) {
+  const mentionedFaces = mentionedCadFaceIds(question);
+  if ((!mentionedFaces.length && !/选中|所选|选的|选择的|当前选择|这个面|该面|这些面/.test(question))
+    || !/什么几何|几何类型|(?:这个面|该面)是什么|加工特征|(?:未|没|没有)(?:被)?识别|什么作用|角色/.test(question)
+    || /高亮|定位|清除/.test(question)) return null;
+
+  const requested = mentionedFaces.length ? mentionedFaces : context.facts.selection;
+  const faceIds = requested.slice(0, MAX_LISTED_FACES).filter(id => context.geometry.has(id));
+  if (!faceIds.length) return { faceIds, answer: mentionedFaces.length
+    ? '当前作业找不到指定面号。请核对面号，或在三维查看器中重新选面。'
+    : '当前未选中几何面。请在三维查看器中选中要核对的面，或提供当前作业中的面号。' };
+
+  const manufacturing = [...context.featureMap.values()].filter(isManufacturingFeature);
+  const lines = faceIds.map(id => {
+    const face = context.geometry.get(id);
+    const memberships = manufacturing.filter(feature => feature.faceIds.includes(id)).map(feature => {
+      const schema = featureSchema(feature);
+      const roles = Object.entries(feature.faceRoles ?? {}).filter(([, ids]) => Array.isArray(ids) && ids.includes(id))
+        .map(([key]) => schema?.roles.find(role => role.key === key)?.label ?? key);
+      return `${feature.name ?? schema?.name ?? feature.type} \`${feature.id}\`${roles.length ? `（${roles.join('、')}）` : ''}`;
+    });
+    return `- \`${id}\` · ${face.kind} · ${memberships.length ? memberships.join('、') : '当前加工特征未引用此面，现有面映射无法确定识别原因。'}`;
+  });
+  const missing = requested.slice(0, MAX_LISTED_FACES).filter(id => !context.geometry.has(id));
+  if (missing.length) lines.push(`\n当前作业找不到：${missing.map(id => `\`${id}\``).join('、')}。`);
+  if (requested.length > MAX_LISTED_FACES) lines.push(`\n本次显示前 ${MAX_LISTED_FACES} 个面。`);
+  return { faceIds, answer: lines.join('\n') };
 }
 
 export function isUsedGeometryHighlightQuestion(question) {

@@ -3,6 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { demoRequest } from './demoTransport';
+import { saveCadResult } from './cad/localCadResults';
+import { canSaveCadResult } from './permissions';
 
 function setup() {
   const db = Object.fromEntries(['settings', 'users', 'knowledge', 'rules', 'resources', 'cutting-params',
@@ -43,6 +45,29 @@ it('uses the assigned role for reads, writes and current intake authorization', 
   send('PATCH', `/admin/users/${user.id}/roles`, { roleId: 'planner' });
   expect(send('GET', '/auth/me', undefined, user.id).allowedActions).toContain('task.create');
   expect(() => send('GET', '/auth/me', undefined, 'unknown')).toThrow('请选择已启用的本地样例账号');
+});
+
+it('grants CAD archive saving to all maintenance accounts with owner isolation', () => {
+  const { db, send, createUser } = setup();
+  const newMaintainer = createUser('maintainer');
+  const job = { jobId: 'cad-permission-job', fileName: 'part.step', inputKind: 'STEP' };
+  const result = { unit: 'mm', geometry: [], features: [] };
+  const review = { revision: 0, features: [] };
+  const archives = ['U-02', 'U-03', newMaintainer.id].map(account => {
+    const user = send('GET', '/auth/me', undefined, account);
+    expect(canSaveCadResult(user.allowedActions)).toBe(true);
+    expect(user.allowedActions).not.toContain('task.operate');
+    const archive = saveCadResult(db, user, job, result, review, null, { draft: true });
+    expect(archive).toMatchObject({ ownerId: account, status: 'saved' });
+    expect(send('GET', '/cad-results', undefined, account).map(row => row.id)).toEqual([archive.id]);
+    expect(() => send('POST', '/cad-results/' + archive.id + '/publish', {}, account)).toThrow('没有该操作的权限');
+    return archive.id;
+  });
+  expect(new Set(archives).size).toBe(3);
+  const viewerAccount = send('POST', '/admin/users', { account: 'test-viewer', name: '试验查看者', roleId: 'viewer' });
+  const viewer = send('GET', '/auth/me', undefined, viewerAccount.id);
+  expect(canSaveCadResult(viewer.allowedActions)).toBe(false);
+  expect(() => saveCadResult(db, viewer, job, result, review, null, { draft: true })).toThrow('没有该操作的权限');
 });
 
 it('blocks conflicting effective ranges and retains the version predated by an edit', () => {

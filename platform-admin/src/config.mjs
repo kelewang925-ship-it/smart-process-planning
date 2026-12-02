@@ -3,16 +3,25 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const packageRoot = fileURLToPath(new URL('../', import.meta.url));
+const defaultConfigPath = resolve(packageRoot, 'config/local.json');
 const fields = new Set(['baseUrl', 'timeoutMs', 'workspaceDir', 'stateDir', 'allowedAgentIds', 'toolScopes']);
 
-// 配置与相对路径均锚定配置文件，客户端cwd不影响工作目录；凭据只从进程环境读取。
+async function loadLocalToken() {
+  try { return (await readFile(resolve(packageRoot, '.token.local'), 'utf8')).trim(); }
+  catch (error) {
+    if (error.code === 'ENOENT') return '';
+    throw new Error('无法读取本地管理 Token 文件 .token.local');
+  }
+}
+
+// 本地凭据文件仅用于默认配置，切换配置时凭据由进程环境显式提供。
 export async function loadConfig({ configPath, env = process.env } = {}) {
-  const path = resolve(configPath ?? env.PLATFORM_ADMIN_CONFIG ?? resolve(packageRoot, 'config/local.json'));
+  const path = resolve(configPath ?? env.PLATFORM_ADMIN_CONFIG ?? defaultConfigPath);
   let local;
   try { local = JSON.parse((await readFile(path, 'utf8')).replace(/^\uFEFF/, '')); }
   catch { throw new Error('管理配置无法读取，请创建config/local.json或设置PLATFORM_ADMIN_CONFIG；不输出配置正文'); }
-  if (!local || typeof local !== 'object' || Array.isArray(local) || Object.keys(local).some(key => !fields.has(key))) throw new Error('配置存在未知字段或不是对象；token请使用PLATFORM_ADMIN_TOKEN环境变量');
-  const config = { ...local, token: env.PLATFORM_ADMIN_TOKEN ?? '', timeoutMs: Number(local.timeoutMs ?? 10000), configPath: path };
+  if (!local || typeof local !== 'object' || Array.isArray(local) || Object.keys(local).some(key => !fields.has(key))) throw new Error('配置存在未知字段或不是对象；Token 请写入 .token.local 或设置 PLATFORM_ADMIN_TOKEN');
+  const config = { ...local, timeoutMs: Number(local.timeoutMs ?? 10000), configPath: path };
   for (const name of ['workspaceDir', 'stateDir']) {
     if (typeof local[name] !== 'string' || !local[name].trim()) throw new Error(`配置缺少${name}`);
     config[name] = resolve(dirname(path), local[name]);
@@ -31,5 +40,6 @@ export async function loadConfig({ configPath, env = process.env } = {}) {
   try { base = new URL(local.baseUrl); } catch { throw new Error('配置baseUrl须为平台HTTP/HTTPS源地址'); }
   if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.search || base.hash || base.pathname !== '/') throw new Error('配置baseUrl不能包含凭据、路径或查询参数');
   if (!Number.isFinite(config.timeoutMs) || config.timeoutMs < 1 || config.timeoutMs > 30000) throw new Error('timeoutMs须为1至30000毫秒');
+  config.token = env.PLATFORM_ADMIN_TOKEN ?? (path === defaultConfigPath ? await loadLocalToken() : '');
   return config;
 }

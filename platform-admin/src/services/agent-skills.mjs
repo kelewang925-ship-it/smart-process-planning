@@ -18,7 +18,7 @@ export async function resolveAgent(config, agentId) {
   if (!validId(agentId)) throw new Error('智能体ID无效');
   const seen = new Set(); let page = 1, total, match;
   do {
-    const r = await listPlatformAgents(config, { page });
+    const r = await listPlatformAgents(config, { page, size: 50 });
     if (total !== undefined && total !== r.total) throw new Error('智能体分页总数改变');
     total = r.total;
     for (const row of r.records) { if (seen.has(row.id)) throw new Error('智能体列表重复ID'); seen.add(row.id); if (row.id === agentId) match = row; }

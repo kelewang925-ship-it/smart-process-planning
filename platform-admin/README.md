@@ -11,7 +11,9 @@ npm ci
 Copy-Item -LiteralPath config/example.json -Destination config/local.json
 ```
 
-将 `config/local.json` 的 `baseUrl` 改成平台管理 API 的源地址（协议、主机和端口）。在 MCP 客户端启动进程的环境中设置 `PLATFORM_ADMIN_TOKEN`。如需使用其他配置文件，可通过 `PLATFORM_ADMIN_CONFIG` 指定其绝对路径。配置中的相对目录以配置文件所在目录为起点。
+将 `config/local.json` 的 `baseUrl` 改成平台管理 API 的源地址（协议、主机和端口）。使用默认配置时，可在本目录创建 `.token.local`，直接填入一行 Token 并保存为 UTF-8。该文件已加入 Git 忽略规则。如果 MCP 客户端进程设置了 `PLATFORM_ADMIN_TOKEN`，优先使用环境变量。
+
+如需使用其他配置文件，可通过 `PLATFORM_ADMIN_CONFIG` 指定其绝对路径，并通过 `PLATFORM_ADMIN_TOKEN` 提供该配置的凭据。配置中的相对目录以配置文件所在目录为起点。
 
 在 MCP 客户端添加一个 stdio 服务。以下是采用 `mcpServers` 格式的配置示例。移动工具目录后更新入口路径。
 

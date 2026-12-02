@@ -1,4 +1,5 @@
 import { catiaPmiValue, exactStepPmiFaceIds, stepPmiKind } from '../../features/cad-analysis/stepPmiSummary.js';
+import { mentionedCadFaceIds } from './cadAssistant.js';
 import { manufacturingRequirements, requirementLabels } from './cadRequirements.js';
 
 export const isCadPmiQuestion = question => /\bPMI\b|公差|粗糙度|形位|配合等级|上下偏差|制造要求|(?<![A-Za-z])R[az](?![A-Za-z])/i.test(question);
@@ -24,14 +25,17 @@ function nativeValue(row) {
   return datum?.label ?? null;
 }
 
-export function cadPmiReply(job, { facts, featureMap }, question) {
+export function cadPmiReply(job, { facts, featureMap, geometry }, question) {
   const { result, review, recognitionFolder } = job;
-  const explicitFeature = /\b[FM]\d{2,}\b/i.exec(question)?.[0].toUpperCase();
+  const explicitFeature = /(?<![\w-])[FM]\d{2,}\b/i.exec(question)?.[0].toUpperCase();
   const feature = explicitFeature ? featureMap.get(explicitFeature) : facts.selectedFeature;
-  const modelScope = !explicitFeature && /整件|整个零件|当前零件|全件|整根|全部.*(?:PMI|标注)/i.test(question);
-  const faceIds = new Set(modelScope ? [] : explicitFeature ? feature?.faceIds : facts.selection.length ? facts.selection : feature?.faceIds);
+  const mentionedFaces = mentionedCadFaceIds(question).slice(0, 30);
+  const modelScope = !explicitFeature && !mentionedFaces.length && /整件|整个零件|当前零件|全件|整根|全部.*(?:PMI|标注)/i.test(question);
+  const selectedFaces = mentionedFaces.length ? mentionedFaces.filter(id => geometry.has(id)) : facts.selection;
+  const faceIds = new Set(modelScope ? [] : explicitFeature ? feature?.faceIds : selectedFaces.length ? selectedFaces : feature?.faceIds);
   const reply = { source: 'LOCAL_PMI', jobId: job.jobId, revision: review?.revision ?? 0, pmiEvidence: [] };
   if (explicitFeature && !feature) return { ...reply, answer: '当前作业找不到指定特征。请选择要核对的加工特征或模型面。' };
+  if (mentionedFaces.length && !selectedFaces.length) return { ...reply, answer: '当前作业找不到指定面号，无法核对关联标注。' };
   const rows = result.pmi?.annotations ?? [];
   const audits = manufacturingRequirements(result, review, recognitionFolder, job.jobId);
   const auditById = new Map(audits.map(row => [row.id, row]));
