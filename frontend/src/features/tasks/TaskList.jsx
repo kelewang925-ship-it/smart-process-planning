@@ -7,7 +7,7 @@ import Modal from '../shared/ViewportModal';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { DataTable, fields, listOf, Resource, selectOptions, StateTag, stateLabel, useBusiness, useCommand, useResource } from '../shared/business';
 
-function CreateTask({ close, reference, sizeBands }) {
+export function CreateTask({ close, reference, sizeBands, analysisResult }) {
   const { api } = useBusiness();
   const navigate = useNavigate();
   const [form] = Form.useForm();
@@ -22,18 +22,26 @@ function CreateTask({ close, reference, sizeBands }) {
   })));
 
   function save(values) {
-    if (!file) return;
+    if (!file && !analysisResult) return;
     run(async () => {
-      const body = new window.FormData();
-      body.append('file', file);
-      const uploaded = await api(endpoints.uploadFile, { data: body });
-      const task = await api(endpoints.createTask, { data: { ...values, fileId: uploaded.fileId, ...(reference && { referenceId: reference.id }) } });
+      let task;
+      if (analysisResult) {
+        task = await api(endpoints.publishCadResult(analysisResult.id), { data: values });
+      } else {
+        const body = new window.FormData();
+        body.append('file', file);
+        const uploaded = await api(endpoints.uploadFile, { data: body });
+        task = await api(endpoints.createTask, { data: { ...values, fileId: uploaded.fileId, ...(reference && { referenceId: reference.id }) } });
+      }
       close();
       navigate(`/tasks/${encodeURIComponent(task.taskId ?? task.id)}`);
     }, '任务已创建');
   }
 
-  return <Form form={form} layout="vertical" onFinish={save}>
+  return <Form form={form} layout="vertical" onFinish={save} initialValues={analysisResult ? {
+    code: analysisResult.partNumber ?? analysisResult.fileName.replace(/\.[^.]+$/, '').slice(0, 80),
+  } : undefined}>
+    {analysisResult && <p>{analysisResult.fileName} · V{analysisResult.version} · {analysisResult.confirmedFeatures} 项已确认加工特征</p>}
     {reference && <p>参考实例 {reference.id} · {reference.part} · {reference.route?.map(step => step.name).join(' → ')}</p>}
     <Form.Item name="code" label="零件编号" rules={[{ required: true, whitespace: true }]}><Input maxLength={80} /></Form.Item>
     <Form.Item name="partTypeId" label="零件类型" rules={[{ required: true }]}>
@@ -50,10 +58,11 @@ function CreateTask({ close, reference, sizeBands }) {
     {sizeBands?.length > 0 && <Form.Item name="sizeBand" label="定额尺寸档">
       <Select allowClear options={selectOptions(sizeBands)} />
     </Form.Item>}
-    <Form.Item label="解析文件" required>
+    {!analysisResult && <Form.Item label="解析文件" required>
       <Input type="file" aria-label="解析文件" accept=".json,application/json" onChange={event => setFile(event.target.files[0] ?? null)} />
-    </Form.Item>
-    <Button type="primary" htmlType="submit" disabled={!file} loading={busy}>创建任务</Button>
+    </Form.Item>}
+    <Button type="primary" htmlType="submit" disabled={!file && !analysisResult} loading={busy}>
+      {analysisResult ? '发布并创建任务' : '创建任务'}</Button>
   </Form>;
 }
 

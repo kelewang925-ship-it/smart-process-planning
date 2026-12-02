@@ -79,7 +79,7 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
         }
         const url = new URL(`http://local.invalid${path.slice(prefix.length)}`);
         const cadPath = /^\/tasks\/([^/]+)\/cad-preview(?:\/([\da-f-]{36})\/model)?$/.exec(url.pathname);
-        const analysisPath = /^\/cad-analysis\/jobs(?:\/([^/]+)(?:\/(model|retry|review|snapshot))?)?$/.exec(url.pathname);
+        const analysisPath = /^\/cad-analysis\/jobs(?:\/([^/]+)(?:\/(model|retry|review|snapshot|save-result))?)?$/.exec(url.pathname);
         const data = writable ? await readBody(req, url, method === 'POST' && ((cadPath && !cadPath[2]) || (analysisPath && !analysisPath[1]))) : undefined;
         if (cadPath || analysisPath) {
           const payload = cadPath
@@ -89,7 +89,7 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
             res.setHeader('Content-Type', 'model/gltf-binary');
             res.setHeader('Cache-Control', 'private, no-store');
             res.end(payload);
-          } else json(res, method === 'POST' && !['review', 'snapshot'].includes(analysisPath?.[2]) ? 202 : 200, payload);
+          } else json(res, method === 'POST' && !['review', 'snapshot', 'save-result'].includes(analysisPath?.[2]) ? 202 : 200, payload);
           return;
         }
         const handleAgent = agents.match(url.pathname, method);

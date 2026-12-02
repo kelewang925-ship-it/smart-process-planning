@@ -1,4 +1,7 @@
+// @vitest-environment node
 import { expect, test } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { URL } from 'node:url';
 import { catiaPmiValue, groupStepPmi, hasStepPmiValue, linkedStepPmi } from './stepPmiSummary';
 
 test('uses exact model-face references and preserves graphic manufacturing categories', () => {
@@ -12,6 +15,15 @@ test('uses exact model-face references and preserves graphic manufacturing categ
   expect(linkedStepPmi([roughness, tolerance, label], ['face-1'])).toEqual([roughness]);
   expect(linkedStepPmi([roughness, tolerance, label], ['face-1', 'face-2'])).toEqual([roughness, tolerance]);
   expect(groupStepPmi([roughness, tolerance, label])).toMatchObject({ roughness: [roughness], tolerance: [tolerance], other: [label] });
+});
+
+test('reads the named concentricity value from the A092 CATIA sidecar', () => {
+  const source = new URL('../../../../零件解析文件/A092-0003.catia-recognition/pmi.json', import.meta.url);
+  const { items } = JSON.parse(readFileSync(source, 'utf8').trimStart());
+  const row = { annotationId: 'PMI:#33997', annotationType: 'graphic',
+    presentation: { name: '同心度.1', sourceCategory: 'concentricity' },
+    references: [{ mappingStatus: 'exact', faceIds: ['S001-F000056', 'S001-F000057'] }] };
+  expect(catiaPmiValue(row, 'tolerance', items)).toBe('0.05mm');
 });
 
 test('shows sourced values for graphic callouts only when their CATIA annotation can be matched', () => {

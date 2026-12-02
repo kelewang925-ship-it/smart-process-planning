@@ -93,14 +93,15 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
         ...(missing.length ? [`待补录 ${missing.length} 项：${missing.map(item => item.label ?? item.title).join('、')}`] : []),
       ];
       result = <>
-        {current && <CadPreview api={api} taskId={id} editable={canAct} />}
+        {current && !task.analysisResultId && <CadPreview api={api} taskId={id} editable={canAct} />}
         <details className="workbench-process-summary" open>
           <summary>处理步骤 · {steps.length} 项</summary>
           <ol>{steps.map(step => <li key={step}>{step}</li>)}</ol>
         </details>
-        <p className="workbench-node-summary">{parsingRecord?.desc ?? `已识别 ${features.length} 项图纸特征。`}</p>
+        <p className="workbench-node-summary">{parsingRecord?.desc ?? (task.analysisResultId
+          ? `已载入发布版本的 ${features.length} 项加工特征。` : `已识别 ${features.length} 项图纸特征。`)}</p>
         <section className="workbench-result-card">
-          <header><strong>图纸解析结果</strong><Tag>特征清单</Tag></header>
+          <header><strong>{task.analysisResultId ? '档案中的加工特征' : '图纸解析结果'}</strong><Tag>特征清单</Tag></header>
           <DataTable rows={features} columns={FEATURE_COLS} size="small" pagination={false} />
           {sources.length > 0 && <details className="workbench-result-sources"><summary>图纸引用 · {sources.length} 条</summary>
             <ul>{sources.map(source => <li key={source}>{source}</li>)}</ul>
@@ -126,6 +127,8 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
     case 'routeProposal':
     case 'routeReview':
       result = <Space direction="vertical" className="business-stack">
+        {task.analysisResultId && !route.length && <Alert type="info" showIcon message="候选路线待编制"
+          description="可使用工艺推理对话中的「根据发布结果拟定工艺路线」，核对建议后在路线确认时录入工序。" />}
         {node.recheck && <Alert type="warning" showIcon message="后续补录影响已确认路线，请核对变更后重新确认" />}
         {node.recheck ? <RouteComparison original={route} proposed={proposedRoute} /> : <DataTable rows={route} columns={ROUTE_COLS} rowKey="code" />}
         {canAct && (node.viewKey === 'routeReview'
@@ -314,9 +317,11 @@ function Workbench({ task, api, refresh, can }) {
     if (inline) focusSection(inline);
     else setCadOpen(true);
   };
-  const quickPrompts = node.data?.viewKey === 'features' && node.data.missing?.length
-    ? ['为什么需要补录这些信息？', ...node.data.missing.slice(0, 2).map(item => `如何核对${item.label ?? item.title}？`)]
-    : [];
+  const quickPrompts = [
+    ...(task.analysisResultId && ['routeProposal', 'routeReview'].includes(node.data?.viewKey) ? ['根据发布结果拟定工艺路线'] : []),
+    ...(node.data?.viewKey === 'features' && node.data.missing?.length
+      ? ['为什么需要补录这些信息？', ...node.data.missing.slice(0, 2).map(item => `如何核对${item.label ?? item.title}？`)] : []),
+  ];
 
   return <div className="workbench-grid">
     <aside className="workbench-side" aria-label="任务概况和列表">
@@ -328,6 +333,8 @@ function Workbench({ task, api, refresh, can }) {
           {task.workflow && <Tag>{[task.workflow, task.workflowVersion].filter(Boolean).join(' ')}</Tag>}
           {task.owner && <Tag>{task.owner}</Tag>}
           {task.referenceInstanceId && <Tag color="blue">参考实例 {task.referenceInstanceId}</Tag>}
+          {task.analysisResultId && <Link to={`/cad-results/${encodeURIComponent(task.analysisResultId)}`}>
+            零件解析档案 V{task.analysisResultVersion}</Link>}
         </div>
       </PageCard>
       <PageCard>

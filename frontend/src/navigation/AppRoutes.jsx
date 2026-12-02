@@ -14,12 +14,15 @@ import KnowledgeReviews from '../features/catalog/KnowledgeReviews';
 import { Scenes, Skills, Tools } from '../features/admin/Management';
 import Settings from '../features/admin/Settings';
 import CadAnalysisPage from '../features/cad-analysis/CadAnalysisPage';
+import CadResultsPage from '../features/cad-analysis/CadResultsPage';
 import FeatureLibraryPage from '../features/cad-analysis/FeatureLibraryPage';
 
 const pages = {
   '/tasks': TaskList,
   '/workbench': WorkbenchEntry,
   '/cad-analysis': CadAnalysisPage,
+  '/cad-results': CadResultsPage,
+  '/cad-results/:id': CadResultsPage,
   '/tasks/:taskId': TaskWorkbench,
   '/workflows': Workflows,
   '/workflows/:id/versions/:versionId': WorkflowEditor,

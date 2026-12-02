@@ -1,0 +1,40 @@
+{
+  "version": "1.0.0",
+  "rules": [
+    {
+      "ruleId": "GPMI-DIMENSION-SYMMETRIC",
+      "enabled": true,
+      "sourceCategory": "general dimension",
+      "pmiCode": "PMI05",
+      "pattern": "(?P<nominalValue>{number})\\s*±\\s*(?P<symmetricDeviation>{number})\\s*(?P<unit>mm|cm|in)?"
+    },
+    {
+      "ruleId": "GPMI-DIMENSION-DEVIATIONS",
+      "enabled": true,
+      "sourceCategory": "general dimension",
+      "pmiCode": "PMI05",
+      "pattern": "(?P<nominalValue>{number})\\s*(?P<upperDeviation>[+-]{number})\\s*/\\s*(?P<lowerDeviation>[+-]{number})\\s*(?P<unit>mm|cm|in)?"
+    },
+    {
+      "ruleId": "GPMI-DIAMETER-FIT",
+      "enabled": true,
+      "sourceCategory": "general dimension",
+      "pmiCode": "PMI02",
+      "pattern": "[ΦφØø⌀]\\s*(?P<nominalValue>{number})\\s*(?P<fitDesignation>[A-Za-z]{1,2}[0-9]{1,2})\\s*(?P<unit>mm|cm|in)?"
+    },
+    {
+      "ruleId": "GPMI-LINEAR-FIT",
+      "enabled": true,
+      "sourceCategory": "general dimension",
+      "pmiCode": "PMI01",
+      "pattern": "(?P<nominalValue>{number})\\s*(?P<fitDesignation>[A-Za-z]{1,2}[0-9]{1,2})\\s*(?P<unit>mm|cm|in)?"
+    },
+    {
+      "ruleId": "GPMI-SURFACE-ROUGHNESS-TEXT",
+      "enabled": true,
+      "sourceCategory": "surface roughness",
+      "pmiCode": "PMI11",
+      "pattern": "(?:(?P<parameter>Ra|Rz)\\s*)?(?P<value>{number})\\s*(?P<unit>μm|µm|um)?"
+    }
+  ]
+}

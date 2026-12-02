@@ -2,6 +2,7 @@ import { effectiveTaskRows, routeOrderWarnings, similarInstances, taskQuota } fr
 import { activeMasterRows } from './localMasterData.js';
 import { LocalApiError, localTime, newId, requireAction, requiredRow } from './demoTransport.js';
 import { versionId } from './localWorkflows.js';
+import { releasedCadFacts } from './cad/cadResultSnapshot.js';
 
 const NODE_STATES = {
   features: 'WAITING_INPUT',
@@ -75,7 +76,7 @@ function refreshTask(task, details, nodes, stage) {
   });
 }
 
-export function taskRequest(db, [area, id, section, child, command], method, data, user, idempotencyKey) {
+export function taskRequest(db, [area, id, section, child, command], method, data, user, idempotencyKey, publishedAnalysis) {
   if (area === 'files') {
     if (id || method !== 'POST') throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '文件接口只支持上传');
     requireAction(user, 'task.create');
@@ -123,13 +124,16 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
       workflow: workflow.name, workflowVersion: version.version, workflowVersionId: versionId(version),
       partTypeId: part.id, sceneId: scene.id, fileId: file.fileId, fileName: file.name, revision: 0, createdAt: localTime(), sizeBand, quotaSettings, masterRows,
       ...(reference && { referenceInstanceId: reference.id }),
+      ...(publishedAnalysis && { analysisResultId: publishedAnalysis.id, analysisResultVersion: publishedAnalysis.version }),
     };
     const nodes = taskNodes(db, task);
     const example = db['task-details'].find(item => item.inputTemplate?.length || item.missing?.length);
-    const missing = example?.inputTemplate ?? example?.missing ?? [];
+    const missing = publishedAnalysis ? [{ itemKey: 'material', label: '材料', hint: '请依据图纸或材料证明填写。' }]
+      : example?.inputTemplate ?? example?.missing ?? [];
     const details = {
       taskId, missing: structuredClone(missing), decisions: [], deliveryStatus: 'NOT_SENT',
-      suggestionCount: db['parameter-suggestions'].length,
+      suggestionCount: publishedAnalysis ? 0 : db['parameter-suggestions'].length,
+      ...(publishedAnalysis && { route: [], operations: [] }),
       ...(reference && { route: structuredClone(reference.route), operations: buildOperations(reference.route, reference.route) }),
     };
     refreshTask(task, details, nodes, 0);
@@ -142,6 +146,7 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
   const task = requiredRow(db.tasks, 'id', id);
   if (task.owner !== user.person.name && !user.allowedActions.includes('task.read.all')) throw new Error('任务不在当前账号的访问范围内');
   const details = db['task-details'].find(item => item.taskId === id) ?? { taskId: id, decisions: [] };
+  const analysis = task.analysisResultId && (db['cad-results'] ?? []).find(row => row.id === task.analysisResultId && row.taskId === task.id);
   const current = taskDetail(db, task, user);
   const nodes = current.nodes;
   const currentNode = nodes[current.stage];
@@ -151,10 +156,15 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
       const node = requiredRow(nodes, 'key', child);
       if (nodes.indexOf(node) > current.stage) throw new Error('该节点尚未开始');
       const route = details.route ?? db['route-operations'];
+      const cad = analysis ? releasedCadFacts(analysis.payload) : null;
+      const features = cad ? cad.features.map(row => ({ ...row, label: row.name ?? row.type,
+        sourceRef: `${analysis.id} V${analysis.version} · ${row.id}`,
+        requirement: cad.requirements.filter(requirement => requirement.featureIds.includes(row.id))
+          .map(requirement => `${requirement.name} ${requirement.value}`).join('、') })) : task.analysisResultId ? [] : db.features;
       return {
         ...node, runId: `${id}:${child}:${current.revision}`,
-        features: db.features, route,
-        operations, orderWarnings: node.viewKey === 'routeReview' ? routeOrderWarnings(db, task, route) : [], suggestions: db['parameter-suggestions'], summary: details.summary ?? taskQuota(db, task, route),
+        features, route,
+        operations, orderWarnings: node.viewKey === 'routeReview' ? routeOrderWarnings(db, task, route) : [], suggestions: task.analysisResultId ? [] : db['parameter-suggestions'], summary: details.summary ?? taskQuota(db, task, route),
         cuttingParameters: isParameterNode(node) && details.material
           ? effectiveTaskRows(db, 'cutting-params', task)
             .filter(row => row.grade.toLowerCase() === details.material.toLowerCase() && route.some(op =>
@@ -256,7 +266,7 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
           throw new Error('请补齐当前轮次的必填项');
         }
         if (isParameterNode(currentNode)) {
-          const suggestions = db['parameter-suggestions'];
+          const suggestions = task.analysisResultId ? [] : db['parameter-suggestions'];
           if (suggestions.some(item => !data.answers?.some(answer =>
             answer.itemKey === item.key && (answer.value || answer.resolution === 'WAIT_FOR_RESOURCE' || answer.choiceId === 'wait')))) {
             throw new Error('请核对所有参数建议');

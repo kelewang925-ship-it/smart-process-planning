@@ -46,7 +46,12 @@ export function catiaPmiValue(row, kind, annotations = []) {
   const matches = annotations.filter(item => item.name === name);
   if (matches.length !== 1) return null;
   const [item] = matches;
-  if (kind === 'tolerance' && item.kind === 'annotation' && /^\d+(?:\.\d+)?\s*(?:mm|°)$/i.test(item.tolerance?.value ?? '')) {
+  const sourceKind = item.kind?.trim().toLowerCase();
+  const graphicCategory = row.presentation?.sourceCategory?.trim().toLowerCase();
+  const matchingTolerance = graphicKinds[sourceKind] === 'tolerance'
+    && sourceKind.replaceAll('_', ' ') === graphicCategory?.replaceAll('_', ' ');
+  if (kind === 'tolerance' && (item.kind === 'annotation' || matchingTolerance)
+    && /^\d+(?:\.\d+)?\s*(?:mm|°)$/i.test(item.tolerance?.value ?? '')) {
     return item.tolerance.value.trim();
   }
   if (kind === 'roughness' && item.kind === 'surface_roughness' && /^(?:Ra|Rz)\s*\d+(?:\.\d+)?$/i.test(item.prefix_suffix ?? '')) {

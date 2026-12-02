@@ -5,6 +5,8 @@ export const routes = [
   { path: '/tasks', title: '智能工艺任务', group: '工艺编制', icon: 'UnorderedListOutlined', permission: 'task.read', ownHeading: true },
   { path: '/workbench', title: '工艺编制工作台', group: '工艺编制', icon: 'LayoutOutlined', permission: 'task.read', workspace: true },
   { path: '/cad-analysis', title: '三维模型解析', group: '工艺编制', icon: 'AppstoreOutlined', permission: 'task.read', workspace: true },
+  { path: '/cad-results', title: '零件解析档案', group: '工艺编制', icon: 'AuditOutlined', permission: 'task.read' },
+  { path: '/cad-results/:id', title: '解析档案详情', menuKey: '/cad-results', permission: 'task.read', hidden: true },
   { path: '/tasks/:taskId', title: '工艺编制工作台', permission: 'task.read', hidden: true, menuKey: '/workbench', workspace: true },
   { path: '/workflows', title: '工作流管理', group: '工艺编制', icon: 'ApartmentOutlined', permission: 'workflow.edit' },
   { path: '/workflows/:id/versions/:versionId', title: '工作流编排', permission: 'workflow.edit', hidden: true, menuKey: '/workflows' },

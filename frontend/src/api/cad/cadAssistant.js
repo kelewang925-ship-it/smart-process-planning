@@ -142,6 +142,34 @@ function recoverReplyText(text) {
   }).trim();
 }
 
+export function cadAssistantPreview(text) {
+  const marker = /^[ \t]*(?:```(?:json)?[ \t]*\r?\n[ \t]*)?\{/im.exec(text);
+  if (!marker) {
+    const unfinishedFence = /^[ \t]*`{1,3}(?:j(?:s(?:o(?:n)?)?)?)?[ \t]*(?:\r?\n[ \t]*)?$/im;
+    const fence = unfinishedFence.exec(text);
+    return fence && !text.slice(fence.index + fence[0].length).trim() ? text.slice(0, fence.index) : text;
+  }
+  if (marker.index > 0 && text.slice(0, marker.index).trim()) return text.slice(0, marker.index);
+  const source = normalizeReplyJson(text.slice(marker.index).replace(/^\s*```(?:json)?[ \t]*\r?\n/i, ''));
+  const answer = /^\{\s*"answer"\s*:\s*"/.exec(source);
+  if (!answer) return '';
+  const body = source.slice(answer[0].length);
+  let preview = '';
+  for (let index = 0; index < body.length; index++) {
+    const char = body[index];
+    if (char === '"') break;
+    if (char !== '\\') {
+      preview += char;
+      continue;
+    }
+    const escape = /^\\(?:["\\/bfnrt]|u[0-9a-f]{4})/i.exec(body.slice(index));
+    if (!escape) break;
+    preview += JSON.parse(`"${escape[0]}"`);
+    index += escape[0].length - 1;
+  }
+  return preview;
+}
+
 function parseAssistantReply(text, streamedText) {
   const variants = [...new Set([text, streamedText].map(value => value.trim()).filter(Boolean))];
   const actionError = '回复格式不完整，本次未执行模型操作。';

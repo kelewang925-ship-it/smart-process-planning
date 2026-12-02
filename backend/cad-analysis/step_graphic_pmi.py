@@ -74,9 +74,11 @@ def _millimetres(records, draughting_models, geometry_models):
     return {b'.MILLI.': 1., b'.CENTI.': 10., b'$': 1000.}.get(si[0][0])
 
 
-def read_legacy_graphics(source):
+def read_legacy_graphics(source, include_source=False):
     records = {}
-    for entity, components in entity_components(source.read_bytes(), _RECORDS):
+    relevant = (re.compile(_RECORDS.pattern + rb'|\b(?:PLANE|AXIS2_PLACEMENT_3D|DIRECTION)\s*\(')
+                if include_source else _RECORDS)
+    for entity, components in entity_components(source.read_bytes(), relevant):
         # Duplicate identifiers cannot establish a source reference.
         records[entity] = {name.decode('ascii'): args for name, args in components.items()} if entity not in records else {}
 
@@ -94,11 +96,14 @@ def read_legacy_graphics(source):
 
     transformed = any('REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION' in parts for parts in records.values())
     plane_members = defaultdict(set)
+    member_planes = defaultdict(set)
     geometry_by_model = defaultdict(set)
     for entity, parts in records.items():
         for plane in _references(parts.get('DRAUGHTING_MODEL', []), 1):
             for member in _references(records.get(plane, {}).get('ANNOTATION_PLANE', []), 3):
                 plane_members[member].add(entity)
+                if include_source:
+                    member_planes[member].add(plane)
     for links in associations.values():
         for aspect, model in links:
             geometry_by_model[model].update(geometry for _, geometry in usages.get(aspect, []))
@@ -108,7 +113,8 @@ def read_legacy_graphics(source):
         if 'ANNOTATION_OCCURRENCE' not in parts or 'STYLED_ITEM' not in parts:
             continue
         styled = parts['STYLED_ITEM']
-        geometry = records.get(_reference(styled, len(styled) - 1) if styled else None, {})
+        curve_set_id = _reference(styled, len(styled) - 1) if styled else None
+        geometry = records.get(curve_set_id, {})
         curves = geometry.get('GEOMETRIC_CURVE_SET')
         if curves is None:
             continue
@@ -134,11 +140,32 @@ def read_legacy_graphics(source):
         presentation = {'status': status, 'name': name, 'sourceCategory': _name(curves)}
         if status == 'available':
             presentation.update(polylines=paths, coordinateSystem='cad_mm')
+        if include_source:
+            presentation.update(curveSetId=curve_set_id.decode('ascii'),
+                                curveEntityIds=[item.decode('ascii') for item in curve_ids],
+                                sourceToMillimetres=factor,
+                                draughtingModelIds=sorted(model.decode('ascii') for model in draughting_models if model),
+                                sourcePlanes=[source_plane(records, plane, factor) for plane in sorted(member_planes[entity])])
+            if status == 'partial':
+                presentation['recoveredPolylinesCadMm'] = paths
         rows.append({'annotationId': f'PMI:{source_id}', 'annotationType': 'graphic', 'parseStatus': 'graphic_only',
                      'semanticName': None, 'presentation': presentation, 'references': references,
                      'representationTypes': ['graphic'], 'mappingStatus': 'unlinked', 'confirmationStatus': 'pending',
                      'source': {'format': 'STEP', 'adapterId': 'step-legacy-graphic', 'sourceAnnotationId': source_id}})
     return rows
+
+
+def source_plane(records, plane_id, factor):
+    surface = _reference(records[plane_id]['ANNOTATION_PLANE'], 2)
+    placement = _reference(records.get(surface, {}).get('PLANE', []), 1)
+    args = records.get(placement, {}).get('AXIS2_PLACEMENT_3D', [])
+    point = _point(records.get(_reference(args, 1), {}).get('CARTESIAN_POINT', []))
+    normal = _point(records.get(_reference(args, 2), {}).get('DIRECTION', []))
+    axis = _point(records.get(_reference(args, 3), {}).get('DIRECTION', []))
+    return {'sourceEntityId': plane_id.decode('ascii'),
+            'placementEntityId': placement.decode('ascii') if placement else None,
+            'originMm': [value * factor for value in point] if point is not None and factor is not None else None,
+            'normal': normal, 'xDirection': axis}
 
 
 def link_legacy_geometry(source, reader, faces, rows):

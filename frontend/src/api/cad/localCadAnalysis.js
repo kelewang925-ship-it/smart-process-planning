@@ -11,6 +11,8 @@ import { maxCadBytes } from './localCadPreview.js';
 import { readRecognitionFolder } from './recognitionFolder.js';
 import { enabledFeatureSettings } from '../localFeatureLibrary.js';
 import { featureDefinitions } from './featureDefinitions.js';
+import { saveCadResult } from './localCadResults.js';
+import { reviewManufacturingRequirement } from './cadResultSnapshot.js';
 import { activeCadFeatures, bindFeatureRoles, isManufacturingFeature, isPartFeature } from './manufacturingFeatures.js';
 import { addCustomPartFeature, addPartGrooves, customFeatureInput, invalidCustomFeature, invalidPartGroove, partFaceEvidence, partGrooveGroups, reattachPartFeatures } from './partGrooves.js';
 
@@ -143,7 +145,13 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     }
 
     if (method !== 'POST') throw serviceError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作。');
-    if (job && (action === 'review' || action === 'snapshot')) return review(folder, job, data, action);
+    if (job && action === 'save-result') {
+      requireAction(user, 'task.operate');
+      const { result, current } = await reviewState(folder, job, data);
+      const recognition = job.inputKind === 'CATIA_FOLDER' ? await readJson(join(folder, 'recognition-folder.json')) : null;
+      return store.transaction(db => saveCadResult(db, user, job, result, current, recognition), true);
+    }
+    if (job && (action === 'review' || action === 'snapshot')) return review(folder, job, data, action, user);
     if (job && action !== 'retry') throw serviceError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作。');
     if (running) throw serviceError(409, 'CAD_BUSY', 'CAD 服务正在解析文件，请稍后重试。');
     const inputFolder = !job && (data?.has?.('folderName') || data?.has?.('folderFiles')) ? await readRecognitionFolder(data) : null;
@@ -160,6 +168,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     const inputKind = folderMode ? 'CATIA_FOLDER' : kind === '.catpart' ? 'CATPART' : 'STEP';
     const sourceName = inputKind === 'CATPART' ? 'source.CATPart' : 'input.step';
     const next = { jobId: id, fileName: name, fileSize: bytes, inputKind, status: 'QUEUED',
+      ...(job && { analysisLineageId: job.analysisLineageId ?? job.jobId }),
       stages: [{ name: 'QUEUED', startedAt: Date.now() }] };
     let carry;
     if (job) {
@@ -220,11 +229,16 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
   };
 }
 
-async function review(folder, job, input, action) {
+async function reviewState(folder, job, input) {
   if (job.status !== 'SUCCEEDED') throw serviceError(409, 'CAD_NOT_READY', '解析完成后才能审核。');
   const result = await readJson(join(folder, 'result.json'));
   const current = await readJson(join(folder, 'review.json')) ?? { revision: 0, features: result.features, ignored: [] };
   if (input?.expectedRevision !== current.revision) throw serviceError(409, 'CAD_REVIEW_CONFLICT', '审核结果已更新，请刷新后重试。');
+  return { result, current };
+}
+
+async function review(folder, job, input, action, user) {
+  const { result, current } = await reviewState(folder, job, input);
   if (action === 'snapshot') {
     const snapshot = { id: `SN-${randomUUID()}`, jobId: job.jobId, revision: current.revision, createdAt: new Date().toISOString(),
       features: activeCadFeatures(result, current), ignored: current.ignored,
@@ -235,6 +249,13 @@ async function review(folder, job, input, action) {
     return next;
   }
   const { operation, featureId, faceIds, type, note, tolerance, roughness } = input;
+  if (operation === 'reviewManufacturingRequirement') {
+    requireAction(user, 'task.operate');
+    const recognition = job.inputKind === 'CATIA_FOLDER' ? await readJson(join(folder, 'recognition-folder.json')) : null;
+    const next = reviewManufacturingRequirement(result, current, user, input, recognition);
+    await saveJson(join(folder, 'review.json'), next);
+    return next;
+  }
   const invalid = () => serviceError(422, 'CAD_INVALID_REVIEW', '审核数据无效，请检查面号、特征类型或必填依据。');
   if (operation === 'addCustomPartFeature') {
     const feature = customFeatureInput(input.name, faceIds, result);

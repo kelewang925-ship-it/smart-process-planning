@@ -1,6 +1,6 @@
 export async function request(path, { role, stream = false, binary = false, ...options } = {}) {
   let response;
-  try { response = await fetch('/api/v1' + path, { ...options, headers: { ...(typeof options.body === 'string' ? {'Content-Type':'application/json'} : {}), ...(role ? {'X-Demo-Role':role} : {}), ...options.headers } }); }
+  try { response = await fetch('/api/v1' + path, { ...options, headers: { ...(typeof options.body === 'string' ? {'Content-Type':'application/json'} : {}), ...(role ? {'X-Demo-Role':role} : {}), ...(stream ? { Accept: 'text/event-stream' } : {}), ...options.headers } }); }
   catch { throw new Error('无法连接服务，请检查后端是否启动'); }
   if (binary && response.ok) {
     if (response.headers.get('content-type')?.includes('model/gltf-binary')) return response.arrayBuffer();

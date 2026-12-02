@@ -7,6 +7,7 @@ import { taskRequest } from './localTasks.js';
 import { workflowRequest } from './localWorkflows.js';
 import { catalogRequest } from './localCatalog.js';
 import { agentSettingsRequest, availableAgents } from './localAgentConfigs.js';
+import { cadResultsRequest } from './cad/localCadResults.js';
 
 export function newId(prefix) {
   return `${prefix}-${randomUUID().slice(0, 8).toUpperCase()}`;
@@ -88,6 +89,7 @@ export function demoRequest(db, url, { role, method, data, idempotencyKey, agent
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
   const [area] = parts;
   const user = localIdentity(db, role);
+  if (area === 'cad-results' && parts.length <= 3) return cadResultsRequest(db, user, method, parts[1], parts[2], data);
   if (area === 'auth' && parts.length === 2 && parts[1] === 'me' && method === 'GET') return user;
   if (method === 'DELETE' && (!['knowledge', 'rules', 'resources'].includes(area) || parts.length !== 2)) {
     throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作');

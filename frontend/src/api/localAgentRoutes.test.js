@@ -4,6 +4,36 @@ import { EventEmitter } from 'node:events';
 import { expect, it, vi } from 'vitest';
 import { createLocalAgentRoutes } from './localAgentRoutes';
 
+it('streams CAD answer text before the agent finishes and validates operations only afterward', async () => {
+  const jobId = '00000000-0000-4000-8000-000000000001';
+  const db = { settings: { cadAnalysisAgent: { agentConfigId: 'cad' },
+    agentConfigs: [{ id: 'cad', enabled: true, kind: 'CAD_ANALYSIS', environment: 'dev', definitionId: 'cad-definition', connectionKey: 'agent' }],
+    connections: [{ key: 'agent', protocol: 'AGENT_API' }] } };
+  const analysis = vi.fn().mockResolvedValue({ jobId, result: { geometry: [{ id: 'F1', meshKey: 'F1', triangleCount: 1 }], features: [] } });
+  let upstream;
+  const body = new ReadableStream({ start: controller => { upstream = controller; } });
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body, { headers: { 'Content-Type': 'text/event-stream' } })));
+  const frames = [];
+  const res = Object.assign(new EventEmitter(), { writeHead: vi.fn(), write: value => frames.push(JSON.parse(value.slice(6))), end: vi.fn() });
+  const url = new URL(`/cad-analysis/jobs/${jobId}/assistant`, 'http://local.invalid');
+  const emit = event => upstream.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`));
+  try {
+    const routes = createLocalAgentRoutes({ transaction: handler => handler(db) }, { baseUrl: 'http://localhost:33000', token: 'test' }, analysis);
+    const pending = routes.match(url.pathname, 'POST')({ role: 'planner', url, stream: true, data: { question: '请解释这处几何特征' } }, res);
+    emit({ type: 'TEXT_BLOCK_DELTA', delta: '```json\n{"answer":"第一段' });
+    await vi.waitFor(() => expect(frames).toContainEqual({ type: 'delta', text: '第一段' }));
+    expect(res.end).not.toHaveBeenCalled();
+    emit({ type: 'TEXT_BLOCK_DELTA', delta: '\\n第二段","action":{"name":"highlight_faces","faceIds":["F1"]}}\n```' });
+    await vi.waitFor(() => expect(frames).toContainEqual({ type: 'delta', text: '\n第二段' }));
+    expect(frames.some(frame => frame.type === 'result')).toBe(false);
+    emit({ type: 'AGENT_END' });
+    upstream.close();
+    await pending;
+    expect(frames.at(-1)).toMatchObject({ type: 'result', payload: { answer: '第一段\n第二段', operation: { faceIds: ['F1'] } } });
+    expect(res.end).toHaveBeenCalledOnce();
+  } finally { vi.unstubAllGlobals(); }
+});
+
 it('answers catalog questions with the bound definition and keeps personal records local', async () => {
   const db = {
     knowledge: [
@@ -100,6 +130,14 @@ it('resolves the bound CAD skill against authorized job geometry and rejects unr
       { id: 'M1', type: 'ring_groove', definition: { code: 'SHAFT_RING_GROOVE' }, faceIds: ['S1'], parameters: { widthMm: 4 } },
       { id: 'F125', type: 'rounded_radial_slot', definition: { code: 'SHAFT_ROUNDED_RADIAL_SLOT' }, faceIds: ['S4', 'S5', 'S6'] },
     ],
+    pmi: { status: 'graphic_only', annotations: [
+      { annotationId: 'PMI:#11', annotationType: 'graphic', parseStatus: 'graphic_only',
+        presentation: { name: '粗糙度.2', sourceCategory: 'surface roughness', polylines: [[[0, 0, 0], [1, 0, 0]]] },
+        references: [{ mappingStatus: 'exact', geometryType: 'face', faceIds: ['S1'] }] },
+      { annotationId: 'PMI:#12', annotationType: 'graphic', parseStatus: 'graphic_only',
+        presentation: { name: '其他面的粗糙度', sourceCategory: 'surface roughness' },
+        references: [{ mappingStatus: 'exact', geometryType: 'face', faceIds: ['S3'] }] },
+    ] },
     manufacturingPlan: { skipped: [{ decision: 'threshold', definition: { code: 'SHAFT_RING_GROOVE' },
       faceRoles: { bottom: ['S1'], leftWall: ['S2'], rightWall: ['S3'] },
       parameters: { widthMm: 15, bottomLengthMm: 14.4, bottomDiameterMm: 50, leftDepthMm: 1.9, rightDepthMm: 1.9, startMm: 0, endMm: 15 },
@@ -119,6 +157,12 @@ it('resolves the bound CAD skill against authorized job geometry and rejects unr
       data: { question, faceIds, featureId: 'G1' } }, new EventEmitter());
     const grooveFaces = ['S1', 'S2', 'S3'];
     expect(await routes.match('/cad-analysis/assistant', 'GET')({ role: 'planner' })).toMatchObject({ available: true });
+    const pmi = await ask('当前特征的公差和粗糙度是什么？');
+    expect(pmi).toMatchObject({ source: 'LOCAL_PMI', pmiEvidence: [
+      { id: 'PMI:#11', kind: 'roughness', hasGraphic: true, faceIds: ['S1'], status: 'pending' },
+    ] });
+    expect(pmi.answer).toContain('未提取数值');
+    expect(pmi.answer).not.toContain('其他面的粗糙度');
     expect(await ask('高亮全部已被使用的几何特征')).toMatchObject({
       operation: { name: 'highlight_used_geometry', faceIds: ['S1', 'S2'], featureCount: 1, jobId, revision: 2 },
     });
