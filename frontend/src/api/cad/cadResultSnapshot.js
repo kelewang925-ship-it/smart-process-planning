@@ -1,49 +1,92 @@
 import { LocalApiError } from '../demoTransport.js';
 import { activeCadFeatures, isManufacturingFeature } from './manufacturingFeatures.js';
-import { manualKinds, manufacturingRequirements, requirementScope } from './cadRequirements.js';
+import { decisionScope, manualKinds, manualRequirement, manufacturingRequirements, requirementTargetScope } from './cadRequirements.js';
+import { assembleManufacturingModel } from './manufacturingModel.js';
+import { MANUFACTURING_KINDS, reviewedTextValue, validManufacturingValue } from './manufacturingValues.js';
 
-export function reviewManufacturingRequirement(result, review, user, input, folder) {
+function explicitTarget(input, features, geometry) {
+  const { scopeType, faceIds, featureIds } = input;
+  if (!Array.isArray(faceIds) || !Array.isArray(featureIds)) return null;
+  const faces = [...new Set(faceIds)].sort();
+  const ids = [...new Set(featureIds)].sort();
+  if (faces.some(id => !geometry.some(face => face.id === id))
+    || ids.some(id => !features.some(feature => feature.id === id))) return null;
+  const valid = { part: !faces.length && !ids.length, face: faces.length > 0,
+    feature: ids.length === 1, multi_feature: ids.length > 1 };
+  return Object.hasOwn(valid, scopeType) && valid[scopeType] ? { scopeType, faceIds: faces, featureIds: ids } : null;
+}
+
+export function reviewManufacturingRequirement(result, review, user, input, folder, jobId) {
   const { requirementId, status } = input;
-  let target = manufacturingRequirements(result, review, folder).find(row => row.id === requirementId);
+  const features = activeCadFeatures(result, review).filter(row => isManufacturingFeature(row) && row.status !== 'rejected');
+  let target = manufacturingRequirements(result, review, folder, jobId).find(row => row.id === requirementId);
   if (!target) {
-    const feature = activeCadFeatures(result, review).find(row => isManufacturingFeature(row) && row.status !== 'rejected'
-      && manualKinds.some(kind => requirementId === `feature:${row.id}:${kind}`));
-    if (feature) target = { source: 'manual', faceIds: feature.faceIds, enteredValue: null };
+    const row = features.flatMap(feature => manualKinds.map(kind => manualRequirement(feature, kind))).find(row => row.id === requirementId);
+    if (row) {
+      const pending = { ...review, requirementReviews: [...(review.requirementReviews ?? []), { id: requirementId }] };
+      target = manufacturingRequirements(result, pending, folder, jobId).find(row => row.id === requirementId);
+    }
   }
   const value = typeof input.value === 'string' ? input.value.trim().slice(0, 120) : '';
   const reason = typeof input.reason === 'string' ? input.reason.trim().slice(0, 400) : '';
+  const invalid = message => new LocalApiError(422, 'CAD_INVALID_REQUIREMENT_REVIEW', message);
   if (!target || !['pending', 'confirmed', 'not_applicable'].includes(status)
     || (status === 'confirmed' && (!value || !reason)) || (status === 'not_applicable' && !reason)) {
-    throw new LocalApiError(422, 'CAD_INVALID_REQUIREMENT_REVIEW', '确认制造要求须填写数值或原文及核对依据。标为不适用时须说明原因。');
+    throw invalid('确认制造要求须填写数值或原文及核对依据。标为不适用时须说明原因。');
   }
-  const record = { id: requirementId, status, required: status !== 'not_applicable' && input.required === true,
-    value: status === 'confirmed' ? value : null, reason: reason || null, reviewerId: user.person.id,
-    reviewer: user.person.name, reviewedAt: new Date().toISOString(),
-    ...(target.source === 'manual' && { scope: requirementScope(target) }) };
+  const canonicalKind = input.canonicalKind ?? target.canonicalKind;
+  if (!MANUFACTURING_KINDS.includes(canonicalKind)) throw invalid('未知的制造要求类型。');
+  if (target.systemRequired && ['technical_note', 'other'].includes(canonicalKind) && status === 'confirmed') {
+    throw invalid('必核制造标注须保留结构化类型，或依据原图说明其不适用。');
+  }
+  const candidate = target.candidates.find(row => row.candidateId === input.candidateId && row.evidenceStatus !== 'source_mismatch');
+  if (input.candidateId && (!candidate || candidate.kind !== canonicalKind)) throw invalid('该候选与当前来源或制造要求类型不匹配。');
+  if (candidate && input.normalizedValue != null) throw invalid('请选择采用候选或录入人工核对值。');
+  if (input.normalizedValue != null && JSON.stringify(input.normalizedValue).length > 12000) throw invalid('结构化制造要求超过长度限制。');
+  const structured = status === 'confirmed' ? input.normalizedValue ?? candidate?.normalizedValue ?? reviewedTextValue(canonicalKind, value) : null;
+  if (structured != null && !validManufacturingValue(canonicalKind, structured)) throw invalid('结构化制造值、单位、范围或基准引用不合法。');
+  const binding = input.target ? explicitTarget(input.target, features, result.geometry ?? []) : target.review?.target && !target.evidenceChanged ? target.review.target : null;
+  if (input.target && !binding) throw invalid('制造要求的适用范围、加工特征或面号无效。');
+  if (candidate?.evidenceStatus === 'linked_to_job' && !binding && target.scopeType === 'unresolved') {
+    throw invalid('使用图形 PMI 候选前须显式核对适用范围。');
+  }
+  if (target.hadConflict && status !== 'pending' && (input.resolveConflict !== true || status === 'confirmed' && !structured)) {
+    throw invalid('存在候选冲突。请填写核对依据，明确解决冲突并确认结构化值。');
+  }
+  const record = { id: requirementId, status, userRequired: input.required === true,
+    value: status === 'confirmed' ? value : null, normalizedValue: structured, canonicalKind,
+    target: binding, targetScope: requirementTargetScope(binding, features), candidateId: candidate?.candidateId ?? null,
+    resolveConflict: input.resolveConflict === true, reason: reason || null, reviewerId: user.person.id,
+    reviewer: user.person.name, reviewedAt: new Date().toISOString(), evidenceScope: target.evidenceScope };
+  record.decisionScope = decisionScope(record);
+  const prior = (review.requirementReviews ?? []).find(row => row.id === requirementId);
   return { ...review, revision: review.revision + 1, snapshot: null,
+    requirementReviewHistory: [...(review.requirementReviewHistory ?? []), ...(prior ? [{ ...prior, supersededAtRevision: review.revision + 1 }] : [])],
     requirementReviews: [...(review.requirementReviews ?? []).filter(row => row.id !== requirementId), record] };
 }
 
 export function buildCadSnapshot(job, result, review, folder) {
   const features = activeCadFeatures(result, review);
-  const stepPmi = result.pmi && { ...result.pmi, annotations: result.pmi.annotations.map(row => {
+  const stepPmi = result.pmi && { ...result.pmi, annotations: (result.pmi.annotations ?? []).map(row => {
     if (!row.presentation) return row;
     const { polylines, ...presentation } = row.presentation;
     return { ...row, presentation: { ...presentation, ...(polylines && { assetRef: { jobId: job.jobId, annotationId: row.annotationId },
       polylineCount: polylines.length }) } };
   }) };
-  return structuredClone({ schemaVersion: 1,
-    source: { jobId: job.jobId, reviewRevision: review.revision, fileName: job.fileName, format: job.inputKind,
-      stepSha256: result.pmi?.stepSha256 ?? null, partNumber: folder?.partNumber ?? null },
+  const requirements = manufacturingRequirements(result, review, folder, job.jobId);
+  const manufacturingModel = assembleManufacturingModel(job, result, review, features, requirements, folder);
+  return structuredClone({ schemaVersion: 2, manufacturingModel,
+    source: { ...manufacturingModel.source, partNumber: folder?.partNumber ?? null },
     unit: result.unit, engine: result.engine, sizeMm: result.sizeMm, volumeMm3: result.volumeMm3,
     features, geometry: result.geometry, ignored: review.ignored ?? [], shaftProfile: result.shaftProfile,
-    featureDefinitions: result.featureDefinitions, stepPmi, requirements: manufacturingRequirements(result, review, folder),
-    ...(folder && { catia: { partNumber: folder.partNumber, pmi: folder.pmi, requirements: folder.requirements } }) });
+    featureDefinitions: result.featureDefinitions, stepPmi, requirements, requirementReviewHistory: review.requirementReviewHistory ?? [],
+    ...(folder && { catia: folder }) });
 }
 
 export function releasedCadFacts(snapshot) {
   const features = snapshot.features.filter(row => isManufacturingFeature(row) && row.status === 'confirmed')
-    .map(({ id, name, type, faceIds, faceRoles, parameters }) => ({ id, name, type, faceIds, faceRoles, parameters }));
+    .map(({ id, name, type, code, definition, faceIds, faceRoles, parameters }) =>
+      ({ id, name, type, code: code ?? definition?.code ?? null, faceIds, faceRoles, parameters }));
   const ids = new Set(features.map(row => row.id));
   const requirements = snapshot.requirements.filter(row => row.status === 'confirmed').map(({ id, kind, name, value, reason, source, faceIds, featureIds }) =>
     ({ id, kind, name, value, reason, source, faceIds, featureIds: featureIds.filter(featureId => ids.has(featureId)) }));

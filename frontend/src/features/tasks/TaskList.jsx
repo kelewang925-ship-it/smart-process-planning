@@ -31,7 +31,7 @@ export function CreateTask({ close, reference, sizeBands, analysisResult }) {
         const body = new window.FormData();
         body.append('file', file);
         const uploaded = await api(endpoints.uploadFile, { data: body });
-        task = await api(endpoints.createTask, { data: { ...values, fileId: uploaded.fileId, ...(reference && { referenceId: reference.id }) } });
+        task = await api(endpoints.createTask, { data: { ...values, fileId: uploaded.fileId, ...(localDataMode && { taskMode: 'DEMO' }), ...(reference && { referenceId: reference.id }) } });
       }
       close();
       navigate(`/tasks/${encodeURIComponent(task.taskId ?? task.id)}`);
@@ -58,6 +58,7 @@ export function CreateTask({ close, reference, sizeBands, analysisResult }) {
     {sizeBands?.length > 0 && <Form.Item name="sizeBand" label="定额尺寸档">
       <Select allowClear options={selectOptions(sizeBands)} />
     </Form.Item>}
+    {!analysisResult && localDataMode && <p>此入口创建演示任务。真实零件请从零件解析档案发布。</p>}
     {!analysisResult && <Form.Item label="解析文件" required>
       <Input type="file" aria-label="解析文件" accept=".json,application/json" onChange={event => setFile(event.target.files[0] ?? null)} />
     </Form.Item>}

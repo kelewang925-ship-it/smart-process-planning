@@ -1,35 +1,142 @@
 import { activeCadFeatures, isManufacturingFeature } from './manufacturingFeatures.js';
 import { exactStepPmiFaceIds, stepPmiKind } from '../../features/cad-analysis/stepPmiSummary.js';
+import { canonicalJson, MANUFACTURING_KINDS, reviewedTextValue, stepManufacturingValue, validManufacturingValue } from './manufacturingValues.js';
 
 export const requirementLabels = { tolerance: '公差', roughness: '粗糙度', dimension: '尺寸', datum: '基准', other: '其他制造要求' };
 export const manualKinds = ['tolerance', 'roughness'];
+const canonicalKinds = { tolerance: 'geometric_tolerance', roughness: 'surface_roughness', dimension: 'dimensional_size', datum: 'datum', other: 'other' };
+const systemKinds = new Set(['dimensional_size', 'geometric_tolerance', 'surface_roughness', 'datum', 'thread',
+  'material', 'heat_treatment', 'surface_treatment', 'general_tolerance', 'general_roughness']);
+const idList = value => [...new Set(Array.isArray(value) ? value : [])].sort();
 
-export function manufacturingRequirements(result, review, folder) {
-  const features = activeCadFeatures(result, review).filter(row => isManufacturingFeature(row) && row.status !== 'rejected');
-  const saved = new Map((review?.requirementReviews ?? []).map(row => [row.id, row]));
-  const annotations = (result.pmi?.annotations ?? []).map(row => {
-    const faceIds = exactStepPmiFaceIds(row);
-    const kind = stepPmiKind(row);
-    return { id: row.annotationId, kind, name: row.presentation?.name ?? row.semanticName ?? requirementLabels[kind],
-      source: 'STEP', faceIds, featureIds: features.filter(feature => feature.faceIds.some(id => faceIds.includes(id))).map(feature => feature.id) };
-  });
-  const catia = (folder?.pmi ?? []).filter(row => row.id).map(row => {
-    const kind = row.kind === 'surface_roughness' ? 'roughness' : row.kind === 'dimension' ? 'dimension'
-      : row.kind === 'datum' ? 'datum' : row.tolerance?.value ? 'tolerance' : 'other';
-    return { id: `catia:${row.id}`, kind, name: row.name ?? row.id, source: 'CATIA', faceIds: [], featureIds: [],
-      sourceFeatureIds: row.associated_feature_ids ?? [] };
-  });
-  const manual = features.flatMap(feature => manualKinds.map(kind => ({
-    id: `feature:${feature.id}:${kind}`, kind, name: `${feature.name ?? feature.id} · ${requirementLabels[kind]}`,
-    source: 'manual', faceIds: feature.faceIds, featureIds: [feature.id], enteredValue: feature.requirements?.[kind] ?? null,
-  })));
-  return [...annotations, ...catia, ...manual.filter(row => row.enteredValue || saved.has(row.id))].map(row => {
-    const audit = saved.get(row.id);
-    const moved = row.source === 'manual' && audit?.status === 'confirmed'
-      && (audit.scope !== requirementScope(row));
-    return { ...row, status: 'pending', required: false, ...audit,
-      ...(moved && { status: 'pending', value: null, reason: null, reviewer: null, reviewerId: null, reviewedAt: null }) };
+export function manualRequirement(feature, kind, enteredValue = feature.requirements?.[kind] ?? null) {
+  return { id: ['feature', feature.id, kind].join(':'), kind, canonicalKind: canonicalKinds[kind],
+    name: [feature.name ?? feature.id, requirementLabels[kind]].join(' · '), source: 'manual', scopeType: 'feature',
+    faceIds: feature.faceIds ?? [], featureIds: [feature.id], enteredValue,
+    evidence: [{ source: 'manual', ref: feature.id, raw: enteredValue }] };
+}
+
+function stepRequirements(result, features) {
+  return (result.pmi?.annotations ?? []).map(row => {
+    const faceIds = exactStepPmiFaceIds({ ...row, references: row.references ?? [] });
+    const exact = faceIds.length > 0 && (row.references ?? []).every(ref => ref.mappingStatus === 'exact');
+    const kind = row.annotationType === 'dimension' && !row.dimension ? 'dimension' : stepPmiKind(row);
+    const [canonicalKind, normalizedValue] = stepManufacturingValue(row);
+    const { polylines, ...presentation } = row.presentation ?? {};
+    return { id: row.annotationId, kind, canonicalKind: canonicalKind ?? canonicalKinds[kind],
+      name: presentation.name ?? row.semanticName ?? requirementLabels[kind],
+      source: 'STEP', faceIds, featureIds: features.filter(feature => feature.faceIds?.some(id => faceIds.includes(id))).map(feature => feature.id),
+      scopeType: exact ? 'face' : 'unresolved', recognitionStatus: row.parseStatus ?? 'unknown',
+      rawText: presentation.name ?? row.semanticName ?? null,
+      evidence: [{ source: 'STEP', annotationId: row.annotationId, ref: row.annotationId,
+        raw: { ...row, presentation, ...(polylines && { polylineCount: polylines.length }) } }],
+      candidates: normalizedValue ? [{ candidateId: row.annotationId + ':native', kind: canonicalKind, normalizedValue,
+        recognitionMethod: 'STEP_NATIVE', status: 'pending' }] : [] };
   });
 }
 
-export const requirementScope = row => JSON.stringify([[...row.faceIds].sort(), row.enteredValue ?? null]);
+function catiaRequirements(folder) {
+  const annotations = (folder?.pmi ?? []).filter(row => row.id).map(row => {
+    const kind = row.kind === 'surface_roughness' ? 'roughness' : row.kind === 'dimension' ? 'dimension'
+      : row.kind === 'datum' ? 'datum' : row.tolerance?.value ? 'tolerance' : 'other';
+    const canonicalKind = canonicalKinds[kind];
+    const unit = row.unit === '°' ? 'deg' : row.unit;
+    const value = kind === 'dimension' && Number.isFinite(row.value) && ['mm', 'deg'].includes(unit)
+      ? { dimensionType: unit === 'deg' ? 'angle' : row.is_diameter ? 'diameter' : 'linear',
+        nominalValue: row.value, unit, ...(row.tolerance?.fit && { fitDesignation: row.tolerance.fit }) }
+      : kind === 'roughness' ? reviewedTextValue(canonicalKind, row.prefix_suffix ?? '') : null;
+    return { id: 'catia:' + row.id, kind, canonicalKind, name: row.name ?? row.id,
+      source: 'CATIA', faceIds: [], featureIds: [], scopeType: 'unresolved', sourceFeatureIds: row.associated_feature_ids ?? [],
+      rawText: row.prefix_suffix || row.name || null, evidence: [{ source: 'CATIA', annotationId: row.id, ref: 'pmi.json', raw: row }],
+      candidates: validManufacturingValue(canonicalKind, value) ? [{ candidateId: 'catia:' + row.id + ':source', kind: canonicalKind,
+        normalizedValue: value, recognitionMethod: 'CATIA_FOLDER', status: 'pending' }] : [] };
+  });
+  const global = { material: 'material', heat_treatments: 'heat_treatment', surface_treatments: 'surface_treatment',
+    technical_notes: 'technical_note', general_tolerance: 'general_tolerance', general_roughness: 'general_roughness' };
+  return [...annotations, ...Object.entries(folder?.requirements ?? {}).flatMap(([key, value]) =>
+    (Array.isArray(value) ? value : value == null ? [] : [value]).map((raw, index) => ({
+      id: ['catia', 'requirements', key, index].join(':'), source: 'CATIA', kind: 'other', canonicalKind: global[key] ?? 'other',
+      name: global[key] ?? key, scopeType: 'part', faceIds: [], featureIds: [], rawText: raw?.text ?? raw?.name ?? (typeof raw === 'string' ? raw : null),
+      evidence: [{ source: 'CATIA', ref: 'requirements.json', key, index, raw }],
+    })))];
+}
+
+// This is the integration boundary for job-scoped candidates produced by GPMI.
+function addGraphicCandidates(rows, result, jobId) {
+  for (const candidate of result.pmi?.manufacturingCandidates ?? []) {
+    if (!candidate?.candidateId || !MANUFACTURING_KINDS.includes(candidate.kind)) continue;
+    const sameEvidence = Boolean(result.pmi.stepSha256 && candidate.stepSha256 === result.pmi.stepSha256
+      && jobId && candidate.sourceJobId === jobId);
+    const parent = sameEvidence && rows.find(row => row.id === candidate.annotationId && row.source === 'STEP');
+    const evidence = { source: 'GRAPHIC_PMI', annotationId: candidate.annotationId ?? null, ref: candidate.candidateId, raw: candidate };
+    const pending = { ...candidate, status: 'pending', evidenceStatus: sameEvidence ? 'linked_to_job' : 'source_mismatch' };
+    if (parent && (parent.canonicalKind === candidate.kind || parent.canonicalKind === 'other')) {
+      parent.canonicalKind = candidate.kind;
+      parent.candidates.push(pending);
+      parent.evidence.push(evidence);
+    } else {
+      rows.push({ id: 'gpmi:' + candidate.candidateId, kind: 'other', canonicalKind: candidate.kind, name: candidate.rawText ?? candidate.candidateId,
+        source: 'GRAPHIC_PMI', scopeType: 'unresolved', faceIds: [], featureIds: [], rawText: candidate.rawText ?? null,
+        candidates: [pending], evidence: [evidence] });
+    }
+  }
+}
+
+export function requirementTargetScope(binding, features) {
+  return binding ? canonicalJson(binding.featureIds.map(id => {
+    const row = features.find(feature => feature.id === id);
+    return row ? [id, row.type, row.code ?? row.definition?.code, idList(row.faceIds), row.faceRoles] : [id, 'missing'];
+  })) : null;
+}
+
+function conflictingCandidates(candidates) {
+  return candidates.some((first, index) => candidates.slice(index + 1).some(second =>
+    first.kind === second.kind && Object.entries(first.normalizedValue ?? {}).some(([key, value]) =>
+      ['dimensionType', 'nominalValue', 'unit', 'lowerDeviation', 'upperDeviation', 'lowerLimit', 'upperLimit',
+        'fitDesignation', 'parameter', 'value', 'label', 'toleranceType', 'datumReferences', 'zoneShape', 'modifiers', 'frames'].includes(key)
+      && value != null && second.normalizedValue?.[key] != null && canonicalJson(value) !== canonicalJson(second.normalizedValue[key]))));
+}
+
+export function manufacturingRequirements(result, review, folder, jobId) {
+  const features = activeCadFeatures(result, review).filter(row => isManufacturingFeature(row) && row.status !== 'rejected');
+  const saved = new Map((review?.requirementReviews ?? []).map(row => [row.id, row]));
+  const sourceRows = [...stepRequirements(result, features), ...catiaRequirements(folder)];
+  addGraphicCandidates(sourceRows, result, jobId);
+  const manual = features.flatMap(feature => manualKinds.map(kind => manualRequirement(feature, kind)))
+    .filter(row => row.enteredValue || saved.has(row.id));
+  return [...sourceRows, ...manual].map(row => {
+    const audit = saved.get(row.id);
+    const candidates = row.candidates ?? [];
+    const sourceContext = { jobId: jobId ?? null, stepSha256: result.pmi?.stepSha256 ?? null,
+      parserVersion: result.pmi?.parserVersion ?? null, folderChecksums: row.source === 'CATIA' ? folder?.checksums ?? null : null };
+    const sourceBinding = { featureIds: idList(row.featureIds) };
+    const scopedContext = { ...sourceContext, featureScope: requirementTargetScope(sourceBinding, features) };
+    const evidenceScope = requirementScope(row, scopedContext);
+    const evidenceChanged = Boolean(audit && (audit.evidenceScope !== evidenceScope
+      || audit.targetScope !== requirementTargetScope(audit.target, features) || audit.decisionScope !== decisionScope(audit)));
+    const confirmed = audit && !evidenceChanged;
+    const scope = confirmed && audit.target ? audit.target : { scopeType: row.scopeType, faceIds: idList(row.faceIds), featureIds: idList(row.featureIds) };
+    const systemRequired = row.source !== 'manual' && systemKinds.has(row.canonicalKind);
+    const userRequired = audit?.userRequired ?? audit?.required ?? false;
+    const hasConflict = conflictingCandidates(candidates.filter(candidate => candidate.evidenceStatus !== 'source_mismatch'));
+    const conflict = hasConflict && !(confirmed && audit.resolveConflict);
+    return { ...row, ...scope, candidates, sourceContext, evidenceScope, conflict, hadConflict: hasConflict,
+      status: confirmed && !conflict ? audit.status : 'pending',
+      value: confirmed && !conflict ? audit.value : null, normalizedValue: confirmed && !conflict ? audit.normalizedValue ?? null : null,
+      canonicalKind: confirmed ? audit.canonicalKind ?? row.canonicalKind : row.canonicalKind,
+      reason: confirmed ? audit.reason : null, reviewer: confirmed ? audit.reviewer : null,
+      reviewerId: confirmed ? audit.reviewerId : null, reviewedAt: confirmed ? audit.reviewedAt : null,
+      review: audit ?? null, evidenceChanged, userRequired, systemRequired,
+      required: userRequired || systemRequired, requiredReasons: [
+        ...(systemRequired ? ['SOURCE_MANUFACTURING_ANNOTATION'] : []), ...(userRequired ? ['USER_REQUIRED'] : []),
+      ] };
+  });
+}
+
+export function requirementScope(row, sourceContext) {
+  return canonicalJson([sourceContext, row.id, row.canonicalKind, row.scopeType, idList(row.faceIds), idList(row.featureIds),
+    row.enteredValue ?? null, row.evidence, row.candidates ?? []]);
+}
+
+export const decisionScope = row => canonicalJson([row.status, row.value, row.normalizedValue, row.canonicalKind, row.target,
+  row.resolveConflict, row.reviewerId, row.reviewedAt, row.reason, row.candidateId, row.targetScope]);

@@ -1,6 +1,6 @@
 import { Alert, Button, Descriptions, Space, Tag } from 'antd';
 import { lazy, Suspense, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { endpoints } from '../../api/endpoints';
 import { requirementLabels } from '../../api/cad/cadRequirements';
 import { isManufacturingFeature } from '../../api/cad/manufacturingFeatures';
@@ -33,16 +33,30 @@ function downloadResult(record) {
   window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
 }
 
+const scopeLabels = { part: '零件级', face: '几何面', feature: '单特征', multi_feature: '跨特征', unresolved: '待关联' };
+
+function ManufacturingValidation({ model }) {
+  const { validation, coverage } = model;
+  return <details>
+    <summary>{validation.readiness === 'draft' ? '草稿 · 存在阻断项' : '可准备候选工艺'} · {coverage.unresolvedFaceIds.length} 个未覆盖面
+      · {coverage.unresolvedAnnotationIds.length} 项待核或待关联</summary>
+    <ul>{validation.issues.map((issue, index) =>
+      <li key={issue.code + ':' + index}><Tag color={issue.severity === 'error' ? 'red' : 'default'}>{issue.severity}</Tag>
+        {issue.code}{issue.ref && ' · ' + issue.ref}</li>)}</ul>
+  </details>;
+}
+
 export default function CadResultsPage() {
   const { id } = useParams();
+  const [params] = useSearchParams();
   const { api, can } = useBusiness();
   const results = useResource(id ? endpoints.cadResult(id) : endpoints.cadResults, api);
   const options = useResource(can('task.create') ? endpoints.taskOptions : null, api);
   const [publishing, setPublishing] = useState(null);
-  const [viewed, setViewed] = useState(null);
+  const [viewed, setViewed] = useState(() => params.get('view') === 'model' ? id : null);
   const [picked, setPicked] = useState([]);
   const publish = row => row.taskId ? <Link to={taskPath(row.taskId)}>打开工艺任务</Link>
-    : can('task.create') && can('task.operate') && <Button type="primary" size="small" disabled={Boolean(row.blockingRequirements)}
+    : can('task.create') && can('task.operate') && <Button type="primary" size="small" disabled={Boolean(row.blockingIssueCount || row.blockingRequirements || !row.modelSha256)}
       onClick={() => setPublishing(row)}>发布并创建任务</Button>;
   const renderList = data => <PageCard title="零件解析档案" actions={<Link to="/cad-analysis">三维模型解析</Link>}>
     <DataTable rows={data} columns={[
@@ -71,6 +85,8 @@ export default function CadResultsPage() {
         { key: 'pending', label: '待核制造要求', children: record.pendingRequirements },
         { key: 'saved', label: '保存时间', children: dateTime.format(new Date(record.createdAt)) },
       ]} />
+      {record.payload.manufacturingModel && <ManufacturingValidation model={record.payload.manufacturingModel} />}
+      {!record.modelSha256 && <Alert showIcon type="info" message="历史档案" description="发布前请打开原解析作业复核并保存新版。" />}
       {record.blockingRequirements > 0 && <Alert showIcon type="warning" message={`发布前须核对 ${record.blockingRequirements} 项制造要求`}
         description="打开原解析作业完成核对并保存新版本。" />}
     </PageCard>
@@ -92,7 +108,10 @@ export default function CadResultsPage() {
       <DataTable rows={record.payload.requirements} columns={[
         { title: '要求', dataIndex: 'name' }, { title: '类型', render: (_, row) => requirementLabels[row.kind] },
         { title: '来源', dataIndex: 'source' }, { title: '状态', render: (_, row) => <Tag>{statuses[row.status]}</Tag> },
-        { title: '确认值', render: (_, row) => row.value ?? '—' }, { title: '核对依据', render: (_, row) => row.reason ?? '—' },
+        { title: '适用范围', render: (_, row) => scopeLabels[row.scopeType] ?? '—' },
+        { title: '确认值', render: (_, row) => row.value ?? '—' },
+        { title: '结构化值', render: (_, row) => row.normalizedValue ? <code>{JSON.stringify(row.normalizedValue)}</code> : '—' },
+        { title: '核对依据', render: (_, row) => row.reason ?? '—' },
       ]} />
     </PageCard>
     <PageCard title="档案 JSON"><pre className="cad-analysis-json">{JSON.stringify(record.payload, null, 2)}</pre></PageCard>

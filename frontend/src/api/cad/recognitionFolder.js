@@ -67,8 +67,9 @@ export async function readRecognitionFolder(form) {
   const diagnostics = decode('diagnostics.txt').split(/\r?\n/).map(line => line.trim())
     .filter(line => line.startsWith('- ')).map(line => line.slice(2));
   return {
-    name, size, step: contents.get(recognitionStepFile),
+    name, size, step: contents.get(recognitionStepFile), files: [...contents],
     summary: {
+      manifest, checksums: Object.fromEntries(entries),
       partNumber: manifest.part.part_number,
       partName: manifest.part.name,
       schemaVersion: manifest.schema_version,

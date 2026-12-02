@@ -23,7 +23,7 @@ test('saves a frozen version and publishes it to a single task using real CAD fe
   const saved = saveCadResult(db, planner, job, result, base);
   expect(saveCadResult(db, planner, job, result, base).id).toBe(saved.id);
   const reviewed = reviewManufacturingRequirement(result, base, planner, { requirementId: 'feature:M-1:roughness',
-    status: 'confirmed', value: 'Ra 1.6 μm', reason: '技术文件 §3' });
+    status: 'confirmed', value: 'Ra 1.6 μm', reason: '技术文件 §3' }, undefined, job.jobId);
   const newer = saveCadResult(db, planner, job, result, reviewed);
   expect(newer.version).toBe(2);
   expect(cadResultsRequest(db, planner, 'GET', saved.id).payload.requirements).toEqual([]);
@@ -43,7 +43,7 @@ test('blocks saving unreviewed machining features and publishing unresolved mand
   expect(() => saveCadResult(db, planner, job, result, { revision: 0, features: [{ ...feature, status: 'pending' }] })).toThrow();
   const review = reviewManufacturingRequirement(result, { revision: 0, features: [feature] }, planner, {
     requirementId: 'feature:M-1:roughness', status: 'pending', required: true,
-  });
+  }, undefined, job.jobId);
   const saved = saveCadResult(db, planner, job, result, review);
   expect(saved.blockingRequirements).toBe(1);
   expect(() => cadResultsRequest(db, planner, 'POST', saved.id, 'publish', {})).toThrow('必核');
@@ -60,7 +60,7 @@ test('delivers published evidence to the task reasoning gateway', async () => {
   const original = { revision: 0, features: [{ ...feature, requirements: { tolerance: '待核猜测' } }] };
   const review = reviewManufacturingRequirement(result, original, planner, {
     requirementId: 'feature:M-1:roughness', status: 'confirmed', value: 'Ra 1.6 μm', reason: '技术文件 §3',
-  });
+  }, undefined, job.jobId);
   const saved = saveCadResult(db, planner, job, result, review);
   const task = cadResultsRequest(db, planner, 'POST', saved.id, 'publish', { partTypeId: 'PT', sceneId: 'SC', workflowVersionId: 'V' });
   const fetchMock = vi.fn().mockResolvedValue(new Response('data: {"type":"AGENT_END"}\n\n', {
@@ -71,11 +71,81 @@ test('delivers published evidence to the task reasoning gateway', async () => {
     const routes = createLocalAgentRoutes({ transaction: handler => handler(db) }, { baseUrl: 'http://localhost:33000', token: 'test' });
     const url = new URL(`/tasks/${task.taskId}/agent-conversation`, 'http://local.invalid');
     const res = Object.assign(new EventEmitter(), { writeHead: vi.fn(), write: vi.fn(), end: vi.fn() });
-    await routes.match(url.pathname, 'POST')({ method: 'POST', role: 'U1', url, data: { message: '拟定工艺路线' } }, res);
+    const send = () => routes.match(url.pathname, 'POST')({ method: 'POST', role: 'U1', url, data: { message: '拟定工艺路线' } }, res);
+    await expect(send()).rejects.toMatchObject({ code: 'PLANNING_INPUT_NOT_FOUND' });
+    const frozen = taskRequest(db, ['tasks', task.taskId, 'planning-input'], 'POST', {
+      expectedRevision: 1, conditions: { material: '试验牌号', materialEvidence: '测试证据', batchSize: 3 },
+    }, planner);
+    await send();
     const request = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(request.prompt).toContain(saved.id);
-    expect(request.prompt).toContain('Ra 1.6 μm');
+    expect(request.prompt).toContain('"parameter":"Ra","value":1.6,"unit":"um"');
+    expect(request.prompt).toContain(frozen.sha256);
+    expect(db['agent-conversations'][0].planningRun.inputId).toBe(frozen.inputId);
     expect(request.prompt).toContain('M-1');
     expect(request.prompt).not.toContain('待核猜测');
   } finally { vi.unstubAllGlobals(); }
+});
+
+test('freezes isolated inputs, preserves prior versions and checks owner and archive integrity', () => {
+  const db = database();
+  db['workflow-versions'][0].nodes.push({ key: 'candidate', label: '候选', viewKey: 'routeProposal' });
+  const form = { partTypeId: 'PT', sceneId: 'SC', workflowVersionId: 'V' };
+  const makeTask = (key, code) => {
+    const partFeature = { ...feature, id: key, code };
+    const source = { ...result, features: [partFeature] };
+    const review = { revision: 1, features: [partFeature] };
+    const saved = saveCadResult(db, planner, { ...job, jobId: key }, source, review);
+    return cadResultsRequest(db, planner, 'POST', saved.id, 'publish', form);
+  };
+  const first = makeTask('rod-1', 'SHAFT_RING_GROOVE');
+  const second = makeTask('rod-2', 'SHAFT_EXTERNAL_CYLINDER');
+  const answers = [{ itemKey: 'material', value: '40Cr' }, { itemKey: 'materialEvidence', value: '样件测试依据' },
+    { itemKey: 'batchSize', value: '8' }];
+  taskRequest(db, ['tasks', first.taskId, 'nodes', 'features', 'actions'], 'POST', { expectedRevision: 1, answers }, planner);
+  const current = (id, inputId) => taskRequest(db, ['tasks', id, 'planning-input', inputId], 'GET', undefined, planner);
+  const revised = (id, expectedRevision, batchSize) => taskRequest(db, ['tasks', id, 'planning-input'], 'POST', {
+    expectedRevision, conditions: { material: '40Cr', materialEvidence: '样件测试依据', batchSize },
+  }, planner);
+  const firstInput = current(first.taskId);
+  expect(firstInput.features.map(row => row.code)).toEqual(['SHAFT_RING_GROOVE']);
+  expect(() => revised(first.taskId, 1, 9)).toThrow();
+  const secondInput = revised(first.taskId, 2, 12);
+  expect(secondInput.inputVersion).toBe(2);
+  expect(secondInput.sha256).not.toBe(firstInput.sha256);
+  expect(current(first.taskId, firstInput.inputId)).toEqual(firstInput);
+  expect(revised(first.taskId, 3, 12).inputVersion).toBe(2);
+  expect(revised(second.taskId, 1, 3).features.map(row => row.code)).toEqual(['SHAFT_EXTERNAL_CYLINDER']);
+  expect(() => taskRequest(db, ['tasks', first.taskId, 'planning-input'], 'GET', undefined, {
+    ...planner, person: { ...planner.person, id: 'U2' },
+  })).toThrow();
+  const entry = db['cad-results'].find(row => row.id === first.analysisResultId);
+  entry.payload.manufacturingModel.features[0].code = 'changed';
+  expect(() => current(first.taskId)).toThrow();
+  db['cad-results'] = db['cad-results'].filter(row => row.id !== first.analysisResultId);
+  expect(() => taskRequest(db, ['tasks', first.taskId, 'nodes', 'features'], 'GET', undefined, planner)).toThrow();
+});
+
+test('keeps historical archive records readable and prevents legacy text from becoming planning facts', () => {
+  const db = database();
+  const { id } = saveCadResult(db, planner, job, result, { revision: 0, features: [feature] });
+  const current = db['cad-results'][0];
+  const { manufacturingModel: MODEL, ...legacy } = current.payload;
+  current.payload = { ...legacy, schemaVersion: 1 };
+  delete current.modelSha256;
+  delete current.payloadSha256;
+  expect(cadResultsRequest(db, planner, 'GET', id).payload.schemaVersion).toBe(1);
+  expect(() => cadResultsRequest(db, planner, 'POST', id, 'publish', {})).toThrow('复核');
+  const next = saveCadResult(db, planner, job, result, { revision: 0, features: [feature] });
+  expect(next.version).toBe(2);
+  expect(cadResultsRequest(db, planner, 'GET', id).payload.schemaVersion).toBe(1);
+});
+
+test('leaves files and tasks unchanged when publish validation fails', () => {
+  const db = database();
+  const saved = saveCadResult(db, planner, job, result, { revision: 0, features: [feature] });
+  expect(() => cadResultsRequest(db, planner, 'POST', saved.id, 'publish', { partTypeId: 'missing' })).toThrow();
+  expect(db.tasks).toEqual([]);
+  expect(db.files).toBeUndefined();
+  expect(db['cad-results'][0].status).toBe('saved');
 });

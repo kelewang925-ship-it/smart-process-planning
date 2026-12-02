@@ -32,6 +32,8 @@ export const endpoints = {
   cadResult: id => get(`/cad-results/${key(id)}`),
   publishCadResult: id => post(`/cad-results/${key(id)}/publish`),
   askCadAssistant: id => post(`/cad-analysis/jobs/${key(id)}/assistant`),
+  planningInput: (id, inputId) => get(task(id) + '/planning-input' + (inputId ? '/' + key(inputId) : '')),
+  freezePlanningInput: id => post(task(id) + '/planning-input'),
   taskDiagnostics: id => get(`${task(id)}/diagnostics`),
   agentConversation: (id, scope, nodeKey) => get(`${task(id)}/agent-conversation?scope=${key(scope)}${nodeKey ? `&nodeKey=${key(nodeKey)}` : ''}`),
   sendAgentMessage: id => post(`${task(id)}/agent-conversation`),

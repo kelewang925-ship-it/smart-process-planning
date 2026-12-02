@@ -6,7 +6,8 @@ import { demoRequest, LocalApiError } from './demoTransport.js';
 import { createLocalAgentRoutes } from './localAgentRoutes.js';
 import { createLocalCadPreview, maxCadBytes } from './cad/localCadPreview.js';
 import { createCatpartConverter } from './cad/catpartConverter.js';
-import { createLocalCadAnalysis } from './cad/localCadAnalysis.js';
+import { boundCadArchive } from './localTasks.js';
+import { createLocalCadAnalysis, createCadAssetVerifier } from './cad/localCadAnalysis.js';
 
 const prefix = '/api/v1';
 const maxBytes = 8 * 1024 * 1024;
@@ -63,8 +64,10 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
     const store = createLocalDataStore(dataDir ?? resolve(server.config.root, 'src/api/data'));
     const convertCatpart = createCatpartConverter(cadOptions ?? {});
     const cad = createLocalCadPreview({ directory: resolve(server.config.root, '../backend/target/cad-preview'), store, convertCatpart });
-    const analysis = createLocalCadAnalysis({ directory: resolve(server.config.root, '../backend/target/cad-analysis'), store, ...cadAnalysisOptions });
-    const agents = createLocalAgentRoutes(store, options, analysis);
+    const directory = resolve(server.config.root, '../backend/target/cad-analysis');
+    const analysis = createLocalCadAnalysis({ directory, store, ...cadAnalysisOptions });
+    const verifyCadAssets = createCadAssetVerifier(directory);
+    const agents = createLocalAgentRoutes(store, { ...options, verifyCadAssets }, analysis);
     server.middlewares.use(async (req, res, next) => {
       const path = req.url ?? '';
       if (path !== prefix && !path.startsWith(`${prefix}/`)) return next();
@@ -104,12 +107,20 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
           if (!res.headersSent && !res.destroyed) json(res, 200, payload);
           return;
         }
-        const payload = await store.transaction(db => {
+        const payload = await store.transaction(async db => {
           try {
-            return demoRequest(db, url, {
+            const result = demoRequest(db, url, {
               method, role: req.headers['x-demo-role'], data, idempotencyKey: req.headers['idempotency-key'],
               agentConnection: agents.connection,
             });
+            const segments = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+            if (method === 'POST' && segments[0] === 'cad-results' && segments[2] === 'publish') {
+              await verifyCadAssets(db['cad-results'].find(row => row.id === result.analysisResultId));
+            } else if (segments[0] === 'tasks' && (segments[2] === 'planning-input' || method === 'POST' && segments[2] === 'nodes')) {
+              const task = db.tasks.find(row => row.id === segments[1]);
+              if (task?.analysisResultId) await verifyCadAssets(boundCadArchive(db, task));
+            }
+            return result;
           } catch (error) {
             if (error instanceof LocalApiError) throw error;
             throw new LocalApiError(422, 'LOCAL_DATA_VALIDATION', error.message);

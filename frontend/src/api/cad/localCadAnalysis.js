@@ -9,6 +9,7 @@ import { localIdentity } from '../localAccounts.js';
 import { createCatpartConverter } from './catpartConverter.js';
 import { maxCadBytes } from './localCadPreview.js';
 import { readRecognitionFolder } from './recognitionFolder.js';
+import { recognitionChecksumFile, recognitionFolderFiles, recognitionStepFile } from './recognitionFolderFiles.js';
 import { enabledFeatureSettings } from '../localFeatureLibrary.js';
 import { featureDefinitions } from './featureDefinitions.js';
 import { saveCadResult } from './localCadResults.js';
@@ -43,6 +44,54 @@ async function saveJson(path, value) {
   const temporary = `${path}.${randomUUID()}.tmp`;
   await writeFile(temporary, JSON.stringify(value), { flag: 'wx' });
   await rename(temporary, path);
+}
+
+export async function cadArtifactHashes(folder, job) {
+  const files = { original: job.inputKind === 'CATPART' ? 'source.CATPart' : 'input.step',
+    step: 'input.step', result: 'result.json', model: 'model.glb',
+    ...(job.inputKind === 'CATIA_FOLDER' && { recognitionFolder: 'recognition-folder.json' }) };
+  try {
+    const digests = new Map(await Promise.all([...new Set(Object.values(files))].map(async name =>
+      [name, createHash('sha256').update(await readFile(join(folder, name))).digest('hex')])));
+    if (job.inputKind === 'CATIA_FOLDER') {
+      const pack = await readJson(join(folder, 'recognition-folder.json'));
+      if (pack?.checksums) {
+        const checksumBytes = await readFile(join(folder, 'recognition-original', recognitionChecksumFile));
+        files.recognitionChecksums = recognitionChecksumFile;
+        digests.set(recognitionChecksumFile, createHash('sha256').update(checksumBytes).digest('hex'));
+      }
+      for (const [name, expected] of Object.entries(pack?.checksums ?? {})) {
+        if (!recognitionFolderFiles.includes(name) || name === recognitionChecksumFile) {
+          throw serviceError(409, 'CAD_INVALID_SOURCE', '识别包包含未知证据引用。');
+        }
+        const bytes = await readFile(join(folder, 'recognition-original', name));
+        if (createHash('sha256').update(bytes).digest('hex') !== expected
+          || name === recognitionStepFile && expected !== digests.get('input.step')) {
+          throw serviceError(409, 'CAD_ASSET_HASH_MISMATCH', '识别包原始文件与校验清单不一致。');
+        }
+      }
+    }
+    return Object.fromEntries(Object.entries(files).map(([key, name]) => [key, digests.get(name)]));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    throw serviceError(409, 'CAD_ASSET_MISSING', 'CAD 作业的原始证据或解析产物已缺失。');
+  }
+}
+
+export function createCadAssetVerifier(directory) {
+  return async entry => {
+    if (entry.payload?.schemaVersion !== 2) return;
+    if (!uuid.test(entry.jobId)) throw serviceError(409, 'CAD_INVALID_SOURCE', 'CAD 档案含无效作业引用。');
+    const folder = join(directory, createHash('sha256').update(entry.ownerId).digest('hex'), entry.jobId);
+    const assets = entry.payload.manufacturingModel.assets;
+    const digests = await cadArtifactHashes(folder, { inputKind: entry.payload.manufacturingModel.source.format });
+    const expected = { original: assets.source?.sha256, step: assets.step?.sha256, result: assets.result?.sha256,
+      model: assets.model?.sha256, recognitionFolder: assets.recognitionFolder?.sha256,
+      recognitionChecksums: assets.recognitionChecksums?.sha256 };
+    if (Object.entries(digests).some(([key, digest]) => expected[key] !== digest)) {
+      throw serviceError(409, 'CAD_ASSET_HASH_MISMATCH', 'CAD 作业的原始证据或解析产物校验失败。');
+    }
+  };
 }
 
 function serviceError(status, code, message) {
@@ -101,6 +150,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
         }
         job.partFeatureCarry = { restored: carried.length, skipped: carry.features.length - carried.length };
       }
+      if (!failure) job.artifactHashes = await cadArtifactHashes(folder, job);
     } catch {
       failure = 'PARSE_FAILED';
     }
@@ -149,9 +199,16 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       requireAction(user, 'task.operate');
       const { result, current } = await reviewState(folder, job, data);
       const recognition = job.inputKind === 'CATIA_FOLDER' ? await readJson(join(folder, 'recognition-folder.json')) : null;
-      return store.transaction(db => saveCadResult(db, user, job, result, current, recognition), true);
+      const artifactHashes = await cadArtifactHashes(folder, job);
+      if (job.artifactHashes && Object.entries(artifactHashes).some(([key, value]) => job.artifactHashes[key] !== value)) {
+        throw serviceError(409, 'CAD_ASSET_HASH_MISMATCH', 'CAD 作业证据已变化，请重新解析并核对。');
+      }
+      return store.transaction(db => saveCadResult(db, user, { ...job, artifactHashes }, result, current, recognition, { draft: data.draft === true }), true);
     }
-    if (job && (action === 'review' || action === 'snapshot')) return review(folder, job, data, action, user);
+    if (job && (action === 'review' || action === 'snapshot')) {
+      requireAction(user, 'task.operate');
+      return review(folder, job, data, action, user);
+    }
     if (job && action !== 'retry') throw serviceError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作。');
     if (running) throw serviceError(409, 'CAD_BUSY', 'CAD 服务正在解析文件，请稍后重试。');
     const inputFolder = !job && (data?.has?.('folderName') || data?.has?.('folderFiles')) ? await readRecognitionFolder(data) : null;
@@ -187,7 +244,17 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     await mkdir(destination, { recursive: true });
     if (job) {
       await copyFile(join(folder, sourceName), join(destination, sourceName));
-      if (folderMode) await copyFile(join(folder, 'recognition-folder.json'), join(destination, 'recognition-folder.json'));
+      if (folderMode) {
+        await copyFile(join(folder, 'recognition-folder.json'), join(destination, 'recognition-folder.json'));
+        const pack = await readJson(join(folder, 'recognition-folder.json'));
+        if (pack?.checksums) {
+          const original = join(destination, 'recognition-original');
+          await mkdir(original);
+          const files = Object.keys(pack.checksums).filter(name => recognitionFolderFiles.includes(name));
+          await Promise.all([...files, recognitionChecksumFile].map(name =>
+            copyFile(join(folder, 'recognition-original', name), join(original, name))));
+        }
+      }
       if (carry) {
         // Reuse the same STEP conversion so job-local face IDs stay tied to the original topology.
         if (inputKind === 'CATPART') await copyFile(join(folder, 'input.step'), join(destination, 'input.step'));
@@ -195,7 +262,12 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       }
     } else {
       await writeFile(join(destination, sourceName), inputFolder?.step ?? new Uint8Array(await file.arrayBuffer()), { flag: 'wx' });
-      if (inputFolder) await saveJson(join(destination, 'recognition-folder.json'), inputFolder.summary);
+      if (inputFolder) {
+        const original = join(destination, 'recognition-original');
+        await mkdir(original);
+        await Promise.all(inputFolder.files.map(([name, bytes]) => writeFile(join(original, name), bytes, { flag: 'wx' })));
+        await saveJson(join(destination, 'recognition-folder.json'), inputFolder.summary);
+      }
     }
     await saveJson(join(destination, 'feature-definitions.json'), { definitions });
     await saveJson(join(destination, 'job.json'), next);
@@ -252,7 +324,7 @@ async function review(folder, job, input, action, user) {
   if (operation === 'reviewManufacturingRequirement') {
     requireAction(user, 'task.operate');
     const recognition = job.inputKind === 'CATIA_FOLDER' ? await readJson(join(folder, 'recognition-folder.json')) : null;
-    const next = reviewManufacturingRequirement(result, current, user, input, recognition);
+    const next = reviewManufacturingRequirement(result, current, user, input, recognition, job.jobId);
     await saveJson(join(folder, 'review.json'), next);
     return next;
   }
@@ -284,7 +356,8 @@ async function review(folder, job, input, action, user) {
     const pending = new Set(activeCadFeatures(result, current)
       .filter(row => row.status === 'pending' && isManufacturingFeature(row)).map(row => row.id));
     if (!pending.size) return current;
-    const features = current.features.map(row => pending.has(row.id) ? { ...row, status: 'confirmed' } : row);
+    const record = { reviewerId: user.person.id, reviewedAt: new Date().toISOString(), revision: current.revision + 1, operation };
+    const features = current.features.map(row => pending.has(row.id) ? { ...row, status: 'confirmed', manufacturingReview: record } : row);
     const next = { ...current, revision: current.revision + 1, features, snapshot: null };
     await saveJson(join(folder, 'review.json'), next);
     return next;
@@ -307,7 +380,7 @@ async function review(folder, job, input, action, user) {
       ...row, ...bound, status: 'pending', roleBindingSource: 'manual', parameters: {}, note: reason,
     } : row);
   } else if (operation === 'ignore' && validFaces && reason && !features.some(feature => feature.faceIds.some(id => faceIds.includes(id)))) {
-    ignored = [...ignored.filter(row => !faceIds.includes(row.id)), ...faceIds.map(id => ({ id, reason }))];
+    ignored = [...ignored.filter(row => !faceIds.includes(row.id)), ...faceIds.map(id => ({ id, reason, reviewerId: user.person.id, reviewedAt: new Date().toISOString() }))];
   } else if (existing && ['confirm', 'reject', 'edit', 'restore'].includes(operation)) {
     if (operation === 'restore' && existing.status !== 'rejected') throw invalid();
     if (operation === 'edit' && (!featureTypes.has(type) || !reason)) throw invalid();
@@ -318,7 +391,9 @@ async function review(folder, job, input, action, user) {
     const next = operation === 'edit' ? { ...existing, ...resetCombination, type, note: reason, status: 'pending',
       requirements: { tolerance: marked(tolerance), roughness: marked(roughness) }, reviewedManually: true } :
       { ...existing, status: operation === 'confirm' ? 'confirmed' : operation === 'restore' ? 'pending' : 'rejected', ...(reason ? { note: reason } : {}) };
-    features = features.map(feature => feature.id === existing.id ? next : feature);
+    const manufacturingReview = { reviewerId: user.person.id, reviewedAt: new Date().toISOString(),
+      revision: current.revision + 1, operation, reason: reason || null };
+    features = features.map(feature => feature.id === existing.id ? { ...next, manufacturingReview } : feature);
   } else throw invalid();
   const next = { ...current, revision: current.revision + 1, features, ignored, snapshot: null };
   await saveJson(join(folder, 'review.json'), next);

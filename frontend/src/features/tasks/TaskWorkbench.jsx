@@ -107,15 +107,20 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
             <ul>{sources.map(source => <li key={source}>{source}</li>)}</ul>
           </details>}
         </section>
+        {task.planningInput && <Alert showIcon type={task.planningInput.validation.blockingIssues.length ? 'warning' : 'info'}
+          message={'工艺输入 V' + task.planningInput.version}
+          description={['材料 ' + (task.planningInput.material ?? '未知'), '毛坯 ' + (task.planningInput.blank ?? '未知'),
+            '生产批量 ' + (task.planningInput.batchSize ?? '未知'), ...task.planningInput.validation.assumptions].join(' · ')} />}
         {missing.length > 0 && <section className="workbench-result-card workbench-await" tabIndex={-1} data-workbench-todo>
-          <header><strong>补齐后继续生成候选路线</strong><Tag color="orange">待补录 · {missing.length} 项</Tag></header>
+          <header><strong>补录生产条件</strong><Tag color="orange">待补录 · {missing.length} 项</Tag></header>
           <Form layout="vertical" className="workbench-await-form" disabled={!canAct} onFinish={values => {
             if (canAct) continueNode(missing.map(item => ({
               itemKey: item.itemKey, resolution: 'PROVIDE_VALUE', value: values[item.itemKey],
             })));
           }}>
           {missing.map(item => <Form.Item key={item.itemKey} name={item.itemKey} label={item.label ?? item.title}
-            extra={item.hint} rules={[{ required: true, whitespace: true }]}><Input placeholder="填写依据图纸或技术文件的值" /></Form.Item>)}
+            extra={item.hint} rules={[{ required: !item.optional, whitespace: true }]}><Input
+              inputMode={item.itemKey === 'batchSize' ? 'numeric' : undefined} placeholder={item.optional ? '可留空' : '填写依据图纸或技术文件的值'} /></Form.Item>)}
           {canAct ? <Button type="primary" htmlType="submit" loading={busy}>补齐并继续</Button>
             : <span className="muted">补录由具有操作权限的任务创建人处理。</span>}
           </Form>
@@ -195,7 +200,9 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
       result = <Space direction="vertical" className="business-stack">
         <DataTable rows={operations} columns={OPERATIONS_COLS} rowKey="code" />
         {node.viewKey === 'finalReview' && <QuotaSummary summary={node.summary ?? task.summary} />}
-        {task.status === 'COMPLETED' ? delivery : canAct && node.viewKey === 'finalReview' && (
+        {task.analysisResultId && task.status !== 'COMPLETED' && node.viewKey === 'finalReview' && <Alert showIcon type="info"
+          message="正式工艺待完成工艺校验、三库版本确认和审批" />}
+        {task.status === 'COMPLETED' && !task.analysisResultId ? delivery : canAct && !task.analysisResultId && node.viewKey === 'finalReview' && (
           <Button type="primary" onClick={() => setAction('final')}>最终确认并锁定</Button>
         )}
       </Space>;
@@ -332,6 +339,7 @@ function Workbench({ task, api, refresh, can }) {
         <div className="workbench-task-tags">
           {task.workflow && <Tag>{[task.workflow, task.workflowVersion].filter(Boolean).join(' ')}</Tag>}
           {task.owner && <Tag>{task.owner}</Tag>}
+          {task.taskMode === 'DEMO' && <Tag>演示任务</Tag>}
           {task.referenceInstanceId && <Tag color="blue">参考实例 {task.referenceInstanceId}</Tag>}
           {task.analysisResultId && <Link to={`/cad-results/${encodeURIComponent(task.analysisResultId)}`}>
             零件解析档案 V{task.analysisResultVersion}</Link>}
@@ -341,7 +349,7 @@ function Workbench({ task, api, refresh, can }) {
         <div className="workbench-task-meta"><span className="muted">节点进度</span><strong>{activeStep}/{nodes.length}</strong></div>
         <Progress percent={nodes.length ? Math.round(activeStep / nodes.length * 100) : 0} showInfo={false} size="small" />
         {(task.todoText || task.todoCount > 0) && <p className="workbench-progress-label">◉ {task.todoText || `有 ${task.todoCount} 项待处理`}</p>}
-        {current?.viewKey === 'features' && task.status === 'WAITING_INPUT' && <p className="workbench-progress-label muted">补录后生成候选路线</p>}
+        {current?.viewKey === 'features' && task.status === 'WAITING_INPUT' && <p className="workbench-progress-label muted">{task.analysisResultId ? '补录后冻结工艺输入' : '补录后生成候选路线'}</p>}
       </PageCard>
       <PageCard title="任务列表" actions={<span className="muted">{listOf(taskOptions).length} 项</span>}>
         <Resource resource={taskOptions}>{() => <ul className="workbench-list workbench-task-list">
@@ -362,7 +370,8 @@ function Workbench({ task, api, refresh, can }) {
       <AgentConversation taskId={id} nodeKey={currentNode} nodeLabel={current?.label} api={api} quickPrompts={quickPrompts}
         subtitle={[task.part ?? task.partName, id, task.scene].filter(Boolean).join(' · ')} actions={<>
         <StateTag value={task.status} />
-        {(cadNode || node.data?.viewKey === 'features') && <Button size="small" type="primary" onClick={openCad}>CAD 三维预览</Button>}
+        {task.analysisResultId ? <Link to={'/cad-results/' + segment(task.analysisResultId) + '?view=model'}>CAD 三维预览</Link>
+          : (cadNode || node.data?.viewKey === 'features') && <Button size="small" type="primary" onClick={openCad}>CAD 三维预览</Button>}
         <Button size="small" onClick={() => setEvidence(true)}>依据与诊断</Button>
         {currentNode && task.status !== 'COMPLETED' && <Button size="small" type="link"
           onClick={() => focusSection(currentSection.current?.querySelector('[data-workbench-todo]') ?? currentSection.current)}>跳到待处理 ↓</Button>}

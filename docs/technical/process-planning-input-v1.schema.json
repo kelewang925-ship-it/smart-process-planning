@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.smart-process-planning.local/process-planning-input-v1.schema.json",
+  "title": "ProcessPlanningInput V1",
+  "type": "object",
+  "required": ["schemaVersion", "inputId", "taskId", "inputVersion", "manufacturingModelRef", "partTypeId", "sceneId", "material", "blank", "production", "constraints", "catalogVersions", "workflowVersionId", "facts", "validation", "sha256", "createdAt", "createdBy"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "inputId": { "$ref": "#/$defs/id" },
+    "taskId": { "$ref": "#/$defs/id" },
+    "inputVersion": { "type": "integer", "minimum": 1 },
+    "manufacturingModelRef": {
+      "type": "object",
+      "required": ["archiveId", "version", "sha256"],
+      "properties": {
+        "archiveId": { "$ref": "#/$defs/id" },
+        "version": { "type": "integer", "minimum": 1 },
+        "sha256": { "$ref": "manufacturing-model-v2.schema.json#/$defs/optionalHash" }
+      }
+    },
+    "partTypeId": { "$ref": "#/$defs/id" },
+    "sceneId": { "$ref": "#/$defs/id" },
+    "workflowVersionId": { "$ref": "#/$defs/id" },
+    "material": {
+      "type": "object",
+      "required": ["grade", "condition", "evidenceRefs", "review"],
+      "properties": {
+        "grade": { "type": ["string", "null"] }, "condition": { "type": ["string", "null"] },
+        "evidenceRefs": { "$ref": "#/$defs/ids" }, "review": { "type": ["object", "null"] }
+      }
+    },
+    "blank": {
+      "type": "object",
+      "required": ["type", "dimensionsMm", "source", "allowance"],
+      "properties": {
+        "type": { "type": ["string", "null"] }, "dimensionsMm": { "type": ["array", "null"], "items": { "type": "number", "exclusiveMinimum": 0 } },
+        "source": { "type": ["string", "null"] }, "allowance": { "type": ["number", "null"], "minimum": 0 }
+      }
+    },
+    "production": {
+      "type": "object",
+      "required": ["batchSize", "productionType", "equipmentScopeIds"],
+      "properties": {
+        "batchSize": { "type": ["integer", "null"], "minimum": 1 }, "productionType": { "type": ["string", "null"] },
+        "equipmentScopeIds": { "$ref": "#/$defs/ids" }
+      }
+    },
+    "constraints": {
+      "type": "object",
+      "required": ["requiredMethodCodes", "excludedMethodCodes", "externalProcessingAllowed"],
+      "properties": {
+        "requiredMethodCodes": { "$ref": "#/$defs/ids" }, "excludedMethodCodes": { "$ref": "#/$defs/ids" },
+        "externalProcessingAllowed": { "type": ["boolean", "null"] }
+      }
+    },
+    "catalogVersions": {
+      "type": "object",
+      "required": ["knowledge", "rules", "resources", "masterData"],
+      "additionalProperties": {
+        "type": ["object", "null"], "required": ["sha256", "snapshot"],
+        "properties": { "sha256": { "$ref": "#/$defs/hash" }, "snapshot": { "type": "object" } }
+      }
+    },
+    "facts": {
+      "type": "object",
+      "required": ["geometrySummary", "features", "requirements", "datums", "relations", "globalRequirements", "unresolved"],
+      "properties": {
+        "geometrySummary": { "anyOf": [{ "$ref": "manufacturing-model-v2.schema.json#/$defs/geometrySummary" }, { "type": "null" }] },
+        "features": { "type": "array", "items": { "type": "object", "required": ["id", "code", "parameters", "childFeatureIds", "machiningRoot", "evidence"] } },
+        "requirements": { "type": "array", "items": {
+          "type": "object", "required": ["id", "kind", "scope", "featureIds", "faceIds", "normalizedValue", "evidenceIds"],
+          "properties": {
+            "id": { "$ref": "#/$defs/id" }, "kind": { "$ref": "manufacturing-model-v2.schema.json#/$defs/kind" },
+            "scope": { "enum": ["part", "feature", "multi_feature", "face"] }, "featureIds": { "$ref": "#/$defs/ids" }, "faceIds": { "$ref": "#/$defs/ids" },
+            "normalizedValue": { "type": "object" }, "evidenceIds": { "$ref": "#/$defs/ids", "minItems": 1 }
+          },
+          "allOf": [
+            {
+              "if": { "properties": { "kind": { "const": "dimensional_size" } } },
+              "then": { "properties": { "normalizedValue": { "$ref": "manufacturing-model-v2.schema.json#/$defs/size" } } }
+            },
+            {
+              "if": { "properties": { "kind": { "const": "geometric_tolerance" } } },
+              "then": { "properties": { "normalizedValue": { "$ref": "manufacturing-model-v2.schema.json#/$defs/tolerance" } } }
+            },
+            {
+              "if": { "properties": { "kind": { "const": "surface_roughness" } } },
+              "then": { "properties": { "normalizedValue": { "$ref": "manufacturing-model-v2.schema.json#/$defs/roughness" } } }
+            },
+            {
+              "if": { "properties": { "kind": { "const": "datum" } } },
+              "then": { "properties": { "normalizedValue": { "$ref": "manufacturing-model-v2.schema.json#/$defs/datum" } } }
+            },
+            {
+              "if": { "properties": { "kind": { "const": "thread" } } },
+              "then": { "properties": { "normalizedValue": { "$ref": "manufacturing-model-v2.schema.json#/$defs/thread" } } }
+            },
+            {
+              "if": { "properties": { "kind": { "const": "material" } } },
+              "then": { "properties": { "normalizedValue": { "$ref": "manufacturing-model-v2.schema.json#/$defs/material" } } }
+            },
+            {
+              "if": { "properties": { "kind": { "const": "heat_treatment" } } },
+              "then": { "properties": { "normalizedValue": { "$ref": "manufacturing-model-v2.schema.json#/$defs/heat_treatment" } } }
+            },
+            {
+              "if": { "properties": { "kind": { "const": "surface_treatment" } } },
+              "then": { "properties": { "normalizedValue": { "$ref": "manufacturing-model-v2.schema.json#/$defs/surface_treatment" } } }
+            },
+            {
+              "if": { "properties": { "kind": { "const": "general_tolerance" } } },
+              "then": { "properties": { "normalizedValue": { "$ref": "manufacturing-model-v2.schema.json#/$defs/general_tolerance" } } }
+            },
+            {
+              "if": { "properties": { "kind": { "const": "general_roughness" } } },
+              "then": { "properties": { "normalizedValue": { "$ref": "manufacturing-model-v2.schema.json#/$defs/general_roughness" } } }
+            },
+            {
+              "if": { "properties": { "kind": { "const": "technical_note" } } },
+              "then": { "properties": { "normalizedValue": { "$ref": "manufacturing-model-v2.schema.json#/$defs/technical_note" } } }
+            },
+            {
+              "if": { "properties": { "kind": { "const": "other" } } },
+              "then": { "properties": { "normalizedValue": { "$ref": "manufacturing-model-v2.schema.json#/$defs/other" } } }
+            }
+          ]
+        } },
+        "datums": { "type": "array", "items": { "type": "object" } },
+        "relations": { "type": "array", "items": { "type": "object" } },
+        "globalRequirements": { "$ref": "#/$defs/ids" },
+        "unresolved": { "type": "array", "items": { "$ref": "manufacturing-model-v2.schema.json#/$defs/issue" } }
+      }
+    },
+    "validation": {
+      "type": "object", "required": ["readiness", "blockingIssues", "finalBlockingIssues", "assumptions"],
+      "properties": {
+        "readiness": { "$ref": "manufacturing-model-v2.schema.json#/$defs/readiness" },
+        "blockingIssues": { "$ref": "#/$defs/ids" }, "finalBlockingIssues": { "$ref": "#/$defs/ids" }, "assumptions": { "$ref": "#/$defs/ids" }
+      }
+    },
+    "sha256": { "$ref": "#/$defs/hash" },
+    "createdAt": { "type": ["string", "null"], "format": "date-time" },
+    "createdBy": { "type": ["string", "null"] }
+  },
+  "$defs": {
+    "id": { "$ref": "manufacturing-model-v2.schema.json#/$defs/id" },
+    "ids": { "$ref": "manufacturing-model-v2.schema.json#/$defs/ids" },
+    "hash": { "$ref": "manufacturing-model-v2.schema.json#/$defs/hash" }
+  }
+}

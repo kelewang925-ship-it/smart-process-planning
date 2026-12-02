@@ -1,0 +1,239 @@
+import { createHash } from 'node:crypto';
+import { isManufacturingFeature } from './manufacturingFeatures.js';
+import { canonicalJson, planningManufacturingValue, validManufacturingValue } from './manufacturingValues.js';
+
+export const jsonSha256 = value => createHash('sha256').update(canonicalJson(value)).digest('hex');
+const list = value => Array.isArray(value) ? value : [];
+const unique = values => [...new Set(values)];
+const knownFormats = ['STEP', 'CATPART', 'CATIA_FOLDER'];
+const mandatory = row => row.required && row.confirmationStatus !== 'not_applicable';
+
+function cavityRelations(result, features) {
+  const cavity = result.cavityConnectivity;
+  const nodeFaces = new Map(list(cavity?.nodes).map(row => [row.id, row.faceIds]));
+  const byFaces = new Map();
+  const faceKey = ids => canonicalJson([...ids].sort());
+  for (const row of features.filter(feature => feature.status === 'confirmed' && feature.faceIds.length)) {
+    const key = faceKey(row.faceIds);
+    byFaces.set(key, [...(byFaces.get(key) ?? []), row.id]);
+  }
+  return list(cavity?.connections).map((row, index) => {
+    const mapped = row.nodeIds.map(id => byFaces.get(faceKey(nodeFaces.get(id) ?? [])) ?? []);
+    const featureIds = unique(mapped.filter(ids => ids.length === 1).flat());
+    return { id: 'cavity:' + index, kind: row.kind, nodeIds: row.nodeIds, featureIds, edgeIds: row.edgeIds,
+      status: row.nodeIds.length === 2 && featureIds.length === 2 ? 'confirmed' : 'geometry_reference',
+      evidenceRef: 'result.json#/cavityConnectivity/connections/' + index };
+  });
+}
+
+function evidenceAssets(job, result, folder) {
+  const asset = (type, key, value, digest) => value == null && !digest ? null : {
+    jobId: job.jobId, type, ref: key, sha256: digest ?? jsonSha256(value), hashMode: digest ? 'file' : 'canonical_json',
+  };
+  return {
+    source: asset('original', job.inputKind === 'CATPART' ? 'source.CATPart' : 'input.step', null, job.artifactHashes?.original),
+    step: asset('step', 'input.step', null, job.artifactHashes?.step ?? result.pmi?.stepSha256),
+    result: asset('result', 'result.json', result, job.artifactHashes?.result),
+    model: asset('model', 'model.glb', null, job.artifactHashes?.model),
+    geometry: asset('geometry', 'result.json#/geometry', result.geometry),
+    topology: asset('topology', 'result.json#/topology', result.topology),
+    cavityConnectivity: asset('cavityConnectivity', 'result.json#/cavityConnectivity', result.cavityConnectivity),
+    profile: asset('profile', 'result.json#/shaftProfile', result.shaftProfile),
+    pmi: asset('pmi', 'result.json#/pmi', result.pmi),
+    recognitionFolder: asset('recognitionFolder', 'recognition-folder.json', folder, job.artifactHashes?.recognitionFolder),
+    recognitionChecksums: asset('recognitionChecksums', 'recognition-original/checksums.sha256', null, job.artifactHashes?.recognitionChecksums),
+  };
+}
+
+export function assembleManufacturingModel(job, result, review, features, requirements, folder) {
+  const rows = requirements.map(row => ({
+    id: row.id, kind: row.canonicalKind, scope: row.scopeType, featureIds: row.featureIds, faceIds: row.faceIds,
+    sourceFeatureIds: row.sourceFeatureIds ?? [], rawText: row.rawText ?? row.enteredValue ?? null,
+    normalizedValue: row.normalizedValue, candidates: row.candidates,
+    recognitionStatus: row.recognitionStatus ?? (row.source === 'manual' ? 'manual' : 'source_evidence'),
+    mappingStatus: row.scopeType === 'unresolved' ? 'unlinked' : row.status === 'confirmed' ? 'confirmed' : 'proposed',
+    confirmationStatus: row.status, conflict: row.conflict, hadConflict: row.hadConflict,
+    required: row.required, systemRequired: row.systemRequired, userRequired: row.userRequired, requiredReasons: row.requiredReasons,
+    evidence: [
+      ...row.evidence.map((item, index) => ({ ...item, id: row.id + ':evidence:' + index, jobId: job.jobId })),
+      ...(row.review && !row.evidenceChanged ? [{ id: row.id + ':review', source: 'manual_review', jobId: job.jobId,
+        ref: row.id, reviewerId: row.reviewerId, reviewedAt: row.reviewedAt, candidateId: row.review.candidateId }] : []),
+    ],
+    review: row.review, evidenceChanged: row.evidenceChanged,
+  }));
+  const baseFeatures = features.filter(isManufacturingFeature);
+  const ids = new Set(baseFeatures.map(row => row.id));
+  const sourceFeatures = new Map(result.features?.map(row => [row.id, row]));
+  const instance = row => ({ id: row.id, code: row.code ?? row.definition?.code ?? null, name: row.name ?? row.definition?.name ?? row.type ?? row.id,
+    type: row.type ?? null, faceIds: row.faceIds ?? [], faceRoles: row.faceRoles ?? {}, parameters: row.parameters ?? {},
+    source: row.source ?? (sourceFeatures.has(row.id) ? 'geometry_rule' : 'manual'),
+    status: row.status ?? 'pending', childFeatureIds: list(row.childFeatureIds ?? row.parameters?.childFeatureIds),
+    review: row.manufacturingReview ?? null,
+    evidence: { jobId: job.jobId, sourceFeatureId: sourceFeatures.has(row.id) ? row.id : null, reviewRevision: review.revision },
+    requirementIds: rows.filter(requirement => requirement.featureIds.includes(row.id)).map(requirement => requirement.id) });
+  // Some compound definitions reference supporting geometry entries outside the selected machining features.
+  const supportIds = unique(baseFeatures.flatMap(row => list(row.childFeatureIds ?? row.parameters?.childFeatureIds))).filter(id => !ids.has(id));
+  const instances = [...baseFeatures.map(instance), ...supportIds.filter(id => sourceFeatures.has(id))
+    .map(id => ({ ...instance(sourceFeatures.get(id)), status: 'geometry_reference' }))];
+  const faces = (result.geometry ?? []).map(row => row.id);
+  const covered = new Set(instances.filter(row => row.status === 'confirmed').flatMap(row => row.faceIds));
+  const ignored = review.ignored ?? [];
+  const ignoredIds = new Set(ignored.filter(row => row.reason?.trim()).map(row => row.id));
+  const datums = rows.filter(row => row.kind === 'datum' && row.normalizedValue).map(row => ({
+    id: row.id, requirementId: row.id, ...row.normalizedValue, featureIds: row.featureIds, faceIds: row.faceIds,
+  }));
+  const relations = instances.flatMap(row => row.childFeatureIds.map(child => ({
+    id: row.id + ':contains:' + child, kind: 'contains', featureIds: [row.id, child], evidenceRef: row.id, status: row.status,
+  })));
+  const assets = evidenceAssets(job, result, folder);
+  const model = {
+    schemaVersion: 2,
+    source: { jobId: job.jobId, lineageId: job.analysisLineageId ?? job.jobId, reviewRevision: review.revision,
+      format: job.inputKind, fileName: job.fileName, originalSha256: assets.source?.sha256 ?? null,
+      stepSha256: assets.step?.sha256 ?? null, parserVersion: result.pmi?.parserVersion ?? null },
+    part: { partNumber: folder?.partNumber ?? null, partName: folder?.partName ?? null, designRevision: null,
+      partTypeId: null, material: null, materialState: null },
+    units: { length: 'mm', angle: 'deg', roughness: 'um' },
+    geometrySummary: { sizeMm: result.unit === 'mm' ? result.sizeMm ?? null : null,
+      volumeMm3: result.unit === 'mm' ? result.volumeMm3 ?? null : null, mainAxis: result.shaftProfile?.axis ?? null,
+      shaftProfileRef: assets.profile?.ref ?? null, measurement: 'Open CASCADE solid bounding box and volume', evidenceRef: assets.geometry?.ref ?? null },
+    assets, features: instances, requirements: rows, datums, relations: [...relations, ...cavityRelations(result, instances)],
+    globalRequirements: rows.filter(row => row.scope === 'part').map(row => row.id),
+    coverage: { faceCount: faces.length, coveredFaceCount: covered.size, ignoredFaces: ignored,
+      unresolvedFaceIds: faces.filter(id => !covered.has(id) && !ignoredIds.has(id)),
+      unresolvedAnnotationIds: rows.filter(row => row.confirmationStatus === 'pending' || row.mappingStatus === 'unlinked' && row.confirmationStatus !== 'not_applicable')
+        .map(row => row.id),
+      pmiStatus: result.pmi?.status ?? 'unknown', pmiPresence: result.pmi?.sourcePresence ?? 'unknown',
+      sourceCompleteness: job.artifactHashes?.recognitionChecksums ? 'verified_package' : 'unknown',
+      packageRequirementCount: Number.isSafeInteger(folder?.manifest?.counts?.requirements) ? folder.manifest.counts.requirements : null,
+      recoveredPackageRequirementCount: folder ? rows.filter(row => row.scope === 'part' && row.evidence.some(item => item.ref === 'requirements.json')).length : null },
+  };
+  const material = rows.filter(row => row.kind === 'material' && row.scope === 'part' && row.confirmationStatus === 'confirmed'
+    && !row.conflict && validManufacturingValue(row.kind, row.normalizedValue));
+  const materialValues = unique(material.map(row => canonicalJson(row.normalizedValue)));
+  if (materialValues.length === 1) {
+    model.part.material = material[0].normalizedValue.grade;
+    model.part.materialState = material[0].normalizedValue.condition ?? null;
+  }
+  model.validation = validateManufacturingModel(model, faces, result.unit, result.pmi?.stepSha256, materialValues.length > 1);
+  return model;
+}
+
+export function validateManufacturingModel(model, faceIds, unit, parsedStepHash, materialConflict) {
+  const issues = [];
+  const add = (code, severity, ref = null) => issues.push({ code, severity, ref });
+  if (!knownFormats.includes(model.source.format) || !model.source.jobId) add('INVALID_SOURCE', 'error');
+  if (unit == null) add('GEOMETRY_UNIT_UNKNOWN', 'warning');
+  if (unit != null && unit !== 'mm') add('INVALID_GEOMETRY_UNIT', 'error');
+  if (!model.assets.source || !model.assets.step || !model.assets.model) add('SOURCE_ASSETS_INCOMPLETE', 'warning');
+  if (parsedStepHash && parsedStepHash !== model.source.stepSha256) add('SOURCE_HASH_MISMATCH', 'error');
+  if (!model.features.some(row => row.status === 'confirmed')) add('NO_CONFIRMED_FEATURES', 'error');
+  const features = new Map(model.features.map(row => [row.id, row]));
+  const faces = new Set(faceIds);
+  const reqIds = new Set(model.requirements.map(row => row.id));
+  if (features.size !== model.features.length || reqIds.size !== model.requirements.length || faces.size !== faceIds.length) {
+    add('DUPLICATE_ID', 'error');
+  }
+  const candidateIds = model.requirements.flatMap(row => row.candidates.map(candidate => candidate.candidateId));
+  if (new Set(candidateIds).size !== candidateIds.length) add('DUPLICATE_CANDIDATE_ID', 'error');
+  const validFaces = refs => refs.every(id => faces.has(id));
+  const validFeatures = refs => refs.every(id => features.has(id));
+  const visiting = new Set();
+  const visited = new Set();
+  function walk(id) {
+    if (visiting.has(id)) { add('FEATURE_CYCLE', 'error', id); return; }
+    if (visited.has(id) || !features.has(id)) return;
+    visiting.add(id);
+    features.get(id).childFeatureIds.forEach(walk);
+    visiting.delete(id);
+    visited.add(id);
+  }
+  for (const row of model.features) {
+    if (!row.id || !validFaces([...row.faceIds, ...Object.values(row.faceRoles).flat()]) || !validFeatures(row.childFeatureIds)) {
+      add('INVALID_FEATURE_REFERENCE', 'error', row.id);
+    }
+    if (row.status === 'pending') add('FEATURE_PENDING', 'error', row.id);
+    walk(row.id);
+  }
+  const datumRefs = new Map();
+  for (const datum of model.datums) {
+    datumRefs.set(datum.id, model.requirements.find(row => row.id === datum.id));
+  }
+  const roughnessByTarget = new Map();
+  for (const row of model.requirements) {
+    if (!row.id || !validFaces(row.faceIds) || !validFeatures(row.featureIds)) add('INVALID_REQUIREMENT_REFERENCE', 'error', row.id);
+    if (row.conflict) add('REQUIREMENT_CONFLICT', 'error', row.id);
+    if (row.evidenceChanged) add('REVIEW_EVIDENCE_CHANGED', 'warning', row.id);
+    if (row.confirmationStatus === 'not_applicable') {
+      add(row.review?.reason ? 'REVIEWED_NOT_APPLICABLE' : 'MISSING_NOT_APPLICABLE_REASON', row.review?.reason ? 'info' : 'error', row.id);
+      continue;
+    }
+    if (row.confirmationStatus === 'pending') add('REQUIREMENT_PENDING', mandatory(row) ? 'error' : 'warning', row.id);
+    if (row.confirmationStatus !== 'confirmed') continue;
+    if (row.mappingStatus !== 'confirmed' || row.featureIds.some(id => features.get(id)?.status !== 'confirmed')) {
+      add('REQUIREMENT_UNMAPPED', mandatory(row) ? 'error' : 'warning', row.id);
+    }
+    if (!row.normalizedValue) add('REQUIREMENT_UNSTRUCTURED', mandatory(row) ? 'error' : 'warning', row.id);
+    else if (!validManufacturingValue(row.kind, row.normalizedValue)) add('INVALID_REQUIREMENT_VALUE', 'error', row.id);
+    if (row.kind === 'surface_roughness' && row.mappingStatus === 'confirmed' && row.normalizedValue) {
+      const targetIds = row.faceIds.length ? ['faces', ...row.faceIds] : [row.scope, ...row.featureIds];
+      const key = canonicalJson([row.normalizedValue.parameter, targetIds]);
+      const peers = roughnessByTarget.get(key) ?? [];
+      roughnessByTarget.set(key, [...peers, row]);
+    }
+    if (row.kind === 'geometric_tolerance') {
+      const refs = [...list(row.normalizedValue?.datumReferences), ...list(row.normalizedValue?.frames).flatMap(frame => list(frame.datumReferences))];
+      for (const ref of refs) {
+        const id = ref.datumAnnotationId ?? ref.id;
+        const matches = id ? [datumRefs.get(id)] : [...datumRefs.values()].filter(datum => datum.normalizedValue.label === ref.label);
+        if (matches.length !== 1 || matches[0]?.confirmationStatus !== 'confirmed' || matches[0]?.mappingStatus !== 'confirmed'
+          || matches[0]?.conflict) add('DATUM_REFERENCE_UNRESOLVED', 'error', row.id);
+      }
+    }
+  }
+  for (const rows of roughnessByTarget.values()) {
+    if (new Set(rows.map(row => row.normalizedValue.value)).size > 1) {
+      rows.forEach(row => add('REQUIREMENT_CONFLICT', 'error', row.id));
+    }
+  }
+  for (const row of model.coverage.ignoredFaces) {
+    if (!faces.has(row.id) || !row.reason?.trim()) add('INVALID_IGNORED_FACE', 'error', row.id);
+    else add('REVIEWED_IGNORED_FACE', 'info', row.id);
+  }
+  if (materialConflict) add('MATERIAL_CONFLICT', 'error');
+  else if (!model.part.material) add('MATERIAL_UNKNOWN', 'warning');
+  if (model.coverage.unresolvedFaceIds.length) add('UNCOVERED_FACES', 'warning');
+  if (model.coverage.sourceCompleteness === 'unknown') add('SOURCE_COMPLETENESS_UNKNOWN', 'warning');
+  if (model.coverage.packageRequirementCount != null && model.coverage.packageRequirementCount !== model.coverage.recoveredPackageRequirementCount) {
+    add('PACKAGE_REQUIREMENT_COUNT_MISMATCH', 'warning');
+  }
+  if (['failed', 'unsupported', 'unknown'].includes(model.coverage.pmiStatus)) add('PMI_COMPLETENESS_UNKNOWN', 'warning');
+  const blockingIssues = issues.filter(issue => issue.severity === 'error');
+  return { validatorVersion: 1, status: blockingIssues.length ? 'invalid' : issues.some(issue => issue.severity === 'warning') ? 'partial' : 'valid',
+    readiness: blockingIssues.length ? 'draft' : 'ready_for_candidate_planning', issues, blockingIssues };
+}
+
+export function manufacturingPlanningFacts(model) {
+  const excluded = new Set(model.validation.blockingIssues.map(issue => issue.ref));
+  const features = model.features.filter(row => row.status === 'confirmed' && !excluded.has(row.id));
+  const children = new Set(features.flatMap(row => row.childFeatureIds));
+  const featureIds = new Set(features.map(row => row.id));
+  const requirements = model.requirements.filter(row => row.confirmationStatus === 'confirmed' && row.mappingStatus === 'confirmed'
+    && !row.conflict && !excluded.has(row.id) && row.featureIds.every(id => featureIds.has(id))
+    && validManufacturingValue(row.kind, row.normalizedValue));
+  const requirementIds = new Set(requirements.map(row => row.id));
+  return {
+    geometrySummary: model.geometrySummary,
+    features: features.map(({ id, name, type, code, faceIds, faceRoles, parameters, childFeatureIds, evidence }) =>
+      ({ id, name, type, code, faceIds, faceRoles, parameters, childFeatureIds, machiningRoot: !children.has(id), evidence })),
+    requirements: requirements.map(({ id, kind, scope, featureIds, faceIds, normalizedValue, evidence }) =>
+      ({ id, kind, scope, featureIds, faceIds, normalizedValue: planningManufacturingValue(kind, normalizedValue),
+        evidenceIds: evidence.map(row => row.id) })),
+    datums: model.datums.filter(row => requirementIds.has(row.requirementId)).map(({ id, requirementId, featureIds, faceIds, ...value }) =>
+      ({ ...planningManufacturingValue('datum', value), id, requirementId, featureIds, faceIds })),
+    relations: model.relations.filter(row => row.status === 'confirmed' && featureIds.has(row.featureIds[0])),
+    globalRequirements: model.globalRequirements.filter(id => requirementIds.has(id)),
+    unresolved: model.validation.issues.filter(row => row.severity !== 'info'),
+  };
+}
+

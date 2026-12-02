@@ -1,0 +1,117 @@
+import { LocalApiError } from '../demoTransport.js';
+import { jsonSha256, manufacturingPlanningFacts } from './manufacturingModel.js';
+
+const fail = (code, message) => new LocalApiError(409, code, message);
+const cleanText = value => typeof value === 'string' ? value.trim().slice(0, 400) || null : null;
+const emptyFacts = () => ({ geometrySummary: null, features: [], requirements: [], datums: [], relations: [], globalRequirements: [], unresolved: [] });
+
+export function verifyManufacturingArchive(entry) {
+  if (entry?.payload?.schemaVersion === 1 && !entry.modelSha256) return null;
+  const model = entry?.payload?.manufacturingModel;
+  if (entry?.payload?.schemaVersion !== 2 || model?.schemaVersion !== 2 || model.source.jobId !== entry.jobId
+    || model.source.reviewRevision !== entry.reviewRevision || model.source.lineageId !== entry.lineageId
+    || jsonSha256(model) !== entry.modelSha256 || jsonSha256(entry.payload) !== entry.payloadSha256) {
+    throw fail('CAD_ARCHIVE_INTEGRITY', '绑定的 CAD 档案缺失或完整性校验失败。');
+  }
+  return model;
+}
+
+export function preparePlanningConditions(input = {}) {
+  const batchText = input.batchSize ?? null;
+  const batchSize = batchText == null || batchText === '' ? null : Number(batchText);
+  const materialGrade = cleanText(input.material);
+  const materialEvidence = cleanText(input.materialEvidence);
+  const blankType = cleanText(input.blank);
+  const blankSource = cleanText(input.blankSource);
+  if (batchSize != null && (!['number', 'string'].includes(typeof batchText) || !Number.isSafeInteger(batchSize) || batchSize <= 0)) {
+    throw new LocalApiError(422, 'INVALID_PRODUCTION_BATCH', '生产批量须为正整数。');
+  }
+  if (materialGrade && !materialEvidence || blankType && !blankSource) {
+    throw new LocalApiError(422, 'MISSING_CONDITION_EVIDENCE', '补录材料或毛坯须填写依据。');
+  }
+  const stringList = (value, key) => {
+    if (value == null) return [];
+    if (!Array.isArray(value) || value.length > 200 || !value.every(item => typeof item === 'string' && cleanText(item))) {
+      throw new LocalApiError(422, 'INVALID_PLANNING_CONDITION', '工艺条件字段无效：' + key);
+    }
+    return [...new Set(value.map(cleanText))].sort();
+  };
+  const dimensionsMm = input.blankDimensionsMm ?? null;
+  if (dimensionsMm != null && (!Array.isArray(dimensionsMm) || !dimensionsMm.length
+    || !dimensionsMm.every(value => Number.isFinite(value) && value > 0))) {
+    throw new LocalApiError(422, 'INVALID_BLANK_DIMENSIONS', '毛坯尺寸须为正数，单位 mm。');
+  }
+  if (input.externalProcessingAllowed != null && typeof input.externalProcessingAllowed !== 'boolean') {
+    throw new LocalApiError(422, 'INVALID_EXTERNAL_PROCESSING', '外协许可必须为布尔值。');
+  }
+  const requiredMethodCodes = stringList(input.requiredMethodCodes, 'requiredMethodCodes');
+  const excludedMethodCodes = stringList(input.excludedMethodCodes, 'excludedMethodCodes');
+  if (requiredMethodCodes.some(code => excludedMethodCodes.includes(code))) {
+    throw new LocalApiError(422, 'CONFLICTING_METHOD_CODES', '同一加工方法不能同时要求使用和排除。');
+  }
+  if (input.blankAllowance != null && (!Number.isFinite(input.blankAllowance) || input.blankAllowance < 0)) {
+    throw new LocalApiError(422, 'INVALID_BLANK_ALLOWANCE', '毛坯余量须为非负数，单位 mm。');
+  }
+  return {
+    material: { grade: materialGrade, condition: materialGrade ? cleanText(input.materialCondition) : null, evidence: materialGrade ? materialEvidence : null },
+    blank: { type: blankType, dimensionsMm, source: blankSource, allowance: input.blankAllowance ?? null },
+    production: { batchSize, productionType: cleanText(input.productionType), equipmentScopeIds: stringList(input.equipmentScopeIds, 'equipmentScopeIds') },
+    constraints: { requiredMethodCodes, excludedMethodCodes, externalProcessingAllowed: input.externalProcessingAllowed ?? null },
+  };
+}
+
+export function assemblePlanningInput({ task, entry, conditions, masterRows = null, actor = null, version = 1, createdAt = null }) {
+  const model = verifyManufacturingArchive(entry);
+  const facts = model ? manufacturingPlanningFacts(model) : emptyFacts();
+  const materialEvidence = facts.requirements.filter(row => row.kind === 'material' && row.scope === 'part').flatMap(row => row.evidenceIds);
+  if (model?.part.material && conditions.material.grade && model.part.material !== conditions.material.grade) {
+    throw fail('TASK_MATERIAL_CONFLICT', '任务材料与档案中的确认材料不同，请核对档案。');
+  }
+  const material = { grade: model?.part.material ?? conditions.material.grade,
+    condition: model?.part.material ? model.part.materialState : conditions.material.condition,
+    evidenceRefs: model?.part.material ? materialEvidence : conditions.material.evidence ? [task.id + ':material-review:' + version] : [],
+    review: model?.part.material || !conditions.material.evidence ? null : { reason: conditions.material.evidence, reviewerId: actor, reviewedAt: createdAt } };
+  if (material.grade) facts.unresolved = facts.unresolved.filter(issue => issue.code !== 'MATERIAL_UNKNOWN');
+  const catalogVersions = { knowledge: null, rules: null, resources: null,
+    masterData: masterRows ? { sha256: jsonSha256(masterRows), snapshot: masterRows } : null };
+  const blockingIssues = [...new Set([
+    ...(!model ? ['LEGACY_REVIEW_REQUIRED'] : model.validation.blockingIssues.map(issue => issue.code)),
+    ...(!material.grade ? ['MATERIAL_UNKNOWN'] : []),
+  ])];
+  const finalBlockingIssues = [
+    ...blockingIssues, 'CATALOG_UNVERIFIED',
+    ...(!conditions.blank.type ? ['BLANK_UNKNOWN'] : []),
+    ...(!conditions.production.batchSize ? ['PRODUCTION_BATCH_UNKNOWN'] : []),
+  ];
+  const input = {
+    schemaVersion: 1, inputId: task.id + ':planning:' + version, taskId: task.id, inputVersion: version,
+    manufacturingModelRef: { archiveId: entry.id, version: entry.version, sha256: entry.modelSha256 ?? null },
+    partTypeId: task.partTypeId, sceneId: task.sceneId, workflowVersionId: task.workflowVersionId,
+    material, blank: conditions.blank, production: conditions.production, constraints: conditions.constraints, catalogVersions,
+    facts, createdAt, createdBy: actor,
+    validation: { readiness: blockingIssues.length ? 'draft' : 'ready_for_candidate_planning', blockingIssues, finalBlockingIssues,
+      assumptions: [...(!conditions.blank.type ? ['BLANK_UNKNOWN'] : []), ...(!conditions.production.batchSize ? ['PRODUCTION_BATCH_UNKNOWN'] : [])] },
+  };
+  return { ...input, sha256: jsonSha256(input) };
+}
+
+export function verifiedPlanningInput(details, entry, inputId) {
+  const input = inputId ? details?.planningInputs?.find(row => row.inputId === inputId) : details?.planningInputs?.at(-1);
+  if (!input) throw fail('PLANNING_INPUT_NOT_FOUND', '请先冻结任务的制造数据及生产条件。');
+  const { sha256, ...payload } = input;
+  const { archiveId, version, sha256: modelSha256 } = input.manufacturingModelRef ?? {};
+  if (archiveId !== entry.id || version !== entry.version || modelSha256 !== (entry.modelSha256 ?? null)
+    || input.schemaVersion !== 1 || input.taskId !== entry.taskId || jsonSha256(payload) !== sha256) {
+    throw fail('PLANNING_INPUT_INTEGRITY', '工艺推理输入完整性校验失败。');
+  }
+  return input;
+}
+
+export function getPlanningFacts(input) {
+  return { inputId: input.inputId, inputVersion: input.inputVersion, sha256: input.sha256, manufacturingModelRef: input.manufacturingModelRef,
+    partTypeId: input.partTypeId, sceneId: input.sceneId, workflowVersionId: input.workflowVersionId,
+    material: input.material, blank: input.blank, production: input.production, constraints: input.constraints,
+    catalogVersions: Object.fromEntries(Object.entries(input.catalogVersions).map(([key, value]) => [key, value?.sha256 ?? null])),
+    ...input.facts, validation: input.validation };
+}
+

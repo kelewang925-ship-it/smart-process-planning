@@ -33,7 +33,7 @@ export function cadPmiReply(job, { facts, featureMap }, question) {
   const reply = { source: 'LOCAL_PMI', jobId: job.jobId, revision: review?.revision ?? 0, pmiEvidence: [] };
   if (explicitFeature && !feature) return { ...reply, answer: '当前作业找不到指定特征。请选择要核对的加工特征或模型面。' };
   const rows = result.pmi?.annotations ?? [];
-  const audits = manufacturingRequirements(result, review, recognitionFolder);
+  const audits = manufacturingRequirements(result, review, recognitionFolder, job.jobId);
   const auditById = new Map(audits.map(row => [row.id, row]));
   const names = new Map();
   for (const row of rows) {

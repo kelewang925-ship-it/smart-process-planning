@@ -170,8 +170,8 @@ export function countVisibleCatalog(db, area, filters, user) {
 export function catalogRequest(db, [area, id, action, command], method, data, user, query) {
   if (area === 'catalog' && id === 'schemas') return Object.entries(CATALOGS)
     .filter(([, config]) => config.fields).map(([target, config]) => ({ target, fields: config.fields }));
-  if (area === 'catalog' && action === 'search' && method === 'GET' && Object.hasOwn(catalogReadActions, id)) {
-    return searchVisibleCatalog(db, id, query, user);
+  if (area === 'catalog' && ['search', 'agent-search'].includes(action) && method === 'GET' && Object.hasOwn(catalogReadActions, id)) {
+    return searchVisibleCatalog(db, id, query, user, { forAgent: action === 'agent-search' });
   }
   if (area === 'catalog' && action === 'assistant-capabilities' && method === 'GET' && Object.hasOwn(catalogReadActions, id)) {
     requireAction(user, catalogReadActions[id]);

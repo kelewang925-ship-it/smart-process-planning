@@ -1,0 +1,127 @@
+import { expect, test } from 'vitest';
+import { buildCadSnapshot, reviewManufacturingRequirement } from './cadResultSnapshot.js';
+import { manufacturingPlanningFacts } from './manufacturingModel.js';
+import { reviewedTextValue, validManufacturingValue } from './manufacturingValues.js';
+import { preparePlanningConditions } from './processPlanningInput.js';
+
+const job = { jobId: 'job', inputKind: 'STEP', fileName: 'part.step' };
+const user = { person: { id: 'U1', name: '审核员' } };
+const digest = 'a'.repeat(64);
+const feature = (id, faceIds, extra = {}) => ({ id, faceIds, type: id, scope: 'part', status: 'confirmed',
+  definition: { code: 'SHAFT_EXTERNAL_CYLINDER' }, ...extra });
+const features = [feature('parent', ['F1', 'F2'], { childFeatureIds: ['child'] }), feature('child', ['F2'])];
+const mapped = faceIds => faceIds.map(id => ({ mappingStatus: 'exact', faceIds: [id] }));
+const datum = label => ({ annotationId: 'datum-' + label, annotationType: 'datum', datum: { label, modifiers: [] },
+  references: mapped([label === 'A' ? 'F1' : 'F2']) });
+const tolerance = { annotationId: 'tol', annotationType: 'geometric_tolerance', references: mapped(['F1', 'F2']),
+  geometricTolerance: { type: 'Coaxiality', unit: 'mm', value: 0, datumSystem: [
+    { datumAnnotationId: 'datum-B', label: 'B', order: 1, modifiers: ['MMC'] },
+    { datumAnnotationId: 'datum-A', label: 'A', order: 2, modifiers: [] },
+  ] } };
+const base = { features, geometry: [{ id: 'F1' }, { id: 'F2' }], unit: 'mm',
+  pmi: { annotations: [], stepSha256: digest, status: 'parsed' } };
+const snapshot = (result, review, folder) => buildCadSnapshot(job, result, review, folder).manufacturingModel;
+const audit = (result, review, id, input) => reviewManufacturingRequirement(result, review, user,
+  { requirementId: id, status: 'confirmed', value: id, reason: '核对原始设计证据', ...input }, undefined, job.jobId);
+
+test('keeps zero, negative deviations, fit case and explicit dimensional units', () => {
+  const v = { dimensionType: 'diameter', nominalValue: 0, lowerDeviation: -0.02, upperDeviation: 0, unit: 'mm' };
+  expect(validManufacturingValue('dimensional_size', v)).toBe(true);
+  expect(validManufacturingValue('dimensional_size', { ...v, lowerDeviation: 0.02 })).toBe(false);
+  expect(validManufacturingValue('dimensional_size', { ...v, unit: 'um' })).toBe(false);
+  expect(validManufacturingValue('dimensional_size', { ...v, hasFitDesignation: true })).toBe(false);
+  expect(reviewedTextValue('dimensional_size', '⌀40 H7 mm').fitDesignation).toBe('H7');
+  expect(reviewedTextValue('dimensional_size', '⌀40 h7 mm').fitDesignation).toBe('h7');
+  expect(reviewedTextValue('dimensional_size', '0 °')).toMatchObject({ nominalValue: 0, unit: 'deg', dimensionType: 'angle' });
+  expect(reviewedTextValue('surface_roughness', '0.8')).toBeNull();
+  expect(reviewedTextValue('surface_roughness', 'Ra 0.8')).toBeNull();
+  expect(reviewedTextValue('surface_roughness', 'Ra 0 μm')).toMatchObject({ value: 0, unit: 'um' });
+  expect(() => preparePlanningConditions({ batchSize: '0' })).toThrow();
+  expect(() => preparePlanningConditions({ blank: '锻件' })).toThrow();
+  expect(preparePlanningConditions().blank).toMatchObject({ type: null, dimensionsMm: null });
+});
+
+test('keeps compound children and cross-feature tolerances, with ordered and validated datums', () => {
+  const result = { ...base, pmi: { ...base.pmi, annotations: [datum('A'), datum('B'), tolerance] } };
+  const start = { revision: 0, features };
+  const reviewed = audit(result, start, 'tol', {
+    candidateId: 'tol:native', target: { scopeType: 'multi_feature', faceIds: ['F1', 'F2'], featureIds: ['parent', 'child'] },
+  });
+  expect(snapshot(result, reviewed).validation.blockingIssues).toContainEqual({ code: 'DATUM_REFERENCE_UNRESOLVED', severity: 'error', ref: 'tol' });
+  const ready = audit(result, audit(result, reviewed, 'datum-A', { candidateId: 'datum-A:native' }),
+    'datum-B', { candidateId: 'datum-B:native' });
+  const facts = manufacturingPlanningFacts(snapshot(result, ready));
+  expect(facts.features).toEqual([expect.objectContaining({ id: 'parent', machiningRoot: true }),
+    expect.objectContaining({ id: 'child', machiningRoot: false })]);
+  expect(facts.requirements.find(row => row.id === 'tol')).toMatchObject({ scope: 'multi_feature', featureIds: ['child', 'parent'],
+    normalizedValue: { value: 0, datumReferences: [{ label: 'B', modifiers: ['MMC'] }, { label: 'A' }] } });
+  expect(facts.datums.map(row => row.label)).toEqual(['A', 'B']);
+});
+
+test('retains alternate graphic evidence and invalidates a decision when rule or job changes', () => {
+  const annotation = { annotationId: 'rough', presentation: { name: 'same', sourceCategory: 'surface roughness' },
+    parseStatus: 'graphic_only', references: mapped(['F1']) };
+  const candidate = value => ({ candidateId: 'candidate-' + value, annotationId: 'rough', sourceJobId: job.jobId, stepSha256: digest,
+    status: 'confirmed', kind: 'surface_roughness', ruleVersion: '1', normalizedValue: { parameter: 'Ra', value, unit: 'um' } });
+  const annotations = [annotation, { ...annotation, annotationId: 'distinct' }];
+  const result = { ...base, pmi: { ...base.pmi, annotations, manufacturingCandidates: [candidate(1), candidate(2)] } };
+  const start = { revision: 0, features };
+  const pending = snapshot(result, start);
+  expect(pending.requirements.map(row => row.id)).toEqual(['rough', 'distinct']);
+  expect(pending.requirements[0]).toMatchObject({ conflict: true, confirmationStatus: 'pending', systemRequired: true });
+  expect(pending.requirements[0].candidates.every(row => row.status === 'pending')).toBe(true);
+  expect(() => audit(result, start, 'rough', { candidateId: 'candidate-1' })).toThrow();
+  const reviewed = audit(result, start, 'rough', { candidateId: 'candidate-1', resolveConflict: true });
+  expect(snapshot(result, reviewed).requirements[0]).toMatchObject({ conflict: false, confirmationStatus: 'confirmed' });
+  const change = { ...result, pmi: { ...result.pmi, manufacturingCandidates: [{ ...candidate(1), ruleVersion: '2' }, candidate(2)] } };
+  expect(snapshot(change, reviewed).requirements[0]).toMatchObject({ evidenceChanged: true, confirmationStatus: 'pending' });
+  const changedSource = buildCadSnapshot({ ...job, jobId: 'reparse' }, result, reviewed).manufacturingModel;
+  expect(changedSource.requirements.every(row => row.confirmationStatus === 'pending')).toBe(true);
+  expect(changedSource.requirements.find(row => row.id === 'gpmi:candidate-1').candidates[0].evidenceStatus).toBe('source_mismatch');
+});
+
+test('keeps independent CATIA IDs and preserves CATPart conversion traceability', () => {
+  const folder = { partNumber: 'PN', features: [{ id: 'external' }], pmi: [{ id: 'P', name: 'parent', kind: 'surface_roughness',
+    associated_feature_ids: ['external'] }], requirements: { material: { name: 'Steel' } } };
+  const result = { ...base, shaftProfile: { axis: [1, 0, 0] }, topology: { edges: [] }, cavityConnectivity: {} };
+  const pack = buildCadSnapshot({ ...job, inputKind: 'CATIA_FOLDER' }, result, { revision: 0, features }, folder);
+  expect(pack.catia.features).toEqual(folder.features);
+  expect(pack.manufacturingModel.requirements[0]).toMatchObject({ sourceFeatureIds: ['external'], featureIds: [],
+    scope: 'unresolved', confirmationStatus: 'pending' });
+  expect(pack.manufacturingModel.part.material).toBeNull();
+  expect(pack.manufacturingModel.globalRequirements).toEqual(['catia:requirements:material:0']);
+  const converted = buildCadSnapshot({ ...job, inputKind: 'CATPART', artifactHashes: {
+    original: 'b'.repeat(64), step: digest, model: 'c'.repeat(64),
+  } }, result, { revision: 0, features }).manufacturingModel;
+  expect(converted.source).toMatchObject({ format: 'CATPART', originalSha256: 'b'.repeat(64), stepSha256: digest });
+  expect(converted.assets).toMatchObject({ source: { ref: 'source.CATPart' }, topology: { ref: 'result.json#/topology' },
+    cavityConnectivity: { ref: 'result.json#/cavityConnectivity' } });
+});
+
+test('marks invalid references, duplicate IDs and omitted review reasons as blocking', () => {
+  const brokenFeatures = [feature('a', ['missing']), feature('a', ['F2'], { childFeatureIds: ['a', 'b'] })];
+  const output = snapshot(base, { revision: 0, features: brokenFeatures, ignored: [{ id: 'F1', reason: '' }] });
+  expect(output.validation.blockingIssues.map(row => row.code)).toEqual(expect.arrayContaining([
+    'INVALID_FEATURE_REFERENCE', 'DUPLICATE_ID', 'FEATURE_CYCLE', 'INVALID_IGNORED_FACE',
+  ]));
+  expect(() => audit(base, { revision: 0, features }, 'feature:parent:roughness', {
+    status: 'not_applicable', reason: '',
+  })).toThrow();
+});
+
+
+test('uses cavity topology only when each node maps to one confirmed machining feature', () => {
+  const machining = [feature('bore-1', ['F1']), feature('bore-2', ['F2'])];
+  const result = { ...base, features: machining, cavityConnectivity: {
+    nodes: [{ id: 'source-a', faceIds: ['F1'] }, { id: 'source-b', faceIds: ['F2'] }],
+    connections: [{ nodeIds: ['source-a', 'source-b'], kind: 'intersection', edgeIds: ['E1'] }],
+  } };
+  const proven = snapshot(result, { revision: 1, features: machining });
+  expect(manufacturingPlanningFacts(proven).relations[0]).toMatchObject({
+    featureIds: ['bore-1', 'bore-2'], kind: 'intersection', edgeIds: ['E1'], status: 'confirmed',
+  });
+  const ambiguous = snapshot(result, { revision: 2, features: [...machining, feature('second-match', ['F1'])] });
+  expect(ambiguous.relations[0]).toMatchObject({ status: 'geometry_reference', nodeIds: ['source-a', 'source-b'] });
+  expect(manufacturingPlanningFacts(ambiguous).relations).toEqual([]);
+});
+

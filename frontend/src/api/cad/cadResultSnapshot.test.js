@@ -17,7 +17,7 @@ test('holds OCR and graphical values until independently reviewed', () => {
   expect(pending.stepPmi.annotations[0].presentation).not.toHaveProperty('polylines');
   const review = reviewManufacturingRequirement(result, initial, user, {
     requirementId: 'PMI:#7', status: 'confirmed', value: 'Ra 1.6 μm', reason: '与 CATIA 原图核对', required: true,
-  });
+  }, undefined, job.jobId);
   expect(review.features[0].status).toBe('confirmed');
   const saved = buildCadSnapshot(job, result, review);
   expect(releasedCadFacts(saved).requirements[0]).toMatchObject({ value: 'Ra 1.6 μm', featureIds: ['M1'], reason: '与 CATIA 原图核对' });
@@ -27,6 +27,6 @@ test('holds OCR and graphical values until independently reviewed', () => {
 test('requires evidence for verified values and separates critical pending items', () => {
   const current = { revision: 0, features: [feature], ignored: [] };
   expect(() => reviewManufacturingRequirement(result, current, user, { requirementId: 'PMI:#7', status: 'confirmed', value: 'Ra 1.6' })).toThrow();
-  const review = reviewManufacturingRequirement(result, current, user, { requirementId: 'PMI:#7', status: 'pending', required: true });
+  const review = reviewManufacturingRequirement(result, current, user, { requirementId: 'PMI:#7', status: 'pending', required: true }, undefined, job.jobId);
   expect(buildCadSnapshot(job, result, review).requirements[0]).toMatchObject({ required: true, status: 'pending' });
 });

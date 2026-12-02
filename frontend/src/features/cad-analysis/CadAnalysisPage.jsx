@@ -12,7 +12,7 @@ import { activeCadFeatures, isManufacturingFeature, isPartFeature, isUsedGeometr
 import { featureDefinitions, featureSchema } from '../../api/cad/featureDefinitions';
 import { GenerationPlan, ManufacturingTable, RoleBindingDialog } from './ManufacturingReview';
 import CadAssistantPanel from './CadAssistantPanel';
-import { manufacturingRequirements, requirementLabels } from '../../api/cad/cadRequirements';
+import { manualRequirement, manufacturingRequirements } from '../../api/cad/cadRequirements';
 import { RequirementDialog, RequirementTable } from './RequirementReview';
 import './cad-analysis.css';
 
@@ -615,12 +615,12 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate }) {
   const requirementRows = useMemo(() => {
     if (!result) return noRows;
     const byId = new Map(pmiAnnotations.map(row => [row.annotationId, row]));
-    return manufacturingRequirements(result, job?.review, folderData).map(row => {
+    return manufacturingRequirements(result, job?.review, folderData, job?.jobId).map(row => {
       const annotation = byId.get(row.id);
       return { ...row, preview: Boolean(annotation?.presentation?.polylines?.length),
         enteredValue: row.enteredValue ?? (annotation && hasStepPmiValue(annotation) ? stepPmiValue(annotation) : undefined) };
     });
-  }, [result, pmiAnnotations, job?.review, folderData]);
+  }, [result, pmiAnnotations, job?.review, job?.jobId, folderData]);
   const pendingRequirements = requirementRows.filter(row => row.status === 'pending');
   const selectionFaces = picked.length ? picked : (selectedRole ? feature?.faceRoles?.[selectedRole] : feature?.faceIds)
     ?? (importedRow?.family === 'stepProfile' ? importedRow.item.faceIds : noRows);
@@ -843,7 +843,11 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate }) {
     if (!canOperate || !result || !jobId || saving || reparsing) return;
     setSaving(true);
     try {
-      const record = await api(jobEndpoint('POST', jobId, 'save-result'), { data: { expectedRevision: job.review?.revision ?? 0 } });
+      const canPublishFeatures = manufacturing.some(row => row.status === 'confirmed')
+        && manufacturing.every(row => ['confirmed', 'rejected'].includes(row.status));
+      const record = await api(jobEndpoint('POST', jobId, 'save-result'), {
+        data: { expectedRevision: job.review?.revision ?? 0, draft: !canPublishFeatures },
+      });
       setSaveOpen(false);
       message.success('已保存到零件解析档案');
       navigate(`/cad-results/${encodeURIComponent(record.id)}`);
@@ -852,10 +856,8 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate }) {
   }
 
   function addRequirement(row, kind) {
-    const id = `feature:${row.id}:${kind}`;
-    setRequirement(requirementRows.find(item => item.id === id) ?? {
-      id, kind, source: 'manual', name: `${featureName(row)} · ${requirementLabels[kind]}`, status: 'pending', enteredValue: row.requirements?.[kind],
-    });
+    const manual = manualRequirement({ ...row, name: featureName(row) }, kind);
+    setRequirement(requirementRows.find(item => item.id === manual.id) ?? { ...manual, status: 'pending' });
   }
 
   const mapColumns = [
@@ -1017,7 +1019,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate }) {
       onClose={() => setRequirement(null)} onSave={values => saveReview('reviewManufacturingRequirement', values)} />}
     <Modal title="保存到零件解析档案" open={saveOpen} onCancel={() => setSaveOpen(false)} onOk={saveAnalysisResult}
       okText="保存" confirmLoading={saving}>
-      <p>保存当前审核版本。{pendingRequirements.length} 项待核制造要求将随版本保留。</p>
+      <p>保存当前审核版本。{pendingRequirements.length} 项待核制造要求将随版本保留。存在阻断项时保存为草稿。</p>
       <Button type="link" onClick={() => { setSaveOpen(false); showBottomTab('requirements'); }}>查看制造要求</Button>
     </Modal>
     <Modal title="上传 CAD 模型" open={upload} footer={null} onCancel={() => setUpload(false)} destroyOnHidden>
