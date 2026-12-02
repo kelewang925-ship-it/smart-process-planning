@@ -336,6 +336,39 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
   .tree{max-height:300px}
 }
 
+/* 放大视图：树固定左、查看器占满、属性卡固定右 */
+.fbar .cell.fbig{padding:0 12px;border-right:0;align-items:center;justify-content:center;gap:0}
+.fbar .fbig .btn{height:30px;font-size:12.5px;padding:0 11px;box-shadow:0 1px 2px rgba(22,119,255,.22)}
+.bigbar{display:none}
+.mlay.big{position:fixed;inset:0;z-index:1200;margin:0;padding:0;gap:0;background:#fff;
+  grid-template-columns:292px minmax(0,1fr) 372px;grid-template-rows:46px minmax(0,1fr);align-items:stretch}
+.mlay.big>aside,.mlay.big>section{display:flex;flex-direction:column;height:100%;min-height:0;margin-top:0;
+  border:0;border-radius:0;border-right:1px solid var(--line);overflow:hidden}
+.mlay.big #treepane{grid-column:1;grid-row:2}
+.mlay.big #vpane{grid-column:2;grid-row:2}
+.mlay.big #rpane{grid-column:3;grid-row:2;border-right:0}
+.mlay.big .bigbar{display:flex;grid-column:1/-1;grid-row:1;align-items:center;justify-content:space-between;
+  gap:12px;padding:0 14px;border-bottom:1px solid var(--line);background:#fff;min-width:0}
+.bigbar .bt{display:flex;align-items:baseline;gap:9px;min-width:0}
+.bigbar .bt b{font-size:13px;font-weight:600;color:#1d2d44;white-space:nowrap}
+.bigbar .bt span{font-size:12px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bigbar .br{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+.bigbar kbd{font-family:inherit;font-size:11px;color:#5a6b80;background:#f4f7fb;border:1px solid #dde5ef;
+  border-bottom-width:2px;border-radius:4px;padding:0 5px;line-height:18px}
+.mlay.big .tree{flex:1;max-height:none;overflow:auto}
+.mlay.big .vwrap{flex:1;height:auto;border-radius:0}
+.mlay.big .dbox{flex:1;max-height:none;overflow:auto}
+.mlay.big .chat{flex:1;height:auto;min-height:0}
+.mlay.big .p-h{padding:12px 16px}
+.mlay.big .tree-foot{flex:0 0 auto}
+@media (max-width:1440px){.mlay.big{grid-template-columns:252px minmax(0,1fr) 330px}}
+@media (max-width:1180px){.mlay.big{grid-template-columns:224px minmax(0,1fr) 296px}}
+@media (max-width:900px){
+  .mlay.big{grid-template-columns:minmax(0,1fr)}
+  .mlay.big #treepane,.mlay.big #rpane{display:none}
+}
+body.bigopen{overflow:hidden}
+
 /* 特征树 */
 .tree{padding:8px;max-height:500px;overflow:auto}
 .tghead{display:flex;align-items:center;gap:6px;padding:11px 8px 5px;font-size:11.5px;color:var(--subtle);letter-spacing:.03em;cursor:pointer;user-select:none;border-radius:4px}
@@ -670,8 +703,8 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
 
 <div class="fbar" id="fbar"></div>
 
-<div class="mlay">
-  <aside class="panel">
+<div class="mlay" id="mlay">
+  <aside class="panel" id="treepane">
     <div class="p-h"><h2>特征树</h2><span class="aux" id="treeCnt">—</span></div>
     <div class="seg" id="treeSeg">
       <button class="on" data-v="geo" onclick="setTreeView('geo')">几何特征</button>
@@ -681,7 +714,7 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
     <div class="tree-foot" id="treeFoot"></div>
   </aside>
 
-  <section class="panel">
+  <section class="panel" id="vpane">
     <div class="p-h">
       <div><h2>三维查看器</h2><span class="sub" id="vsub">model.glb · 逐面网格 · 面映射已校验</span></div>
       <div class="aux" id="vstat">—</div>
@@ -731,6 +764,14 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
       </div>
     </div>
   </aside>
+
+  <div class="bigbar" id="bigbar">
+    <div class="bt"><b>三维模型解析</b><span id="bigsub">放大视图 · 面 18 · 三角面 5,384</span></div>
+    <div class="br">
+      <span class="aux" style="font-size:11.5px">拖动旋转 · 滚轮缩放 · 单击选面 · <kbd>Esc</kbd> 退出</span>
+      <button class="btn sm" onclick="toggleBig(false)">还原视图</button>
+    </div>
+  </div>
 </div>
 
 <div class="panel" style="margin-top:14px">
@@ -2066,6 +2107,30 @@ function contract(){
 function MSTATE_OK(){ return MFSTATE==='generated'&&MF&&MF.instances&&MF.instances.length; }
 
 /* ---------- 顶栏 / 上传 / 确认 ---------- */
+var BIG=false;
+var ICON_BIG='<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2H2v4M10 2h4v4M14 10v4h-4M2 10v4h4"/></svg>';
+function toggleBig(on){
+  BIG=(on===undefined)?!BIG:!!on;
+  const lay=document.getElementById('mlay');
+  if(!lay) return;
+  lay.classList.toggle('big',BIG);
+  document.body.classList.toggle('bigopen',BIG);
+  const b=document.getElementById('btnBig');
+  if(b) b.innerHTML=ICON_BIG+(BIG?'还原视图':'放大');
+  if(BIG){
+    const bs=document.getElementById('bigsub'), vs=document.getElementById('vstat');
+    if(bs&&vs) bs.textContent='放大视图 · '+vs.textContent;
+    toast('已放大 · 特征树在左、属性卡在右，按 Esc 还原');
+  }
+  requestAnimationFrame(()=>{ fit(); render(); });
+  setTimeout(()=>{ fit(); render(); },160);
+}
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Escape'||!BIG) return;
+  const l=document.getElementById('layer');
+  if(l&&l.classList.contains('on')) return;
+  e.preventDefault(); toggleBig(false);
+},true);
 function renderFbar(){
   const m=DB.model;
   const snap=window.__snap;
@@ -2080,7 +2145,9 @@ function renderFbar(){
     +(MSTATE_OK()?(MF.instances.length+' 项 · 已确认 '+MF.instances.filter(x=>x.status==='confirmed').length)
                   :'<span class="warnx">未生成</span>')+'</span></div>'
     +'<div class="cell"><span class="k">引擎链路</span><span class="v mono" style="font-size:12px">'+esc(m.engine)+'</span></div>'
-    +'<div class="cell"><span class="k">耗时</span><span class="v">'+esc(m.elapsed)+'</span></div>';
+    +'<div class="cell"><span class="k">耗时</span><span class="v">'+esc(m.elapsed)+'</span></div>'
+    +'<div class="cell fbig"><button class="btn sm pri" id="btnBig" onclick="toggleBig()" title="放大查看三维模型（全屏）">'
+    +ICON_BIG+(BIG?'还原视图':'放大')+'</button></div>';
 }
 function openUpload(){
   modal('上传 CATIA 零件',
