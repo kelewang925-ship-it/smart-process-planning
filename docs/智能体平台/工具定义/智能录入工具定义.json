@@ -1,0 +1,1056 @@
+{
+  "schemaVersion": "1.0.0",
+  "status": "DESIGN_ONLY",
+  "notes": "逻辑契约，不是可直接发布的动态MCP工具；inputSchema对应平台parameters，outputSchema由业务网关验证。executorRef未确认，全部默认禁用。",
+  "tools": [
+    {
+      "toolCode": "search_related_knowledge",
+      "toolName": "查询关联制造知识",
+      "description": "查询关联制造知识",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CATALOG_INTAKE"
+      ],
+      "permissionPolicy": "knowledge.read + 范围",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/localCatalog.js / searchVisibleCatalog",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "recordId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "nextCursor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "validate_knowledge_relation",
+      "toolName": "检查知识引用及循环关联",
+      "description": "检查知识引用及循环关联",
+      "version": "1.0.0",
+      "operationType": "CHECK",
+      "allowedAgents": [
+        "CATALOG_INTAKE"
+      ],
+      "permissionPolicy": "knowledge.write + 引用读权限",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "待实现",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "recordId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "relatedIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          },
+          "schemaVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "relatedIds",
+          "schemaVersion"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "valid": {
+                    "type": "boolean"
+                  },
+                  "errors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "missing": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "maxItems": 100
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "validate_rule_expression",
+      "toolName": "校验规则条件、动作及字段白名单",
+      "description": "校验规则条件、动作及字段白名单",
+      "version": "1.0.0",
+      "operationType": "CHECK",
+      "allowedAgents": [
+        "CATALOG_INTAKE"
+      ],
+      "permissionPolicy": "rule.write + 引用范围",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "规则业务引擎契约待核",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "conditions": {
+            "type": "object",
+            "maxProperties": 100,
+            "additionalProperties": true
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "maxProperties": 100,
+              "additionalProperties": true
+            },
+            "maxItems": 100
+          },
+          "schemaVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "conditions",
+          "actions",
+          "schemaVersion"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "valid": {
+                    "type": "boolean"
+                  },
+                  "errors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "missing": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "maxItems": 100
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "detect_rule_conflicts",
+      "toolName": "检查规则冲突、重复及适用范围",
+      "description": "检查规则冲突、重复及适用范围",
+      "version": "1.0.0",
+      "operationType": "CHECK",
+      "allowedAgents": [
+        "CATALOG_INTAKE"
+      ],
+      "permissionPolicy": "rule.write + rule.read",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "待实现",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "conditions": {
+            "type": "object",
+            "maxProperties": 100,
+            "additionalProperties": true
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "maxProperties": 100,
+              "additionalProperties": true
+            },
+            "maxItems": 100
+          },
+          "scope": {
+            "type": "object",
+            "maxProperties": 100,
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "conditions",
+          "actions",
+          "scope"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "conflicts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "coverage": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "simulate_rule_execution",
+      "toolName": "隔离样例模拟规则，不产生生产变更",
+      "description": "隔离样例模拟规则，不产生生产变更",
+      "version": "1.0.0",
+      "operationType": "ANALYZE",
+      "allowedAgents": [
+        "CATALOG_INTAKE"
+      ],
+      "permissionPolicy": "rule.write + 测试数据读取权",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "规则引擎待联调",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "ruleDraft": {
+            "type": "object",
+            "maxProperties": 100,
+            "additionalProperties": true
+          },
+          "testCases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "maxProperties": 100,
+              "additionalProperties": true
+            },
+            "maxItems": 50
+          }
+        },
+        "required": [
+          "testCases"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "results": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 50
+                  },
+                  "passed": {
+                    "type": "boolean"
+                  },
+                  "engineVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_rule_dependencies",
+      "toolName": "读取规则依赖",
+      "description": "读取规则依赖",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CATALOG_INTAKE"
+      ],
+      "permissionPolicy": "rule.read + 关联对象范围",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "待实现",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "ruleId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "dependencies": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "search_resource_capabilities",
+      "toolName": "按真实能力匹配资源",
+      "description": "按真实能力匹配资源",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CATALOG_INTAKE"
+      ],
+      "permissionPolicy": "resource.read + 范围",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/localResources.js / matchResources；POST /api/v1/resources/matches",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "categoryCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "specification": {
+            "type": "object",
+            "maxProperties": 100,
+            "additionalProperties": true
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          },
+          "featureCodes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          },
+          "material": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "categoryCode"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "nextCursor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "validate_resource_parameters",
+      "toolName": "校验资源模板参数与能力证据",
+      "description": "校验资源模板参数与能力证据",
+      "version": "1.0.0",
+      "operationType": "CHECK",
+      "allowedAgents": [
+        "CATALOG_INTAKE"
+      ],
+      "permissionPolicy": "resource.write + 范围",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/localResources.js + frontend/src/api/localCatalogSchema.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "categoryCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "recordId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "values": {
+            "type": "object",
+            "maxProperties": 100,
+            "additionalProperties": true
+          },
+          "schemaVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "sourceRefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "categoryCode",
+          "schemaVersion",
+          "values"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "valid": {
+                    "type": "boolean"
+                  },
+                  "errors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "missing": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "maxItems": 100
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_resource_dependencies",
+      "toolName": "读取资源引用及变更影响",
+      "description": "读取资源引用及变更影响",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CATALOG_INTAKE"
+      ],
+      "permissionPolicy": "resource.read + 引用对象范围",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/localResources.js；现有分类引用不等于记录引用，待补",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "recordId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "recordId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "dependencies": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "blocked": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

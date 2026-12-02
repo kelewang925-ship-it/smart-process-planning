@@ -1,0 +1,310 @@
+{
+  "version": "1.0.0",
+  "status": "DESIGN_ONLY",
+  "skills": [
+    {
+      "agentKind": "CATALOG_INTAKE",
+      "name": "library-navigation",
+      "dirName": "library-navigation",
+      "path": "技能定义/智能录入/library-navigation/SKILL.md",
+      "toolCodes": [
+        "get_current_user_context",
+        "get_library_categories",
+        "get_category_schema",
+        "search_library_records",
+        "count_library_records",
+        "get_library_record_detail",
+        "check_operation_permission"
+      ],
+      "releaseStatus": "DESIGN_ONLY"
+    },
+    {
+      "agentKind": "CATALOG_INTAKE",
+      "name": "knowledge-maintenance",
+      "dirName": "knowledge-maintenance",
+      "path": "技能定义/智能录入/knowledge-maintenance/SKILL.md",
+      "toolCodes": [
+        "check_operation_permission",
+        "get_library_categories",
+        "get_category_schema",
+        "search_library_records",
+        "get_library_record_detail",
+        "validate_record_data",
+        "check_duplicate_records",
+        "preview_library_change",
+        "commit_library_change",
+        "get_change_status",
+        "search_related_knowledge",
+        "validate_knowledge_relation",
+        "get_change_history"
+      ],
+      "releaseStatus": "DESIGN_ONLY"
+    },
+    {
+      "agentKind": "CATALOG_INTAKE",
+      "name": "rule-maintenance",
+      "dirName": "rule-maintenance",
+      "path": "技能定义/智能录入/rule-maintenance/SKILL.md",
+      "toolCodes": [
+        "check_operation_permission",
+        "get_library_categories",
+        "get_category_schema",
+        "search_library_records",
+        "get_library_record_detail",
+        "validate_record_data",
+        "check_duplicate_records",
+        "preview_library_change",
+        "commit_library_change",
+        "get_change_status",
+        "validate_rule_expression",
+        "detect_rule_conflicts",
+        "simulate_rule_execution",
+        "get_rule_dependencies",
+        "get_change_history"
+      ],
+      "releaseStatus": "DESIGN_ONLY"
+    },
+    {
+      "agentKind": "CATALOG_INTAKE",
+      "name": "resource-maintenance",
+      "dirName": "resource-maintenance",
+      "path": "技能定义/智能录入/resource-maintenance/SKILL.md",
+      "toolCodes": [
+        "check_operation_permission",
+        "get_library_categories",
+        "get_category_schema",
+        "search_library_records",
+        "get_library_record_detail",
+        "validate_record_data",
+        "check_duplicate_records",
+        "preview_library_change",
+        "commit_library_change",
+        "get_change_status",
+        "count_library_records",
+        "search_resource_capabilities",
+        "validate_resource_parameters",
+        "get_resource_dependencies",
+        "get_change_history"
+      ],
+      "releaseStatus": "DESIGN_ONLY"
+    },
+    {
+      "agentKind": "CATALOG_INTAKE",
+      "name": "data-validation",
+      "dirName": "data-validation",
+      "path": "技能定义/智能录入/data-validation/SKILL.md",
+      "toolCodes": [
+        "check_operation_permission",
+        "get_library_categories",
+        "get_category_schema",
+        "get_library_record_detail",
+        "validate_record_data",
+        "check_duplicate_records",
+        "validate_knowledge_relation",
+        "validate_rule_expression",
+        "validate_resource_parameters"
+      ],
+      "releaseStatus": "DESIGN_ONLY"
+    },
+    {
+      "agentKind": "CATALOG_INTAKE",
+      "name": "batch-import",
+      "dirName": "batch-import",
+      "path": "技能定义/智能录入/batch-import/SKILL.md",
+      "toolCodes": [
+        "check_operation_permission",
+        "get_library_categories",
+        "get_category_schema",
+        "preview_batch_import",
+        "commit_library_change",
+        "get_change_status"
+      ],
+      "releaseStatus": "DESIGN_ONLY"
+    },
+    {
+      "agentKind": "CATALOG_INTAKE",
+      "name": "change-control",
+      "dirName": "change-control",
+      "path": "技能定义/智能录入/change-control/SKILL.md",
+      "toolCodes": [
+        "get_current_user_context",
+        "check_operation_permission",
+        "get_library_record_detail",
+        "validate_record_data",
+        "preview_library_change",
+        "commit_library_change",
+        "get_change_status",
+        "get_change_history"
+      ],
+      "releaseStatus": "DESIGN_ONLY"
+    },
+    {
+      "agentKind": "CAD_ANALYSIS",
+      "name": "model-analysis",
+      "dirName": "model-analysis",
+      "path": "技能定义/解析助手/model-analysis/SKILL.md",
+      "toolCodes": [
+        "get_current_parse_task",
+        "get_model_metadata",
+        "get_model_geometry_summary",
+        "get_parse_result",
+        "get_parse_errors"
+      ],
+      "releaseStatus": "DESIGN_ONLY"
+    },
+    {
+      "agentKind": "CAD_ANALYSIS",
+      "name": "geometry-analysis",
+      "dirName": "geometry-analysis",
+      "path": "技能定义/解析助手/geometry-analysis/SKILL.md",
+      "toolCodes": [
+        "get_current_parse_task",
+        "get_selected_geometry",
+        "get_face_detail",
+        "get_face_adjacency",
+        "get_model_geometry_summary",
+        "get_model_faces",
+        "get_model_edges",
+        "get_topology_subgraph",
+        "get_model_section",
+        "get_model_snapshot"
+      ],
+      "releaseStatus": "DESIGN_ONLY"
+    },
+    {
+      "agentKind": "CAD_ANALYSIS",
+      "name": "feature-recognition",
+      "dirName": "feature-recognition",
+      "path": "技能定义/解析助手/feature-recognition/SKILL.md",
+      "toolCodes": [
+        "get_current_parse_task",
+        "get_selected_geometry",
+        "get_face_detail",
+        "get_face_adjacency",
+        "get_feature_definitions",
+        "get_recognized_features",
+        "get_feature_detail",
+        "get_recognition_evidence",
+        "match_feature_definition",
+        "get_topology_subgraph",
+        "propose_feature_correction",
+        "check_parse_operation_permission"
+      ],
+      "releaseStatus": "DESIGN_ONLY"
+    },
+    {
+      "agentKind": "CAD_ANALYSIS",
+      "name": "pmi-analysis",
+      "dirName": "pmi-analysis",
+      "path": "技能定义/解析助手/pmi-analysis/SKILL.md",
+      "toolCodes": [
+        "get_current_parse_task",
+        "get_raw_pmi_data",
+        "get_semantic_pmi_data",
+        "get_pmi_geometry_relation",
+        "get_unresolved_pmi",
+        "validate_pmi_semantics",
+        "check_parse_operation_permission",
+        "propose_pmi_correction"
+      ],
+      "releaseStatus": "DESIGN_ONLY"
+    },
+    {
+      "agentKind": "CAD_ANALYSIS",
+      "name": "feature-association",
+      "dirName": "feature-association",
+      "path": "技能定义/解析助手/feature-association/SKILL.md",
+      "toolCodes": [
+        "get_current_parse_task",
+        "get_raw_pmi_data",
+        "get_semantic_pmi_data",
+        "get_pmi_geometry_relation",
+        "get_recognized_features",
+        "get_feature_detail",
+        "get_face_detail",
+        "validate_pmi_semantics",
+        "check_parse_operation_permission",
+        "propose_pmi_feature_mapping"
+      ],
+      "releaseStatus": "DESIGN_ONLY"
+    },
+    {
+      "agentKind": "CAD_ANALYSIS",
+      "name": "parse-diagnosis",
+      "dirName": "parse-diagnosis",
+      "path": "技能定义/解析助手/parse-diagnosis/SKILL.md",
+      "toolCodes": [
+        "get_current_parse_task",
+        "get_selected_geometry",
+        "get_face_detail",
+        "get_face_adjacency",
+        "get_parse_result",
+        "get_parse_errors",
+        "get_recognition_evidence",
+        "get_unresolved_pmi",
+        "check_parse_operation_permission",
+        "preview_parse_result_change",
+        "commit_parse_result_change",
+        "get_parse_change_status",
+        "run_feature_recognition"
+      ],
+      "releaseStatus": "DESIGN_ONLY"
+    },
+    {
+      "agentKind": "CAD_ANALYSIS",
+      "name": "unknown-feature-discovery",
+      "dirName": "unknown-feature-discovery",
+      "path": "技能定义/解析助手/unknown-feature-discovery/SKILL.md",
+      "toolCodes": [
+        "get_current_parse_task",
+        "get_selected_geometry",
+        "get_face_detail",
+        "get_face_adjacency",
+        "get_unrecognized_geometry",
+        "get_feature_definitions",
+        "get_recognized_features",
+        "get_recognition_evidence",
+        "get_topology_subgraph",
+        "match_feature_definition",
+        "check_parse_operation_permission",
+        "preview_parse_result_change",
+        "submit_feature_candidate",
+        "get_parse_change_status"
+      ],
+      "releaseStatus": "DESIGN_ONLY"
+    },
+    {
+      "agentKind": "CAD_ANALYSIS",
+      "name": "manufacturing-data-integration",
+      "dirName": "manufacturing-data-integration",
+      "path": "技能定义/解析助手/manufacturing-data-integration/SKILL.md",
+      "toolCodes": [
+        "get_current_parse_task",
+        "get_parse_result",
+        "get_manufacturing_data_package",
+        "validate_manufacturing_data_package",
+        "get_semantic_pmi_data",
+        "get_recognized_features",
+        "get_unresolved_pmi"
+      ],
+      "releaseStatus": "DESIGN_ONLY"
+    },
+    {
+      "agentKind": "CAD_ANALYSIS",
+      "name": "parse-quality-check",
+      "dirName": "parse-quality-check",
+      "path": "技能定义/解析助手/parse-quality-check/SKILL.md",
+      "toolCodes": [
+        "get_current_parse_task",
+        "get_model_geometry_summary",
+        "get_recognized_features",
+        "get_recognition_evidence",
+        "get_unresolved_pmi",
+        "validate_pmi_semantics",
+        "validate_manufacturing_data_package",
+        "get_parse_errors"
+      ],
+      "releaseStatus": "DESIGN_ONLY"
+    }
+  ]
+}

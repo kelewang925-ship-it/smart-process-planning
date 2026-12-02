@@ -1,0 +1,4470 @@
+{
+  "schemaVersion": "1.0.0",
+  "status": "DESIGN_ONLY",
+  "notes": "逻辑契约，不是可直接发布的动态MCP工具；inputSchema对应平台parameters，outputSchema由业务网关验证。executorRef未确认，全部默认禁用。",
+  "tools": [
+    {
+      "toolCode": "get_current_parse_task",
+      "toolName": "读取服务端绑定的解析任务及版本",
+      "description": "读取服务端绑定的解析任务及版本",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/localAgentRoutes.js / cadAssistantContext",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "jobId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "modelVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "parseRevision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "status": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "selectedGeometry": {
+                    "type": "object",
+                    "maxProperties": 100,
+                    "additionalProperties": true
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "check_parse_operation_permission",
+      "toolName": "检查解析任务操作权限",
+      "description": "检查解析任务操作权限",
+      "version": "1.0.0",
+      "operationType": "CHECK",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/localCadAnalysis.js / task.operate 和归属校验待适配",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "REPARSE",
+              "CORRECT",
+              "SUBMIT_CANDIDATE"
+            ]
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision",
+          "operation"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "allowed": {
+                    "type": "boolean"
+                  },
+                  "permissionCode": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "reasonCode": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_model_metadata",
+      "toolName": "读取模型元数据、单位及文件版本",
+      "description": "读取模型元数据、单位及文件版本",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/localCadAnalysis.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "metadata": {
+                    "type": "object",
+                    "maxProperties": 100,
+                    "additionalProperties": true
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_model_geometry_summary",
+      "toolName": "读取几何摘要、轴线、包围盒",
+      "description": "读取几何摘要、轴线、包围盒",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/cadAssistant.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "facts": {
+                    "type": "object",
+                    "maxProperties": 100,
+                    "additionalProperties": true
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_model_faces",
+      "toolName": "分页读取面属性",
+      "description": "分页读取面属性",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/cadAssistant.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "nextCursor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_model_edges",
+      "toolName": "分页读取边属性",
+      "description": "分页读取边属性",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/cadAssistant.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "nextCursor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_face_detail",
+      "toolName": "读取指定面的详细证据",
+      "description": "读取指定面的详细证据",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/cadAssistant.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "faceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision",
+          "faceIds"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "faces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 200
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_face_adjacency",
+      "toolName": "读取面邻接关系",
+      "description": "读取面邻接关系",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/cadAssistant.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "faceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision",
+          "faceIds"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "adjacency": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 200
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_topology_subgraph",
+      "toolName": "读取局部拓扑",
+      "description": "读取局部拓扑",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/cadAssistant.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "faceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 200
+          },
+          "edgeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 200
+          },
+          "featureIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision",
+          "faceIds"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "nodes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 200
+                  },
+                  "edges": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 200
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_model_snapshot",
+      "toolName": "读取授权的模型截图引用",
+      "description": "读取授权的模型截图引用",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/localCadPreview.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "view": {
+            "type": "string",
+            "enum": [
+              "FRONT",
+              "TOP",
+              "SIDE",
+              "ISOMETRIC"
+            ]
+          },
+          "faceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 200
+          },
+          "edgeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 200
+          },
+          "featureIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision",
+          "view"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "assetId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "view": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "sourceVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_selected_geometry",
+      "toolName": "读取本轮用户选中几何",
+      "description": "读取本轮用户选中几何",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/cadAssistant.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "faceIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "maxItems": 200
+                  },
+                  "edgeIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "maxItems": 200
+                  },
+                  "featureIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "maxItems": 100
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_feature_definitions",
+      "toolName": "读取已发布特征定义及版本",
+      "description": "读取已发布特征定义及版本",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/featureDefinitions.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "nextCursor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_recognized_features",
+      "toolName": "读取已识别特征",
+      "description": "读取已识别特征",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/manufacturingFeatures.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "nextCursor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_unrecognized_geometry",
+      "toolName": "查询未归属几何",
+      "description": "查询未归属几何",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/manufacturingFeatures.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "nextCursor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_feature_detail",
+      "toolName": "读取指定特征",
+      "description": "读取指定特征",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/manufacturingFeatures.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "featureIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision",
+          "featureIds"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "features": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_recognition_evidence",
+      "toolName": "读取识别证据和算法版本",
+      "description": "读取识别证据和算法版本",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/manufacturingFeatures.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "faceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 200
+          },
+          "edgeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 200
+          },
+          "featureIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "algorithmVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_raw_pmi_data",
+      "toolName": "读取原始 PMI",
+      "description": "读取原始 PMI",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/cadAssistantPmi.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "nextCursor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_semantic_pmi_data",
+      "toolName": "读取语义 PMI",
+      "description": "读取语义 PMI",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/cadRequirements.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "nextCursor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_pmi_geometry_relation",
+      "toolName": "读取 PMI 与几何引用",
+      "description": "读取 PMI 与几何引用",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/cadRequirements.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "pmiIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          },
+          "faceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 200
+          },
+          "edgeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 200
+          },
+          "featureIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision",
+          "pmiIds"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "relations": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_unresolved_pmi",
+      "toolName": "读取待核 PMI",
+      "description": "读取待核 PMI",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/cadAssistantPmi.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "nextCursor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_parse_result",
+      "toolName": "读取版本化解析成果",
+      "description": "读取版本化解析成果",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/localCadResults.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "result": {
+                    "type": "object",
+                    "maxProperties": 100,
+                    "additionalProperties": true
+                  },
+                  "sourceVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_parse_errors",
+      "toolName": "读取解析异常",
+      "description": "读取解析异常",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/localCadAnalysis.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "errors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_manufacturing_data_package",
+      "toolName": "读取统一制造数据包",
+      "description": "读取统一制造数据包",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/manufacturingModel.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "package": {
+                    "type": "object",
+                    "maxProperties": 100,
+                    "additionalProperties": true
+                  },
+                  "sourceVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_model_section",
+      "toolName": "确定性截面计算",
+      "description": "确定性截面计算",
+      "version": "1.0.0",
+      "operationType": "ANALYZE",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "截面计算服务待实现",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "plane": {
+            "type": "object",
+            "properties": {
+              "origin": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3
+              },
+              "normal": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "origin",
+              "normal"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision",
+          "plane"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "section": {
+                    "type": "object",
+                    "maxProperties": 100,
+                    "additionalProperties": true
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "match_feature_definition",
+      "toolName": "按几何证据匹配已发布特征定义",
+      "description": "按几何证据匹配已发布特征定义",
+      "version": "1.0.0",
+      "operationType": "ANALYZE",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/featureDefinitions.js / 需核实局部匹配",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "faceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 200
+          },
+          "edgeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 200
+          },
+          "featureIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          },
+          "definitionCodes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision",
+          "faceIds"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "matches": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "unknowns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "maxItems": 100
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "run_feature_recognition",
+      "toolName": "确认后启动新的识别尝试",
+      "description": "确认后启动新的识别尝试",
+      "version": "1.0.0",
+      "operationType": "JOB",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实修改权限、模型版本及动作授权；task.read 不足",
+      "confirmationRequired": true,
+      "riskLevel": "HIGH",
+      "timeoutMs": 10000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/localCadAnalysis.js / 需实现确认、状态查询及版本隔离",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "faceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 200
+          },
+          "edgeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 200
+          },
+          "featureIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          },
+          "changeId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision",
+          "changeId",
+          "idempotencyKey"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "runId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "status": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "propose_feature_correction",
+      "toolName": "生成加工特征修正草稿",
+      "description": "生成加工特征修正草稿",
+      "version": "1.0.0",
+      "operationType": "DRAFT",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实修改权限、模型版本及动作授权；task.read 不足",
+      "confirmationRequired": false,
+      "riskLevel": "MEDIUM",
+      "timeoutMs": 15000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/localCadResults.js / 草稿与可信确认待实现",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "faceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 200
+          },
+          "edgeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 200
+          },
+          "featureIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          },
+          "proposedType": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "evidenceRefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision",
+          "faceIds",
+          "proposedType",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "changeId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "operation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "target": {
+                    "type": "object",
+                    "maxProperties": 100,
+                    "additionalProperties": true
+                  },
+                  "baseVersion": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "schemaVersion": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "diff": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "reviewRequired": {
+                    "type": "boolean"
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "confirmationStatus": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "propose_pmi_correction",
+      "toolName": "生成 PMI 语义修正草稿",
+      "description": "生成 PMI 语义修正草稿",
+      "version": "1.0.0",
+      "operationType": "DRAFT",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实修改权限、模型版本及动作授权；task.read 不足",
+      "confirmationRequired": false,
+      "riskLevel": "MEDIUM",
+      "timeoutMs": 15000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/localCadResults.js / 草稿与可信确认待实现",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "pmiIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          },
+          "proposedValues": {
+            "type": "object",
+            "maxProperties": 100,
+            "additionalProperties": true
+          },
+          "evidenceRefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision",
+          "pmiIds",
+          "proposedValues",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "changeId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "operation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "target": {
+                    "type": "object",
+                    "maxProperties": 100,
+                    "additionalProperties": true
+                  },
+                  "baseVersion": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "schemaVersion": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "diff": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "reviewRequired": {
+                    "type": "boolean"
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "confirmationStatus": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "propose_pmi_feature_mapping",
+      "toolName": "生成 PMI 与加工特征关联草稿",
+      "description": "生成 PMI 与加工特征关联草稿",
+      "version": "1.0.0",
+      "operationType": "DRAFT",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实修改权限、模型版本及动作授权；task.read 不足",
+      "confirmationRequired": false,
+      "riskLevel": "MEDIUM",
+      "timeoutMs": 15000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/localCadResults.js / 草稿与可信确认待实现",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "pmiIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          },
+          "featureIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision",
+          "pmiIds",
+          "featureIds",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "changeId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "operation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "target": {
+                    "type": "object",
+                    "maxProperties": 100,
+                    "additionalProperties": true
+                  },
+                  "baseVersion": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "schemaVersion": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "diff": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "reviewRequired": {
+                    "type": "boolean"
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "confirmationStatus": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "preview_parse_result_change",
+      "toolName": "生成解析结果变更预览（含候选或重解析）",
+      "description": "生成解析结果变更预览（含候选或重解析）",
+      "version": "1.0.0",
+      "operationType": "DRAFT",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实修改权限、模型版本及动作授权；task.read 不足",
+      "confirmationRequired": false,
+      "riskLevel": "MEDIUM",
+      "timeoutMs": 15000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/localCadResults.js / 草稿与可信确认待实现",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "CORRECT",
+              "SUBMIT_CANDIDATE",
+              "REPARSE"
+            ]
+          },
+          "proposal": {
+            "type": "object",
+            "maxProperties": 100,
+            "additionalProperties": true
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision",
+          "operation",
+          "proposal",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "changeId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "operation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "target": {
+                    "type": "object",
+                    "maxProperties": 100,
+                    "additionalProperties": true
+                  },
+                  "baseVersion": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "schemaVersion": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "diff": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "reviewRequired": {
+                    "type": "boolean"
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "confirmationStatus": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "submit_feature_candidate",
+      "toolName": "提交经确认的待审核新特征候选",
+      "description": "提交经确认的待审核新特征候选",
+      "version": "1.0.0",
+      "operationType": "WRITE",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实修改权限、模型版本及动作授权；task.read 不足",
+      "confirmationRequired": true,
+      "riskLevel": "HIGH",
+      "timeoutMs": 15000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "候选审核服务待实现",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "changeId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision",
+          "changeId",
+          "idempotencyKey"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "changeId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "SUCCEEDED",
+                      "PENDING_REVIEW",
+                      "FAILED",
+                      "CONFLICT",
+                      "DENIED",
+                      "UNKNOWN_RESULT",
+                      "CANCELLED",
+                      "EXPIRED"
+                    ]
+                  },
+                  "recordId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "version": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "auditId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "commit_parse_result_change",
+      "toolName": "提交经确认的解析修订",
+      "description": "提交经确认的解析修订",
+      "version": "1.0.0",
+      "operationType": "WRITE",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实修改权限、模型版本及动作授权；task.read 不足",
+      "confirmationRequired": true,
+      "riskLevel": "HIGH",
+      "timeoutMs": 15000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/localCadResults.js / 需统一变更契约",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "changeId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision",
+          "changeId",
+          "idempotencyKey"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "changeId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "SUCCEEDED",
+                      "PENDING_REVIEW",
+                      "FAILED",
+                      "CONFLICT",
+                      "DENIED",
+                      "UNKNOWN_RESULT",
+                      "CANCELLED",
+                      "EXPIRED"
+                    ]
+                  },
+                  "recordId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "version": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "auditId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "validate_pmi_semantics",
+      "toolName": "校验 PMI 语义及引用一致性",
+      "description": "校验 PMI 语义及引用一致性",
+      "version": "1.0.0",
+      "operationType": "CHECK",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/cadRequirements.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "pmiIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "valid": {
+                    "type": "boolean"
+                  },
+                  "errors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "missing": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "maxItems": 100
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "validate_manufacturing_data_package",
+      "toolName": "校验制造数据包完整性及引用",
+      "description": "校验制造数据包完整性及引用",
+      "version": "1.0.0",
+      "operationType": "CHECK",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P0",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/manufacturingModel.js",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "valid": {
+                    "type": "boolean"
+                  },
+                  "errors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  },
+                  "missing": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "maxItems": 100
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "maxProperties": 100,
+                      "additionalProperties": true
+                    },
+                    "maxItems": 100
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "toolCode": "get_parse_change_status",
+      "toolName": "读取解析变更或计算执行状态",
+      "description": "读取解析变更或计算执行状态",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": [
+        "CAD_ANALYSIS"
+      ],
+      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P1",
+      "enabled": false,
+      "status": "DESIGN_ONLY",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/cad/localCadAnalysis.js / 需校验至少一个标识及归属",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "modelVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "parseRevision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "changeId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "jobId",
+          "modelVersion",
+          "parseRevision"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "result": {
+                    "type": "object",
+                    "maxProperties": 100,
+                    "additionalProperties": true
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "errorCode",
+          "message",
+          "requestId"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
