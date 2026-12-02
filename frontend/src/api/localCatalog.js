@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { LocalApiError, localTime, newId, requireAction, requiredRow, upsert } from './demoTransport.js';
 import { catalogReadActions, filterCatalogRows, searchCatalog } from './catalogSearch.js';
 import { INTAKE_ENUMS, intakeCapabilities } from './agentConfig.js';
+import { adaptCatalogRecord, catalogCategories, changeResourceCategory, resourceWarnings, validateCatalogEntry } from './localCatalogSchema.js';
+import { importResources, matchResources, resourceVersions, saveResource } from './localResources.js';
 
 const READ_ACTIONS = { ...catalogReadActions, tools: 'tool.read', skills: 'skill.read',
   scenes: 'scene.read', 'part-types': 'scene.read' };
@@ -83,7 +85,7 @@ function intake(db, id, action, method, data, user) {
     const draft = {
       id: newId('IN'), target, description, ownerId: user.person.id, source: 'SIMULATED',
       fields: before ?? (target === 'resources'
-        ? { name: title, capability: description, kind: '设备' }
+        ? { name: title, capability: description }
         : { title, content: description, condition: description, scope: target === 'knowledge' ? '个人级' : '企业级' }),
       ...(record && { recordId: record.id, before, recordVersion: version }),
     };
@@ -106,68 +108,40 @@ function intake(db, id, action, method, data, user) {
     draft.result = draft.target === 'knowledge' && record.scope !== '个人级'
       ? submitReview(db, { ...fields, catalogChange: { recordId: record.id, version: draft.recordVersion, patch,
         before: Object.fromEntries(Object.keys(patch).map(key => [key, draft.before[key]])) } }, user)
-      : upsert(db[draft.target], record.id, patch, config.prefix);
+      : draft.target === 'resources' ? saveResource(db, record.id, patch, user)
+        : (validateCatalogEntry(draft.target, patch, record, user), upsert(db[draft.target], record.id, patch, config.prefix));
     return draft.result;
   }
   if (draft.target === 'knowledge' && fields.scope !== '个人级') draft.result = submitReview(db, fields, user);
+  else if (draft.target === 'resources') draft.result = saveResource(db, null, fields, user);
   else draft.result = upsert(db[draft.target], null, {
     ...fields, ...(draft.target === 'knowledge' ? { owner: user.person.name, status: '生效' } : {}),
-    ...(draft.target === 'rules' ? { status: '生效' } : {}),
-    ...(draft.target === 'resources' ? { status: '可用' } : {}),
+    ...(draft.target === 'rules' ? { status: '待核对', reviewStatus: 'draft', enabled: false } : {}),
   }, config.prefix);
   return draft.result;
 }
 
-function importResources(db, child, action, method, data, user) {
-  requireAction(user, 'resource.read');
-  requireAction(user, 'resource.write');
-  if (!child) {
-    if (!Array.isArray(data.rows) || !data.rows.length) throw new Error('台账必须是非空 JSON 数组');
-    const seen = new Set(db.resources.map(item => item.id.toLowerCase()));
-    const rows = data.rows.map((item, index) => {
-      const code = typeof item?.id === 'string' ? item.id.trim() : '';
-      let error;
-      if (!code || !item.name || !item.kind || !item.spec) error = '缺少编号、名称、类别或规格';
-      else if (seen.has(code.toLowerCase())) error = '资源编号重复';
-      if (code) seen.add(code.toLowerCase());
-      return { index: index + 1, id: code, name: item?.name, error, values: item };
-    });
-    const batch = { id: newId('IM'), ownerId: user.person.id, rows };
-    (db.imports ??= []).push(batch);
-    return batch;
-  }
-  const batch = requiredRow(db.imports ?? [], 'id', child);
-  if (batch.ownerId && batch.ownerId !== user.person.id) throw new LocalApiError(403, 'FORBIDDEN', '只能操作本人的资源导入批次');
-  if (method === 'GET') return batch;
-  if (action !== 'commit') throw new Error('未知导入操作');
-  if (batch.committed) return batch;
-  const valid = batch.rows.filter(row => !row.error);
-  if (valid.some(row => db.resources.some(item => item.id.toLowerCase() === row.id.toLowerCase()))) {
-    throw new Error('资源已变化，请重新预览');
-  }
-  db.resources.unshift(...valid.map(row => ({ ...row.values, id: row.id, status: '可用', updatedAt: localTime() })));
-  return Object.assign(batch, { committed: true, importedCount: valid.length });
-}
-
 function visibleCatalogRows(db, area, user) {
-  const rows = db[area];
+  const rows = db[area] ?? [];
   return area === 'knowledge'
     ? rows.filter(item => item.scope !== '个人级' || (item.owner ?? '林工') === user.person.name)
     : rows;
 }
 
+const adaptedRows = (db, area, user) => visibleCatalogRows(db, area, user).map(row => adaptCatalogRecord(area, row));
+
 export function searchVisibleCatalog(db, area, query, user, { forAgent = false } = {}) {
   requireAction(user, catalogReadActions[area]);
-  const rows = visibleCatalogRows(db, area, user);
+  const rows = adaptedRows(db, area, user);
   return searchCatalog(area, forAgent ? rows.filter(row => row.scope !== '个人级') : rows, query);
 }
 
 export function countVisibleCatalog(db, area, filters, user) {
   requireAction(user, catalogReadActions[area]);
-  return filterCatalogRows(area, visibleCatalogRows(db, area, user), filters).length;
+  return filterCatalogRows(area, adaptedRows(db, area, user), filters).length;
 }
 
-export function catalogRequest(db, [area, id, action, command], method, data, user, query) {
+export function catalogRequest(db, [area, id, action, command, version], method, data, user, query) {
   if (area === 'catalog' && id === 'schemas') return Object.entries(CATALOGS)
     .filter(([, config]) => config.fields).map(([target, config]) => ({ target, fields: config.fields }));
   if (area === 'catalog' && ['search', 'agent-search'].includes(action) && method === 'GET' && Object.hasOwn(catalogReadActions, id)) {
@@ -178,7 +152,22 @@ export function catalogRequest(db, [area, id, action, command], method, data, us
     return { capabilities: intakeCapabilities(db.settings.intakeAgent, id) };
   }
   if (area === 'intake-drafts' && ['POST', 'PATCH'].includes(method)) return intake(db, id, action, method, data, user);
-  if (area === 'resources' && id === 'imports' && ['GET', 'POST'].includes(method)) return importResources(db, action, command, method, data, user);
+  if (area === 'catalog' && Object.hasOwn(catalogReadActions, id)) {
+    requireAction(user, catalogReadActions[id]);
+    if (action === 'migration-preview' && method === 'GET') return adaptedRows(db, id, user).map(row => ({ id: row.id,
+      categoryCode: row.categoryCode, ...(id === 'resources' && { typeCode: row.typeCode }),
+      warnings: id === 'resources' ? resourceWarnings(row) : row.categoryCode ? [] : ['分类待核'] }));
+    if (action === 'categories') {
+      if (method === 'GET' && !command) return catalogCategories(db, id);
+      if (method === 'GET' && version === 'references') {
+        requiredRow(catalogCategories(db, id), 'code', command);
+        const references = row => [row.categoryCode, row.typeCode].includes(command);
+        return { records: adaptedRows(db, id, user).filter(references).map(row => ({ id: row.id, name: row.name ?? row.title })),
+          versions: id === 'resources' ? (db['resource-versions'] ?? []).filter(references).map(row => ({ id: row.id, version: row.version })) : [] };
+      }
+      if (id === 'resources' && !version && method === (command ? 'PATCH' : 'POST')) return changeResourceCategory(db, command, data, user);
+    }
+  }
 
   if (area === 'knowledge-reviews') {
     requireAction(user, 'knowledge.review');
@@ -206,7 +195,8 @@ export function catalogRequest(db, [area, id, action, command], method, data, us
       replacement = upsert(db.knowledge, entry.id, change.patch, 'K');
     }
     if (approved && !row.catalogChange) replacement = upsert(db.knowledge, null, {
-      title: row.title, table: row.table ?? '场景要求', scope: row.scope, scene: row.scene,
+      title: row.title, table: row.table ?? '场景要求', categoryCode: row.categoryCode, scope: row.scope, scene: row.scene,
+      applicableFeatureCodes: row.applicableFeatureCodes, candidateMethods: row.candidateMethods,
       source: row.id, status: '生效', content: row.content, refs: row.refs ?? [],
       conditions: row.conditions, effectiveFrom: row.effectiveFrom, effectiveTo: row.effectiveTo, counterExample: row.counterExample,
     }, 'K');
@@ -222,8 +212,22 @@ export function catalogRequest(db, [area, id, action, command], method, data, us
   if (!config) throw new LocalApiError(404, 'NOT_FOUND', '接口不存在');
   const rows = db[area];
   if (!(['scenes', 'part-types'].includes(area) && method === 'GET' && user.allowedActions.includes('task.read'))) requireAction(user, READ_ACTIONS[area]);
+  if (area === 'resources') {
+    if (id === 'imports') return importResources(db, action, command, method, data, user);
+    if (id === 'matches' && method === 'POST') return matchResources(db, data);
+    if (id && action === 'versions' && method === 'GET') return resourceVersions(db, id, command);
+    if (method === 'GET' && !action) {
+      const visible = adaptedRows(db, area, user);
+      return id ? requiredRow(visible, 'id', id) : filterCatalogRows(area, visible, Object.fromEntries(query ?? []));
+    }
+    requireAction(user, config.write);
+    if (!action && (method === (id ? 'PATCH' : 'POST') || id && method === 'DELETE')) {
+      return saveResource(db, id, method === 'DELETE' ? { availabilityStatus: 'unavailable' } : data, user);
+    }
+    throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作');
+  }
   if (method === 'GET') {
-    const visible = visibleCatalogRows(db, area, user);
+    const visible = Object.hasOwn(catalogReadActions, area) ? adaptedRows(db, area, user) : visibleCatalogRows(db, area, user);
     if (area === 'tools' && action === 'references') return requiredRow(visible, 'id', id).refNodes ?? [];
     if (area === 'skills') {
       const nodes = [
@@ -237,14 +241,17 @@ export function catalogRequest(db, [area, id, action, command], method, data, us
       });
       return id ? displaySkill(requiredRow(visible, 'id', id)) : visible.map(displaySkill);
     }
-    return id ? requiredRow(visible, 'id', id) : visible;
+    return id ? requiredRow(visible, 'id', id) : Object.hasOwn(catalogReadActions, area)
+      ? filterCatalogRows(area, visible, Object.fromEntries(query ?? [])) : visible;
   }
   if (area === 'knowledge' && action === 'review-requests') {
     requireAction(user, 'knowledge.submit');
     const item = requiredRow(rows, 'id', id);
     if ((item.owner ?? '林工') !== user.person.name || item.scope !== '个人级') throw new Error('只能提交本人的个人知识');
     if (db['knowledge-reviews'].some(review => review.knowledgeId === id && review.status === '待审核')) throw new Error('该记录已有待审核申请');
-    return submitReview(db, { title: item.title, table: item.table, content: item.content, ...data, knowledgeId: id }, user);
+    return submitReview(db, { title: item.title, table: item.table, content: item.content,
+      categoryCode: adaptCatalogRecord(area, item).categoryCode, applicableFeatureCodes: item.applicableFeatureCodes,
+      candidateMethods: item.candidateMethods, ...data, knowledgeId: id }, user);
   }
   requireAction(user, config.write);
   if (area === 'tools' && action === 'trials') {
@@ -264,6 +271,7 @@ export function catalogRequest(db, [area, id, action, command], method, data, us
   }
   if (method !== (id ? 'PATCH' : 'POST') || action) throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作');
   const { id: proposedId, ...values } = data;
+  if (['knowledge', 'rules'].includes(area)) validateCatalogEntry(area, values, id ? requiredRow(rows, 'id', id) : null, user);
   if (area === 'knowledge') {
     const from = values.effectiveFrom;
     const to = values.effectiveTo;

@@ -14,7 +14,7 @@
     "id": "sk_step_detail",
     "name": "工步与资源配套",
     "purpose": "把工序拆解为工步并匹配设备、刀具、夹具",
-    "inputRequirement": "已确认路线、资源库可用条件",
+    "inputRequirement": "已确认路线、资源台账可用条件",
     "outputFormat": "工序明细 + 资源选择（编号或规格）",
     "refNodes": [
       "build_operations"

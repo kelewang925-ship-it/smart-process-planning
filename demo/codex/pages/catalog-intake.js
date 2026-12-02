@@ -1,6 +1,6 @@
 export const scopes = { PERSONAL: '个人级', SCENE: '场景级', ENTERPRISE: '企业级' };
 export const resourceKinds = ['设备', '刀具', '工装夹具', '量具'];
-const TARGETS = { knowledge_entries: '知识库', rules: '规则库', resources: '工艺资源库' };
+const TARGETS = { knowledge_entries: '知识库', rules: '规则库', resources: '资源台账' };
 const PREFIX = { knowledge_entries: 'KE', rules: 'RL', resources: 'RS' };
 
 export function options(ui, entries, current = '') {

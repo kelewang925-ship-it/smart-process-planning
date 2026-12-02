@@ -18,7 +18,7 @@
 | `knowledge.json` | `knowledge_entries` | `id`、`title`、`table`、`scope`、`scene`、`source`、`status`、`content`、`conditions{}`、`effectiveFrom`、`effectiveTo`、`caseType`、`counterExample`、`replacedBy`、`refs[]`、`usedCount` | 05 知识库 |
 | `knowledge-reviews.json` | `knowledge_reviews` | `id`、`title`、`scope`、`taskId`、`nodeKey`、`submittedBy`、`status`、`content`、`similar`、`conflicts[]`、`cfDecision`、`memo` | 06 知识审核 |
 | `rules.json` | `rules` | `id`、`title`、`ruleType`、`scope`、`scene`、`partType`、`requirementLevel`、`condition`、`sourceClause`、`excerpt`、`order{}` | 07 规则库 |
-| `resources.json` | `resources` | `id`、`name`、`kind`、`spec`、`capability`、`capabilities{}`、`compatibility`、`status` | 08 工艺资源库 |
+| `resources.json` | `resources` | `id`、`name`、`kind`、`spec`、`capability`、`capabilities{}`、`compatibility`、`status` | 08 资源台账 |
 | `blanks.json` | `blanks`（毛坯库） | `id`、`type`、`grade`、`spec`、`weight`、`radialAllowance`、`faceAllowance`、`supply`、`supplier`、`status` | 14 工艺基础数据 |
 | `cutting-params.json` | `cutting_params`（参数矩阵） | `id`、`grade`、`hardness`、`tool`、`operation`、`vc`、`feed`、`ap`、`coolant`、`source`、`version`、`effectiveFrom`、`effectiveTo`、`status` | 14 工艺基础数据 |
 | `time-quotas.json` | `time_quotas`（工时定额） | `id`、`operation`、`sizeBand`、`clampTimes`、`unitMinutes`、`setupMinutes`、`standard`、`version`、`effectiveFrom`、`status` | 14 工艺基础数据 |

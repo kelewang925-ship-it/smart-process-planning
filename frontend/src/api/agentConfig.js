@@ -17,7 +17,7 @@ export const AGENT_ENVIRONMENTS = {
 export const INTAKE_CATALOGS = {
   knowledge: '知识库',
   rules: '规则库',
-  resources: '工艺资源库',
+  resources: '资源台账',
   'master-data': '工艺基础数据',
 };
 

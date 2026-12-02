@@ -23,7 +23,7 @@ python -m http.server 8123 --bind 127.0.0.1
 | `/knowledge` | 侧边栏 · 知识库 | [知识库三栏工作区](../pages/05-知识库.html) | [早期知识库](knowledge.html) |
 | `/knowledge-reviews` | 侧边栏 · 知识审核 | [知识审核](../pages/06-知识审核.html) | [知识审核](knowledge-reviews.html) |
 | `/rules` | 侧边栏 · 规则库 | [规则库三栏工作区](../pages/07-规则库.html) | [早期规则库](rules.html) |
-| `/resources` | 侧边栏 · 工艺资源库 | [资源库三栏工作区](../pages/08-工艺资源库.html) | [早期工艺资源库](resources.html) |
+| `/resources` | 侧边栏 · 资源台账 | [资源台账三栏工作区](../pages/08-工艺资源库.html) | [早期资源台账](resources.html) |
 | `/tools` | 侧边栏 · 工具管理 | [工具管理](../pages/09-工具管理.html) | [工具管理](tools.html) |
 | `/skills` | 侧边栏 · 技能管理 | [技能管理](../pages/10-技能管理.html) | [技能管理](skills.html) |
 | `/scenes` | 侧边栏 · 工艺场景 | [工艺场景](../pages/11-工艺场景.html) | [工艺场景](scenes.html) |

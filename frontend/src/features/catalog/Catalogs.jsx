@@ -1,5 +1,6 @@
 import { endpoints } from '../../api/endpoints';
 import { filterCatalogRows, knowledgeValidity } from '../../api/catalogSearch';
+import { actionTypes, availabilityLabels, defaultCatalogCategories, resourceTemplate, reviewLabels } from '../../api/catalogSchema';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Button, Descriptions, Form, Input, Popconfirm, Select, Space, Steps, Tag } from 'antd';
@@ -9,17 +10,19 @@ import { DataTable, fields, listOf, Resource, selectOptions, StateTag, useBusine
 import RecordForm, { fieldDef } from '../shared/RecordForm';
 import CatalogDetails, { catalogFormFields } from './CatalogDetails';
 import CatalogWorkspace from './CatalogWorkspace';
+import ResourceImport, { exportResources } from './ResourceImport';
+import ResourceCategories from './ResourceCategories';
+import { parseJsonField, ResourceRecordDetails, ResourceRecordForm } from './ResourceRecord';
 import './catalog.css';
 
 const SCOPES = ['企业级', '场景级', '个人级'];
 const KINDS = ['设备', '刀具', '工装夹具', '量具'];
 const KNOWLEDGE_TYPES = ['检验与质量', '工艺路线', '特征分析', '资源选用', '场景要求'];
-const RESOURCE_EXAMPLE = JSON.stringify([{ id: 'EQ-NEW-01', name: '示例设备', kind: '设备', spec: '示例设备规格' }], null, 2);
 
 const CATALOG = {
   knowledge: {
     name: '知识库', permission: 'knowledge.write', title: 'title',
-    description: '按知识表浏览经验与案例，核对适用范围和来源依据。',
+    description: '按制造知识分类浏览经验与案例，核对适用范围和来源依据。',
     listFields: ['title', 'table', 'scope', 'status'],
     columns: fields(['知识名称', 'title'], ['知识表', 'table'], ['适用范围', 'scope'], ['场景', 'scene'], ['来源', 'source'], ['状态', 'status', value => <StateTag value={value} />], ['引用次数', 'usedCount']),
     definition: [
@@ -43,10 +46,11 @@ const CATALOG = {
     ],
   },
   resources: {
-    name: '工艺资源库', permission: 'resource.write', title: 'name',
+    name: '资源台账', permission: 'resource.write', title: 'name',
     description: '按设备、刀具、工装夹具和量具浏览台账，核对能力与配套条件。',
     listFields: ['id', 'name', 'kind', 'status'],
-    columns: fields(['资源编号', 'id'], ['名称', 'name'], ['类别', 'kind'], ['型号规格', 'spec'], ['加工能力', 'capability'], ['配套条件', 'compatibility'], ['状态', 'status', value => <StateTag value={value} />]),
+    columns: fields(['资源编号', 'id'], ['名称', 'name'], ['类别', 'kind'], ['型号规格', 'spec'], ['加工能力', 'capability'], ['配套条件', 'compatibility'],
+      ['状态', 'status', (value, row) => <StateTag value={availabilityLabels[row.availabilityStatus] ?? value} />]),
     definition: [
       fieldDef('名称', 'name'), fieldDef('类别', 'kind', { options: KINDS }),
       fieldDef('型号规格', 'spec'), fieldDef('加工能力', 'capability', { multiline: true }),
@@ -123,44 +127,11 @@ function Intake({ initialTarget, initialDescription, initialRecord, api, can, on
   </Space>;
 }
 
-function ResourceImport({ api, onSaved }) {
-  const [batch, setBatch] = useState(null);
-  const [file, setFile] = useState(null);
-  const { run, busy } = useCommand();
-  return batch ? <>
-    <DataTable rows={batch.rows ?? []} rowKey="index" columns={fields(['行号', 'index'], ['编号', 'id'], ['名称', 'name'], ['预览', 'error', value => value || '可导入'])} />
-    <Space className="business-form">
-      <Button onClick={() => setBatch(null)} disabled={busy}>重新选择</Button>
-      <Button type="primary" loading={busy} disabled={!(batch.rows ?? []).some(row => !row.error)} onClick={() => run(async () => {
-        await api(endpoints.commitImport(batch.id ?? batch.importId), { data: {} });
-        onSaved();
-      }, '有效资源已导入')}>确认导入有效记录</Button>
-    </Space>
-  </> : <Form layout="vertical" initialValues={{ content: RESOURCE_EXAMPLE }} onFinish={values => run(async () => {
-    const input = file ? await file.text() : values.content;
-    let rows;
-    try { rows = JSON.parse(input.replace(/^\uFEFF/, '')); } catch { throw new Error('台账必须是有效的 JSON'); }
-    setBatch(await api(endpoints.previewImport, { data: { rows } }));
-  })}>
-    <Form.Item label="选择 JSON 台账文件"><Input type="file" aria-label="选择 JSON 台账文件" accept=".json,application/json" onChange={event => setFile(event.target.files[0] ?? null)} /></Form.Item>
-    <Form.Item name="content" label="或粘贴 JSON 数组"><Input.TextArea rows={8} /></Form.Item>
-    <Button type="primary" htmlType="submit" loading={busy}>预览并校验</Button>
-  </Form>;
-}
-
-function downloadResourceTemplate() {
-  const url = URL.createObjectURL(new Blob([RESOURCE_EXAMPLE], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = '工艺资源导入模板.json';
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
-}
-
 function CatalogPage({ area, business }) {
   const config = CATALOG[area];
   const { api, user, can } = business;
   const resource = useResource(endpoints.records(area), api);
+  const categoryResource = useResource(endpoints.catalogCategories(area), api);
   const authorization = useResource(endpoints.catalogAssistantCapabilities(area), api);
   const { run, busy } = useCommand();
   const [filter, setFilter] = useState({});
@@ -169,6 +140,10 @@ function CatalogPage({ area, business }) {
   const [drawerState, setDrawer] = useState(null);
   const [params, setParams] = useSearchParams();
   const rows = listOf(resource);
+  const categories = categoryResource.data ?? defaultCatalogCategories[area];
+  const categoryName = code => categories.find(item => item.code === code)?.name ?? '待分类';
+  const selectedCategory = categories.find(item => item.code === filter.categoryCode && !item.parentCode);
+  const selectedType = categories.find(item => item.code === filter.typeCode && item.parentCode);
   const referenced = rows.find(item => item.id === params.get('record'));
   const drawer = drawerState ?? (referenced && { type: 'details', row: referenced });
   const scopedRows = filterCatalogRows(area, rows, filter);
@@ -229,7 +204,7 @@ function CatalogPage({ area, business }) {
     return area === 'resources' ? {
       ...column, title: '名称 / 规格',
       render: (value, item) => <div className="catalog-record-name"><strong>{value}</strong>
-        {item.spec && <small className="muted">{item.spec}</small>}</div>,
+        {(item.model || item.spec || item.specification) && <small className="muted">{item.model || item.spec || item.specification}</small>}</div>,
     } : {
       ...column,
       render: (value, item) => <div className="catalog-record-name"><strong>{value}</strong>
@@ -237,12 +212,47 @@ function CatalogPage({ area, business }) {
         {item.ruleType === 'order' && <><Tag color="purple">顺序约束</Tag><small>{item.order?.before} → {item.order?.after}</small></>}</div>,
     };
   });
+  listColumns.splice(2, 0, ...fields([area === 'resources' ? '二级类型' : '分类', area === 'resources' ? 'typeCode' : 'categoryCode',
+    value => value ? `${value} ${categoryName(value)}` : '待分类']));
+  if (area === 'resources') {
+    const template = resourceTemplate(categories, selectedCategory?.code, selectedType?.code);
+    const preferred = { EQ: 'maxMachiningDiameterMm', CT: 'diameterMm', FX: 'clampDiameterMm', MG: 'rangeMm' };
+    const field = template.find(item => item.key === (selectedType?.code === 'MG-ROUGHNESS' ? 'roughnessRangeUm' : preferred[selectedCategory?.code]));
+    if (field) listColumns.push({ title: `${field.label}（${field.unit}）`, key: field.key, render: (_, item) => {
+      const value = item.attributes?.[field.key];
+      return value == null ? '待核' : typeof value === 'object' ? `${value.min ?? '待核'} – ${value.max ?? '待核'}` : value;
+    } });
+  }
+  const editFields = area === 'resources' ? [] : [
+    fieldDef('分类', 'categoryCode', { options: categories.map(item => ({ value: item.code, label: `${item.code} ${item.name}` })) }),
+    ...config.definition.filter(field => field.name !== 'table')
+      .map(field => row && area === 'knowledge' && field.name === 'scope' ? { ...field, readOnly: true } : field), ...catalogFormFields(area),
+    ...(area === 'knowledge' ? [fieldDef('适用特征编码', 'applicableFeatureCodes', { required: false, placeholder: '例如 T01，多个值以逗号分隔' }),
+      fieldDef('候选加工方法', 'candidateMethods', { required: false, placeholder: '多个值以逗号分隔' })] : [
+      fieldDef('规则优先级', 'priority', { required: false, placeholder: '非负整数' }),
+      fieldDef('执行条件', 'conditions', { required: false, multiline: true, placeholder: '{"all":[{"field":"feature.featureCode","operator":"eq","value":"T01"}]}' }),
+      fieldDef('执行行为', 'actions', { required: false, multiline: true, placeholder: '[{"type":"REQUIRE_CAPABILITY_CHECK"}]' }),
+      fieldDef('审核状态', 'reviewStatus', { required: false, options: Object.entries(reviewLabels)
+        .filter(([value]) => value !== 'approved' || can('settings.write') || row?.reviewStatus === value)
+        .map(([value, label]) => ({ value, label, disabled: value === 'approved' && !can('settings.write') })) }),
+      fieldDef('执行状态', 'enabled', { required: false, options: [{ value: 'off', label: '停用' }, { value: 'on', label: '启用' }] }),
+    ]),
+  ];
+  const initial = { categoryCode: selectedCategory?.code,
+    ...(area === 'knowledge' ? { scope: '个人级' } : { reviewStatus: 'draft', enabled: false }), ...row,
+    ...(area === 'knowledge' ? { applicableFeatureCodes: row?.applicableFeatureCodes?.join('，'), candidateMethods: row?.candidateMethods?.join('，') }
+      : { conditions: row?.conditions ? JSON.stringify(row.conditions, null, 2) : undefined,
+        actions: row?.actions ? JSON.stringify(row.actions, null, 2) : undefined, enabled: row?.enabled ? 'on' : 'off' }),
+  };
 
   return <>
     <header className="catalog-page-heading">
       <div><h2>{config.name}</h2><p className="muted">{config.description}</p></div>
       <Space wrap>
         {shareable.length > 0 && <Button onClick={() => setDrawer({ type: 'share' })}>提交共享申请</Button>}
+        {area === 'resources' && can('settings.write') && <Button onClick={() => setDrawer({ type: 'categories' })}>维护分类模板</Button>}
+        {area === 'resources' && <Button icon={<DownloadOutlined />} disabled={!visible.length}
+          onClick={() => exportResources(visible, categories)}>导出当前列表</Button>}
         {writable && <>
           {area === 'resources' && <Button onClick={() => setDrawer({ type: 'import' })}>导入台账</Button>}
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setDrawer({ type: 'edit' })}>{area === 'resources' ? '补录资源' : '新增记录'}</Button>
@@ -251,7 +261,7 @@ function CatalogPage({ area, business }) {
     </header>
     <CatalogWorkspace area={area}
       historyKey={JSON.stringify(['catalog-assistant', area, user.person.id ?? user.person.name, business.role])}
-      api={api} rows={rows} scopedRows={scopedRows} filters={filter}
+      api={api} rows={rows} categories={categories} scopedRows={scopedRows} filters={filter}
       selection={selection} onSelect={selectTree} onReset={reset} onLocate={setPinned} onOpen={openCitation}
       onIntake={canCreate ? openIntake : undefined} onUpdate={openUpdate} canModify={canModify}>
       <section className="catalog-panel catalog-records" aria-label={`${config.name}条目`}>
@@ -273,8 +283,9 @@ function CatalogPage({ area, business }) {
             <Select aria-label="筛选规则适用零件" allowClear placeholder="全部零件" value={filter.partType}
               options={selectOptions(rows.map(row => row.partType))} onChange={value => changeFilter('partType', value)} />
           </>}
-          {area === 'resources' && <Select aria-label="筛选资源状态" allowClear placeholder="全部状态" value={filter.status}
-            options={selectOptions(rows.map(row => row.status))} onChange={value => changeFilter('status', value)} />}
+          {area === 'resources' && <Select aria-label="筛选资源状态" allowClear placeholder="全部状态" value={filter.availabilityStatus}
+            options={Object.entries(availabilityLabels).map(([value, label]) => ({ label, value }))}
+            onChange={value => changeFilter('availabilityStatus', value)} />}
           <Button onClick={reset}>重置筛选</Button>
         </Space>
         {pinned && <div className="catalog-pin">
@@ -296,19 +307,20 @@ function CatalogPage({ area, business }) {
         </Resource></div>
         {invalidCount > 0 && <div className="catalog-records-footer muted">含 {invalidCount} 条已失效知识，检索时排除。</div>}
         {orderCount > 0 && <div className="catalog-records-footer muted">顺序约束 {orderCount} 条</div>}
-        {area === 'resources' && writable && <div className="catalog-records-footer">
-          <Button size="small" icon={<DownloadOutlined />} onClick={downloadResourceTemplate}>下载导入模板</Button>
-        </div>}
       </section>
     </CatalogWorkspace>
-    <Modal width={creating ? 640 : 760} title={drawer?.type === 'intake' ? row ? '智能修改' : '智能录入' : drawer?.type === 'import' ? '资源导入'
+    <Modal width={creating ? 640 : 760} title={drawer?.type === 'intake' ? row ? '智能修改' : '智能录入' : drawer?.type === 'import' ? '资源台账导入'
+      : drawer?.type === 'categories' ? '资源分类模板维护'
       : drawer?.type === 'share' ? '申请共享' : drawer?.type === 'edit' ? row ? '编辑记录' : '新增记录' : row?.[config.title]}
       open={Boolean(drawer)} onCancel={close} footer={null} destroyOnHidden>
       {drawer?.type === 'intake' && <Intake initialTarget={area} initialDescription={drawer.description} initialRecord={row}
         api={api} can={can} onSaved={saved} />}
-      {drawer?.type === 'import' && <ResourceImport api={api} onSaved={saved} />}
+      {drawer?.type === 'import' && <ResourceImport api={api} onSaved={saved} categories={categories} initialType={selectedType?.code} />}
+      {drawer?.type === 'categories' && <ResourceCategories api={api} categories={categories} onSaved={() => { close(); categoryResource.refresh(); }} />}
       {drawer?.type === 'details' && row && <>
-        <Descriptions bordered size="small" column={1} items={[
+        {area === 'resources' ? <ResourceRecordDetails key={row.id} row={row} api={api} categories={categories} onOpen={openCitation} /> : <>
+          <Descriptions bordered size="small" column={1} items={[
+          { key: 'categoryCode', label: '分类', children: `${row.categoryCode ?? ''} ${categoryName(row.categoryCode)}`.trim() },
           ...config.columns.map(column => ({ key: column.dataIndex, label: column.title, children: column.render(row[column.dataIndex], row) })),
           ...[['content', '完整内容'], ['excerpt', '条款原文'], ['refs', '来源引用'], ['applicableOperations', '适用工序'],
             ['usageCount', '引用次数'], ['updatedAt', '更新时间']].filter(([key]) => row[key] !== undefined && row[key] !== null)
@@ -316,13 +328,19 @@ function CatalogPage({ area, business }) {
               {Array.isArray(row[key]) ? row[key].join('、') : row[key]}
             </span> })),
         ]} />
-        <CatalogDetails area={area} row={row} onOpen={openCitation} />
+          <CatalogDetails area={area} row={row} onOpen={openCitation} />
+        </>}
         {shareable.some(item => item.id === row.id) &&
           <Button className="business-form" type="primary" onClick={() => setDrawer({ type: 'share', row })}>申请共享</Button>}
         <Space wrap className="business-form">
           {canEdit(row) && <Button onClick={() => setDrawer({ type: 'edit', row })}>编辑记录</Button>}
           {canModify(row) && <Button onClick={() => openUpdate(row)}>智能修改</Button>}
-          {canEdit(row) && <Popconfirm title="确认删除这条记录？" description="删除后无法恢复。" okText="删除" cancelText="取消"
+          {area === 'resources' && canEdit(row) && row.availabilityStatus !== 'unavailable' && <Popconfirm title="确认停用这项资源？" description="当前及历史引用仍可查看。" okText="停用" cancelText="取消"
+            onConfirm={() => run(async () => {
+              await api(endpoints.deleteRecord(area, row.id));
+              saved();
+            }, '资源已停用')}><Button danger loading={busy}>停用</Button></Popconfirm>}
+          {area !== 'resources' && canEdit(row) && <Popconfirm title="确认删除这条记录？" description="删除后无法恢复。" okText="删除" cancelText="取消"
             onConfirm={() => run(async () => {
               await api(endpoints.deleteRecord(area, row.id));
               saved();
@@ -339,14 +357,25 @@ function CatalogPage({ area, business }) {
         await api(endpoints.requestKnowledgeReview(row?.id ?? knowledgeId), { data: values });
         saved();
       }, '共享申请已提交')} />}
-      {drawer?.type === 'edit' && <RecordForm initialValues={row ?? (area === 'knowledge' ? { scope: '个人级' } : undefined)} busy={busy}
-        definition={[...(!row && area === 'resources' ? [fieldDef('资源编号', 'id')] : []),
-          ...config.definition.map(field => row && area === 'knowledge' && field.name === 'scope' ? { ...field, readOnly: true } : field), ...catalogFormFields(area)]} onSave={values => run(async () => {
-          await api(endpoints.saveRecord(area, row?.id), {
-            data: { ...values, status: row?.status ?? (area === 'resources' ? '可用' : '生效') },
-          });
+      {drawer?.type === 'edit' && (area === 'resources' ? <ResourceRecordForm row={row} api={api} onSaved={saved} categories={categories}
+        initialCategory={selectedCategory?.code} initialType={selectedType?.enabled ? selectedType.code : undefined} canReview={can('settings.write')} />
+        : <RecordForm initialValues={initial} busy={busy} definition={editFields} onSave={values => run(async () => {
+          if (area === 'knowledge') {
+            for (const key of ['applicableFeatureCodes', 'candidateMethods']) values[key] = values[key]?.split(/[,，、]/).map(value => value.trim()).filter(Boolean) ?? [];
+          } else {
+            values.conditions = parseJsonField(values.conditions, '执行条件', null);
+            values.actions = parseJsonField(values.actions, '执行行为', []);
+            values.enabled = values.enabled === 'on';
+            if (row && values.enabled === row.enabled) delete values.enabled;
+            if (values.priority !== '' && values.priority != null) values.priority = Number(values.priority);
+            else delete values.priority;
+            if (values.reviewStatus === 'approved' && row?.reviewStatus === 'approved') delete values.reviewStatus;
+          }
+          await api(endpoints.saveRecord(area, row?.id), { data: values });
           saved();
-        }, area === 'knowledge' && !row ? '知识录入结果已保存' : '记录已保存')} />}
+        }, area === 'knowledge' && !row ? '知识录入结果已保存' : '记录已保存')}>
+          {area === 'rules' && <details className="business-form"><summary>可用执行行为</summary><p>{actionTypes.join('、')}</p></details>}
+        </RecordForm>)}
     </Modal>
   </>;
 }

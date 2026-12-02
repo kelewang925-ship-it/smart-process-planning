@@ -14,7 +14,7 @@ export default async function renderResources(context) {
   function render() {
     const visible = records.filter(record => (!kind || record.kind === kind) &&
       matches(search, record.code, record.name, record.spec, record.capability));
-    main.innerHTML = title('工艺资源库', '按设备、刀具、工装夹具和量具查看规格、能力与配套关系。', role === 'maintainer'
+    main.innerHTML = title('资源台账', '按设备、刀具、工装夹具和量具查看规格、能力与配套关系。', role === 'maintainer'
       ? button('导入台账', 'import') + button('智能录入', 'intake', 'primary') : '')
       + panel('', `<div class="toolbar filters" aria-label="资源类别">
         ${['', ...resourceKinds].map(value => `<button type="button" class="btn ${kind === value ? 'primary' : ''}"

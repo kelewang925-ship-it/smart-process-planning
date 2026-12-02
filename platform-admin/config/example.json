@@ -1,0 +1,8 @@
+{
+  "baseUrl": "https://your-platform.example.com",
+  "timeoutMs": 10000,
+  "workspaceDir": "../.local/workspace",
+  "stateDir": "../.local/state",
+  "allowedAgentIds": [],
+  "toolScopes": {}
+}

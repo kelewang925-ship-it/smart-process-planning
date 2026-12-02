@@ -51,7 +51,7 @@
     "operation": "70 终检",
     "kind": "RESOURCE_RESOLUTION",
     "suggestedValue": "数显卡尺 0-150（规格）",
-    "basis": "资源库按规格匹配，暂无实物编号",
+    "basis": "资源台账按规格匹配，暂无实物编号",
     "choices": [
       {
         "id": "accept",
