@@ -48,7 +48,7 @@ function dispose(scene) {
 }
 
 export default function AnalysisViewer({ api, endpoint, faces, picked, featureFaces, roleFaces, roleColors, focusRequest,
-  selectionLabel, onPick, onClear, pmiAnnotations, visiblePmi, onTogglePmi }) {
+  selectionLabel, onPick, onClear, pmiAnnotations, visiblePmi, onTogglePmi, followPmi, onToggleFollowPmi }) {
   const viewport = useRef(null);
   const compass = useRef(null);
   const instance = useRef(null);
@@ -224,6 +224,7 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
     const positions = [];
     for (const row of pmiAnnotations) {
       if (visiblePmi.annotationId && visiblePmi.annotationId !== row.annotationId) continue;
+      if (visiblePmi.annotationIds && !visiblePmi.annotationIds.has(row.annotationId)) continue;
       if (row.presentation?.coordinateSystem !== 'cad_mm') continue;
       for (const path of row.presentation.polylines) {
         for (let i = 1; i < path.length; i += 1) {
@@ -255,7 +256,9 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
       <Button size="small" aria-label="缩小" disabled={!ready} onClick={() => instance.current.zoom(1.25)}>－</Button>
       <Button size="small" aria-pressed={wire} disabled={!ready} onClick={() => setWire(value => !value)}>线框</Button>
       {pmiAnnotations.some(row => row.presentation?.polylines?.length) && <Button size="small" disabled={!ready}
-        aria-pressed={Boolean(visiblePmi && visiblePmi.annotationId == null)} onClick={onTogglePmi}>全部 PMI</Button>}
+        aria-pressed={Boolean(visiblePmi && visiblePmi.annotationId == null && !visiblePmi.annotationIds)} onClick={onTogglePmi}>全部 PMI</Button>}
+      {pmiAnnotations.some(row => row.presentation?.polylines?.length) && <Button size="small" disabled={!ready}
+        aria-pressed={followPmi} onClick={onToggleFollowPmi}>跟随选择显示 PMI</Button>}
       <Button size="small" disabled={!ready} onClick={onClear}>清除选择</Button>
     </div>
     <div className="cad-analysis-viewport-hint">拖动旋转 · 滚轮缩放 · 单击选面 · Ctrl 多选</div>

@@ -259,8 +259,11 @@ def read_step(source, validate_solid):
     base = reader.Reader()
     roots = [Shape.cast(base.Shape(i)) for i in range(1, base.NbShapes() + 1)]
     solid = validate_solid(roots)
+    faces = solid.Faces()
+    if len(faces) > 1500:
+        raise ValueError('MODEL_LIMIT')
     try:
-        rows = annotations(doc, solid.Faces())
+        rows = annotations(doc, faces)
     except Exception:
         return solid, report(source, [], evidence, 'PMI_READ_FAILED', schemas)
     legacy_issue = None
@@ -269,9 +272,11 @@ def read_step(source, validate_solid):
             legacy_issue = 'PMI_MIXED_GRAPHICS_UNVERIFIED'
         else:
             try:
-                from step_graphic_pmi import read_legacy_graphics
+                from step_graphic_pmi import link_legacy_geometry, read_legacy_graphics
 
-                rows.extend(read_legacy_graphics(source))
+                legacy_rows = read_legacy_graphics(source)
+                rows.extend(legacy_rows)
+                link_legacy_geometry(source, base, faces, legacy_rows)
             except Exception:
                 legacy_issue = 'PMI_LEGACY_GRAPHIC_READ_FAILED'
     verify_tolerance_values(source, rows)
@@ -309,8 +314,8 @@ def link_features(pmi, features):
         for reference in annotation['references']:
             if reference['mappingStatus'] != 'exact':
                 continue
-            face_id = reference['faceIds'][0]
-            for feature_id in by_face.get(face_id, []):
-                linked.setdefault(feature_id, set()).add(face_id)
+            for face_id in reference['faceIds']:
+                for feature_id in by_face.get(face_id, []):
+                    linked.setdefault(feature_id, set()).add(face_id)
         annotation['featureLinks'] = [{'featureId': feature_id, 'faceIds': sorted(face_ids), 'status': 'candidate'}
                                       for feature_id, face_ids in linked.items()]

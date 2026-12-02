@@ -1,5 +1,6 @@
 import { Alert, Button, Input, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
+import { exactStepPmiFaceIds } from './stepPmiSummary';
 
 const categories = { dimension: '尺寸', geometric_tolerance: '形位公差', datum: '基准', graphic: '图形标注' };
 const statuses = { parsed: '已读取', partial: '部分读取', graphic_only: '仅图形', failed: '读取失败' };
@@ -24,7 +25,7 @@ const toleranceNames = {
   ProfileOfLine: '线轮廓度', ProfileOfSurface: '面轮廓度', Symmetry: '对称度',
 };
 
-function valueLabel(row) {
+export function valueLabel(row) {
   const dimension = row.dimension;
   if (dimension) {
     const { type, unit, nominalValue, lowerLimit, upperLimit, lowerDeviation, upperDeviation } = dimension;
@@ -43,14 +44,11 @@ function valueLabel(row) {
   return row.datum?.label ?? row.presentation?.name ?? row.semanticName ?? '—';
 }
 
-const exactFaceIds = row => [...new Set(row.references
-  .filter(reference => reference.mappingStatus === 'exact').flatMap(reference => reference.faceIds))];
-
 export default function StepPmiDetails({ pmi, picked, onLocate, onViewGraphic }) {
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
   const rows = query ? pmi.annotations.filter(row => [
-    categories[row.annotationType], valueLabel(row), row.semanticName, row.annotationId, ...exactFaceIds(row),
+    categories[row.annotationType], valueLabel(row), row.presentation?.sourceCategory, row.semanticName, row.annotationId, ...exactStepPmiFaceIds(row),
   ].some(value => value?.toLowerCase().includes(query))) : pmi.annotations;
   const columns = [
     { title: '类型', dataIndex: 'annotationType', filters: Object.entries(categories).map(([value, text]) => ({ value, text })),
@@ -62,7 +60,7 @@ export default function StepPmiDetails({ pmi, picked, onLocate, onViewGraphic })
       : row.presentation?.status === 'partial' ? '原始图形不完整'
       : types.map(type => type === 'semantic' ? '语义' : '图形').join(' / ') || '—' },
     { title: '几何引用', render: (_, row) => {
-      const ids = exactFaceIds(row);
+      const ids = exactStepPmiFaceIds(row);
       return ids.length ? <Button type="link" size="small" onClick={() => onLocate(ids)}>
         定位 {ids.length} 个面{row.mappingStatus === 'partial' ? '（部分匹配）' : ''}
       </Button> : row.references.some(reference => reference.mappingStatus === 'ambiguous') ? '面引用有歧义'
@@ -75,7 +73,7 @@ export default function StepPmiDetails({ pmi, picked, onLocate, onViewGraphic })
     {pmi.annotations.length > 0 && <Input allowClear aria-label="搜索 STEP PMI" placeholder="搜索标注、类型或面号"
       value={search} onChange={event => setSearch(event.target.value)} />}
     <Table size="small" rowKey="annotationId" columns={columns} dataSource={rows} pagination={{ pageSize: 10 }}
-      rowClassName={row => exactFaceIds(row).some(face => picked.includes(face)) ? 'ant-table-row-selected' : ''}
+      rowClassName={row => exactStepPmiFaceIds(row).some(face => picked.includes(face)) ? 'ant-table-row-selected' : ''}
       expandable={{ expandedRowRender: row => {
         const { polylines, ...presentation } = row.presentation ?? {};
         const details = polylines ? { ...row, presentation: { ...presentation, polylineCount: polylines.length } } : row;

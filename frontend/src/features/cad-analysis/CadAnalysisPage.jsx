@@ -5,7 +5,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useBusiness } from '../shared/business';
 import { recognitionFileName, recognitionFolderFiles } from '../../api/cad/recognitionFolderFiles';
 import RecognitionFolderDetails, { display, formatTolerance } from './RecognitionFolderDetails';
-import StepPmiDetails from './StepPmiDetails';
+import StepPmiDetails, { valueLabel as stepPmiValue } from './StepPmiDetails';
+import { exactStepPmiFaceIds, groupStepPmi, linkedStepPmi } from './stepPmiSummary';
 import { recognitionOverview } from './recognitionOverview';
 import { activeCadFeatures, isManufacturingFeature, jobFeatureDefinitions, recognitionStateOf } from '../../api/cad/manufacturingFeatures';
 import { featureDefinitions, featureSchema } from '../../api/cad/featureDefinitions';
@@ -217,15 +218,53 @@ function ImportedDetails({ row, onFace }) {
   </>;
 }
 
+function PmiRequirements({ pmi, rows, manual, faceIds, onInspect, onShowGraphics }) {
+  const scoped = Boolean(faceIds);
+  const groups = groupStepPmi(rows);
+  const empty = scoped && pmi?.annotations.length ? '当前选择未关联' : '未读取到';
+  const kinds = [['tolerance', '公差'], ['roughness', '粗糙度'], ['dimension', '尺寸'], ['datum', '基准']];
+  const fromEdge = scoped && rows.some(row => row.references.some(ref => ref.geometryType === 'edge'
+    && ref.mappingStatus === 'exact' && ref.faceIds.some(id => faceIds.includes(id))));
+  const crossFace = scoped && rows.some(row => exactStepPmiFaceIds(row).some(id => !faceIds.includes(id)));
+  return <DetailSection title={scoped ? '制造要求与关联标注' : '制造要求'} detail={rows.length ? `${rows.length} 条 STEP PMI` : undefined}>
+    <DetailGrid items={kinds.flatMap(([key, label]) => {
+      const annotations = groups[key];
+      if (scoped && !annotations.length && key !== 'tolerance' && key !== 'roughness') return [];
+      const semantics = annotations.filter(row => row.dimension || row.geometricTolerance || row.surfaceTexture || row.datum);
+      const graphics = annotations.filter(row => row.parseStatus === 'graphic_only');
+      const displayable = graphics.filter(row => row.presentation?.polylines?.length);
+      return [{ key, label, children: <Space wrap size={4}>
+        {manual?.[key] && <span>{manual[key]} <Tag>人工</Tag></span>}
+        {semantics.length > 0 && <span>{semantics.slice(0, 2).map(stepPmiValue).join('、')}</span>}
+        {semantics.length > 2 && <Button size="small" type="link" onClick={onInspect}>共 {semantics.length} 条</Button>}
+        {displayable.length > 0 && <Button size="small" type="link"
+          onClick={() => onShowGraphics(displayable.map(row => row.annotationId))}>{displayable.length} 条原始图形</Button>}
+        {graphics.length > displayable.length && <Button size="small" type="link" onClick={onInspect}>
+          {graphics.length - displayable.length} 条图形待核对</Button>}
+        {!manual?.[key] && !semantics.length && !graphics.length && <span className="muted">{empty}</span>}
+      </Space> }];
+    })} />
+    {(fromEdge || crossFace) && <Space wrap size={4}>
+      {fromEdge && <Tag>含相邻边标注</Tag>}{crossFace && <Tag>含跨面标注</Tag>}
+    </Space>}
+    {rows.length > 0 && <Button size="small" type="link" onClick={onInspect}>查看 STEP PMI</Button>}
+  </DetailSection>;
+}
+
 function AnalysisDetails({ job, result, feature, importedRow, imported, folderData, picked, faces, related, onFeature, onFace, onReview,
-  onRole, selectedRole, onRoleFace, ignored, saving }) {
+  onRole, selectedRole, onRoleFace, ignored, saving, selectionPmi, selectionFaces, onInspectPmi, onShowPmi }) {
   const face = picked.length === 1 ? faces.find(item => item.id === picked[0]) : null;
+  const pmi = result.pmi;
   const schema = featureSchema(feature);
   const outputs = feature && (Array.isArray(feature.definition?.outputs)
     ? schema?.outputs.filter(({ key }) => Object.hasOwn(feature.parameters, key))
       .map(({ key, label, unit }) => ({ key, label: [label, unit].filter(Boolean).join(' '), children: showOutputValue(key, feature.parameters[key]) }))
     : Object.entries(feature.parameters).map(([key, value]) => ({ key, label: parameterLabels[key] ?? key, children: showValue(value) })));
-  if (importedRow) return <ImportedDetails row={importedRow} onFace={onFace} />;
+  if (importedRow) return <>
+    <ImportedDetails row={importedRow} onFace={onFace} />
+    {importedRow.family === 'stepProfile' && pmi && <PmiRequirements pmi={pmi} rows={selectionPmi} faceIds={selectionFaces}
+      onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
+  </>;
   if (feature) return <>
     <h3>{featureName(feature)}</h3>
     <Space wrap><Tag color={feature.source === 'manual' ? 'purple' : 'blue'}>{feature.source === 'manual' ? '人工录入' : 'OCCT 几何'}</Tag>
@@ -245,13 +284,9 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
       <DetailGrid items={outputs} />
     </DetailSection>}
     {feature.roleBindingSource === 'manual' && <Alert showIcon type="info" message="绑定已人工调整，尺寸待复核。" />}
-    <DetailSection title="制造要求">
-      <DetailGrid items={[
-        { key: 'tol', label: '公差', children: feature.requirements?.tolerance ?? '未标注' },
-        { key: 'ra', label: '粗糙度', children: feature.requirements?.roughness ?? '未标注' },
-      ]} />
-      {feature.note && <p>{feature.note}</p>}
-    </DetailSection>
+    <PmiRequirements pmi={pmi} rows={selectionPmi} manual={feature.requirements} faceIds={selectionFaces}
+      onInspect={onInspectPmi} onShowGraphics={onShowPmi} />
+    {feature.note && <p>{feature.note}</p>}
     {!feature.faceRoles && <DetailSection title="关联面组" detail={`${feature.faceIds.length} 个面`}>
       <Space wrap size={4}>{feature.faceIds.map(id => <Button key={id} size="small" onClick={() => onFace(id)}>{id}</Button>)}</Space>
     </DetailSection>}
@@ -287,6 +322,7 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
         ]} />
       </DetailSection>}
     </> : <p>{picked.join('、')}</p>}
+    {pmi && <PmiRequirements pmi={pmi} rows={selectionPmi} faceIds={selectionFaces} onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
     <DetailSection title="所属特征" detail={related.length ? `${related.length} 项` : undefined}>
       {related.length ? <Space wrap size={4}>{related.map(item =>
         <Button key={item.id} size="small" type="dashed" onClick={() => onFeature(item.id)}>{item.id} {featureName(item)} →</Button>)}</Space>
@@ -321,6 +357,7 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
     { key: 'faces', label: '几何面', children: formatCount(faces.length) },
     { key: 'mapping', label: '映射模式', children: '逐面网格' },
     ]} /></DetailSection>
+    {pmi && <PmiRequirements pmi={pmi} rows={pmi.annotations} onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
     {folderData && <DetailSection title="技术要求">
       {['heat_treatments', 'surface_treatments', 'technical_notes'].flatMap(key => folderData.requirements?.[key] ?? [])
         .filter(item => typeof item?.text === 'string').slice(0, 5).map((item, index) => <p key={index}>{item.text}</p>)}
@@ -378,10 +415,12 @@ function CadAnalysisWorkspace({ api }) {
   const [selected, setSelected] = useState(null);
   const [picked, setPicked] = useState([]);
   const [visiblePmi, setVisiblePmi] = useState(null);
+  const [followPmi, setFollowPmi] = useState(false);
   const [expandPairedFace, setExpandPairedFace] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const folderInput = useRef(null);
   const workspaceGrid = useRef(null);
+  const bottomPanel = useRef(null);
   const jobId = job?.jobId;
   const isActive = active(job);
 
@@ -453,6 +492,14 @@ function CadAnalysisWorkspace({ api }) {
   const ignored = job?.review?.ignored ?? noRows;
   const faces = result?.geometry ?? noRows;
   const feature = features.find(item => item.id === selected);
+  const pmiAnnotations = result?.pmi?.annotations ?? noRows;
+  const selectionFaces = picked.length ? picked : (selectedRole ? feature?.faceRoles?.[selectedRole] : feature?.faceIds)
+    ?? (importedRow?.family === 'stepProfile' ? importedRow.item.faceIds : noRows);
+  const selectionPmi = useMemo(() => linkedStepPmi(pmiAnnotations, selectionFaces), [pmiAnnotations, selectionFaces]);
+  const linkedGraphicIds = useMemo(() => new Set(selectionPmi.filter(row => row.presentation?.polylines?.length)
+    .map(row => row.annotationId)), [selectionPmi]);
+  const pmiDisplay = useMemo(() => visiblePmi?.jobId === jobId ? visiblePmi
+    : followPmi ? { annotationIds: linkedGraphicIds } : null, [visiblePmi, jobId, followPmi, linkedGraphicIds]);
   const mate = expandPairedFace && picked.length === 1 ? faces.find(face => face.id === picked[0])?.pairedFaceId : null;
   const related = features.filter(item => picked.some(id => item.faceIds.includes(id)));
   const highlightedFeature = feature ?? (expandPairedFace && picked.length === 1 && related.length === 1 ? related[0] : null);
@@ -479,10 +526,18 @@ function CadAnalysisWorkspace({ api }) {
       })),
     } }),
   }, null, 2) : '';
-  const clear = () => { setPicked([]); setSelected(null); setSelectedRole(null); setTreeTarget(null); setFocusRequest(null); };
+  const clear = () => { setPicked([]); setSelected(null); setSelectedRole(null); setTreeTarget(null); setFocusRequest(null); setVisiblePmi(null); };
   function viewGraphicPmi(annotationId) {
     setVisiblePmi({ jobId, annotationId });
     workspaceGrid.current?.scrollIntoView({ block: 'nearest' });
+  }
+  function viewPmiGroup(ids) {
+    setVisiblePmi({ jobId, annotationIds: new Set(ids) });
+    workspaceGrid.current?.scrollIntoView({ block: 'nearest' });
+  }
+  function inspectPmi() {
+    setBottomTab('step-pmi');
+    bottomPanel.current?.scrollIntoView({ block: 'start' });
   }
   function locatePmiFaces(ids) {
     clear();
@@ -493,6 +548,7 @@ function CadAnalysisWorkspace({ api }) {
     workspaceGrid.current?.scrollIntoView({ block: 'nearest' });
   }
   function pick(id, multi) {
+    setVisiblePmi(null);
     setTreeTarget(null);
     setFocusRequest(null);
     setSelected(null);
@@ -507,6 +563,7 @@ function CadAnalysisWorkspace({ api }) {
     if (!multi || !picked.includes(id)) setTreeTarget({ id });
   }
   function selectFeature(id, locate = false) {
+    setVisiblePmi(null);
     setTreeTarget(null);
     setPicked([]);
     setSelectedRole(null);
@@ -674,8 +731,9 @@ function CadAnalysisWorkspace({ api }) {
           <AnalysisViewer key={jobId} api={api} endpoint={jobEndpoint('GET', jobId, 'model')} faces={faces}
             picked={picked} featureFaces={selectedRole ? noRows : highlightedGroup} roleFaces={coloredRoles} roleColors={roleColors} onPick={pickModelFace} onClear={clear}
             focusRequest={focusRequest}
-            pmiAnnotations={result.pmi?.annotations ?? noRows} visiblePmi={visiblePmi?.jobId === jobId ? visiblePmi : null}
-            onTogglePmi={() => setVisiblePmi(previous => previous?.jobId === jobId && previous.annotationId == null
+            pmiAnnotations={pmiAnnotations} visiblePmi={pmiDisplay} followPmi={followPmi}
+            onToggleFollowPmi={() => { setVisiblePmi(null); setFollowPmi(previous => !previous); }}
+            onTogglePmi={() => setVisiblePmi(previous => previous?.jobId === jobId && previous.annotationId == null && !previous.annotationIds
               ? null : { jobId, annotationId: null })}
             selectionLabel={importedRow ? importedRow.name : highlightedFeature ? `${highlightedFeature.id} ${featureName(highlightedFeature)}` : undefined} />
         </Suspense>
@@ -685,12 +743,13 @@ function CadAnalysisWorkspace({ api }) {
           <span>{feature?.id ?? importedRow?.name ?? (picked.length === 1 ? picked[0] : picked.length ? `${picked.length} 个面` : '未选中')}</span></header>
         <div><AnalysisDetails job={job} result={result} feature={feature} importedRow={importedRow} imported={imported} folderData={folderData} picked={picked} related={related} faces={faces} ignored={ignored}
           saving={saving} onFeature={selectFeature} onFace={pick} selectedRole={selectedRole}
-          onRole={role => { setPicked([]); setSelectedRole(previous => previous === role ? null : role); }}
-          onRoleFace={(role, id) => { setPicked([id]); setSelectedRole(role); }}
+          selectionPmi={selectionPmi} selectionFaces={selectionFaces} onInspectPmi={inspectPmi} onShowPmi={viewPmiGroup}
+          onRole={role => { setVisiblePmi(null); setPicked([]); setSelectedRole(previous => previous === role ? null : role); }}
+          onRoleFace={(role, id) => { setVisiblePmi(null); setPicked([id]); setSelectedRole(role); }}
           onReview={operation => ['confirm', 'restore'].includes(operation) ? saveReview(operation) : setDialog(operation)} /></div>
       </aside>
     </div> : !job && config && <section className="cad-analysis-panel cad-analysis-empty"><Empty description="上传模型后查看三维几何与加工特征" /></section>}
-    {job && <section className="cad-analysis-panel cad-analysis-bottom">
+    {job && <section className="cad-analysis-panel cad-analysis-bottom" ref={bottomPanel}>
       <Tabs activeKey={bottomTab} onChange={setBottomTab} items={[
         { key: 'pipeline', label: '解析流水线', children: <ol className="cad-analysis-stages">{job.stages.map((item, index) =>
           <li key={item.name} data-status={item.elapsedMs == null ? 'running' : job.status === 'FAILED' && index === job.stages.length - 1 ? 'failed' : 'done'}>

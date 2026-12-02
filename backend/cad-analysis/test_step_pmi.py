@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from analyze import analyze
+from analyze import analyze, single_solid
+from step_pmi import read_step
 from step_tolerance_values import recover_tolerance_values
 
 
@@ -70,6 +71,19 @@ class StepPmiTests(unittest.TestCase):
         self.assertTrue(all(item['presentation']['status'] == 'available' for item in pmi['annotations']))
         self.assertEqual(sum(len(item['presentation']['polylines']) for item in pmi['annotations']), 633)
         self.assertEqual(sum(len(item['references']) for item in pmi['annotations']), 83)
+        first = next(item for item in pmi['annotations'] if item['source']['sourceAnnotationId'] == '#11447')
+        self.assertEqual({ref['sourceRef']['id'] for ref in first['references']}, {'#564', '#1046'})
+        self.assertTrue(all(ref['mappingStatus'] == 'exact' and len(ref['faceIds']) == 1 for ref in first['references']))
+        self.assertTrue({ref['faceIds'][0] for ref in first['references']} <= {face['id'] for face in result['geometry']})
+
+    def test_a119_edge_references_retain_adjacent_model_faces(self):
+        source = self.root / '零件解析文件' / 'A119Z-0009.catia-recognition' / 'A119Z-0009.stp'
+        if not source.is_file():
+            self.skipTest(f'Sample unavailable: {source.name}')
+        _, pmi = read_step(source, single_solid)
+        edges = [ref for item in pmi['annotations'] for ref in item['references'] if ref['geometryType'] == 'edge']
+        self.assertEqual(len(edges), 8)
+        self.assertTrue(all(ref['mappingStatus'] == 'exact' and len(ref['faceIds']) == 2 for ref in edges))
 
     def test_source_tolerance_recovery_requires_unique_name_and_type(self):
         with TemporaryDirectory() as work:

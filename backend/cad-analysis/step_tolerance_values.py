@@ -53,21 +53,23 @@ def _components(tokens):
             pos += 1
 
 
-def entity_components(data, relevant):
+def entity_statements(data):
     start = 0
     for boundary in _BOUNDARY.finditer(data):
         if boundary.group() != b';':
             continue
         statement = data[start:boundary.start()]
         start = boundary.end()
-        if not relevant.search(statement):
-            continue
         head = _HEAD.match(statement)
         if head:
-            tokens = [part.group() for part in _TOKENS.finditer(statement, head.end())
-                      if not part.group().startswith(b'/*')]
-            entries = dict(_components(tokens))
-            yield head[1], entries
+            yield head[1], statement[head.end():]
+
+
+def entity_components(data, relevant):
+    for entity, statement in entity_statements(data):
+        if relevant.search(statement):
+            tokens = [part.group() for part in _TOKENS.finditer(statement) if not part.group().startswith(b'/*')]
+            yield entity, dict(_components(tokens))
 
 
 def recover_tolerance_values(source, requested):
