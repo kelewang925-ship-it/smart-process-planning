@@ -1,6 +1,14 @@
 import math
 
 
+def edge_owners(faces):
+    owners = {}
+    for face in faces:
+        for edge in face.Edges():
+            owners.setdefault(edge.hashCode(), []).append((edge, face))
+    return owners
+
+
 def coaxial_arc(edge, origin, axis, tolerance=1e-5):
     """Return station, radius and sweep for an analytic or fitted coaxial circular edge."""
     from cadquery import Vector

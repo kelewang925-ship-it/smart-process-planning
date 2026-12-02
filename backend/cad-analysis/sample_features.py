@@ -6,13 +6,18 @@ from shaft_turning import TOLERANCE, cylinder_segments, face_index, manufacture
 
 
 class ShaftGeometry:
-    def __init__(self, faces, features, owners, profile):
+    def __init__(self, faces, features, owners, profile, *, topology=None, cavity_connectivity=None):
         from cadquery import Vector
+        from topology import SharedEdges
 
         self.Vector = Vector
         self.ids, self.faces = face_index(faces)
         self.features = features
         self.owners = owners
+        self.topology = topology if topology is not None else SharedEdges(faces, owners)
+        self.cavity_intersections = None if cavity_connectivity is None else {
+            frozenset(row["nodeIds"]) for row in cavity_connectivity["connections"] if row["kind"] == "intersection"
+        }
         self.profile = profile
         self.axis = Vector(*profile["axis"])
         self.origin = Vector(*profile["originMm"])
@@ -32,11 +37,7 @@ class ShaftGeometry:
         return min(stations), max(stations)
 
     def adjacent(self, face_ids, edge_kind=None):
-        ids = set(face_ids)
-        return {self.ids[id(other)] for face_id in ids for edge in self.faces[face_id].Edges()
-                if edge_kind is None or edge.geomType() == edge_kind
-                for shared, other in self.owners[edge.hashCode()]
-                if edge.isSame(shared) and self.ids[id(other)] not in ids}
+        return self.topology.adjacent(face_ids, edge_kind)
 
     def normal(self, face):
         return self.faces[face].normalAt()
@@ -325,10 +326,13 @@ def intersecting_oil_holes(g, definition, *, skipped):
                 continue
             if not connected.intersection(radial["faceIds"]) or not g.adjacent(radial["faceIds"]).intersection(g.outer_faces):
                 continue
+            if (g.cavity_intersections is not None
+                    and frozenset((axial["id"], radial["id"])) not in g.cavity_intersections):
+                continue
             roles = {"deepBore": axial["faceIds"], "oilPort": radial["faceIds"], "floor": floor_ids}
             output = {"diameterMm": params["diameterMm"], "portDiameterMm": port["diameterMm"],
                       "depthMm": params["axialSpanMm"], "stationMm": g.station(g.Vector(*port["centerMm"])),
                       "entryStationMm": entry, "floorStationMm": g.station(floor_point), "axis": port["axis"]}
             result.append(manufacture("intersecting_oil_holes", definition, roles, output,
-                                      "径向油孔与轴向深孔通过共享曲边连通，轴向深孔保留封闭平底。", skipped))
+                                      "径向孔与轴向深孔通过共享曲边连通，轴向深孔保留封闭平底。", skipped))
     return result

@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useBusiness } from '../shared/business';
 import { recognitionFileName, recognitionFolderFiles } from '../../api/cad/recognitionFolderFiles';
 import RecognitionFolderDetails, { display, formatTolerance } from './RecognitionFolderDetails';
+import StepPmiDetails from './StepPmiDetails';
 import { recognitionOverview } from './recognitionOverview';
 import { activeCadFeatures, isManufacturingFeature, jobFeatureDefinitions, recognitionStateOf } from '../../api/cad/manufacturingFeatures';
 import { featureDefinitions, featureSchema } from '../../api/cad/featureDefinitions';
@@ -31,6 +32,14 @@ const defaultRoleColor = '#7c3aed';
 const active = job => job && !['SUCCEEDED', 'FAILED'].includes(job.status);
 const round = value => typeof value === 'number' ? Number(value.toFixed(4)) : value;
 const showValue = value => Array.isArray(value) ? value.map(round).join(' / ') : round(value);
+function showOutputValue(key, value) {
+  if (key === 'axialProfile' && Array.isArray(value)) {
+    return value.map(({ startMm, endMm, diameterMm }) =>
+      `Ø${round(diameterMm)} mm（${round(startMm)}–${round(endMm)} mm）`).join(' → ');
+  }
+  if (key === 'termination') return ({ through: '通孔', blind: '盲孔' })[value] ?? showValue(value);
+  return showValue(value);
+}
 const formatCount = value => new Intl.NumberFormat('zh-CN').format(value);
 const formatTime = value => value == null ? '—' : `${(value / 1000).toFixed(2)} s`;
 const formatSize = value => value >= 1024 * 1024 ? `${(value / 1024 / 1024).toFixed(2)} MB` : `${(value / 1024).toFixed(1)} KB`;
@@ -214,7 +223,7 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
   const schema = featureSchema(feature);
   const outputs = feature && (Array.isArray(feature.definition?.outputs)
     ? schema?.outputs.filter(({ key }) => Object.hasOwn(feature.parameters, key))
-      .map(({ key, label, unit }) => ({ key, label: [label, unit].filter(Boolean).join(' '), children: showValue(feature.parameters[key]) }))
+      .map(({ key, label, unit }) => ({ key, label: [label, unit].filter(Boolean).join(' '), children: showOutputValue(key, feature.parameters[key]) }))
     : Object.entries(feature.parameters).map(([key, value]) => ({ key, label: parameterLabels[key] ?? key, children: showValue(value) })));
   if (importedRow) return <ImportedDetails row={importedRow} onFace={onFace} />;
   if (feature) return <>
@@ -368,6 +377,7 @@ function CadAnalysisWorkspace({ api }) {
   const [bottomTab, setBottomTab] = useState('pipeline');
   const [selected, setSelected] = useState(null);
   const [picked, setPicked] = useState([]);
+  const [visiblePmi, setVisiblePmi] = useState(null);
   const [expandPairedFace, setExpandPairedFace] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const folderInput = useRef(null);
@@ -460,6 +470,7 @@ function CadAnalysisWorkspace({ api }) {
     jobId, unit: result.unit, features, unassigned: unassigned.map(face => face.id), ignored,
     ...(result.featureDefinitions && { featureDefinitions: result.featureDefinitions }),
     ...(result.shaftProfile && { shaftProfile: result.shaftProfile }),
+    ...(result.pmi && { stepPmi: result.pmi }),
     ...(folderData && { catia: {
       partNumber: folderData.partNumber, features: folderData.features, profile: folderData.profile,
       pmi: folderData.pmi, requirements: folderData.requirements,
@@ -469,6 +480,18 @@ function CadAnalysisWorkspace({ api }) {
     } }),
   }, null, 2) : '';
   const clear = () => { setPicked([]); setSelected(null); setSelectedRole(null); setTreeTarget(null); setFocusRequest(null); };
+  function viewGraphicPmi(annotationId) {
+    setVisiblePmi({ jobId, annotationId });
+    workspaceGrid.current?.scrollIntoView({ block: 'nearest' });
+  }
+  function locatePmiFaces(ids) {
+    clear();
+    setExpandPairedFace(false);
+    setTreeMode('geometry');
+    setPicked(ids);
+    setFocusRequest(featureFocus({ faceIds: ids }));
+    workspaceGrid.current?.scrollIntoView({ block: 'nearest' });
+  }
   function pick(id, multi) {
     setTreeTarget(null);
     setFocusRequest(null);
@@ -651,6 +674,9 @@ function CadAnalysisWorkspace({ api }) {
           <AnalysisViewer key={jobId} api={api} endpoint={jobEndpoint('GET', jobId, 'model')} faces={faces}
             picked={picked} featureFaces={selectedRole ? noRows : highlightedGroup} roleFaces={coloredRoles} roleColors={roleColors} onPick={pickModelFace} onClear={clear}
             focusRequest={focusRequest}
+            pmiAnnotations={result.pmi?.annotations ?? noRows} visiblePmi={visiblePmi?.jobId === jobId ? visiblePmi : null}
+            onTogglePmi={() => setVisiblePmi(previous => previous?.jobId === jobId && previous.annotationId == null
+              ? null : { jobId, annotationId: null })}
             selectionLabel={importedRow ? importedRow.name : highlightedFeature ? `${highlightedFeature.id} ${featureName(highlightedFeature)}` : undefined} />
         </Suspense>
       </section>
@@ -675,6 +701,8 @@ function CadAnalysisWorkspace({ api }) {
             busy={saving} onLocate={selectFeature} onPlan={() => setPlanOpen(true)}
             onReview={(operation, featureId) => saveReview(operation, { featureId })} /> }] : []),
         { key: 'mapping', label: `面映射表 · ${faces.length}`, children: <Table rowKey="id" size="small" dataSource={faces} columns={mapColumns} pagination={{ pageSize: 10 }} scroll={{ x: 650 }} /> },
+        ...(result?.pmi ? [{ key: 'step-pmi', label: `STEP PMI · ${result.pmi.annotations.length}`,
+          children: <StepPmiDetails key={jobId} pmi={result.pmi} picked={picked} onLocate={locatePmiFaces} onViewGraphic={viewGraphicPmi} /> }] : []),
         { key: 'diagnostics', label: `解析诊断 · ${diagnostics.length}`, children:
           diagnostics.length ? <ul className="cad-analysis-diagnostics">{diagnostics.map(note => <li key={note}>{note}</li>)}</ul> : <p>本次解析未报告问题。</p> },
         ...(folderData ? [{ key: 'catia-diagnostics', label: `CATIA 导出记录 · ${exportDiagnostics.length}`, children:

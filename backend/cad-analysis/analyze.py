@@ -9,10 +9,13 @@ from time import perf_counter
 from ring_groove import ring_grooves
 from radial_hole import radial_blind_holes, radial_holes
 from shaft_turning import axial_blind_holes, shaft_external_surfaces, shaft_planar_faces
+from shaft_edges import edge_owners
 from sample_features import (ShaftGeometry, ear_features, ear_units, end_chamfers, fork_pairs,
                              intersecting_oil_holes, round_keyway_candidates, round_keyways, shaft_flats)
 from shaft_bore import (conical_bore_port, independent_transitions, recessed_radial_windows, rounded_bands, rounded_radial_slots,
                         rounded_terminal_faces, shoulders_with_rounds, stepped_bores, transverse_bore_pairs)
+from shaft_catalog import (ball_ends, counterbored_holes, eccentric_journals, external_cones, hollow_shaft,
+                           internal_annular_grooves, round_bottom_annular_grooves, simple_shaft_holes, stepped_shaft)
 
 
 def emit(stage, **fields):
@@ -40,16 +43,24 @@ def convert(directory):
     source.rename(directory / "input.step")
 
 
-def load_shape(source):
-    from cadquery import importers
-
+def validate_step_header(source):
     with source.open("rb") as stream:
         if not stream.read(256).lstrip(b"\xef\xbb\xbf \r\n\t").startswith(b"ISO-10303-21;"):
             raise ValueError("INVALID_STEP")
+
+
+def load_shape(source):
+    from cadquery import importers
+
+    validate_step_header(source)
     try:
         roots = importers.importStep(str(source)).vals()
     except Exception as error:
         raise ValueError("INVALID_STEP") from error
+    return single_solid(roots)
+
+
+def single_solid(roots):
     if len(roots) != 1:
         raise ValueError("UNSUPPORTED_MODEL")
     solids = roots[0].Solids()
@@ -163,14 +174,6 @@ def cylinder_parameters(face, solid, full_wrap=False):
     return "hole_candidate", params
 
 
-def edge_owners(faces):
-    owners = {}
-    for face in faces:
-        for edge in face.Edges():
-            owners.setdefault(edge.hashCode(), []).append((edge, face))
-    return owners
-
-
 def transition_feature(face, kind, owners):
     from cadquery import Vector
     from OCP.BRepAdaptor import BRepAdaptor_Surface
@@ -277,12 +280,13 @@ def merge_transition_faces(faces, face_ids, features, owners):
     return merged
 
 
-def describe_faces(faces, solid):
+def describe_faces(faces, solid, owners=None):
     geometry = []
     features = []
     hole_boundaries = {}
     pairs = half_cylinder_pairs(faces)
-    owners = edge_owners(faces) if any(face.geomType() in {"CONE", "TORUS"} for face in faces) else {}
+    if owners is None:
+        owners = edge_owners(faces) if any(face.geomType() in {"CONE", "TORUS"} for face in faces) else {}
     face_ids = [f"S001-F{index:06}" for index in range(1, len(faces) + 1)]
     for index, face in enumerate(faces):
         face_id = face_ids[index]
@@ -343,7 +347,7 @@ def describe_faces(faces, solid):
     return geometry, merge_transition_faces(faces, face_ids, features, owners)
 
 
-def shaft_profile(faces, features):
+def shaft_profile(faces, features, owners=None):
     from cadquery import Vector
     from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
 
@@ -385,7 +389,8 @@ def shaft_profile(faces, features):
         return None
 
     face_ids = {id(face): f"S001-F{index:06}" for index, face in enumerate(faces, 1)}
-    owners = edge_owners(faces)
+    if owners is None:
+        owners = edge_owners(faces)
     outer = {face_id for row in segments for face_id in row["faceIds"]}
     for kind in ("CONE", "PLANE"):
         candidates = []
@@ -482,6 +487,8 @@ def export_glb(faces, geometry, destination):
 
 
 def analyze(directory, kind):
+    from topology import SharedEdges, cavity_connectivity
+
     if kind == "CATPART":
         emit("CONVERTING")
         convert(directory)
@@ -489,13 +496,33 @@ def analyze(directory, kind):
     source = directory / "input.step"
     if source.stat().st_size > 64 * 1024 * 1024:
         raise ValueError("MODEL_LIMIT")
-    solid = load_shape(source)
+    validate_step_header(source)
+    from step_pmi import link_features, read_step, report
+
+    try:
+        solid, pmi = read_step(source, single_solid)
+    except ValueError:
+        solid = load_shape(source)
+        pmi = report(source, [], issue="PMI_TRANSFER_FAILED")
+    except Exception as error:
+        emit("PMI_WARNING", exceptionType=type(error).__name__)
+        solid = load_shape(source)
+        pmi = report(source, [], issue="PMI_READ_FAILED")
+    if solid is None:
+        solid = load_shape(source)
+    pmi['inputFormat'] = 'CATPart' if (directory / 'source.CATPart').is_file() else 'STEP'
+    if pmi['inputFormat'] == 'CATPart':
+        pmi['conversion'] = {'used': True, 'targetFormat': 'STEP', 'artifactHash': pmi['stepSha256'],
+                             'pmiRetention': 'unknown'}
     faces = solid.Faces()
     if not faces or len(faces) > 1500:
         raise ValueError("MODEL_LIMIT")
     emit("RECOGNIZING")
-    geometry, features = describe_faces(faces, solid)
-    profile = shaft_profile(faces, features)
+    owners = edge_owners(faces)
+    topology = SharedEdges(faces, owners)
+    geometry, features = describe_faces(faces, solid, owners)
+    cavities = cavity_connectivity(solid, topology, features)
+    profile = shaft_profile(faces, features, owners)
     definition_path = directory / "feature-definitions.json"
     saved = json.loads(definition_path.read_text(encoding="utf-8")) if definition_path.is_file() else {}
     definitions = saved.get("definitions", {"SHAFT_RING_GROOVE": saved.get("ringGroove")})
@@ -524,12 +551,13 @@ def analyze(directory, kind):
         "SHAFT_ROUNDED_FLATS_BAND": rounded_bands,
         "SHAFT_ROUNDED_RADIAL_SLOT": rounded_radial_slots,
     }
+    geometry_context = None
     if profile and any(definitions.get(code) for code in (
             "SHAFT_RADIAL_BLIND_HOLE", "SHAFT_AXIAL_BLIND_HOLE", "SHAFT_FACE", "SHAFT_SHOULDER_FACE",
             "SHAFT_ROUND_KEYWAY", "SHAFT_EDGE_FILLET", "SHAFT_EDGE_CHAMFER", "SHAFT_TRANSVERSE_BORE_PAIR", "SHAFT_RECESSED_RADIAL_WINDOW",
             *ear_codes, *special_codes)):
-        owners = edge_owners(faces)
-        geometry_context = ShaftGeometry(faces, features, owners, profile)
+        geometry_context = ShaftGeometry(faces, features, owners, profile, topology=topology,
+                                         cavity_connectivity=cavities)
         keyways = round_keyway_candidates(geometry_context) if any(
             definitions.get(code) for code in ("SHAFT_ROUND_KEYWAY", "SHAFT_RADIAL_BLIND_HOLE")) else []
         keyway_ends = {face for roles, _ in keyways for face in roles["roundEnds"]}
@@ -553,7 +581,23 @@ def analyze(directory, kind):
         recognizers["SHAFT_EDGE_FILLET"] = partial(independent_transitions, geometry_context, matches, "fillet")
         recognizers["SHAFT_EDGE_CHAMFER"] = partial(independent_transitions, geometry_context, matches, "chamfer")
     recognizers["SHAFT_EXTERNAL_CYLINDER"] = partial(shaft_external_surfaces, matches, profile)
-    for code, recognize in recognizers.items():
+    catalog_holes = ("axial_through_hole", "offset_transverse_hole", "inclined_hole")
+    catalog_codes = ("external_cone", "internal_annular_groove", "counterbored_hole", "ball_end", "eccentric_journal",
+                     "hollow_shaft", "stepped_shaft", "round_bottom_annular_groove", *catalog_holes)
+    if profile and any(definitions.get(f"SHAFT_{kind.upper()}") for kind in catalog_codes):
+        catalog = geometry_context or ShaftGeometry(faces, features, owners, profile, topology=topology,
+                                                   cavity_connectivity=cavities)
+        recognizers.update({
+            "SHAFT_EXTERNAL_CONE": partial(external_cones, catalog),
+            "SHAFT_INTERNAL_ANNULAR_GROOVE": partial(internal_annular_grooves, catalog),
+            "SHAFT_COUNTERBORED_HOLE": partial(counterbored_holes, catalog),
+            "SHAFT_BALL_END": partial(ball_ends, catalog, solid),
+            "SHAFT_ECCENTRIC_JOURNAL": partial(eccentric_journals, catalog),
+            "SHAFT_ROUND_BOTTOM_ANNULAR_GROOVE": partial(round_bottom_annular_grooves, catalog, solid),
+            **{f"SHAFT_{kind.upper()}": partial(simple_shaft_holes, catalog, matches, kind) for kind in catalog_holes},
+        })
+
+    def recognize_definition(code, recognize):
         if definition := definitions.get(code):
             parameters = {field["key"]: field["value"] for field in definition.get("basicInfo", [])}
             first_skipped = len(skipped)
@@ -561,10 +605,18 @@ def analyze(directory, kind):
             display = {key: definition[key] for key in ("roles", "outputs") if key in definition}
             for row in recognized + skipped[first_skipped:]:
                 row["definition"].update(display)
+            for index, row in enumerate(recognized, start=len(features) + len(matches) + 1):
+                row["id"] = f"F{index:03}"
             matches.extend(recognized)
-    for feature in matches:
-        feature["id"] = f"F{len(features) + 1:03}"
-        features.append(feature)
+
+    for code, recognize in recognizers.items():
+        recognize_definition(code, recognize)
+    if profile and definitions.get("SHAFT_HOLLOW_SHAFT"):
+        recognize_definition("SHAFT_HOLLOW_SHAFT", partial(hollow_shaft, catalog, matches))
+    if profile and definitions.get("SHAFT_STEPPED_SHAFT"):
+        recognize_definition("SHAFT_STEPPED_SHAFT", partial(stepped_shaft, catalog, matches))
+    features.extend(matches)
+    link_features(pmi, matches)
     bounds = solid.BoundingBox()
     emit("MESHING")
     triangle_count = export_glb(faces, geometry, directory / "model.glb")
@@ -576,10 +628,12 @@ def analyze(directory, kind):
     data = {
         "unit": "mm", "engine": "Open CASCADE (OCP)", "geometry": geometry, "features": features,
         "shaftProfile": profile,
+        "topology": {"edges": topology.export()},
+        "cavityConnectivity": cavities,
         "featureDefinitions": definitions,
         "manufacturingPlan": {"skipped": skipped},
-        "warnings": ["基础几何识别覆盖平面、外圆、基础孔及部分倒角和圆角。相交孔和复杂面组需人工核对。",
-                     "公差、粗糙度和 PMI 当前未提取。"],
+        "pmi": pmi,
+        "warnings": ["基础几何识别覆盖平面、外圆、基础孔及部分倒角和圆角。相交孔和复杂面组需人工核对。"],
         "triangleCount": triangle_count, "volumeMm3": round(solid.Volume(), 6),
         "sizeMm": [round(value, 6) for value in (bounds.xlen, bounds.ylen, bounds.zlen)],
     }

@@ -129,3 +129,37 @@ test('serves piston rod combinations without scheduling drawing reference entrie
   }
   expect(activeRing(db)).toBeNull();
 });
+
+test('schedules only the shaft specification additions with registered rules', () => {
+  const db = { 'feature-library': { code: ringCode, enabled: false } };
+  const entries = request(db, 'GET');
+  const specificationCode = entry => (entry.specification ?? entry.basicInfo)
+    .find(field => field.key === 'specificationCode')?.value;
+  const additions = entries.filter(specificationCode);
+  const codes = additions.map(specificationCode);
+  expect(codes).toHaveLength(42);
+  expect(new Set(codes).size).toBe(codes.length);
+  expect(codes).toEqual(expect.arrayContaining([
+    'T09', 'T10', 'T11', 'T12', 'T13', 'T14', 'H13', 'H14', 'H15', 'H16', 'H17',
+    'M16', 'M17', 'M18', 'M19', 'M20', 'C09',
+  ]));
+  const automatic = enabledFeatureSettings(db);
+  const recognizedCodes = ['C01', 'C02', 'H01', 'H05', 'H08', 'H13', 'H14', 'T04', 'T10', 'T12', 'T14'];
+  expect(additions.filter(entry => !entry.referenceOnly).map(specificationCode).sort()).toEqual(recognizedCodes);
+  for (const entry of additions) {
+    expect(entry.conditions.length).toBeGreaterThanOrEqual(2);
+    expect(entry.roles.length).toBeGreaterThan(0);
+    expect(entry.outputs.length).toBeGreaterThan(0);
+    if (entry.referenceOnly) {
+      expect(automatic).not.toHaveProperty(entry.code);
+    } else {
+      expect(automatic[entry.code]).toMatchObject({ enabled: true });
+      expect(request(db, 'PATCH', '/' + entry.code, { definition: entry })).toMatchObject({ code: entry.code });
+    }
+  }
+  const entry = additions.find(row => specificationCode(row) === 'H13');
+  request(db, 'PATCH', '/' + entry.code, { enabled: false });
+  expect(enabledFeatureSettings(db)[entry.code]).toBeNull();
+  expect(new Set(entries.map(entry => entry.code)).size).toBe(entries.length);
+  expect(activeRing(db)).toBeNull();
+});

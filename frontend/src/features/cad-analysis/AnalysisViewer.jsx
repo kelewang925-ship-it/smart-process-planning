@@ -47,7 +47,8 @@ function dispose(scene) {
   materials.forEach(material => material.dispose());
 }
 
-export default function AnalysisViewer({ api, endpoint, faces, picked, featureFaces, roleFaces, roleColors, focusRequest, selectionLabel, onPick, onClear }) {
+export default function AnalysisViewer({ api, endpoint, faces, picked, featureFaces, roleFaces, roleColors, focusRequest,
+  selectionLabel, onPick, onClear, pmiAnnotations, visiblePmi, onTogglePmi }) {
   const viewport = useRef(null);
   const compass = useRef(null);
   const instance = useRef(null);
@@ -72,6 +73,8 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
     const light = new THREE.DirectionalLight('#ffffff', 2.2);
     light.position.set(2, 4, 5);
     scene.add(light, new THREE.HemisphereLight('#ffffff', '#8a9cba', 2.4));
+    const pmiLayer = new THREE.Group();
+    scene.add(pmiLayer);
     const materials = [
       new THREE.MeshStandardMaterial({ color: '#8a9fb9', metalness: 0.2, roughness: 0.5, side: THREE.DoubleSide }),
       new THREE.MeshStandardMaterial({ color: '#1479ea', side: THREE.DoubleSide }),
@@ -150,7 +153,7 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
     };
     canvas.addEventListener('pointerdown', down);
     canvas.addEventListener('pointerup', up);
-    instance.current = { view, zoom, focusFeature, materials, meshes, render };
+    instance.current = { view, zoom, focusFeature, materials, meshes, render, pmiLayer };
     async function load() {
       try {
         const buffer = await api(endpoint, { binary: true, signal: controller.signal });
@@ -215,6 +218,35 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
     current.render();
   }, [ready, picked, featureFaces, roleFaces, roleColors, wire]);
 
+  useEffect(() => {
+    const current = instance.current;
+    if (!ready || !current || !visiblePmi) return;
+    const positions = [];
+    for (const row of pmiAnnotations) {
+      if (visiblePmi.annotationId && visiblePmi.annotationId !== row.annotationId) continue;
+      if (row.presentation?.coordinateSystem !== 'cad_mm') continue;
+      for (const path of row.presentation.polylines) {
+        for (let i = 1; i < path.length; i += 1) {
+          for (const [x, y, z] of [path[i - 1], path[i]]) positions.push(x / 1000, z / 1000, -y / 1000);
+        }
+      }
+    }
+    if (!positions.length) return;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    const material = new THREE.LineBasicMaterial({ color: '#142040', depthTest: false, depthWrite: false });
+    const lines = new THREE.LineSegments(geometry, material);
+    lines.renderOrder = 2;
+    current.pmiLayer.add(lines);
+    current.render();
+    return () => {
+      current.pmiLayer.remove(lines);
+      geometry.dispose();
+      material.dispose();
+      if (instance.current === current) current.render();
+    };
+  }, [ready, pmiAnnotations, visiblePmi, roleColors]);
+
   return <div className="cad-analysis-viewport">
     <div role="group" aria-label="三维视图控制" className="cad-analysis-viewport-tools">
       {Object.entries(views).map(([label, direction]) => <Button key={label} size="small" disabled={!ready} aria-pressed={activeView === label}
@@ -222,6 +254,8 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
       <Button size="small" aria-label="放大" disabled={!ready} onClick={() => instance.current.zoom(0.8)}>＋</Button>
       <Button size="small" aria-label="缩小" disabled={!ready} onClick={() => instance.current.zoom(1.25)}>－</Button>
       <Button size="small" aria-pressed={wire} disabled={!ready} onClick={() => setWire(value => !value)}>线框</Button>
+      {pmiAnnotations.some(row => row.presentation?.polylines?.length) && <Button size="small" disabled={!ready}
+        aria-pressed={Boolean(visiblePmi && visiblePmi.annotationId == null)} onClick={onTogglePmi}>全部 PMI</Button>}
       <Button size="small" disabled={!ready} onClick={onClear}>清除选择</Button>
     </div>
     <div className="cad-analysis-viewport-hint">拖动旋转 · 滚轮缩放 · 单击选面 · Ctrl 多选</div>

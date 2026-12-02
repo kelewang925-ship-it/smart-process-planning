@@ -9,6 +9,7 @@ import AdvancedDefinitionDrawer from './AdvancedDefinitionDrawer';
 import './feature-library.css';
 
 const endpoint = '/feature-library';
+const definitionPageSize = 10;
 
 function Status({ enabled }) {
   return <Tag color={enabled ? 'green' : undefined}>{enabled ? '已启用' : '已停用'}</Tag>;
@@ -59,7 +60,7 @@ function DefinitionDetail({ entry, editable, busy, onChange, onAdvanced }) {
       <h4>基本信息</h4>
       <dl className="feature-library-facts">
         <div><dt>适用零件族</dt><dd>{entry.family}</dd></div>
-        {entry.basicInfo.map(field => <div key={field.key}><dt>{field.title}</dt>
+        {[...(featureSchema(entry)?.specification ?? []), ...entry.basicInfo].map(field => <div key={field.key}><dt>{field.title}</dt>
           <dd>{field.value == null ? '不限' : [field.value, field.unit].join(' ')}</dd></div>)}
       </dl>
 
@@ -151,6 +152,7 @@ function LatestReview({ api, available }) {
 function FeatureLibrary({ entries, api, editable, refresh, selectedCode, setSelectedCode }) {
   const [category, setCategory] = useState('all');
   const [query, setQuery] = useState('');
+  const [requestedPage, setRequestedPage] = useState(null);
   const [editing, setEditing] = useState(false);
   const [advanced, setAdvanced] = useState(null);
   const importInput = useRef(null);
@@ -159,14 +161,28 @@ function FeatureLibrary({ entries, api, editable, refresh, selectedCode, setSele
     || (entry.referenceOnly ? category === 'reference' : category === 'auto'
       || (category === 'enabled' && entry.enabled) || (category === 'disabled' && !entry.enabled)))
     && `${entry.name} ${entry.code}`.toLowerCase().includes(query.trim().toLowerCase()));
-  const entry = matches.find(row => row.code === selectedCode) ?? matches[0];
+  const selectedIndex = matches.findIndex(row => row.code === selectedCode);
+  const selectedPage = Math.floor(Math.max(0, selectedIndex) / definitionPageSize) + 1;
+  const lastPage = Math.max(1, Math.ceil(matches.length / definitionPageSize));
+  const page = Math.min(requestedPage ?? selectedPage, lastPage);
+  const firstIndex = (page - 1) * definitionPageSize;
+  const entry = selectedPage === page && selectedIndex >= 0 ? matches[selectedIndex] : matches[firstIndex];
   const registered = featureSchema(entry);
   const editableFields = entry?.basicInfo.filter(field => registered?.basicInfo.some(registered => registered.key === field.key));
   const path = entry && `${endpoint}/${entry.code}`;
   const change = enabled => run(async () => {
     await api(`PATCH ${path}`, { data: { enabled } });
+    setSelectedCode(entry.code);
     refresh();
   }, enabled ? '特征识别已启用' : '特征识别已停用');
+
+  function revealDefinition(code) {
+    setSelectedCode(code);
+    setCategory('all');
+    setQuery('');
+    setRequestedPage(null);
+    refresh();
+  }
 
   function exportDefinition() {
     const blob = new window.Blob([JSON.stringify(entry, null, 2)], { type: 'application/json' });
@@ -195,10 +211,7 @@ function FeatureLibrary({ entries, api, editable, refresh, selectedCode, setSele
         .map(field => ({ key: field.key, value: data[field.key] ?? null }));
       await api(`PATCH ${endpoint}/${target.code}`, { data: hasSections
         ? { definition: data } : { basicInfo, name: data.name, enabled: data.enabled } });
-      setSelectedCode(target.code);
-      setCategory('all');
-      setQuery('');
-      refresh();
+      revealDefinition(target.code);
     }, '定义已导入并保存');
   }
 
@@ -216,11 +229,19 @@ function FeatureLibrary({ entries, api, editable, refresh, selectedCode, setSele
     </header>
 
     <div className="feature-library-layout">
-      <Categories entries={entries} category={category} onChange={setCategory} />
+      <Categories entries={entries} category={category} onChange={value => {
+        setCategory(value);
+        setRequestedPage(1);
+      }} />
       <Panel title="特征定义" className="feature-library-list"
         extra={<Input size="small" allowClear prefix={<SearchOutlined />} aria-label="按编码或名称搜索" placeholder="编码或名称"
-          value={query} onChange={event => setQuery(event.target.value)} />}>
-        <Table size="small" rowKey="code" pagination={false} scroll={{ x: 370 }}
+          value={query} onChange={event => {
+            setQuery(event.target.value);
+            setRequestedPage(1);
+          }} />}>
+        <Table size="small" rowKey="code" scroll={{ x: 370 }}
+          pagination={{ current: page, pageSize: definitionPageSize, hideOnSinglePage: true,
+            showSizeChanger: false, onChange: setRequestedPage }}
           rowClassName={row => row.code === entry?.code ? 'feature-library-selectable-row feature-library-selected-row' : 'feature-library-selectable-row'}
           onRow={row => ({ onClick: () => setSelectedCode(row.code) })}
           dataSource={matches} locale={{ emptyText: '没有符合条件的定义' }}
@@ -245,9 +266,7 @@ function FeatureLibrary({ entries, api, editable, refresh, selectedCode, setSele
         const basicInfo = editableFields.map(field => ({ key: field.key, value: values[field.key] ?? null }));
         await api(`PATCH ${path}`, { data: { basicInfo, name: values.name } });
         setEditing(false);
-        setCategory('all');
-        setQuery('');
-        refresh();
+        revealDefinition(entry.code);
       }, '定义已保存')}>
         <Form.Item label="特征编码"><code>{entry.code}</code></Form.Item>
         <Form.Item name="name" label="特征名称" rules={[{ required: true, whitespace: true }]}><Input maxLength={80} /></Form.Item>

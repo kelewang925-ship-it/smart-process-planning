@@ -1,0 +1,140 @@
+"""Read legacy CATIA graphic callouts that OCCT retains as undefined entities."""
+
+from collections import defaultdict
+from math import isfinite
+import re
+
+from step_tolerance_values import entity_components
+
+
+_RECORDS = re.compile(rb'\b(?:ANNOTATION_OCCURRENCE|ANNOTATION_PLANE|DRAUGHTING_MODEL(?:_ITEM_ASSOCIATION)?|'
+                      rb'GEOMETRIC_ITEM_SPECIFIC_USAGE|GEOMETRIC_CURVE_SET|POLYLINE|CARTESIAN_POINT|'
+                      rb'ADVANCED_BREP_SHAPE_REPRESENTATION|REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION|'
+                      rb'GLOBAL_UNIT_ASSIGNED_CONTEXT|LENGTH_UNIT)\s*\(')
+_UTF16 = re.compile(rb'\\X2\\([0-9A-Fa-f]+)\\X0\\')
+
+
+def _name(args):
+    if not args or len(args[0]) != 1 or not args[0][0].startswith(b"'"):
+        return None
+    raw = args[0][0][1:-1].replace(b"''", b"'")
+    try:
+        raw = _UTF16.sub(lambda part: bytes.fromhex(part[1].decode('ascii')).decode('utf-16-be').encode(), raw)
+    except (ValueError, UnicodeError):
+        pass
+    return raw.decode('utf-8', errors='replace').strip() or None
+
+
+def _reference(args, index):
+    return args[index][0] if len(args) > index and len(args[index]) == 1 and args[index][0].startswith(b'#') else None
+
+
+def _references(args, index):
+    if len(args) <= index:
+        return []
+    tokens = args[index]
+    if len(tokens) < 3 or tokens[0] != b'(' or tokens[-1] != b')':
+        return []
+    return [token for token in tokens[1:-1] if token.startswith(b'#')]
+
+
+def _point(args):
+    if len(args) != 2:
+        return None
+    values = args[1]
+    if len(values) != 7 or (values[0], values[2], values[4], values[6]) != (b'(', b',', b',', b')'):
+        return None
+    try:
+        point = [float(values[index]) for index in (1, 3, 5)]
+    except ValueError:
+        return None
+    return point if all(isfinite(value) for value in point) else None
+
+
+def _millimetres(records, draughting_models, geometry_models):
+    if not draughting_models or not geometry_models:
+        return None
+    contexts = {_reference(records.get(entity, {}).get(kind, []), 2)
+                for kind, models in [('DRAUGHTING_MODEL', draughting_models),
+                                     ('ADVANCED_BREP_SHAPE_REPRESENTATION', geometry_models)]
+                for entity in models}
+    if len(contexts) != 1 or None in contexts:
+        return None
+    context = records.get(next(iter(contexts)), {})
+    if context.get('GEOMETRIC_REPRESENTATION_CONTEXT') != [[b'3']]:
+        return None
+    length_units = [records[unit] for unit in _references(context.get('GLOBAL_UNIT_ASSIGNED_CONTEXT', []), 0)
+                    if unit in records and 'LENGTH_UNIT' in records[unit]]
+    if len(length_units) != 1:
+        return None
+    si = length_units[0].get('SI_UNIT', [])
+    if len(si) != 2 or si[1] != [b'.METRE.'] or len(si[0]) != 1:
+        return None
+    return {b'.MILLI.': 1., b'.CENTI.': 10., b'$': 1000.}.get(si[0][0])
+
+
+def read_legacy_graphics(source):
+    records = {}
+    for entity, components in entity_components(source.read_bytes(), _RECORDS):
+        # Duplicate identifiers cannot establish a source reference.
+        records[entity] = {name.decode('ascii'): args for name, args in components.items()} if entity not in records else {}
+
+    usages, associations = defaultdict(list), defaultdict(list)
+    for entity, parts in records.items():
+        if (args := parts.get('GEOMETRIC_ITEM_SPECIFIC_USAGE')) is not None:
+            shape_aspect = _reference(args, 2)
+            target = _reference(args, 4)
+            if shape_aspect and target:
+                usages[shape_aspect].append((target, _reference(args, 3)))
+        if (args := parts.get('DRAUGHTING_MODEL_ITEM_ASSOCIATION')) is not None:
+            occurrence = _reference(args, 4)
+            if occurrence:
+                associations[occurrence].append((_reference(args, 2), _reference(args, 3)))
+
+    transformed = any('REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION' in parts for parts in records.values())
+    plane_members = defaultdict(set)
+    geometry_by_model = defaultdict(set)
+    for entity, parts in records.items():
+        for plane in _references(parts.get('DRAUGHTING_MODEL', []), 1):
+            for member in _references(records.get(plane, {}).get('ANNOTATION_PLANE', []), 3):
+                plane_members[member].add(entity)
+    for links in associations.values():
+        for aspect, model in links:
+            geometry_by_model[model].update(geometry for _, geometry in usages.get(aspect, []))
+
+    rows = []
+    for entity, parts in records.items():
+        if 'ANNOTATION_OCCURRENCE' not in parts or 'STYLED_ITEM' not in parts:
+            continue
+        styled = parts['STYLED_ITEM']
+        geometry = records.get(_reference(styled, len(styled) - 1) if styled else None, {})
+        curves = geometry.get('GEOMETRIC_CURVE_SET')
+        if curves is None:
+            continue
+        name = _name(parts.get('REPRESENTATION_ITEM', []) or styled)
+        source_id = entity.decode('ascii')
+        associated = [usage for aspect, _ in associations[entity] for usage in usages.get(aspect, [])]
+        targets = dict.fromkeys(target for target, _ in associated)
+        references = [{'group': 1, 'sourceRef': {'kind': 'step_entity', 'id': target.decode('ascii')},
+                       'geometryType': 'unknown', 'faceIds': [], 'mappingStatus': 'unlinked'} for target in targets]
+        draughting_models = {model for _, model in associations[entity]} | plane_members[entity]
+        geometry_models = {model for _, model in associated}
+        if not geometry_models:
+            geometry_models = {geometry for model in draughting_models for geometry in geometry_by_model[model]}
+        factor = None if transformed else _millimetres(records, draughting_models, geometry_models)
+        paths = []
+        curve_ids = _references(curves, 1)
+        for curve_id in curve_ids if factor is not None else []:
+            point_ids = _references(records.get(curve_id, {}).get('POLYLINE', []), 1)
+            points = [_point(records.get(point, {}).get('CARTESIAN_POINT', [])) for point in point_ids]
+            if len(points) > 1 and all(point is not None for point in points):
+                paths.append([[coordinate * factor for coordinate in point] for point in points])
+        status = 'available' if paths and len(paths) == len(curve_ids) else 'partial' if paths else 'unsupported'
+        presentation = {'status': status, 'name': name, 'sourceCategory': _name(curves)}
+        if status == 'available':
+            presentation.update(polylines=paths, coordinateSystem='cad_mm')
+        rows.append({'annotationId': f'PMI:{source_id}', 'annotationType': 'graphic', 'parseStatus': 'graphic_only',
+                     'semanticName': None, 'presentation': presentation, 'references': references,
+                     'representationTypes': ['graphic'], 'mappingStatus': 'unlinked', 'confirmationStatus': 'pending',
+                     'source': {'format': 'STEP', 'adapterId': 'step-legacy-graphic', 'sourceAnnotationId': source_id}})
+    return rows

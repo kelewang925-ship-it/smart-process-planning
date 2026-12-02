@@ -1,3 +1,5 @@
+import { shaftAutomaticDefinitions, shaftReferenceDefinitions } from './shaftReferenceDefinitions.js';
+
 const length = (key, title, value) => ({ key, title, unit: 'mm', value, min: 0.000001, optional: value === null });
 const measurement = (key, label, source, unit = 'mm') => ({ key, label, source, unit });
 const radialHoleInputs = () => [
@@ -430,6 +432,7 @@ export const featureDefinitions = [
     samples: 'P04 为叉耳总宽 36 mm、槽宽 14 mm、双耳各有一段 Ø14 销孔。',
     sources: [{ title: 'Festo 杆端叉接头目录（可拆叉头的几何参考，整体式由 P04 验证）', url: 'https://ftp.festo.com/public/pneumatic/SOFTWARE_SERVICE/Documentation/2020/US/PISTON-ROD-ATTACHMENTS_ENUS.PDF#page=2' }],
   },
+  ...shaftAutomaticDefinitions,
 ];
 
 export const referenceFeatureDefinitions = [
@@ -460,6 +463,7 @@ export const referenceFeatureDefinitions = [
     samples: '以 CN219119553U 的权利要求和附图核对，待补本地 STEP 样件。',
     sources: [{ title: 'CN219119553U 液压油缸活塞杆与耳环连接防松动结构', url: 'https://patents.google.com/patent/CN219119553U/en' }],
   },
+  ...shaftReferenceDefinitions,
 ];
 
 export function featureSchema(feature) {

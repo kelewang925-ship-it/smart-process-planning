@@ -572,6 +572,56 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
   .steps .sbar{margin:0 8px}
   .mstat>div,.pstat>div{padding:0 10px}
 }
+/* 解析助手：对话 / 标注 / 自定义特征 */
+#rpane.rpane-chat .p-h{display:none}
+#rpane [hidden]{display:none!important}
+.chat{display:flex;flex-direction:column;height:min(560px,calc(100vh - 220px));min-height:420px}
+.chat-ctx{display:flex;flex-wrap:wrap;gap:5px;padding:8px 10px;border-bottom:1px solid var(--line);background:#fbfdff}
+.ctx{display:inline-flex;align-items:center;gap:3px;max-width:100%;font-size:11px;line-height:17px;color:#3b4c63;background:#fff;border:1px solid #dbe5f0;border-radius:10px;padding:1px 7px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctx b{font-weight:400;color:var(--subtle);margin-right:3px}
+.ctx.off{opacity:.45;border-style:dashed;text-decoration:line-through}
+.chat-list{flex:1;overflow:auto;padding:11px 11px 6px;display:flex;flex-direction:column;gap:9px}
+.msg{font-size:12.5px;line-height:1.72;color:#28374b}
+.msg p{margin:0}
+.msg p+p{margin-top:6px}
+.msg.u{align-self:flex-end;max-width:88%;background:#eef4fc;border:1px solid #dbe7f7;border-radius:8px 8px 2px 8px;padding:6px 9px}
+.msg.sys{align-self:center;font-size:11px;color:var(--subtle);background:#f5f7fa;border-radius:9px;padding:1px 8px}
+.msg.ai b{font-weight:600}
+.blk{border:1px solid var(--line);border-radius:7px;overflow:hidden;margin-top:8px;background:#fff}
+.blk-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;background:#f7f9fc;border-bottom:1px solid var(--line);font-size:10.5px;color:var(--subtle)}
+.locate{display:flex;align-items:center;gap:6px;padding:6px 8px;border-top:1px dashed #eef1f5;font-size:11.5px;line-height:1.5}
+.locate:first-child{border-top:0}
+.locate .nm{flex:1;min-width:0}
+.locate .nm i{font-style:normal;font-family:ui-monospace,Consolas,monospace;font-size:10.5px;color:var(--subtle);margin-right:4px}
+.locate .h{color:var(--subtle);font-size:10.5px}
+.params{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px}
+.param{background:#f7f9fc;border-radius:5px;padding:5px 6px;min-width:0}
+.param span{display:block;font-size:10px;color:var(--subtle)}
+.param b{display:block;font-size:12px;font-weight:600;margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.param em{display:block;font-style:normal;font-size:10px;color:#8296ad}
+.acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.acts .btn{height:25px;padding:0 8px;font-size:11.5px;border-radius:5px}
+.refs{margin-top:7px;font-size:10.5px;color:var(--subtle);line-height:1.65}
+.refs b{font-weight:500;color:#5a6b80}
+.chat-in{border-top:1px solid var(--line);padding:8px 9px 7px;background:#fff}
+.chat-row{display:flex;gap:5px;align-items:flex-end}
+.chat-row textarea{flex:1;min-height:32px;max-height:84px;border:1px solid #cfdae6;border-radius:7px;padding:6px 8px;font-size:12.5px;line-height:1.5;resize:none;font-family:inherit;color:var(--text)}
+.chat-row textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 2px rgba(22,119,255,.12)}
+.chat-row .btn{height:32px;padding:0 10px;font-size:12.5px}
+.chat-foot{display:flex;align-items:center;gap:5px;margin-top:5px;font-size:10.5px;color:var(--subtle)}
+.chat-foot .lk{width:5px;height:5px;border-radius:50%;background:#2f9e5f;flex:0 0 auto}
+.sug{display:flex;flex-direction:column;gap:5px;margin-top:9px}
+.sug button{text-align:left;border:1px solid #dbe5f0;background:#fbfdff;border-radius:7px;padding:6px 8px;font-size:11.5px;color:#2b5f9e;line-height:1.55}
+.sug button:hover{border-color:#9cc7ff;background:#f2f8ff}
+.think{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--subtle)}
+.think i{width:5px;height:5px;border-radius:50%;background:#9fb0c4;animation:bl 1s infinite}
+.think i:nth-child(2){animation-delay:.15s}
+.think i:nth-child(3){animation-delay:.3s}
+@keyframes bl{0%,100%{opacity:.22}50%{opacity:1}}
+.fi{animation:fi .24s ease-out both}
+@keyframes fi{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.anntb td{padding:8px 10px;font-size:12.5px}
+.swi{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
 </style>
 </head>
 <body data-role="engineer">
@@ -603,6 +653,7 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
     <button class="btn" onclick="openUpload()">上传 CATPart</button>
     <button class="btn" onclick="startParse('P02_radial_holes.CATPart')">重新解析</button>
     <button class="btn" onclick="exportJson()">导出 features.json</button>
+    <button class="btn" id="btnAsk" onclick="setRPane('chat')" title="Ctrl + K">问助手</button>
     <button class="btn pri" id="btnGen" onclick="openPlan()">生成加工特征</button>
   </div>
 </div>
@@ -661,9 +712,24 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
     </div>
   </section>
 
-  <aside class="panel">
+  <aside class="panel" id="rpane">
     <div class="p-h"><h2 id="dTitle">特征属性</h2><span class="aux" id="dSub"></span></div>
+    <div class="seg" id="rseg">
+      <button class="on" data-p="detail" onclick="setRPane('detail')">特征属性</button>
+      <button data-p="chat" onclick="setRPane('chat')">解析助手</button>
+    </div>
     <div class="dbox" id="dbox"></div>
+    <div class="chat" id="chatBox" hidden>
+      <div class="chat-ctx" id="chatCtx"></div>
+      <div class="chat-list" id="chatList"></div>
+      <div class="chat-in">
+        <div class="chat-row">
+          <textarea id="chatQ" rows="1" placeholder="问加工面、参数来源，或让它标注…" onkeydown="agKey(event)"></textarea>
+          <button class="btn sm pri" onclick="agSend()">发送</button>
+        </div>
+        <div class="chat-foot"><span class="lk"></span>演示 · 只读问答，标注与自定义特征仅作用于本页会话</div>
+      </div>
+    </div>
   </aside>
 </div>
 
@@ -673,6 +739,7 @@ textarea.code{white-space:pre-wrap;overflow-wrap:anywhere;min-height:90px;resize
     <button class="btab" data-tab="map" onclick="tab('map')">面映射表<span class="cnt" id="mapCnt">18</span></button>
     <button class="btab" data-tab="mfg" onclick="tab('mfg')">加工特征<span class="cnt" id="mfgTabCnt">0</span></button>
     <button class="btab" data-tab="diag" onclick="tab('diag')">解析诊断<span class="cnt" id="diagCnt">5</span></button>
+    <button class="btab" data-tab="ann" onclick="tab('ann')">标注<span class="cnt" id="annCnt">0</span></button>
     <button class="btab" data-tab="json" onclick="tab('json')">features.json</button>
   </div>
   <div class="bbody" id="bbody"></div>
@@ -2120,6 +2187,490 @@ function exportJson(){
   requestAnimationFrame(()=>{ fit(); render(); });
 })();
 
+</script>
+<script>
+/* ===================== 解析助手：对话 / 标注 / 自定义特征 ===================== */
+let RPANE='detail', ANNS=[], CUST=[], CUSTSEL=null, ANSEQ=0;
+const AG={msgs:[],muted:new Set(),busy:false,sig:'',obj:''};
+const ANN_C={face:'#fa8c16',dim:'#1677ff',cust:'#722ed1'};
+
+/* ---------- 上下文 ---------- */
+function agCtx(){
+  const sel=Array.from(SEL);
+  let obj='未选中';
+  if(CUSTSEL){ const c=CUST.find(x=>x.id===CUSTSEL); obj='自定义 '+(c?c.name:''); }
+  else if(MFI){ obj='加工特征 '+MFI; }
+  else if(sel.length===1){ const f=faceById(sel[0]); obj='面 S'+sel[0]+' '+(f?f.name:''); }
+  else if(sel.length>1){ obj=sel.length+' 个面'; }
+  else if(FEAT){ const f=featById(FEAT); obj='特征 '+FEAT+' '+(f?f.name:''); }
+  return {
+    model: DB?DB.model.fileName.replace(/\.[^.]+$/,''):'—',
+    view: treeView==='mfg'?'加工特征':'几何特征',
+    obj,
+    stage: MFSTATE==='none'?'待生成':(MF?MF.instances.length+' 实例':'已生成')
+  };
+}
+function agChips(){
+  const c=agCtx();
+  const mk=(k,label,val)=>'<span class="ctx'+(AG.muted.has(k)?' off':'')+'" onclick="agMute(\''+k+'\')" title="点击从上下文移除 / 恢复"><b>'+label+'</b>'+esc(val)+'</span>';
+  return mk('model','模型',c.model)+mk('view','视图',c.view)+mk('obj','当前',c.obj)+mk('stage','阶段',c.stage);
+}
+function agMute(k){
+  if(AG.muted.has(k)) AG.muted.delete(k); else AG.muted.add(k);
+  const el=$('#chatCtx'); if(el) el.innerHTML=agChips();
+}
+function agSync(){
+  if(!DB||!$('#chatCtx')) return;
+  const c=agCtx(), sig=[c.model,c.view,c.obj,c.stage].join('|');
+  const chg=c.obj!==AG.obj;
+  AG.obj=c.obj;
+  if(sig===AG.sig) return;
+  AG.sig=sig;
+  if(chg&&RPANE==='chat'&&AG.msgs.length&&c.obj!=='未选中'){
+    AG.msgs.push({role:'sys',t:'上下文已切换 · '+c.obj});
+    renderChat();
+  }else{
+    const el=$('#chatCtx'); if(el) el.innerHTML=agChips();
+  }
+}
+
+/* ---------- 面板切换 ---------- */
+function setRPane(p){
+  RPANE=p;
+  const rp=$('#rpane'); if(!rp) return;
+  rp.classList.toggle('rpane-chat',p==='chat');
+  $('#dbox').hidden=(p==='chat');
+  $('#chatBox').hidden=(p!=='chat');
+  Array.from(document.querySelectorAll('#rseg button')).forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+  if(p==='chat'){
+    if(!AG.msgs.length) agIntro();
+    agSync(); renderChat();
+    setTimeout(()=>{ const q=$('#chatQ'); if(q) q.focus({preventScroll:true}); },40);
+  }else{
+    renderDetail();
+  }
+}
+
+/* ---------- 消息 ---------- */
+function agSugs(){
+  if(MFSTATE!=='generated') return ['面 116、117 为什么没归到环槽？','这个零件有哪些关键加工面？','帮我把槽底和两侧壁合成一个自定义特征'];
+  return ['环槽缺两个侧壁影响确认吗？','加工特征的参数是怎么算出来的？','还有哪些面没被任何特征接走？'];
+}
+function agIntro(){
+  const s=agSugs();
+  AG.msgs.push({role:'ai',h:'<p>我是这次解析的助手，读的是 <b>'+esc(DB.model.fileName)+'</b> 的产物（'+DB.model.faceCount
+    +' 个面 / '+DB.features.length+' 项特征）和特征库定义。能定位面、说清参数从哪来、把结论<b>标到模型上</b>，也能按你的描述<b>合成自定义加工特征</b>。</p>'
+    +'<div class="sug">'+s.map(x=>'<button onclick="agSend(this.textContent)">'+esc(x)+'</button>').join('')+'</div>'});
+}
+function agMsgHTML(m){
+  if(m.role==='u') return '<div class="msg u">'+esc(m.t)+'</div>';
+  if(m.role==='sys') return '<div class="msg sys">'+esc(m.t)+'</div>';
+  if(m.think) return '<div class="msg ai"><div class="think"><i></i><i></i><i></i><span>'+esc(m.think)+'</span></div></div>';
+  return '<div class="msg ai fi">'+m.h+'</div>';
+}
+function renderChat(){
+  const l=$('#chatList'); if(!l) return;
+  $('#chatCtx').innerHTML=agChips();
+  l.innerHTML=AG.msgs.map(agMsgHTML).join('');
+  l.scrollTop=l.scrollHeight;
+}
+function agKey(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); agSend(); } }
+function agSend(t){
+  if(AG.busy||!DB) return;
+  const box=$('#chatQ');
+  const q=(typeof t==='string'?t:(box?box.value:'')).trim();
+  if(!q) return;
+  if(box) box.value='';
+  AG.busy=true;
+  AG.msgs.push({role:'u',t:q});
+  AG.msgs.push({role:'ai',think:'正在读取面映射与定义…'});
+  renderChat();
+  const i=AG.msgs.length-1;
+  setTimeout(()=>{
+    AG.msgs[i]={role:'ai',h:agRoute(q)};
+    AG.busy=false; renderChat();
+  },680);
+}
+
+/* ---------- 回答块 ---------- */
+function agBlk(title,body,right){
+  return '<div class="blk"><div class="blk-h"><span>'+title+'</span><span>'+(right||'')+'</span></div>'+body+'</div>';
+}
+function agLoc(rows){
+  return rows.map(r=>'<div class="locate"><span class="nm"><i>S'+r.id+'</i>'+esc(r.name)
+    +(r.hint?'<span class="h"> · '+esc(r.hint)+'</span>':'')+'</span>'
+    +'<button class="btn sm" style="height:21px;padding:0 7px;font-size:10.5px" onclick="agLocate(\''+r.id+'\')">定位</button></div>').join('');
+}
+function agParams(list){
+  return '<div class="params">'+list.map(p=>'<div class="param"><span>'+esc(p[0])+'</span><b>'+esc(p[1])+'</b><em>'+esc(p[2])+'</em></div>').join('')+'</div>';
+}
+function agActs(list){
+  return '<div class="acts">'+list.map(a=>'<button class="btn sm'+(a.pri?' pri':'')+'" onclick="'+a.fn+'">'+esc(a.t)+'</button>').join('')+'</div>';
+}
+function agRefs(list){
+  return '<div class="refs">'+list.map((r,i)=>'<b>['+(i+1)+']</b>'+r).join('<br>')+'</div>';
+}
+
+/* ---------- 回答 ---------- */
+function agRoute(q){
+  if(/自定义|合成|新建特征|自建|人工特征/.test(q)) return ansCust(q);
+  if(/环槽|侧壁|116|117|缺角色/.test(q)) return ansGroove();
+  if(/标注|标记|画到模型/.test(q)) return ansAnnotate(q);
+  if(/参数|来源|估算|精确|测量/.test(q)) return ansParam();
+  if(/未归属|没识别|没归|漏|接走|没被/.test(q)) return ansUnbound();
+  if(/定义|版本|升版/.test(q)) return ansDef();
+  if(/刀具|切削|工时|工序|装夹|设备|进给/.test(q)) return ansOut();
+  if(/关键|加工面|哪些面|面积/.test(q)) return ansKey();
+  return ansDefault(q);
+}
+function ansGroove(){
+  return '<p>不影响特征成立，<b>影响的是参数产出</b>。F05 环形槽只认到槽底面 S102，'
+    +'定义 <b>SHAFT_RING_GROOVE v3</b> 要 3 个角色，左右侧壁没绑上，槽宽和槽深就暂时算不出来。</p>'
+    +agBlk('待归属的 2 个面',agLoc([
+      {id:'116',name:'环槽左侧壁',hint:'建议 wall_left'},
+      {id:'117',name:'环槽右侧壁',hint:'建议 wall_right'}]),'与槽底相邻')
+    +agBlk('对参数的影响',agParams([
+      ['槽底直径','⌀32.00','OCCT 精确'],
+      ['槽宽','待补绑','依赖 116·117'],
+      ['槽深','待补绑','依赖 116·117']]),'3 项')
+    +agActs([
+      {t:'标到模型上',fn:"agAnnotate('116,117','环槽待归属侧壁')",pri:1},
+      {t:'看面映射表',fn:"tab('map')"},
+      {t:'打开特征库',fn:"agOpenLib('SHAFT_RING_GROOVE')"}])
+    +agRefs(['面映射表 · S116 / S117 未归属任何特征','特征库 SHAFT_RING_GROOVE v3 · 角色 3 项','待处理 PD-01 · 缺 2 角色']);
+}
+function ansAnnotate(){
+  const sel=Array.from(SEL);
+  const ids=sel.length?sel:['116','117'];
+  const title=sel.length?'对话标注':'环槽待归属侧壁';
+  agAnnotate(ids.join(','),title);
+  return '<p>已把 <b>'+ids.length+' 个面</b>标到模型上（'+ids.map(x=>'S'+x).join('、')+'）。气泡带引线指到对应面，旋转、缩放都会跟随。</p>'
+    +'<p>标注只存在本页会话里，用来把对话结论固定在模型上，<b>不写回解析产物</b>。</p>'
+    +agActs([{t:'看标注列表',fn:"tab('ann')",pri:1},{t:'清除全部标注',fn:'agClearAnn()'}]);
+}
+function ansCust(q){
+  const m=q.match(/叫[做]?([\u4e00-\u9fa5A-Za-z0-9]{2,8})/);
+  const nm=CUST.length?CUST[0].name:(m?m[1]:'挡圈槽');
+  return '<p>可以。按现在的几何，<b>槽底 S102 + 左右侧壁 S116 / S117</b> 能合成一个槽类特征；但库里没有对应定义，自动识别也认不出来，'
+    +'所以只能建成<b>仅人工录入</b>的草稿。</p>'
+    +'<div class="blk"><div class="blk-h"><span>建议的自定义特征</span><span>草稿 · 未发布</span></div>'
+    +'<div style="padding:8px">'
+    +'<div style="font-size:13px;font-weight:600;margin-bottom:6px">'+esc(nm)+'</div>'
+    +'<dl class="dl-tight" style="gap:6px 10px">'
+    +'<div><dt>编码</dt><dd class="mono-s" style="font-size:11px">CUSTOM_GROOVE_01</dd></div>'
+    +'<div><dt>识别方式</dt><dd>仅人工录入</dd></div>'
+    +'<div><dt>零件族</dt><dd>轴类</dd></div>'
+    +'<div><dt>来源</dt><dd>对话创建</dd></div></dl>'
+    +'<div class="sec-t" style="margin:8px 0 6px">角色绑定</div>'
+    +'<div style="font-size:11.5px;line-height:1.95">'
+    +'<span class="fchip on">S102</span>槽底 · 必需<br>'
+    +'<span class="fchip">S116</span>左侧壁 · 可选　<span class="fchip">S117</span>右侧壁 · 可选</div>'
+    +'<div class="sec-t" style="margin:8px 0 6px">输出参数</div>'
+    +'<div style="font-size:11.5px;color:#4a5c73;line-height:1.8">槽宽 6.00 mm（计算）· 槽底直径 ⌀32.00（OCCT）· 轴向位置 X −44.50（计算）</div>'
+    +'</div></div>'
+    +agActs([
+      {t:'加入本次解析',fn:"agAddCust('"+esc(nm)+"')",pri:1},
+      {t:'标到模型上',fn:"agAnnotate('102,116,117','自定义特征 "+esc(nm)+"','"+ANN_C.cust+"')"},
+      {t:'去特征库建定义',fn:"agOpenLib('')"}])
+    +'<div class="refs"><b>说明</b>草稿定义不参与生成与参数计算；要在别的零件上复用，得先在特征库补齐组合条件并发布。</div>';
+}
+function ansParam(){
+  const f1=featById('F01'), f8=featById('F08');
+  return '<p>每个参数都带<b>测量来源</b>，四档：OCCT 精确、网格采样、人工录入、计算值。混在同一张表里也必须能分开看。</p>'
+    +agBlk('来源示意',agParams([
+      ['外圆直径',f1.geometry[0][1],'OCCT 精确'],
+      ['孔深',f8.geometry[1][1],'OCCT 精确'],
+      ['槽宽','6.00 mm','计算 · 侧壁间距'],
+      ['表面积','按三角面累加','网格采样']]),'取自本次产物')
+    +'<p>螺纹规格这类非几何信息不从几何推，标「未标注」等 PMI 或人工补——不猜。</p>'
+    +agActs([{t:'看面映射表',fn:"tab('map')"},{t:'看解析诊断',fn:"tab('diag')"}])
+    +agRefs(['F01 / F08 geometry 字段 · 由 OCCT 计算','口径与生成加工特征时一致']);
+}
+function ansUnbound(){
+  const used=new Set(); DB.features.forEach(f=>f.faces.forEach(x=>used.add(x)));
+  const un=DB.faces.filter(f=>!used.has(f.id));
+  if(!un.length) return '<p>这次所有面都被特征接走了，没有未归属面。</p>';
+  return '<p>还有 <b>'+un.length+' 个面</b>没被任何特征接走。不是解析失败，是规则库没有对应的面组定义。</p>'
+    +agBlk('未归属面',agLoc(un.slice(0,4).map(f=>({id:f.id,name:f.name,hint:f.type+' · feature 为空'}))),un.length+' 个')
+    +'<p>这类面最容易把完成度藏进 100%：映射覆盖是 '+DB.faces.length+'/'+DB.model.faceCount
+    +'，语义覆盖只有 '+(DB.faces.length-un.length)+'/'+DB.faces.length+'。</p>'
+    +agActs([
+      {t:'标到模型上',fn:"agAnnotate('"+un.map(f=>f.id).join(',')+"','未归属面')",pri:1},
+      {t:'看面映射表',fn:"tab('map')"}])
+    +agRefs(['面映射表 · feature 字段为空','解析诊断 · 与未归属相关的 2 条']);
+}
+function ansDef(){
+  return '<p>F05 命中的是 <b>SHAFT_RING_GROOVE v3</b>（外圆环槽，已发布），角色 3 个：槽底必需，左右侧壁可选。</p>'
+    +agBlk('定义引用','<div style="padding:8px;font-size:12px;line-height:1.9">编码 <span class="mono-s">SHAFT_RING_GROOVE</span><br>'
+      +'版本 <b>v3</b> · 已发布 · 适用零件族 轴类<br>本次解析引用后锁定，升到 v4 不回溯本次结论</div>','版本锁定')
+    +'<p>所以「换个版本结果会不会变」在这条作业里是固定的。</p>'
+    +agActs([{t:'打开特征库',fn:"agOpenLib('SHAFT_RING_GROOVE')",pri:1},{t:'看解析诊断',fn:"tab('diag')"}])
+    +agRefs(['特征库 · SHAFT_RING_GROOVE v3','本次作业快照锁定该版本']);
+}
+function ansOut(){
+  return '<p>这个页面只有<b>几何与特征</b>数据，刀具、切削用量、工时、装夹都不在这里，我不编。</p>'
+    +agBlk('往下该去','<div style="padding:8px;font-size:12px;line-height:2">'
+      +'刀具 / 夹具 → <a href="08-工艺资源库.html" style="color:#1677ff">08 工艺资源库</a><br>'
+      +'切削参数 / 工序 → <a href="02-工艺编制工作台.html" style="color:#1677ff">02 工艺编制工作台</a><br>'
+      +'规则与依据 → <a href="07-规则库.html" style="color:#1677ff">07 规则库</a></div>','按数据类型')
+    +'<p>我先把特征和参数核对清楚，下游才有可信输入。</p>'
+    +agRefs(['本页数据范围：几何解析 + 特征识别 + 定义匹配']);
+}
+function ansKey(){
+  const rows=DB.features.map(f=>({id:f.faces[0],name:f.name,a:(FSTAT.get(f.faces[0])||{area:0}).area}))
+    .sort((x,y)=>y.a-x.a).slice(0,4);
+  return '<p>按面积排，最占加工量的是这几组面：</p>'
+    +agBlk('关键加工面',agLoc(rows.map(r=>({id:r.id,name:r.name,hint:Math.round(r.a)+' mm²'}))),'按面积')
+    +'<p>外圆和端面决定装夹与基准，槽和孔决定是否多一次装夹——顺序上先看这几处。</p>'
+    +agActs([{t:'标到模型上',fn:"agAnnotate('"+rows.map(r=>r.id).join(',')+"','关键加工面')",pri:1}])
+    +agRefs(['FSTAT · 按三角面累加的面积','与特征树同源']);
+}
+function ansDefault(){
+  const c=agCtx();
+  return '<p>这个问题我接不住——要么超出本页数据，要么缺上下文。</p>'
+    +'<p>现在的上下文是「<b>'+esc(AG.muted.has('obj')?'未使用选中面':c.obj)+'</b>」，我可以：</p>'
+    +agBlk('我能做的','<div style="padding:8px;font-size:12px;line-height:2">'
+      +'· 解释面 / 特征 / 定义三者的对应<br>· 说明参数的测量来源<br>· 定位并把结论标到模型上<br>· 按描述合成自定义特征草稿</div>','四类')
+    +'<div class="sug">'+agSugs().map(x=>'<button onclick="agSend(this.textContent)">'+esc(x)+'</button>').join('')+'</div>';
+}
+
+/* ---------- 标注 ---------- */
+function addAnn(face,title,sub,color){
+  const i=ANNS.findIndex(a=>a.face===face);
+  if(i>=0){
+    if(ANNS[i].title===title&&ANNS[i].sub===sub) return 0;
+    ANNS[i].title=title; ANNS[i].sub=sub; ANNS[i].color=color||ANN_C.face;
+    return 2;
+  }
+  ANNS.push({id:'N'+(++ANSEQ),face,title,sub,color:color||ANN_C.face});
+  return 1;
+}
+function agAnnotate(ids,title,color){
+  const list=String(ids).split(',').map(s=>s.replace(/^S/,'')).filter(Boolean);
+  let n=0;
+  list.forEach(id=>{
+    const f=faceById(id); if(!f) return;
+    if(addAnn(id,title||f.name,'S'+id+' · '+(f.feature?'属于 '+f.feature:'未归属'),color)) n++;
+  });
+  if(!n){ toast('这些面已经在模型上标注过了'); return; }
+  const cnt=$('#annCnt'); if(cnt) cnt.textContent=ANNS.length;
+  render();
+  if(RPANE==='chat'){ AG.msgs.push({role:'sys',t:'已在模型上标注 '+n+' 个面'}); renderChat(); }
+  toast('已标注 '+n+' 个面 · 底部「标注」页签可管理');
+}
+function agDelAnn(id){
+  ANNS=ANNS.filter(a=>a.id!==id);
+  const cnt=$('#annCnt'); if(cnt) cnt.textContent=ANNS.length;
+  render(); renderAnnTab();
+}
+function agClearAnn(){
+  ANNS=[]; ANSEQ=0;
+  const cnt=$('#annCnt'); if(cnt) cnt.textContent='0';
+  render(); renderAnnTab();
+  toast('已清除全部标注');
+}
+function agLocate(id){
+  const raw=String(id).replace(/^S/,'');
+  if(!faceById(raw)) return;
+  selectFace(raw,false);
+  toast('已定位 S'+raw);
+}
+function drawAnn(){
+  if(!ANNS.length||!W) return;
+  const s=Math.min(W*0.88/166,H*0.86/86)*view.zoom, cx=W/2, cy=H/2+6;
+  const pts=[];
+  ANNS.forEach(a=>{
+    let best=null;
+    PICK.forEach(p=>{ if(p.q.f!==a.face) return; if(!best||p.z>best.z) best=p; });
+    let x=0,y=0,vis=true;
+    if(best){
+      best.pts.forEach(p=>{x+=p[0];y+=p[1];}); x/=4; y/=4;
+    }else{
+      vis=false; let n=0;
+      QUADS.forEach(q=>{ if(q.f!==a.face) return;
+        q.p.forEach(pt=>{ const r=rot(pt); x+=r[0]*s+cx; y+=-r[1]*s+cy; n++; }); });
+      if(!n) return; x/=n; y/=n;
+    }
+    pts.push({a,x,y,vis});
+  });
+  if(!pts.length) return;
+  ctx.save();
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const placed=[];
+  pts.forEach(it=>{
+    const a=it.a, ga=it.vis?1:.42;
+    ctx.font='11px system-ui,-apple-system,"Segoe UI",sans-serif';
+    const head='S'+a.face+' '+a.title;
+    const w=Math.max(ctx.measureText(head).width+16,96), h=31;
+    let lx=it.x+26, ly=it.y-42;
+    lx=Math.max(8,Math.min(W-w-8,lx));
+    ly=Math.max(8,Math.min(H-h-8,ly));
+    for(let k=0;k<26;k++){
+      const hit=placed.some(r=>Math.abs(r.x-lx)<(r.w+w)/2+4&&Math.abs(r.y-ly)<(r.h+h)/2+4);
+      if(!hit) break;
+      ly+=h+6;
+      if(ly>H-h-8){ ly=Math.max(8,it.y-42); lx=Math.max(8,lx-w-8); }
+    }
+    placed.push({x:lx,y:ly,w,h});
+    ctx.globalAlpha=ga*.8;
+    ctx.strokeStyle=a.color; ctx.lineWidth=1;
+    if(!it.vis) ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(it.x,it.y); ctx.lineTo(lx,ly+h/2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha=ga;
+    ctx.beginPath(); ctx.arc(it.x,it.y,3,0,Math.PI*2); ctx.fillStyle=a.color; ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.96)';
+    rrect(lx,ly,w,h,6); ctx.fill();
+    ctx.strokeStyle=a.color; ctx.stroke();
+    ctx.fillStyle='#1d2d44'; ctx.font='11px system-ui,-apple-system,"Segoe UI",sans-serif';
+    ctx.fillText(head,lx+7,ly+13,w-14);
+    ctx.fillStyle='#8296ad'; ctx.font='10px ui-monospace,Consolas,monospace';
+    ctx.fillText(a.sub,lx+7,ly+25,w-14);
+    ctx.globalAlpha=1;
+  });
+  ctx.restore();
+}
+function rrect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+/* ---------- 自定义加工特征 ---------- */
+function agAddCust(name){
+  if(CUST.length){ toast('本页会话已有自定义特征：'+CUST[0].name); selectCust(CUST[0].id); return; }
+  const nm=name||'挡圈槽';
+  CUST.push({
+    id:'CF-01', code:'CUSTOM_GROOVE_01', name:nm, faces:['102','116','117'], src:'对话创建',
+    roles:[['槽底','102',1],['左侧壁','116',0],['右侧壁','117',0]],
+    params:[['槽宽','6.00 mm','计算 · 侧壁间距'],['槽底直径','⌀32.00','OCCT'],['轴向位置','X −44.50','计算']]
+  });
+  SEL.clear(); CUST.forEach(c=>c.faces.forEach(f=>SEL.add(f)));
+  setTreeView('mfg');
+  renderTree(); render(); selectCust('CF-01');
+  agAnnotate('102,116,117','自定义特征 '+nm,ANN_C.cust);
+  toast('已加入本次解析：'+nm+'（草稿 · 仅本页）');
+}
+function agDelCust(id){
+  CUST=CUST.filter(c=>c.id!==id);
+  if(CUSTSEL===id) CUSTSEL=null;
+  SEL.clear();
+  renderTree(); render(); renderDetail(); renderAnnTab();
+  toast('已移除自定义特征');
+}
+function custNodes(){
+  if(!CUST.length||treeView!=='mfg') return;
+  const el=document.getElementById('tree'); if(!el) return;
+  const h='<div class="tghead" style="color:#722ed1"><span class="arw">▾</span>对话创建<span class="cnt">'+CUST.length+'</span></div>'
+    +'<div class="dcode-line">仅本次会话 · 未发布</div>'
+    +CUST.map(c=>'<button class="frow mfg'+(CUSTSEL===c.id?' on':'')+'" onclick="selectCust(\''+c.id+'\')">'
+      +ic('plane')+'<span class="txt"><span class="nm">'+esc(c.name)+'</span>'
+      +'<span class="msum">'+c.faces.length+' 个面 · '+esc(c.code)+'</span></span>'
+      +'<span class="st p">草稿</span></button>').join('');
+  el.insertAdjacentHTML(MFSTATE==='generated'?'afterbegin':'beforeend',h);
+  const mc=document.getElementById('mfgCnt');
+  if(mc) mc.textContent=(MF?MF.instances.length:0)+CUST.length;
+  const tc=document.getElementById('treeCnt');
+  if(tc&&MFSTATE==='generated') tc.textContent=((MF?MF.instances.length:0)+CUST.length)+' 项';
+}
+function selectCust(id){
+  const c=CUST.find(x=>x.id===id); if(!c) return;
+  CUSTSEL=id; MFI=null; PEND=null; FEAT=null;
+  SEL.clear(); c.faces.forEach(x=>SEL.add(x));
+  render(); renderTree(); renderDetail();
+  if(typeof renderStatBar==='function') renderStatBar();
+}
+function renderCustDetail(){
+  const c=CUST.find(x=>x.id===CUSTSEL);
+  if(!c){ CUSTSEL=null; renderDetail(); return; }
+  const t=$('#dTitle'), sub=$('#dSub'), box=$('#dbox');
+  if(t) t.textContent=c.name;
+  if(sub) sub.textContent='对话创建 · 草稿';
+  let h='<div class="fhead"><div><h3>'+esc(c.name)+'</h3><div class="sub">由对话创建 · 仅本次会话</div></div></div>'
+    +'<div class="facts"><span class="pill o"><span class="dot"></span>草稿未发布</span>'
+    +'<span class="pill n"><span class="dot"></span>仅人工录入</span>'
+    +'<span class="pill n"><span class="dot"></span>'+c.faces.length+' 个面</span></div>'
+    +'<div class="sec-t first"><span>基本信息</span></div><dl class="dl-tight">'
+    +'<div><dt>编码</dt><dd class="mono-s">'+esc(c.code)+'</dd></div>'
+    +'<div><dt>零件族</dt><dd>轴类</dd></div>'
+    +'<div><dt>来源</dt><dd>'+esc(c.src)+' · 未入库</dd></div>'
+    +'<div><dt>作用域</dt><dd>本次解析</dd></div></dl>'
+    +'<div class="sec-t"><span>角色绑定</span><span>1 必需 · 2 可选</span></div><div>';
+  c.roles.forEach(r=>{
+    h+='<div style="display:flex;align-items:center;gap:6px;padding:5px 0;font-size:12px;border-bottom:1px dashed #f0f3f7">'
+      +'<button class="fchip on" onclick="agLocate(\''+r[1]+'\')">S'+r[1]+'</button>'
+      +'<span>'+esc(r[0])+'</span><span class="aux" style="font-size:11px;margin-left:auto">'+(r[2]?'必需':'可选')+'</span></div>';
+  });
+  h+='</div><div class="sec-t"><span>输出参数</span><span>草稿不产参</span></div>'
+    +'<div class="notice o" style="margin-bottom:10px"><b>草稿定义不参与计算</b>以下参数仅为预览，发布到特征库后才会在生成时产出。</div>'
+    +agParams(c.params)
+    +'<div style="display:flex;gap:8px;margin-top:12px">'
+    +'<button class="btn sm pri" style="flex:1" onclick="agAnnotate(\''+c.faces.join(',')+'\',\''+esc(c.name)+'\',\''+ANN_C.cust+'\')">标到模型上</button>'
+    +'<button class="btn sm" onclick="agOpenLib(\'\')">去特征库</button></div>'
+    +'<button class="btn sm" style="width:100%;margin-top:8px" onclick="agDelCust(\''+c.id+'\')">移除这个自定义特征</button>';
+  box.innerHTML=h;
+}
+
+/* ---------- 底部「标注」页签 ---------- */
+function renderAnnTab(){
+  const box=$('#bbody'); if(!box) return;
+  if(!ANNS.length&&!CUST.length){
+    box.innerHTML='<div class="empty"><b>还没有标注或自定义特征</b>在右侧「解析助手」里问一句，或让它把面标到模型上。</div>';
+    return;
+  }
+  let h='';
+  if(CUST.length){
+    h+='<div class="sec-t first"><span>自定义加工特征</span><span>对话创建 · 仅本次会话</span></div>'
+      +'<div class="tw"><table class="ws-tb anntb"><thead><tr><th>名称</th><th style="width:150px">编码</th><th>组成面</th>'
+      +'<th style="width:78px">状态</th><th style="width:150px">操作</th></tr></thead><tbody>'
+      +CUST.map(c=>'<tr><td><b>'+esc(c.name)+'</b><span class="cell-sub">'+esc(c.src)+' · 未发布</span></td>'
+        +'<td class="mono-s" style="font-size:11.5px">'+esc(c.code)+'</td>'
+        +'<td>'+c.faces.map(f=>'S'+f).join(' · ')+'</td>'
+        +'<td><span class="pill o"><span class="dot"></span>草稿</span></td>'
+        +'<td><button class="btn sm" style="height:24px;padding:0 8px;font-size:11.5px" onclick="selectCust(\''+c.id+'\')">查看</button> '
+        +'<button class="btn sm" style="height:24px;padding:0 8px;font-size:11.5px" onclick="agDelCust(\''+c.id+'\')">移除</button></td></tr>').join('')
+      +'</tbody></table></div>';
+  }
+  if(ANNS.length){
+    h+='<div class="sec-t"><span>模型标注</span><span>'+ANNS.length+' 条</span></div>'
+      +'<div class="tw"><table class="ws-tb anntb"><thead><tr><th style="width:70px">编号</th><th style="width:96px">对象</th>'
+      +'<th>标注内容</th><th>说明</th><th style="width:130px">操作</th></tr></thead><tbody>'
+      +ANNS.map(a=>'<tr><td><span class="swi" style="background:'+a.color+'"></span>'+a.id+'</td>'
+        +'<td class="mono-s">S'+a.face+'</td><td>'+esc(a.title)+'</td>'
+        +'<td class="aux" style="font-size:11.5px">'+esc(a.sub)+'</td>'
+        +'<td><button class="btn sm" style="height:24px;padding:0 8px;font-size:11.5px" onclick="agLocate(\''+a.face+'\')">定位</button> '
+        +'<button class="btn sm" style="height:24px;padding:0 8px;font-size:11.5px" onclick="agDelAnn(\''+a.id+'\')">删除</button></td></tr>').join('')
+      +'</tbody></table></div>';
+  }
+  box.innerHTML=h;
+}
+function agOpenLib(code){
+  location.href='16-加工特征库.html'+(code?'?code='+encodeURIComponent(code):'');
+}
+
+/* ---------- 挂钩 ---------- */
+(function(){
+  const R=window.render;
+  if(typeof R==='function') window.render=function(){ R.apply(null,arguments); drawAnn(); };
+  const RT=window.renderTree;
+  if(typeof RT==='function') window.renderTree=function(){ RT.apply(null,arguments); custNodes(); };
+  const RD=window.renderDetail;
+  if(typeof RD==='function') window.renderDetail=function(){ if(CUSTSEL&&!MFI) return renderCustDetail(); return RD.apply(null,arguments); };
+  const RB=window.renderBottom;
+  if(typeof RB==='function') window.renderBottom=function(){ if(curTab==='ann') return renderAnnTab(); return RB.apply(null,arguments); };
+  const DG=window.doGenerate;
+  if(typeof DG==='function') window.doGenerate=function(){ CUSTSEL=null; SEL.clear(); return DG.apply(null,arguments); };
+  ['selectFace','selectFeature','selectMfg','selectPending','clearSel'].forEach(function(k){
+    const o=window[k]; if(typeof o!=='function') return;
+    window[k]=function(){ CUSTSEL=null; return o.apply(null,arguments); };
+  });
+  document.addEventListener('click',function(){ setTimeout(agSync,0); },true);
+  document.addEventListener('keydown',function(e){
+    if((e.ctrlKey||e.metaKey)&&(e.key==='k'||e.key==='K')){ e.preventDefault(); setRPane('chat'); }
+  });
+  window.addEventListener('load',function(){ setTimeout(agSync,60); });
+  setTimeout(agSync,700);
+})();
 </script>
 </body>
 </html>

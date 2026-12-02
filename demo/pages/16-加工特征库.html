@@ -1006,8 +1006,10 @@ function bindHint(code){
     DB=d.featureLibrary;
   }catch(e){ showLoadError(e); return; }
   DEFS=DB.definitions; HITS=DB.hits; UNB=(DB.unbound||[]).slice();
-  SEL=DEFS.find(x=>x.code==='SHAFT_RING_GROOVE')||DEFS[0];
+  const want=new URLSearchParams(location.search).get('code');
+  SEL=(want&&DEFS.find(x=>x.code===want))||DEFS.find(x=>x.code==='SHAFT_RING_GROOVE')||DEFS[0];
   renderTree(); renderList(); renderDetail(); renderHits();
+  if(want&&DEFS.some(x=>x.code===want)) toast('已定位到定义 '+want);
   document.addEventListener('rolechange',e=>{
     const ro=e.detail==='maintainer';
     document.querySelectorAll('[onclick^="publish"],[onclick^="openEdit"],[onclick^="disableDef"]').forEach(b=>{b.disabled=!ro;});
