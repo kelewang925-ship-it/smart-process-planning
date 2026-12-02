@@ -13,7 +13,7 @@ export const routes = [
   { path: '/knowledge', title: '知识库', group: '工艺数据', icon: 'BookOutlined', permission: 'knowledge.read', ownHeading: true },
   { path: '/knowledge-reviews', title: '知识审核', group: '工艺数据', icon: 'AuditOutlined', permission: 'knowledge.review' },
   { path: '/rules', title: '规则库', group: '工艺数据', icon: 'SafetyCertificateOutlined', permission: 'rule.read', ownHeading: true },
-  { path: '/resources', title: '工艺资源库', group: '工艺数据', icon: 'DatabaseOutlined', permission: 'resource.read', ownHeading: true },
+  { path: '/resources', title: '资源台账', group: '工艺数据', icon: 'DatabaseOutlined', permission: 'resource.read', ownHeading: true },
   { path: '/master-data', title: '工艺基础数据', group: '工艺数据', icon: 'DatabaseOutlined', permission: 'master-data.read' },
   { path: '/feature-library', title: '加工特征库', group: '工艺数据', icon: 'AppstoreOutlined', permission: 'master-data.read', ownHeading: true },
   { path: '/instances', title: '工艺实例库', group: '工艺数据', icon: 'BookOutlined', permission: 'instance.read' },

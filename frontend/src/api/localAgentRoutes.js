@@ -5,6 +5,7 @@ import { CAD_ANALYSIS_AGENT, INTAKE_AGENT, PROCESS_AGENT, INTAKE_CATALOGS, INTAK
 import { createAgentGateway } from './agentGateway.js';
 import { demoRequest, LocalApiError, requireAction, requiredRow } from './demoTransport.js';
 import { countVisibleCatalog, intakeContext, requireIntakeCapability, searchVisibleCatalog } from './localCatalog.js';
+import { matchResources } from './localResources.js';
 import { taskRequest } from './localTasks.js';
 import { versionId } from './localWorkflows.js';
 import { catalogReadActions, catalogSearchParams, isCatalogCountQuestion } from './catalogSearch.js';
@@ -91,9 +92,12 @@ function buildTaskPrompt(db, task, context, user, message) {
     if (user.allowedActions.includes('rule.read')) facts.rules = (db.rules ?? []).filter(row => row.status === '生效' && row.scope !== '个人级'
       && (row.scope === '企业级' || row.scene === task.scene) && (row.partType === '全部' || row.partType === task.part))
       .map(({ id, title, requirementLevel, condition, excerpt, order }) => ({ id, title, requirementLevel, condition, excerpt, order }));
-    if (user.allowedActions.includes('resource.read')) facts.resources = (db.resources ?? []).filter(row => row.status === '可用'
-      && (row.scope === '企业级' || (row.scope === '场景级' && row.scene === task.scene) || !row.scope))
-      .map(({ id, name, kind, capability, spec }) => ({ id, name, kind, capability, spec }));
+    if (user.allowedActions.includes('resource.read')) {
+      const resourceIds = (db.resources ?? []).filter(row => row.scope === '企业级'
+        || (row.scope === '场景级' && row.scene === task.scene) || !row.scope).map(row => row.id);
+      facts.resourceCandidates = matchResources({ ...db, resources: db.resources ?? [] }, { resourceIds, availabilityStatus: 'available' })
+        .map(({ id, name, version, status, reasons, sourceRefs }) => ({ id, name, version, status, reasons, sourceRefs }));
+    }
   }
   if (context.node) {
     facts.node = { key: context.node.key, label: context.node.label, viewKey: context.node.viewKey };

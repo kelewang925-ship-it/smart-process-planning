@@ -3,7 +3,7 @@ export const permissions = {
   'workflow.edit': '查看与编辑工作流', 'workflow.publish': '发布工作流',
   'knowledge.read': '查看知识库', 'knowledge.write': '变更知识库', 'knowledge.submit': '提交知识共享申请',
   'knowledge.review': '审核共享知识', 'rule.read': '查看规则库', 'rule.write': '变更规则库',
-  'resource.read': '查看工艺资源库', 'resource.write': '变更工艺资源库',
+  'resource.read': '查看资源台账', 'resource.write': '变更资源台账',
   'master-data.read': '查看工艺基础数据', 'master-data.write': '变更工艺基础数据',
   'instance.read': '查看工艺实例库', 'tool.read': '查看工具', 'tool.write': '变更工具',
   'skill.read': '查看技能', 'skill.write': '变更技能', 'scene.read': '查看工艺场景', 'scene.write': '变更工艺场景',

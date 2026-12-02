@@ -4,11 +4,11 @@ export function knowledgeValidity(row, day = new Date().toLocaleDateString('sv-S
   return row.status ?? '生效';
 }
 
-const FILTER_FIELDS = ['table', 'kind', 'scope', 'scene', 'partType', 'requirementLevel', 'status', 'search'];
+const FILTER_FIELDS = ['table', 'kind', 'categoryCode', 'typeCode', 'availabilityStatus', 'scope', 'scene', 'partType', 'requirementLevel', 'status', 'search'];
 const SEARCH_FIELDS = {
-  knowledge: ['title', 'table', 'scope', 'scene', 'source', 'content', 'parts', 'refs'],
-  rules: ['title', 'scope', 'scene', 'partType', 'requirementLevel', 'condition', 'sourceClause', 'excerpt'],
-  resources: ['name', 'kind', 'spec', 'capability', 'compatibility', 'status'],
+  knowledge: ['title', 'table', 'scope', 'scene', 'source', 'content', 'parts', 'refs', 'categoryCode', 'applicableFeatureCodes', 'candidateMethods'],
+  rules: ['title', 'scope', 'scene', 'partType', 'requirementLevel', 'condition', 'sourceClause', 'excerpt', 'categoryCode'],
+  resources: ['name', 'kind', 'spec', 'specification', 'capability', 'compatibility', 'status', 'categoryCode', 'typeCode', 'resourceCode', 'model'],
 };
 
 export const catalogReadActions = { knowledge: 'knowledge.read', rules: 'rule.read', resources: 'resource.read' };
@@ -16,7 +16,7 @@ export const catalogReadActions = { knowledge: 'knowledge.read', rules: 'rule.re
 const CATALOG_COUNT_TERMS = {
   knowledge: { catalog: '知识库', entry: '知识(?:条目)?' },
   rules: { catalog: '规则库', entry: '规则' },
-  resources: { catalog: '(?:工艺)?资源库', entry: '(?:工艺)?资源' },
+  resources: { catalog: '(?:资源台账|(?:工艺)?资源库)', entry: '(?:工艺)?资源' },
 };
 
 export function isCatalogCountQuestion(area, question) {
@@ -63,8 +63,8 @@ export function searchCatalog(area, rows, params) {
   const excludedCount = filtered.length - scope.length;
   if (!query) return { total: 0, items: [], excludedCount };
   const overview = query.replace(/[？?。\s]/g, '');
-  if (/^(?:请)?(?:列出|介绍|看看)?(?:当前|这个|本)?(?:知识库|规则库|工艺资源库|资源库|库)?(?:内|里|中)?(?:都)?(?:有(?:哪些|什么)|的全部|全部)?(?:知识|规则|资源|条目|记录)(?:都)?(?:有(?:哪些|什么))?$/.test(overview)
-    || /^(?:当前|这个|本)?(?:知识库|规则库|资源库|库)(?:里|中|内)?有(?:哪些|什么)$/.test(overview)) {
+  if (/^(?:请)?(?:列出|介绍|看看)?(?:当前|这个|本)?(?:知识库|规则库|资源台账|工艺资源库|资源库|库)?(?:内|里|中)?(?:都)?(?:有(?:哪些|什么)|的全部|全部)?(?:知识|规则|资源|条目|记录)(?:都)?(?:有(?:哪些|什么))?$/.test(overview)
+    || /^(?:当前|这个|本)?(?:知识库|规则库|资源台账|资源库|库)(?:里|中|内)?有(?:哪些|什么)$/.test(overview)) {
     return { total: scope.length, items: scope.slice(0, 5), excludedCount };
   }
 

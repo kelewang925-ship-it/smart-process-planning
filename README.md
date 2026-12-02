@@ -36,7 +36,9 @@ CATPart 转换使用 Windows CATIA V5 的 COM 会话。准备已获授权的专�
 
 离线页面演示位于根目录 `demo/`：直接在浏览器打开 `demo/智能工艺系统页面原型.html` 查看页面交互；打开 `demo/DEV-01权限与错误演示.html` 体验角色授权、403、模拟 AI 和连接失败提示。两页使用内置数据，不需要 npm、Vite、后端、数据库或网络请求；刷新会重置数据。
 
-从 [Demo 页面索引](demo/pages/index.html) 可查看 14 个独立页面的演示。知识库、规则库和工艺资源库的三栏设计以 `demo/pages/` 为准，智能体配置演示位于 `demo/codex/`。两套原型各自读取目录对应的 JSON 样表，路由与文件的对照见 [Demo 对照表](demo/codex/README.md)。双击 `demo/pages/本地预览.cmd`，或在项目根目录执行 `python -m http.server 8123` 后访问 `http://localhost:8123/demo/pages/index.html`。
+从 [Demo 页面索引](demo/pages/index.html) 可查看 14 个独立页面的演示。知识库、规则库和资源台账的三栏设计以 `demo/pages/` 为准，智能体配置演示位于 `demo/codex/`。两套原型各自读取目录对应的 JSON 样表，路由与文件的对照见 [Demo 对照表](demo/codex/README.md)。双击 `demo/pages/本地预览.cmd`，或在项目根目录执行 `python -m http.server 8123` 后访问 `http://localhost:8123/demo/pages/index.html`。
+
+本地业务服务的三库分类、原记录映射及资源匹配接口见 [三库 V1.2 兼容映射与预检](docs/technical/三库_V1.2_兼容映射与预检.md)。
 
 在本地样例模式下，维护人员可在「系统管理 → 用户与权限」创建角色并用权限树授权、创建用户、分配角色和启停账号。开发联调账号选择器只显示启用账号。开启外部 API 模式时，页面以厂内身份服务返回的授权为准，账号状态通过 `PATCH /api/v1/admin/users/:id/status` 更新，具体校验由厂内服务实现。基础数据支持 CSV 模板与 CSV、JSON 导入预检。
 

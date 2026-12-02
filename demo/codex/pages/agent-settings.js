@@ -1,6 +1,6 @@
 const KINDS = { PROCESS_REASONING: '工艺推理', CATALOG_INTAKE: '智能录入' };
 const ENVIRONMENTS = { dev: '开发', test: '测试', prod: '生产' };
-const CATALOGS = { knowledge: '知识库', rules: '规则库', resources: '工艺资源库' };
+const CATALOGS = { knowledge: '知识库', rules: '规则库', resources: '资源台账' };
 
 export default async function renderAgentSettings({ main, db, ui, role }) {
   const { esc, tag, title, panel, table, button, link, open, field, notify, id } = ui;

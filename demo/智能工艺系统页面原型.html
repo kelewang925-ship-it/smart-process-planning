@@ -44,7 +44,7 @@ const menu = [
   {key:'knowledge', label:'知识库', icon:'▥'},
   {key:'reviews', label:'知识审核', icon:'✓'},
   {key:'rules', label:'规则库', icon:'≡'},
-  {key:'resources', label:'工艺资源库', icon:'◇'},
+  {key:'resources', label:'资源台账', icon:'◇'},
 ];
 const stages = ['解析文件与特征','生成候选路线','路线确认','工序与工步','参数与检验','最终确认'];
 const stateNames = {waiting:'等待补录',review:'路线待复核',edit:'工序编辑中',done:'已完成',final:'待最终确认'};
@@ -188,9 +188,9 @@ function rulesView(){
 }
 function resourcesView(){
   const items=state.resources.filter(r=>state.resourceTab==='全部资源'||r.type===state.resourceTab);
-  return title('工艺资源库','查看设备、刀具、工装夹具和量具。',btn('智能录入','intake','btn primary','resources'))+panel('',tabs(['全部资源','设备','刀具','工装夹具','量具'],state.resourceTab,'resource-tab')+table(['资源编号','资源名称','类别','型号或规格','能力说明'],items.map(r=>[e(r.id),e(r.title),e(r.type),e(r.spec),e(r.capability)])),`<span class="aux">共 ${items.length} 项资源</span>`);
+  return title('资源台账','查看设备、刀具、工装夹具和量具。',btn('智能录入','intake','btn primary','resources'))+panel('',tabs(['全部资源','设备','刀具','工装夹具','量具'],state.resourceTab,'resource-tab')+table(['资源编号','资源名称','类别','型号或规格','能力说明'],items.map(r=>[e(r.id),e(r.title),e(r.type),e(r.spec),e(r.capability)])),`<span class="aux">共 ${items.length} 项资源</span>`);
 }
-const targets={knowledge:'知识库',rules:'规则库',resources:'工艺资源库'};
+const targets={knowledge:'知识库',rules:'规则库',resources:'资源台账'};
 function focusDialog(){
   const box=out('overlay');
   const first=box.querySelector('input:not([type=hidden]):not([type=checkbox]),textarea,select')||box.querySelector('button');

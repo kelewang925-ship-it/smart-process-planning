@@ -12,47 +12,44 @@ import { StateTag, useCommand } from '../shared/business';
 
 const ASSISTANTS = {
   knowledge: {
-    name: '知识库助手', structure: '知识结构', root: '全部知识', groupBy: ['table'],
+    name: '知识库助手', structure: '知识结构', root: '全部知识',
     intro: '可以查找相似工艺经验、知识条目和来源依据。',
     questions: ['精加工后要检验哪些项', '航空装配的路线怎么安排', '键槽加工用什么刀具'],
   },
   rules: {
-    name: '规则助手', structure: '规则结构', root: '全部规则', groupBy: ['scope'],
+    name: '规则助手', structure: '规则结构', root: '全部规则',
     intro: '可以按装配场景、要求程度和条款编号查找规则。',
     questions: ['航空装配有哪些强制规则', '键槽加工后有哪些要求', '粗加工余量怎么规定'],
   },
   resources: {
-    name: '资源助手', structure: '资源结构', root: '资源台账', groupBy: ['kind'],
+    name: '资源台账助手', structure: '资源结构', root: '资源台账',
     intro: '描述加工需求，查找设备、刀具、工装夹具和量具，并核对配套条件。',
     questions: ['键槽加工用什么立铣刀', '车削外圆用什么设备', '检验尺寸用什么量具'],
   },
 };
 
-function buildCatalogTree(rows, config, area) {
-  const dimensions = area === 'rules' ? ['scope', 'scene'] : config.groupBy;
-  const root = { key: 'all', label: config.root, count: rows.length, filters: Object.fromEntries(dimensions.map(key => [key, undefined])) };
+function buildCatalogTree(rows, config, categories) {
+  const root = { key: 'all', label: config.root, count: rows.length, filters: { categoryCode: undefined, typeCode: undefined } };
   const leaf = row => ({ key: `record:${row.id}`, label: `${row.id} ${row.title ?? row.name}`, row });
-
-  function groups(entries, fields, parent = root) {
-    const [field, ...rest] = fields;
-    if (!field) return entries.map(leaf);
-    const grouped = new Map();
-    for (const row of entries) {
-      const key = row[field] ?? '';
-      if (!grouped.has(key)) grouped.set(key, []);
-      grouped.get(key).push(row);
-    }
-    return [...grouped].map(([value, matches]) => {
-      const node = {
-        key: `${parent.key}/${encodeURIComponent(value)}`, label: value || '未分类',
-        count: matches.length, filters: { ...parent.filters, [field]: value },
-      };
-      const nextFields = area === 'rules' && field === 'scope' && value === '场景级' ? ['scene'] : rest;
-      return { ...node, children: groups(matches, nextFields, node) };
+  const group = (key, label, matches, filters, children) => ({ key, label, count: matches.length, filters, children });
+  const parents = categories.filter(item => !item.parentCode);
+  const children = parents.map(parent => {
+    const matches = rows.filter(row => row.categoryCode === parent.code);
+    const filters = { categoryCode: parent.code, typeCode: undefined };
+    const types = categories.filter(item => item.parentCode === parent.code);
+    const nodes = types.flatMap(type => {
+      const typed = matches.filter(row => row.typeCode === type.code);
+      return type.enabled || typed.length ? [group(type.code, `${type.name}${type.enabled ? '' : '（停用）'}`, typed,
+        { ...filters, typeCode: type.code }, typed.map(leaf))] : [];
     });
-  }
-
-  return [{ ...root, children: groups(rows, config.groupBy) }];
+    const untyped = matches.filter(row => !row.typeCode);
+    if (types.length && untyped.length) nodes.push(group(`${parent.code}-unclassified`, '二级类型待分类', untyped,
+      { ...filters, typeCode: '' }, untyped.map(leaf)));
+    return group(parent.code, types.length ? parent.name : `${parent.code} ${parent.name}`, matches, filters, types.length ? nodes : matches.map(leaf));
+  });
+  const unclassified = rows.filter(row => !row.categoryCode);
+  if (unclassified.length) children.push(group('unclassified', '未分类', unclassified, { categoryCode: '', typeCode: undefined }, unclassified.map(leaf)));
+  return [{ ...root, children }];
 }
 
 function filterTree(nodes, query) {
@@ -68,12 +65,12 @@ function branchKeys(nodes) {
   return nodes.flatMap(node => node.children?.length ? [node.key, ...branchKeys(node.children)] : []);
 }
 
-function CatalogTree({ area, rows, selection, onSelect }) {
+function CatalogTree({ area, rows, categories, selection, onSelect }) {
   const config = ASSISTANTS[area];
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState(['all']);
   const query = search.trim().toLowerCase();
-  const tree = filterTree(buildCatalogTree(rows, config, area), query);
+  const tree = filterTree(buildCatalogTree(rows, config, categories), query);
 
   return <aside className="catalog-panel catalog-structure" aria-label={config.structure}>
     <header className="catalog-panel-heading"><h3>{config.structure}</h3><span className="muted">{rows.length} 条</span></header>
@@ -247,7 +244,7 @@ function CatalogAssistant({ area, historyKey, api, rows, filters, count, onReset
   </aside>;
 }
 
-export default function CatalogWorkspace({ area, historyKey, api, rows, scopedRows, filters, selection, onSelect, onReset, onLocate,
+export default function CatalogWorkspace({ area, historyKey, api, rows, categories, scopedRows, filters, selection, onSelect, onReset, onLocate,
   onOpen, onIntake, onUpdate, canModify, children }) {
   const [collapsed, setCollapsed] = useState(false);
   return <div className={`catalog-workspace${collapsed ? ' catalog-assistant-collapsed' : ''}`}>
@@ -257,7 +254,7 @@ export default function CatalogWorkspace({ area, historyKey, api, rows, scopedRo
         onUpdate={onUpdate} canModify={canModify} />
     </div>
     {collapsed && <Button className="catalog-assistant-rail" icon={<RightOutlined />} onClick={() => setCollapsed(false)}>展开对话</Button>}
-    <CatalogTree area={area} rows={rows} selection={selection} onSelect={onSelect} />
+    <CatalogTree area={area} rows={rows} categories={categories} selection={selection} onSelect={onSelect} />
     {children}
   </div>;
 }
