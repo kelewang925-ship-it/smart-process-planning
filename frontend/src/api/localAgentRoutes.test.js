@@ -94,10 +94,11 @@ it('resolves the bound CAD skill against authorized job geometry and rejects unr
     agentConfigs: [{ id: 'cad', enabled: true, kind: 'CAD_ANALYSIS', environment: 'dev', definitionId: 'cad-definition', connectionKey: 'agent' }],
     connections: [{ key: 'agent', protocol: 'AGENT_API' }] } };
   const job = { jobId, status: 'SUCCEEDED', fileName: 'shaft.step', review: { revision: 2 }, result: {
-    geometry: ['S1', 'S2', 'S3'].map(id => ({ id, kind: 'plane', meshKey: id, triangleCount: 4 })),
+    geometry: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'].map(id => ({ id, kind: 'plane', meshKey: id, triangleCount: 4 })),
     features: [
       { id: 'G1', type: 'other', faceIds: ['S1', 'S2'] }, { id: 'G2', type: 'other', faceIds: ['S3'] },
       { id: 'M1', type: 'ring_groove', definition: { code: 'SHAFT_RING_GROOVE' }, faceIds: ['S1'], parameters: { widthMm: 4 } },
+      { id: 'F125', type: 'rounded_radial_slot', definition: { code: 'SHAFT_ROUNDED_RADIAL_SLOT' }, faceIds: ['S4', 'S5', 'S6'] },
     ],
     manufacturingPlan: { skipped: [{ decision: 'threshold', definition: { code: 'SHAFT_RING_GROOVE' },
       faceRoles: { bottom: ['S1'], leftWall: ['S2'], rightWall: ['S3'] },
@@ -124,6 +125,18 @@ it('resolves the bound CAD skill against authorized job geometry and rejects unr
     expect(fetchMock).not.toHaveBeenCalled();
     expect(await ask('将选中定义成一个凹槽', ['S1'])).toMatchObject({ answer: expect.stringContaining('完整槽底和两侧槽壁') });
     expect(await ask('把选中的面定义成一个孔', grooveFaces)).toMatchObject({ answer: expect.stringContaining('有几何验证依据') });
+    expect(await ask('将选择定义为凹槽', ['S4', 'S5'])).toMatchObject({
+      operation: { name: 'locate_manufacturing_feature', featureId: 'F125', faceIds: ['S4', 'S5', 'S6'] },
+    });
+    expect(await ask('强制定义为检验组合', ['S4'])).toMatchObject({ answer: expect.stringContaining('至少选择两个') });
+    const custom = { review: { revision: 3 }, createdCount: 1, instanceIds: ['M-custom'] };
+    analysis.mockResolvedValueOnce(job).mockResolvedValueOnce(custom);
+    expect(await ask('强制定义为「检验组合」', ['S5', 'S1'])).toMatchObject({ partUpdate: { ...custom, customName: '检验组合' } });
+    expect(analysis).toHaveBeenLastCalledWith({ role: 'planner', method: 'POST', jobId, action: 'review', data: {
+      operation: 'addCustomPartFeature', name: '检验组合', faceIds: ['S1', 'S5'], expectedRevision: 2,
+    } });
+    analysis.mockResolvedValueOnce(job).mockResolvedValueOnce(custom);
+    expect(await ask('强制定义为凹槽', ['S4', 'S5'])).toMatchObject({ partUpdate: { customName: '凹槽' } });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(await ask()).toMatchObject({ operation: { name: 'highlight_used_geometry', faceIds: ['S1', 'S2'], featureCount: 1, jobId, revision: 2 },
       evidence: [{ id: 'M1', definitionCode: 'SHAFT_RING_GROOVE', parameters: [{ key: 'widthMm', value: 4 }] }] });

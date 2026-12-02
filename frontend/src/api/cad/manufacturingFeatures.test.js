@@ -1,12 +1,26 @@
 import { expect, test } from 'vitest';
 import { activeCadFeatures, bindFeatureRoles, recognitionStateOf } from './manufacturingFeatures.js';
-import { addPartGrooves, partFaceEvidence, partGrooveGroups, reattachPartFeatures } from './partGrooves.js';
+import { addCustomPartFeature, addPartGrooves, customFeatureInput, partFaceEvidence, partGrooveGroups, reattachPartFeatures } from './partGrooves.js';
 
 test('the generation scope hides excluded automatic candidates and retains manual and geometric features', () => {
   const features = [{ id: 'F1', type: 'ring_groove' }, { id: 'F2', type: 'ring_groove' }, { id: 'F3', type: 'plane' }];
   const reviewed = [{ ...features[0], status: 'confirmed' }, ...features.slice(1), { id: 'M1', type: 'ring_groove' }];
   expect(activeCadFeatures({ features }, { features: reviewed, manufacturingIds: ['F2'] }).map(row => row.id)).toEqual(['F2', 'F3', 'M1']);
   expect(activeCadFeatures({ features }, { features: reviewed, manufacturingIds: ['F1'] })[0].status).toBe('confirmed');
+});
+
+test('keeps explicitly named multi-face combinations local, pending and deduplicated', () => {
+  const geometry = ['A1', 'A2'].map(id => ({ id, kind: 'plane', meshKey: id, areaMm2: 14, triangleCount: 2 }));
+  const result = { geometry, features: [] };
+  const base = { revision: 0, features: [], ignored: [], manufacturingIds: [] };
+  expect(customFeatureInput('组合', ['A1'], result)).toBeNull();
+  expect(customFeatureInput('组合', ['A1', 'A3'], result)).toBeNull();
+  const custom = customFeatureInput(' 检验组合 ', ['A2', 'A1'], result);
+  const { review } = addCustomPartFeature(base, custom);
+  const [feature] = activeCadFeatures(result, review);
+  expect(feature).toMatchObject({ name: '检验组合', faceIds: ['A1', 'A2'], scope: 'part', source: 'assistant', customDefinition: true, status: 'pending' });
+  expect(addCustomPartFeature(review, custom)).toMatchObject({ review, createdCount: 0, instanceIds: [feature.id] });
+  expect(reattachPartFeatures({ features: [feature], evidence: partFaceEvidence([feature], geometry) }, result)).toEqual([feature]);
 });
 
 test('manual ring roles require distinct known faces of the expected surface types', () => {

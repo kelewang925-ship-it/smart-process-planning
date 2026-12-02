@@ -46,6 +46,7 @@ const formatCount = value => new Intl.NumberFormat('zh-CN').format(value);
 const formatTime = value => value == null ? '—' : `${(value / 1000).toFixed(2)} s`;
 const formatSize = value => value >= 1024 * 1024 ? `${(value / 1024 / 1024).toFixed(2)} MB` : `${(value / 1024).toFixed(1)} KB`;
 const featureName = feature => {
+  if (feature.customDefinition) return feature.name;
   if (isPartFeature(feature) && feature.type === 'groove') return '凹槽';
   const name = feature.definition?.name ?? types[feature.type];
   if (feature.parameters?.widthMm != null && feature.type === 'ring_groove') return `${name} · ${round(feature.parameters.widthMm)} mm`;
@@ -105,7 +106,7 @@ function FeatureTree({ features, mode, imported, stepProfile, unassigned, ignore
         {isGeometry ? geometryName(featureName(item), item, item.id) : <span className="cad-analysis-tree-name" title={item.id}>
           {featureName(item)}<small>{item.id}{item.definition && ` · ${item.definition.code}`}</small>
         </span>}
-        {item.source === 'assistant' && <Tag color="purple">解析助手添加</Tag>}
+        {item.source === 'assistant' && <Tag color="purple">{item.customDefinition ? '助手自定义' : '解析助手添加'}</Tag>}
         <Tag color={reviewColors[item.status]}>{statusNames[item.status]}</Tag>
       </button>) };
   }).filter(item => item.children.length);
@@ -291,6 +292,7 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
     <h3>{featureName(feature)}</h3>
     <Space wrap><Tag color={feature.source === 'geometry' ? 'blue' : 'purple'}>{feature.source === 'assistant' ? '解析助手添加' : feature.source === 'manual' ? '人工录入' : 'OCCT 几何'}</Tag>
       {isPartFeature(feature) && <Tag>仅当前零件</Tag>}
+      {feature.customDefinition && <Tag color="gold">用户定义 · 未自动识别</Tag>}
       <Tag color={reviewColors[feature.status]}>{statusNames[feature.status]}</Tag>
       {feature.roleBindingSource === 'manual' && <Tag color="purple">人工绑面</Tag>}
       {feature.definition && <Tag>{feature.definition.code}</Tag>}</Space>
@@ -652,6 +654,11 @@ function CadAnalysisWorkspace({ api, canReadLibrary }) {
   }
   function applyAssistantOperation(operation) {
     if (operation.jobId !== jobId || operation.revision !== reviewRevision) return false;
+    if (operation.name === 'locate_manufacturing_feature') {
+      setAssistantHighlight(null);
+      selectFeature(operation.featureId);
+      return true;
+    }
     setAssistantHighlight(operation.name === 'clear_highlight' ? null : operation);
     if (operation.name === 'highlight_used_geometry') setTreeMode('geometry');
     if (operation.focus) setFocusRequest(featureFocus(operation));
@@ -659,7 +666,8 @@ function CadAnalysisWorkspace({ api, canReadLibrary }) {
   }
   function applyAssistantPartUpdate(update) {
     if (update.jobId !== jobId) return;
-    const summary = update.createdCount ? `解析助手已添加 ${update.createdCount} 项凹槽 · 仅当前零件` : '指定凹槽已纳入当前零件的加工特征';
+    const summary = update.customName ? `已定位当前零件的自定义特征「${update.customName}」`
+      : update.createdCount ? `解析助手已添加 ${update.createdCount} 项凹槽 · 仅当前零件` : '指定凹槽已纳入当前零件的加工特征';
     clear();
     setAssistantHighlight(null);
     setTreeMode('manufacturing');

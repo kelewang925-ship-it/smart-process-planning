@@ -12,7 +12,7 @@ import { readRecognitionFolder } from './recognitionFolder.js';
 import { enabledFeatureSettings } from '../localFeatureLibrary.js';
 import { featureDefinitions } from './featureDefinitions.js';
 import { activeCadFeatures, bindFeatureRoles, isManufacturingFeature, isPartFeature } from './manufacturingFeatures.js';
-import { addPartGrooves, invalidPartGroove, partFaceEvidence, partGrooveGroups, reattachPartFeatures } from './partGrooves.js';
+import { addCustomPartFeature, addPartGrooves, customFeatureInput, invalidCustomFeature, invalidPartGroove, partFaceEvidence, partGrooveGroups, reattachPartFeatures } from './partGrooves.js';
 
 const worker = fileURLToPath(new URL('../../../../backend/cad-analysis/analyze.py', import.meta.url));
 const failureMessages = {
@@ -236,6 +236,13 @@ async function review(folder, job, input, action) {
   }
   const { operation, featureId, faceIds, type, note, tolerance, roughness } = input;
   const invalid = () => serviceError(422, 'CAD_INVALID_REVIEW', '审核数据无效，请检查面号、特征类型或必填依据。');
+  if (operation === 'addCustomPartFeature') {
+    const feature = customFeatureInput(input.name, faceIds, result);
+    if (!feature) throw serviceError(422, 'CAD_INVALID_CUSTOM_FEATURE', invalidCustomFeature);
+    const update = addCustomPartFeature(current, feature);
+    if (update.createdCount) await saveJson(join(folder, 'review.json'), update.review);
+    return update;
+  }
   if (operation === 'addLocalGrooves') {
     const groups = partGrooveGroups(input.faceGroups, result);
     if (!groups) throw serviceError(422, 'CAD_INVALID_GROOVE', invalidPartGroove);

@@ -24,7 +24,7 @@ const thresholdReasons = {
   maximumHoleDepth: parameters => `${formatMm(parameters.depthMm, '孔深')}，超过上限`,
   axisAngle: parameters => `孔轴与主轴夹角 ${parameters.axisAngleDeg.toFixed(2)}°，超出垂直容差`,
 };
-const name = row => isPartFeature(row) && row.type === 'groove' ? '凹槽' : row.definition?.name ?? featureSchema(row)?.name ?? '加工特征';
+const name = row => row.customDefinition ? row.name : isPartFeature(row) && row.type === 'groove' ? '凹槽' : row.definition?.name ?? featureSchema(row)?.name ?? '加工特征';
 const emptyPlan = {
   unknown: ['作业未记录加工特征识别条件', '重新解析将使用加工特征库里的当前设置。'],
   disabled: ['本次作业停用了加工特征识别', '可在加工特征库启用识别，再重新解析当前模型。'],
@@ -35,7 +35,7 @@ function commonColumns() {
   return [
     { title: '实例', key: 'instance', render: (_, row) => <><strong>{name(row)}</strong> <code>{row.id}</code></> },
     { title: '定义或来源', key: 'definition', render: (_, row) => isPartFeature(row)
-      ? <Tag color="purple">解析助手添加 · 当前零件</Tag> : row.definition?.code ?? '人工录入' },
+      ? <Tag color="purple">{row.customDefinition ? '助手自定义 · 当前零件' : '解析助手添加 · 当前零件'}</Tag> : row.definition?.code ?? '人工录入' },
     { title: '角色覆盖', key: 'coverage', render: (_, row) => isPartFeature(row) ? '—' : roleCoverage(row) },
     { title: '主要参数', key: 'parameters', render: (_, row) => featureSchema(row)?.outputs
       .filter(field => typeof row.parameters?.[field.key] === 'number').slice(0, 2)

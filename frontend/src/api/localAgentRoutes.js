@@ -10,14 +10,17 @@ import { versionId } from './localWorkflows.js';
 import { catalogReadActions, catalogSearchParams, isCatalogCountQuestion } from './catalogSearch.js';
 import { cadAssistantContext, cadAssistantPrompt, cadAssistantResult, isUsedGeometryHighlightQuestion, usedGeometryHighlight } from './cad/cadAssistant.js';
 import { isSimilarGrooveQuestion, similarGrooveResult } from './cad/similarGrooves.js';
-import { invalidPartGroove, partGrooveGroups } from './cad/partGrooves.js';
+import { customFeatureInput, invalidCustomFeature, invalidPartGroove, partGrooveGroups, recognizedPartFeature } from './cad/partGrooves.js';
 
 const conversationRoute = /^\/tasks\/([^/]+)\/agent-conversation$/;
 const catalogAssistantRoute = /^\/catalog\/(knowledge|rules|resources)\/assistant$/;
 const masterIntakeRoute = /^\/master-data\/(blanks|cutting-params|time-quotas|feature-capabilities)\/intake$/;
 const cadAssistantRoute = /^\/cad-analysis\/jobs\/([\da-f-]{36})\/assistant$/;
-const cadWriteIntent = /添加|新增|新建|定义|当成|作为|纳入|归为|归入|记为|定为|设为|设成|保存|录入|建立/;
-const unsupportedCadWrite = '解析助手只能保存有几何验证依据的加工特征。当前支持添加经 OCCT 验证的外圆凹槽。';
+const cadWriteIntent = /添加|新增|新建|定义|命名|当成|作为|纳入|归为|归入|记为|定为|设为|设成|保存|录入|建立/;
+const unsupportedCadWrite = '自动登记须有几何验证依据。要组合这些面，可以明确说「强制定义为〈特征名称〉」，保存为当前零件的自定义待确认特征。';
+const requestedFeatureName = question => question.match(/(?:定义为|定义成|设为|设成|命名为|保存为|添加为|作为|当成|归为|记为)\s*(?:一个|一项)?\s*[「“"']?([^，,。！!？?；;\n」”"']+)/)?.[1].trim();
+const requestsCadReparse = question => /重新解析|再次解析|再解析|重解析|重新提取/.test(question)
+  && !/不(?:要|用|必|需要|做)?\s*(?:重新解析|再次解析|再解析|重解析|重新提取)/.test(question);
 const runId = () => randomBytes(12).toString('hex');
 const timestamp = () => new Date().toISOString();
 
@@ -167,14 +170,39 @@ export function createLocalAgentRoutes(store, options = {}, analysis) {
     if (isSimilarGrooveQuestion(question, context.facts.selectedFeature?.type)) {
       return similarGrooveResult(job, context.facts.selection.length ? context.facts.selection : context.facts.selectedFeature?.faceIds ?? []);
     }
-    const refersToSelection = /选中|所选|选的|选择的|当前选择|刚选|把这个|把这些|将这个|将这些/.test(question);
+    const refersToSelection = /选中|所选|选的|选择的|当前选择|刚选|(?:把|将)(?:当前|现在)?(?:选择|这个|这些)/.test(question);
     const requestsWrite = cadWriteIntent.test(question) && !/为什么|为何|是否|是不是|能否|能不能|怎么|如何/.test(question)
-      && !/(?:不要|不用|不需要|别|无需)\s*(?:添加|新增|新建|定义|纳入|保存|录入|建立)/.test(question);
+      && !/(?:不要|不用|不需要|别|无需)\s*(?:强制|添加|新增|新建|定义|纳入|保存|录入|建立)/.test(question) && !/[吗么][？?。\s]*$/.test(question);
+    const force = requestsWrite && /强制.*(?:定义|保存|添加|设为)|(?:定义|保存|添加).*为自定义/.test(question);
+    const label = requestsWrite ? requestedFeatureName(question) : undefined;
+    const recognized = !force && refersToSelection && label ? recognizedPartFeature(job, label, data.faceIds) : null;
+    if (recognized) {
+      const { feature, active } = recognized;
+      if (!active) return { answer: `所选面属于已识别的加工特征 ${feature.id}，可以在「生成预览」中纳入本次核对。` };
+      return { answer: `所选面属于已识别的加工特征 ${feature.id}，已定位完整面组。`, operation: {
+        name: 'locate_manufacturing_feature', featureId: feature.id, faceIds: feature.faceIds, jobId, revision: job.review?.revision ?? 0,
+      } };
+    }
+    if (force) {
+      const custom = customFeatureInput(label, data.faceIds, job.result);
+      if (!custom) return { answer: invalidCustomFeature };
+      const update = await analysis({ role, method: 'POST', jobId, action: 'review', data: {
+        operation: 'addCustomPartFeature', ...custom, expectedRevision: job.review?.revision ?? 0,
+      } });
+      let nextJob;
+      let reparseError;
+      if (requestsCadReparse(question)) {
+        try { nextJob = await analysis({ role, method: 'POST', jobId, action: 'retry' }); }
+        catch (error) { reparseError = error instanceof LocalApiError ? error.message : '无法启动重新解析，请在当前作业重试。'; }
+      }
+      const answer = update.createdCount ? `已将所选 ${custom.faceIds.length} 个面保存为「${custom.name}」，待人工确认。` : `当前零件已有相同的自定义特征「${custom.name}」。`;
+      return { answer, partUpdate: { jobId, ...update, nextJob, reparseError, customName: custom.name } };
+    }
     const requestsRingGroove = requestsWrite && /凹槽|外圆槽|环形槽|环槽/.test(question)
       && !/键槽|内孔槽|内环槽|开口槽|轴向槽/.test(question);
     const selectedGrooves = refersToSelection ? partGrooveGroups([data.faceIds], job.result) : undefined;
     if (refersToSelection && requestsWrite && !requestsRingGroove) return { answer: unsupportedCadWrite };
-    if (selectedGrooves === null && requestsRingGroove) return { answer: invalidPartGroove };
+    if (selectedGrooves === null && requestsRingGroove) return { answer: `${invalidPartGroove}\n\n${unsupportedCadWrite}` };
     const controller = new AbortController();
     const onClose = () => controller.abort();
     res.once('close', onClose);
@@ -195,9 +223,7 @@ export function createLocalAgentRoutes(store, options = {}, analysis) {
       } });
       let nextJob;
       let reparseError;
-      const reparseRequested = /重新解析|再次解析|再解析|重解析|重新提取/.test(question)
-        && !/不(?:要|用|必|需要|做)?\s*(?:重新解析|再次解析|再解析|重解析|重新提取)/.test(question);
-      if (partGrooves.reparse && reparseRequested && !controller.signal.aborted) {
+      if (partGrooves.reparse && requestsCadReparse(question) && !controller.signal.aborted) {
         try { nextJob = await analysis({ role, method: 'POST', jobId, action: 'retry' }); }
         catch (error) { reparseError = error instanceof LocalApiError ? error.message : '无法启动重新解析，请在当前作业重试。'; }
       }

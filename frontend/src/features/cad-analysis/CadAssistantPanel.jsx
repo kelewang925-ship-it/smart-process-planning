@@ -21,6 +21,7 @@ function formatValue(value) {
 }
 
 function actionStatus(operation) {
+  if (operation.name === 'locate_manufacturing_feature') return `已定位加工特征 ${operation.featureId}`;
   if (operation.name === 'clear_highlight') return '已清除助手高亮';
   if (operation.name === 'highlight_similar_grooves') return `已高亮 ${operation.featureCount} 处同尺寸凹槽 · ${operation.faceIds.length} 个面`;
   if (operation.name === 'highlight_used_geometry') return `已高亮 ${operation.featureCount} 项已使用的几何特征 · ${operation.faceIds.length} 个面`;
@@ -73,7 +74,8 @@ export default function CadAssistantPanel({ active, reparsing, api, job, context
           featureId: context.featureId, history },
       });
       if (controller.signal.aborted) throw new Error('已停止生成。');
-      const partSummary = partUpdate && (partUpdate.createdCount ? `已添加 ${partUpdate.createdCount} 项凹槽 · 仅当前零件` : '指定凹槽已纳入当前零件的加工特征');
+      const partSummary = partUpdate && (partUpdate.customName ? '自定义特征 · 仅当前零件'
+        : partUpdate.createdCount ? `已添加 ${partUpdate.createdCount} 项凹槽 · 仅当前零件` : '指定凹槽已纳入当前零件的加工特征');
       setTurns(previous => [...previous.slice(0, -1), { question, reply, partSummary }]);
       if (reply.operation) apply(reply.operation);
       if (partUpdate) applyPartUpdate.current(partUpdate);
