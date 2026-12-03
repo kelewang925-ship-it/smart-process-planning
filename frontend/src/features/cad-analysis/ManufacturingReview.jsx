@@ -137,9 +137,9 @@ export function RoleBindingDialog({ feature, faces, busy, onClose, onSave }) {
   return <Modal open title="编辑角色绑定" onCancel={onClose} confirmLoading={busy} okText="保存绑定" cancelText="取消" onOk={() => form.submit()}>
     <p>必需角色需绑面，同一个面只能用于一个角色。修改绑定后，原测量值将清空，特征回到待确认。</p>
     <Form form={form} layout="vertical" initialValues={{ faceRoles: feature.faceRoles }} onFinish={onSave}>
-      {featureSchema(feature)?.roles.map(({ key: role, kind, label, optional }) => <Form.Item key={role} name={['faceRoles', role]} label={label}
+      {featureSchema(feature)?.roles.map(({ key: role, kind, acceptedKinds = [kind], label, optional }) => <Form.Item key={role} name={['faceRoles', role]} label={label}
         rules={optional ? [] : [{ type: 'array', min: 1, required: true, message: `请选择${label}` }]}>
-        <Select mode="multiple" options={faces.filter(face => face.kind === kind).map(face => ({ value: face.id, label: face.id }))} />
+        <Select mode="multiple" options={faces.filter(face => acceptedKinds.includes(face.kind)).map(face => ({ value: face.id, label: face.id }))} />
       </Form.Item>)}
       <Form.Item name="note" label="修改依据" rules={[{ required: true, whitespace: true }]}><Input.TextArea maxLength={400} rows={2} /></Form.Item>
     </Form>

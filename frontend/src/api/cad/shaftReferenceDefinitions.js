@@ -13,8 +13,8 @@ function referenceDefinition({ specificationCode, priority, type, name, geometry
       { key: 'specificationCode', title: '规范编码', unit: '', value: specificationCode },
       { key: 'specificationPriority', title: '规范优先级', unit: '', value: priority },
     ],
-    roles: roles.map(([key, kind, label, optional = false]) => ({
-      key, label, kind, description: label, optional,
+    roles: roles.map(([key, kind, label, optional = false, acceptedKinds]) => ({
+      key, label, kind, description: label, optional, ...(acceptedKinds ? { acceptedKinds } : {}),
     })),
     conditions: [
       { title: '几何与正向条件', description: geometry },
@@ -104,18 +104,28 @@ const shaftCatalogDefinitions = [
     sample: '232.stp 的两端都有与主轴同轴的 Ø4 圆柱孔和 Ø8.5 扩径孔口，孔口锥角 60°。按图纸核对是否用于顶尖定位。',
   }),
   referenceDefinition({
+    specificationCode: 'M03', priority: 'P0', type: 'keyway_candidate', name: '轴向键槽候选',
+    geometry: '轴外圆上的平底双壁槽，至少一端封闭。支持方端、圆方混合和单端开口。',
+    exclusions: '槽形可测。键槽用途按图纸或人工确认。双圆端优先使用既有圆端键槽。',
+    roles: [['walls', 'plane', '相对槽壁'], ['floor', 'plane', '槽底'], ['ends', 'plane', '封闭端壁', true, ['plane', 'cylinder']]],
+    outputs: [['widthMm', '槽宽'], ['depthMm', '径向槽深'], ['lengthMm', '槽长'], ['startMm', '轴向起点'],
+      ['endMm', '轴向终点'], ['openings', '开口端数', ''], ['endTypes', '两端形态', '']],
+  }),
+  referenceDefinition({
     specificationCode: 'M06', priority: 'P0', type: 'axial_open_slot', name: '轴向开口槽',
-    geometry: '槽底 + 相对槽壁；延伸方向平行A，具有外部开放边界。',
-    exclusions: '与键槽候选共享解释，记录开口端数；勿与环槽混淆。',
-    roles: [['walls', 'other', '相对槽壁'], ['floor', 'other', '槽底']],
-    outputs: [['widthMm', '槽宽'], ['depthMm', '槽深'], ['lengthMm', '槽长'], ['openings', '开口端', '', '外开口边界和空腔连通证据'], ['direction', '槽方向', '']],
+    geometry: '平底和双侧壁沿主轴延伸，至少一端有外部开放边界。',
+    exclusions: '启用轴向键槽候选时，单端开口且另一端封闭的槽优先归入该候选。',
+    roles: [['walls', 'plane', '相对槽壁'], ['floor', 'plane', '槽底'], ['ends', 'plane', '封闭端壁', true, ['plane', 'cylinder']]],
+    outputs: [['widthMm', '槽宽'], ['depthMm', '槽深'], ['lengthMm', '槽长'], ['openings', '开口端', '', '外开口边界和空腔连通证据'],
+      ['startMm', '轴向起点'], ['endMm', '轴向终点'], ['endTypes', '两端形态', ''], ['direction', '槽方向', '']],
   }),
   referenceDefinition({
     specificationCode: 'M07', priority: 'P1', type: 'transverse_slot', name: '横向槽',
-    geometry: '槽底及侧壁，主延伸方向横向于A。',
-    exclusions: '与斜槽区别；非完整平行壁允许候选。',
-    roles: [['walls', 'other', '槽壁'], ['floor', 'other', '槽底']],
-    outputs: [['widthMm', '槽宽'], ['depthMm', '槽深'], ['lengthMm', '槽长'], ['angleDeg', '方向角', '°']],
+    geometry: '轴外圆上的平底双壁槽，延伸方向垂直主轴，支持开口端和可核验的封闭端壁。',
+    exclusions: '按槽轴长度大于槽宽判定长槽。斜槽和缺少平行侧壁的形态需核对。',
+    roles: [['walls', 'plane', '槽壁'], ['floor', 'plane', '槽底'], ['ends', 'plane', '封闭端壁', true, ['plane', 'cylinder']]],
+    outputs: [['widthMm', '槽宽'], ['depthMm', '槽深'], ['lengthMm', '槽长'], ['angleDeg', '方向角', '°'],
+      ['openings', '开口端数', ''], ['endTypes', '两端形态', '']],
   }),
   referenceDefinition({
     specificationCode: 'M08', priority: 'P1', type: 'rectangular_pocket', name: '矩形型腔',
@@ -346,7 +356,7 @@ const shaftCatalogDefinitions = [
 ];
 
 const automaticCoverage = new Map([
-  ['external_cone', '识别两端均以完整圆边连接外圆且轴向长度大于半径变化的同轴外锥面，排除已判定的倒角。'],
+  ['external_cone', '识别两端沿完整同轴圆边直接或经相切圆角连接外圆的同轴外锥面，要求轴向长度大于半径变化，并排除已判定的倒角。'],
   ['axial_through_hole', '识别直接连接轴两端平面的完整内圆柱通孔，包括同轴和偏心孔。需贯穿整个轴向跨度。'],
   ['inclined_hole', '支持独立圆柱通孔和平底盲孔。相交孔及接近平行或垂直的过渡角度保留给人工核对。'],
   ['internal_annular_groove', '识别同轴增径槽底、两道完整环形槽壁及两侧等径小孔。'],
@@ -361,6 +371,9 @@ const automaticCoverage = new Map([
   ['internal_shoulder_or_floor', '从已识别的轴向平底盲孔、轴向锥底盲孔和平底沉孔提取对应孔底或环形肩面。'],
   ['center_hole_candidate', '从已识别的轴向锥底盲孔中筛选带 60° 同轴扩径锥形孔口的样件，定位用途留待图纸核对。'],
   ['local_boss', '识别高出同轴参考外圆的矩形顶面。四道平面侧壁与参考外圆相接，输出凸高、宽和轴向长度。'],
+  ['keyway_candidate', '两平行侧壁与同一外圆相接，验证槽底和两端边界，输出方端、圆端、开口及尺寸。'],
+  ['axial_open_slot', '验证轴向平底、平行侧壁及一个或两个开口端。'],
+  ['transverse_slot', '验证横向平底、平行侧壁和两端边界，输出槽宽、深度、长度及开口端数。'],
 ]);
 
 export const shaftAutomaticDefinitions = shaftCatalogDefinitions.filter(row => automaticCoverage.has(row.type))

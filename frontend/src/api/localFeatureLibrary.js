@@ -76,6 +76,8 @@ function advancedDefinition(schema, definition) {
     && Object.hasOwn(row, 'value') && (row.value === null || ['string', 'boolean'].includes(typeof row.value) || Number.isFinite(row.value)));
   keyed('组成面及角色', definition.roles, row => text(row.label) && geometryKinds.includes(row.kind)
     && typeof row.description === 'string' && (row.optional === undefined || typeof row.optional === 'boolean')
+    && (row.acceptedKinds === undefined || (Array.isArray(row.acceptedKinds) && row.acceptedKinds.includes(row.kind)
+      && row.acceptedKinds.every(kind => geometryKinds.includes(kind))))
     && (row.color === undefined || (typeof row.color === 'string' && /^#[0-9a-f]{6}$/i.test(row.color))));
   keyed('输出参数', definition.outputs, row => text(row.label) && typeof row.source === 'string' && typeof row.unit === 'string');
   if (definition.conditions.some(row => !record(row) || !text(row.title) || !text(row.description))) {

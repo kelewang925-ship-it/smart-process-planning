@@ -34,6 +34,7 @@ const parameterLabels = { areaMm2: '面积 mm²', normal: '法向', diameterMm: 
   startMm: '轴向起点 mm', endMm: '轴向终点 mm', stationMm: '轴向位置 mm', axisAngleDeg: '孔轴与主轴夹角 °' };
 const noRows = [];
 const defaultRoleColor = '#7c3aed';
+const featureSources = { assistant: '解析助手添加', manual: '人工录入', pmi: 'STEP PMI', geometry: 'OCCT 几何' };
 const active = job => job && !['SUCCEEDED', 'FAILED'].includes(job.status);
 const round = value => typeof value === 'number' ? Number(value.toFixed(4)) : value;
 const showValue = value => Array.isArray(value) ? value.map(round).join(' / ') : round(value);
@@ -43,6 +44,12 @@ function showOutputValue(key, value) {
       `Ø${round(diameterMm)} mm（${round(startMm)}–${round(endMm)} mm）`).join(' → ');
   }
   if (key === 'termination') return ({ through: '通孔', blind: '盲孔' })[value] ?? showValue(value);
+  if (key === 'form') return ({ parallel: '圆柱', tapered: '圆锥' })[value] ?? showValue(value);
+  if (key === 'handedness') return ({ left: '左旋', right: '右旋' })[value] ?? showValue(value);
+  if (key === 'endTypes' && Array.isArray(value)) {
+    const labels = { flat: '方端', round: '圆端', open: '开口' };
+    return value.map(end => labels[end] ?? end).join(' / ');
+  }
   return showValue(value);
 }
 const formatCount = value => new Intl.NumberFormat('zh-CN').format(value);
@@ -299,7 +306,7 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
   </>;
   if (feature) return <>
     <h3>{featureName(feature)}</h3>
-    <Space wrap><Tag color={feature.source === 'geometry' ? 'blue' : 'purple'}>{feature.source === 'assistant' ? '解析助手添加' : feature.source === 'manual' ? '人工录入' : 'OCCT 几何'}</Tag>
+    <Space wrap><Tag color={feature.source === 'geometry' ? 'blue' : 'purple'}>{featureSources[feature.source] ?? featureSources.geometry}</Tag>
       {isPartFeature(feature) && <Tag>仅当前零件</Tag>}
       {feature.customDefinition && <Tag color="gold">用户定义 · 未自动识别</Tag>}
       <Tag color={reviewColors[feature.status]}>{statusNames[feature.status]}</Tag>

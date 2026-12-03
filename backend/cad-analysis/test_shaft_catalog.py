@@ -1,12 +1,13 @@
 import json
 import math
 from pathlib import Path
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 import unittest
 
-from cadquery import Solid, Vector
+from cadquery import Solid, Vector, Workplane
 
-from analyze import analyze
+from analyze import analyze, describe_faces, shaft_profile
 
 
 class ShaftCatalogTests(unittest.TestCase):
@@ -73,6 +74,37 @@ class ShaftCatalogTests(unittest.TestCase):
         self.assertEqual(rows[0]["parameters"]["diametersMm"], [30, 16])
         self.assertAlmostEqual(rows[0]["parameters"]["lengthMm"], 20)
         self.assertAlmostEqual(rows[0]["parameters"]["taper"], 0.7)
+
+    def test_recognizes_split_external_cone_between_two_rounds(self):
+        source = (Path(__file__).resolve().parents[2] / "零件解析文件"
+                  / "A092-0003.catia-recognition" / "viewable.derived.stp")
+        definition = {"code": "SHAFT_EXTERNAL_CONE", "name": "外圆锥面"}
+        with TemporaryDirectory() as path:
+            directory = Path(path)
+            copyfile(source, directory / "input.step")
+            (directory / "feature-definitions.json").write_text(
+                json.dumps({"definitions": {"SHAFT_EXTERNAL_CONE": definition}}), encoding="utf-8")
+            analyze(directory, "STEP")
+            result = json.loads((directory / "result.json").read_text(encoding="utf-8"))
+
+        cone_faces = ["S001-F000117", "S001-F000118"]
+        rows = [row for row in result["features"] if row["type"] == "external_cone"]
+        self.assertEqual([row["faceRoles"]["surface"] for row in rows], [cone_faces])
+        self.assertIn(cone_faces, [row["faceIds"] for row in result["shaftProfile"]["segments"]
+                                   if row["type"] == "锥面"])
+        self.assertAlmostEqual(rows[0]["parameters"]["halfAngleDeg"], 30)
+        self.assertAlmostEqual(rows[0]["parameters"]["lengthMm"], 1.53589838486)
+
+    def test_excludes_inner_cone_connected_to_outer_cylinder_by_a_round(self):
+        rim_radius = 12 - 3 * math.sqrt(3) / 2
+        bore_end = 101.5 - (rim_radius - 5) * math.sqrt(3)
+        solid = (Workplane("XZ").moveTo(5, 0).lineTo(15, 0).lineTo(15, 100)
+                 .threePointArc((12, 103), (rim_radius, 101.5)).lineTo(5, bore_end).close()
+                 .revolve().val())
+        faces = solid.Faces()
+        geometry, features = describe_faces(faces, solid)
+        self.assertTrue(any(face["kind"] == "cone" for face in geometry))
+        self.assertFalse(any(row["type"] == "锥面" for row in shaft_profile(faces, features)["segments"]))
 
     def test_hollow_shaft_requires_through_bore_and_reports_eccentric_wall(self):
         solid = Solid.makeCylinder(15, 100)

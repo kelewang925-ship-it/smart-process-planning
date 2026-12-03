@@ -137,14 +137,15 @@ test('schedules only the shaft specification additions with registered rules', (
     .find(field => field.key === 'specificationCode')?.value;
   const additions = entries.filter(specificationCode);
   const codes = additions.map(specificationCode);
-  expect(codes).toHaveLength(42);
+  expect(codes).toHaveLength(43);
   expect(new Set(codes).size).toBe(codes.length);
   expect(codes).toEqual(expect.arrayContaining([
     'T09', 'T10', 'T11', 'T12', 'T13', 'T14', 'H13', 'H14', 'H15', 'H16', 'H17',
     'M16', 'M17', 'M18', 'M19', 'M20', 'C09',
   ]));
   const automatic = enabledFeatureSettings(db);
-  const recognizedCodes = ['C01', 'C02', 'C04', 'H01', 'H05', 'H08', 'H12', 'H13', 'H14', 'H15', 'M14', 'T04', 'T10', 'T12', 'T14'];
+  const recognizedCodes = ['C01', 'C02', 'C04', 'H01', 'H05', 'H08', 'H12', 'H13', 'H14', 'H15',
+    'M03', 'M06', 'M07', 'M14', 'T04', 'T10', 'T12', 'T14'];
   expect(additions.filter(entry => !entry.referenceOnly).map(specificationCode).sort()).toEqual(recognizedCodes);
   for (const entry of additions) {
     expect(entry.conditions.length).toBeGreaterThanOrEqual(2);
@@ -162,6 +163,21 @@ test('schedules only the shaft specification additions with registered rules', (
   expect(enabledFeatureSettings(db)[entry.code]).toBeNull();
   expect(new Set(entries.map(entry => entry.code)).size).toBe(entries.length);
   expect(activeRing(db)).toBeNull();
+});
+
+test('schedules separate thread families and sides, including the correct ISO pipe side', () => {
+  const db = {};
+  const settings = enabledFeatureSettings(db);
+  expect(Object.keys(settings).filter(code => /_(INTERNAL|EXTERNAL)_THREAD$/.test(code))).toHaveLength(19);
+  expect(settings.SHAFT_G_INTERNAL_THREAD.name).toContain('圆柱管内螺纹');
+  expect(settings.SHAFT_RC_INTERNAL_THREAD.roles[0].acceptedKinds).toEqual(['cylinder', 'cone']);
+  expect(settings).not.toHaveProperty('SHAFT_RC_EXTERNAL_THREAD');
+  expect(settings).not.toHaveProperty('SHAFT_R_INTERNAL_THREAD');
+  const code = 'SHAFT_UNF_EXTERNAL_THREAD';
+  const entry = request(db, 'GET').find(row => row.code === code);
+  expect(request(db, 'PATCH', '/' + code, { definition: { ...entry, enabled: false } }).enabled).toBe(false);
+  expect(enabledFeatureSettings(db)[code]).toBeNull();
+  expect(enabledFeatureSettings(db).SHAFT_UNF_INTERNAL_THREAD.enabled).toBe(true);
 });
 
 test('exposes and snapshots the axial conical blind hole independently of the flat-bottom hole', () => {

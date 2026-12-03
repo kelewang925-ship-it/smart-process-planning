@@ -1,4 +1,5 @@
 import { shaftAutomaticDefinitions, shaftReferenceDefinitions } from './shaftReferenceDefinitions.js';
+import { shaftThreadDefinitions } from './shaftThreadDefinitions.js';
 
 const length = (key, title, value) => ({ key, title, unit: 'mm', value, min: 0.000001, optional: value === null });
 const measurement = (key, label, source, unit = 'mm') => ({ key, label, source, unit });
@@ -460,6 +461,7 @@ export const featureDefinitions = [
     sources: [{ title: 'Festo 杆端叉接头目录（可拆叉头的几何参考，整体式由 P04 验证）', url: 'https://ftp.festo.com/public/pneumatic/SOFTWARE_SERVICE/Documentation/2020/US/PISTON-ROD-ATTACHMENTS_ENUS.PDF#page=2' }],
   },
   ...shaftAutomaticDefinitions,
+  ...shaftThreadDefinitions,
 ];
 
 export const referenceFeatureDefinitions = [
