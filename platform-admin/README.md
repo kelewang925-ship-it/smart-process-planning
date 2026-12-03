@@ -13,6 +13,8 @@ Copy-Item -LiteralPath config/example.json -Destination config/local.json
 
 将 `config/local.json` 的 `baseUrl` 改成平台管理 API 的源地址（协议、主机和端口）。使用默认配置时，可在本目录创建 `.token.local`，直接填入一行 Token 并保存为 UTF-8。该文件已加入 Git 忽略规则。如果 MCP 客户端进程设置了 `PLATFORM_ADMIN_TOKEN`，优先使用环境变量。
 
+本项目的 API 地址为 `http://ai-hub.xianxtw.cn/api`，本地配置填写 `"baseUrl": "http://ai-hub.xianxtw.cn"`，管理客户端会补齐 `/api/…` 路径。管理员令牌只从本地文件或进程环境读取。使用厂内可信网络访问此 HTTP 地址。
+
 如需使用其他配置文件，可通过 `PLATFORM_ADMIN_CONFIG` 指定其绝对路径，并通过 `PLATFORM_ADMIN_TOKEN` 提供该配置的凭据。配置中的相对目录以配置文件所在目录为起点。
 
 在 MCP 客户端添加一个 stdio 服务。以下是采用 `mcpServers` 格式的配置示例。移动工具目录后更新入口路径。
@@ -58,6 +60,8 @@ Copy-Item -LiteralPath config/example.json -Destination config/local.json
 ## 3. 更新智能体技能
 
 平台通过删除并重建整个目录更新技能。即使只改一个文件，也需要准备完整的新文件集。
+
+智能工艺系统的技能草案位于 [skills](skills/README.md)。每个技能有一个根 `SKILL.md` 和若干按需读取的 Markdown 文件。主文件按智能体列出单个共享 MCP 服务中实际获准的工具，上传时同时包含它引用的相对路径。技能文件中的清单仅指导模型选择工具，执行端仍需验证智能体范围、当前操作人及业务数据权限。
 
 1. 从技能列表取得真实 `dirName`。它与展示名 `name` 可以不同。
 2. 调用 `export_platform_agent_skill`，传入 `agentId` 和 `dirName`，取得本地 `sourceDir` 和 `expectedSnapshotSha256`。导出包含原始文本及目录内相对路径。
