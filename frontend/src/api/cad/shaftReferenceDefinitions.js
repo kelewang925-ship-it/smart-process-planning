@@ -388,6 +388,12 @@ const automaticRules = {
   threaded_piston_rod_candidate: ['shaft_combinations.threaded_piston_rod', 'composite', '阶梯轴与 PMI 精确关联的螺纹段同件出现，附带可选倒角或退刀槽。'],
   compound_shaft: ['shaft_combinations.compound_shaft', 'composite', '同一轴上出现两类以上非回转或内孔特征，仅做零件级分组，不重复计算子特征。'],
   hole_pattern: ['shaft_combinations.hole_patterns', 'composite', '三个以上同径独立孔沿轴向等距排列，节距由孔中心位置校验。'],
+  rectangular_pocket: ['shaft_pockets.pocket_cavities', 'shared_edge', '闭合侧壁环 + 平面腔底 + 位于外表面的单侧开口；侧壁法向只出现两组方向时判矩形。'],
+  circular_pocket: ['shaft_pockets.circular_pockets', 'composite', '从已判定盲孔中按径深比不大于 0.6 提取；同形几何不推测钻/铣。'],
+  through_pocket_or_window: ['shaft_pockets.pocket_cavities', 'shared_edge', '闭合侧壁环的两端开口都落在回转外表面上，且无封闭腔底。'],
+  non_circular_hole: ['shaft_pockets.pocket_cavities', 'shared_edge', '闭合侧壁环为长圆或非正交多边形，含腔底时需与开口边界区分。'],
+  internal_thread: ['shaft_threads.threads', 'pmi', '仅在 PMI 标注精确关联到内圆柱面时确认，按标注解析公称直径、螺距与旋向。', 'candidate'],
+  external_thread: ['shaft_threads.threads', 'pmi', '仅在 PMI 标注精确关联到外圆柱面时确认，无标注时保留候选不猜测螺距。', 'candidate'],
 };
 
 const automaticCoverage = new Map(Object.entries(automaticRules).map(([type, [, , description]]) => [type, description]));
@@ -396,11 +402,12 @@ const parentCodes = {
   undercut_candidate: 'SHAFT_RING_GROOVE',
   open_annular_recess: 'SHAFT_RING_GROOVE',
   keyway_candidate: 'SHAFT_AXIAL_OPEN_SLOT',
+  circular_pocket: 'SHAFT_AXIAL_BLIND_HOLE',
 };
 
 export const shaftAutomaticDefinitions = shaftCatalogDefinitions.filter(row => automaticCoverage.has(row.type))
   .map(({ basicInfo: specification, ...row }) => {
-    const [recognizer, evidence, description] = automaticRules[row.type];
+    const [recognizer, evidence, description, status = 'automatic'] = automaticRules[row.type];
     return {
       ...row,
       basicInfo: [],
@@ -408,7 +415,7 @@ export const shaftAutomaticDefinitions = shaftCatalogDefinitions.filter(row => a
       conditions: [...row.conditions, { title: '当前自动识别范围', description }],
       samples: row.samples + ' 已验证参数化 STEP 样件及排除对照。',
       rule: {
-        id: `shaft.${row.type}`, recognizer, evidence, status: 'automatic',
+        id: `shaft.${row.type}`, recognizer, evidence, status,
         predicates: [description],
         exclusions: [row.conditions[1]?.description].filter(Boolean),
       },

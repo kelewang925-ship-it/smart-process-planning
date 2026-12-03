@@ -3,6 +3,8 @@ import { isManufacturingFeature } from './manufacturingFeatures.js';
 import { canonicalJson, planningManufacturingValue, validManufacturingValue } from './manufacturingValues.js';
 
 export const jsonSha256 = value => createHash('sha256').update(canonicalJson(value)).digest('hex');
+// 单件几何面覆盖率门槛：低于该比例不允许进入工艺规划（规范第 8 节验收标准）。
+export const MINIMUM_FACE_COVERAGE = 0.8;
 const list = value => Array.isArray(value) ? value : [];
 const unique = values => [...new Set(values)];
 const knownFormats = ['STEP', 'CATPART', 'CATIA_FOLDER'];
@@ -203,6 +205,10 @@ export function validateManufacturingModel(model, faceIds, unit, parsedStepHash,
   if (materialConflict) add('MATERIAL_CONFLICT', 'error');
   else if (!model.part.material) add('MATERIAL_UNKNOWN', 'warning');
   if (model.coverage.unresolvedFaceIds.length) add('UNCOVERED_FACES', 'warning');
+  const faceCount = model.coverage.faceCount;
+  const coveredRatio = faceCount ? (faceCount - model.coverage.unresolvedFaceIds.length) / faceCount : null;
+  model.coverage.coveredRatio = coveredRatio;
+  if (coveredRatio !== null && coveredRatio < MINIMUM_FACE_COVERAGE) add('LOW_FACE_COVERAGE', 'error');
   if (model.coverage.sourceCompleteness === 'unknown') add('SOURCE_COMPLETENESS_UNKNOWN', 'warning');
   if (model.coverage.packageRequirementCount != null && model.coverage.packageRequirementCount !== model.coverage.recoveredPackageRequirementCount) {
     add('PACKAGE_REQUIREMENT_COUNT_MISMATCH', 'warning');

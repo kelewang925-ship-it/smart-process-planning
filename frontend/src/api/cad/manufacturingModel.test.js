@@ -125,3 +125,17 @@ test('uses cavity topology only when each node maps to one confirmed machining f
   expect(manufacturingPlanningFacts(ambiguous).relations).toEqual([]);
 });
 
+
+test('blocks a part whose machining features cover less than 80% of its faces', () => {
+  const geometry = Array.from({ length: 10 }, (_, index) => ({ id: `G${index + 1}` }));
+  const sparse = [feature('only', ['G1', 'G2'])];
+  const blocked = snapshot({ ...base, geometry, features: sparse }, { revision: 0, features: sparse });
+  expect(blocked.coverage.coveredRatio).toBeCloseTo(0.2);
+  expect(blocked.validation.blockingIssues).toContainEqual({ code: 'LOW_FACE_COVERAGE', severity: 'error' });
+  expect(blocked.validation.status).toBe('invalid');
+  expect(blocked.validation.readiness).toBe('draft');
+  const covered = [feature('most', geometry.map(row => row.id).slice(0, 9))];
+  const passing = snapshot({ ...base, geometry, features: covered }, { revision: 0, features: covered });
+  expect(passing.coverage.coveredRatio).toBeCloseTo(0.9);
+  expect(passing.validation.blockingIssues.map(row => row.code)).not.toContain('LOW_FACE_COVERAGE');
+});

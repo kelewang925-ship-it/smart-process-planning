@@ -78,7 +78,10 @@ class RingGrooveTests(unittest.TestCase):
         skipped = []
         self.assertEqual(ring_grooves(self.faces, profile, {**definition, "minimumDepthMm": 0.3}, skipped=skipped), [])
         self.assertEqual(len(skipped), 3)
-        self.assertTrue(all(row["decision"] == "threshold" and len(row["faceRoles"]) == 3 for row in skipped))
+        # 槽底 + 两侧壁是必要角色；带圆角过渡的槽会额外登记 transition。
+        self.assertTrue(all(row["decision"] == "threshold"
+                            and {"bottom", "leftWall", "rightWall"} <= set(row["faceRoles"])
+                            for row in skipped))
 
     def test_crosses_split_rounds_in_a092_and_measures_between_walls(self):
         from analyze import shaft_profile
