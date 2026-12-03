@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { LocalApiError, localTime, newId, requireAction, requiredRow, upsert } from './demoTransport.js';
 import { catalogReadActions, filterCatalogRows, searchCatalog } from './catalogSearch.js';
-import { INTAKE_ENUMS, intakeCapabilities } from './agentConfig.js';
+import { INTAKE_AGENT, INTAKE_ENUMS, intakeCapabilities } from './agentConfig.js';
 import { adaptCatalogRecord, catalogCategories, changeResourceCategory, resourceWarnings, validateCatalogEntry } from './localCatalogSchema.js';
 import { importResources, matchResources, resourceVersions, saveResource } from './localResources.js';
 
@@ -41,6 +41,7 @@ export function requireIntakeCapability(db, area, capability) {
 }
 
 const recordVersion = record => createHash('sha256').update(JSON.stringify(record)).digest('hex');
+export const intakeTemplateVersion = (db, target) => recordVersion(catalogCategories(db, target));
 
 export function intakeContext(db, { target, recordId }, user) {
   const fields = intakeFields(target, user);
@@ -96,12 +97,70 @@ function intake(db, id, action, method, data, user) {
   const config = CATALOGS[draft.target];
   if (draft.ownerId && draft.ownerId !== user.person.id) throw new LocalApiError(403, 'FORBIDDEN', '只能操作本人的录入草稿');
   const { record } = intakeContext(db, draft, user);
+  if (draft.approvalRequired) return controlledIntake(db, draft, record, method, action, data, user);
   if (draft.result && method === 'POST' && action === 'commit') return draft.result;
   if (draft.result) throw new LocalApiError(409, 'INTAKE_COMMITTED', '草稿已提交');
   if (record) checkRecordVersion(record, draft.recordVersion);
   if (method === 'PATCH' && !action) return Object.assign(draft, { fields: draftFields(draft, data.fields) });
   if (method !== 'POST' || action !== 'commit') throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '不支持的草稿操作');
   const fields = draftFields(draft, data.fields ?? draft.fields);
+  return applyIntake(db, draft, record, fields, user, config);
+}
+
+function controlledIntake(db, draft, record, method, action, data, user) {
+  const commit = method === 'POST' && action === 'commit';
+  const preview = method === 'PATCH' && !action;
+  const cancel = method === 'POST' && action === 'cancel';
+  if (!commit && !preview && !cancel) throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '不支持的草稿操作');
+  if (draft.result && !commit) throw new LocalApiError(409, 'INTAKE_COMMITTED', '草稿已提交');
+  if (cancel) {
+    draft.cancelledAt = localTime();
+    return { id: draft.id, status: 'CANCELLED' };
+  }
+  if (draft.cancelledAt || (!draft.result && !(Date.parse(draft.expiresAt) > Date.now()))) {
+    throw new LocalApiError(409, 'INTAKE_EXPIRED', '草稿已过期或取消，请重新生成');
+  }
+  const target = draft.target;
+  if (commit && (!draft.preview || data.confirmationId !== draft.preview.id || Object.keys(data).some(key => key !== 'confirmationId'))) {
+    throw new LocalApiError(409, 'CONFIRMATION_REQUIRED', '请通过业务界面确认服务端变更预览');
+  }
+  const binding = db.settings.intakeAgent;
+  const current = db.settings.agentConfigs?.find(row => row.id === binding?.agentConfigId);
+  if (!current?.enabled || current.kind !== INTAKE_AGENT || current.environment === 'prod' || current.id !== draft.agentRun?.agentConfigId
+    || current.definitionId !== draft.agentRun.definitionId || current.environment !== draft.agentRun.environment
+    || (current.version ?? null) !== draft.agentRun.agentVersion) {
+    throw new LocalApiError(409, 'AGENT_CONTEXT_CHANGED', '录入配置已变化，请重新生成草稿');
+  }
+  if (target === 'knowledge' && (preview ? data.fields?.scope : draft.preview?.fields.scope) !== '个人级') {
+    requireAction(user, 'knowledge.submit');
+  }
+  if (draft.result) return draft.result;
+  if (record) checkRecordVersion(record, draft.recordVersion);
+  if (draft.templateVersion !== intakeTemplateVersion(db, target)) {
+    throw new LocalApiError(409, 'TEMPLATE_CHANGED', '字段模板已变化，请重新生成草稿');
+  }
+  if (preview) {
+    const fields = draftFields(draft, data.fields);
+    if (Object.keys(data.fields).some(key => !CATALOGS[target].fields.includes(key))) {
+      throw new LocalApiError(422, 'INVALID_INTAKE_FIELDS', '草稿包含未授权字段');
+    }
+    const candidateDb = structuredClone(db);
+    applyIntake(candidateDb, { ...draft }, record, fields, user, CATALOGS[target]);
+    draft.preview = { id: randomUUID(), fields, hash: recordVersion(fields), createdAt: localTime() };
+    return { id: draft.id, before: draft.before, fields, confirmationId: draft.preview.id, expiresAt: draft.expiresAt };
+  }
+  if (recordVersion(draft.preview.fields) !== draft.preview.hash) {
+    throw new LocalApiError(409, 'PREVIEW_CHANGED', '变更内容已更新，请重新预览');
+  }
+  const result = applyIntake(db, draft, record, draft.preview.fields, user, CATALOGS[target]);
+  draft.confirmedAt = localTime();
+  (db['agent-tool-audit'] ??= []).push({ ...draft.agentRun, userId: user.person.id, tool: 'confirm_intake',
+    at: draft.confirmedAt, status: result.status ?? 'SAVED', businessObject: { target, recordId: draft.recordId, draftId: draft.id },
+    previewHash: draft.preview.hash, before: draft.before ?? null, after: draft.preview.fields, resultId: result.id });
+  return result;
+}
+
+function applyIntake(db, draft, record, fields, user, config) {
   if (record) {
     const patch = Object.fromEntries(Object.entries(fields).filter(([key, value]) => value !== draft.before[key]));
     if (!Object.keys(patch).length) throw new LocalApiError(422, 'NO_INTAKE_CHANGES', '请至少修改一项字段');
@@ -112,6 +171,7 @@ function intake(db, id, action, method, data, user) {
         : (validateCatalogEntry(draft.target, patch, record, user), upsert(db[draft.target], record.id, patch, config.prefix));
     return draft.result;
   }
+  if (draft.approvalRequired && draft.target !== 'resources') validateCatalogEntry(draft.target, { ...fields }, null, user);
   if (draft.target === 'knowledge' && fields.scope !== '个人级') draft.result = submitReview(db, fields, user);
   else if (draft.target === 'resources') draft.result = saveResource(db, null, fields, user);
   else draft.result = upsert(db[draft.target], null, {
@@ -130,12 +190,15 @@ function visibleCatalogRows(db, area, user) {
 
 const adaptedRows = (db, area, user) => visibleCatalogRows(db, area, user).map(row => adaptCatalogRecord(area, row));
 
+export function agentCatalogRows(db, area, user) {
+  requireAction(user, catalogReadActions[area]);
+  return adaptedRows(db, area, user).filter(row => row.scope !== '个人级' && (area === 'resources'
+    || !['待审核', '待核对', '草稿', '已退回'].includes(row.status)));
+}
+
 export function searchVisibleCatalog(db, area, query, user, { forAgent = false } = {}) {
   requireAction(user, catalogReadActions[area]);
-  const rows = adaptedRows(db, area, user);
-  const evidence = row => row.scope !== '个人级' && (area === 'resources'
-    || !['待审核', '待核对', '草稿', '已退回'].includes(row.status));
-  return searchCatalog(area, forAgent ? rows.filter(evidence) : rows, query);
+  return searchCatalog(area, forAgent ? agentCatalogRows(db, area, user) : adaptedRows(db, area, user), query);
 }
 
 export function countVisibleCatalog(db, area, filters, user) {
@@ -154,6 +217,14 @@ export function catalogRequest(db, [area, id, action, command, version], method,
     return { capabilities: intakeCapabilities(db.settings.intakeAgent, id) };
   }
   if (area === 'intake-drafts' && ['POST', 'PATCH'].includes(method)) return intake(db, id, action, method, data, user);
+  if (area === 'intake-drafts' && method === 'GET' && id && !action) {
+    const draft = requiredRow((db['intake-drafts'] ?? []).filter(row => row.ownerId === user.person.id && row.approvalRequired), 'id', id);
+    intakeContext(db, draft, user);
+    const status = draft.result ? (draft.result.status === '待审核' ? 'PENDING_REVIEW' : 'SAVED')
+      : draft.cancelledAt ? 'CANCELLED' : Date.parse(draft.expiresAt) <= Date.now() ? 'EXPIRED'
+        : draft.preview ? 'AWAITING_CONFIRMATION' : 'DRAFT';
+    return { id, status, resultId: draft.result?.id, expiresAt: draft.expiresAt };
+  }
   if (area === 'catalog' && Object.hasOwn(catalogReadActions, id)) {
     requireAction(user, catalogReadActions[id]);
     if (action === 'migration-preview' && method === 'GET') return adaptedRows(db, id, user).map(row => ({ id: row.id,
