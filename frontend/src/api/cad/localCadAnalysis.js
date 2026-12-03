@@ -6,6 +6,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { LocalApiError, requireAction } from '../demoTransport.js';
 import { localIdentity } from '../localAccounts.js';
+import { CAD_FEATURE_CONFIRM_ALL } from '../permissions.js';
 import { createCatpartConverter } from './catpartConverter.js';
 import { maxCadBytes } from './localCadPreview.js';
 import { readRecognitionFolder } from './recognitionFolder.js';
@@ -206,7 +207,11 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       return store.transaction(db => saveCadResult(db, user, { ...job, artifactHashes }, result, current, recognition, { draft: data.draft === true }), true);
     }
     if (job && (action === 'review' || action === 'snapshot')) {
-      requireAction(user, 'task.operate');
+      if (action === 'review' && data?.operation === 'confirmAllManufacturing') {
+        if (!user.allowedActions.includes('task.operate')) requireAction(user, CAD_FEATURE_CONFIRM_ALL);
+      } else {
+        requireAction(user, 'task.operate');
+      }
       return review(folder, job, data, action, user);
     }
     if (job && action !== 'retry') throw serviceError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作。');

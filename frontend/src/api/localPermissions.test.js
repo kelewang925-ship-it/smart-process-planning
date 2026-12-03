@@ -1,9 +1,14 @@
 // @vitest-environment node
 
 import { readFileSync } from 'node:fs';
+import { mkdir, mkdtemp, rmdir, unlink, writeFile } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { demoRequest } from './demoTransport';
 import { saveCadResult } from './cad/localCadResults';
+import { createLocalCadAnalysis } from './cad/localCadAnalysis';
 import { canSaveCadResult } from './permissions';
 
 function setup() {
@@ -68,6 +73,44 @@ it('grants CAD archive saving to all maintenance accounts with owner isolation',
   const viewer = send('GET', '/auth/me', undefined, viewerAccount.id);
   expect(canSaveCadResult(viewer.allowedActions)).toBe(false);
   expect(() => saveCadResult(db, viewer, job, result, review, null, { draft: true })).toThrow('没有该操作的权限');
+});
+
+it('allows maintenance accounts to bulk-confirm their own pending machining features', async () => {
+  const { db } = setup();
+  const directory = await mkdtemp(join(tmpdir(), 'cad-review-test-'));
+  const owner = join(directory, createHash('sha256').update('U-02').digest('hex'));
+  const jobId = randomUUID();
+  const folder = join(owner, jobId);
+  const analysis = createLocalCadAnalysis({ directory, store: { transaction: callback => callback(db) } });
+  const post = (role, operation, expectedRevision) => analysis({ role, jobId, method: 'POST', action: 'review',
+    data: { operation, expectedRevision } });
+  await mkdir(folder, { recursive: true });
+  await writeFile(join(folder, 'job.json'), JSON.stringify({ jobId, status: 'SUCCEEDED', inputKind: 'STEP' }));
+  await writeFile(join(folder, 'result.json'), JSON.stringify({ features: [
+    { id: 'pending', scope: 'part', status: 'pending' },
+    { id: 'rejected', scope: 'part', status: 'rejected' },
+    { id: 'geometry', type: 'plane', status: 'pending' },
+  ] }));
+  try {
+    await expect(post('U-03', 'confirmAllManufacturing', 0)).rejects.toMatchObject({ status: 404 });
+    await expect(post('U-02', 'generateManufacturing', 0)).rejects.toMatchObject({ status: 403 });
+    const reviewed = await post('U-02', 'confirmAllManufacturing', 0);
+    expect(reviewed.revision).toBe(1);
+    expect(reviewed.features).toMatchObject([
+      { id: 'pending', status: 'confirmed', manufacturingReview: { reviewerId: 'U-02' } },
+      { id: 'rejected', status: 'rejected' },
+      { id: 'geometry', status: 'pending' },
+    ]);
+    await expect(post('U-02', 'confirmAllManufacturing', 0)).rejects.toMatchObject({ code: 'CAD_REVIEW_CONFLICT' });
+    await expect(post('U-02', 'confirmAllManufacturing', 1)).resolves.toMatchObject({ revision: 1 });
+  } finally {
+    for (const file of ['job.json', 'result.json', 'review.json']) {
+      await unlink(join(folder, file)).catch(error => { if (error.code !== 'ENOENT') throw error; });
+    }
+    await rmdir(folder);
+    await rmdir(owner);
+    await rmdir(directory);
+  }
 });
 
 it('blocks conflicting effective ranges and retains the version predated by an edit', () => {

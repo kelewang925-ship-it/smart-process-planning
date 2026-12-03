@@ -43,7 +43,7 @@ function commonColumns() {
   ];
 }
 
-export function ManufacturingTable({ features, selected, recognitionState, candidateCount, busy, onLocate, onReview, onPlan }) {
+export function ManufacturingTable({ features, selected, recognitionState, candidateCount, busy, canConfirmAll, onLocate, onReview, onPlan }) {
   const pending = features.some(row => row.status === 'pending');
   const columns = [...commonColumns(),
     { title: '状态', key: 'status', render: (_, row) => <Tag color={statuses[row.status]?.[1]}>{statuses[row.status]?.[0]}</Tag> },
@@ -60,7 +60,10 @@ export function ManufacturingTable({ features, selected, recognitionState, candi
       {Object.entries(statuses).map(([key, [label]]) => <span key={key}>{label} <b>{features.filter(row => row.status === key).length}</b></span>)}
       <Space wrap size={8} className="cad-manufacturing-actions">
         <Button size="small" disabled={busy} onClick={onPlan}>生成预览</Button>
-        <Button size="small" type="primary" disabled={busy || !pending} onClick={() => onReview('confirmAllManufacturing')}>全部确认</Button>
+        <span title={!canConfirmAll ? '当前账号没有批量确认权限' : !pending ? '当前没有待确认的加工特征' : undefined}>
+          <Button size="small" type="primary" disabled={busy || !pending || !canConfirmAll}
+            onClick={() => onReview('confirmAllManufacturing')}>全部确认</Button>
+        </span>
       </Space>
     </div>
     {features.length ? <Table size="small" rowKey="id" columns={columns} dataSource={features} scroll={{ x: 720 }}

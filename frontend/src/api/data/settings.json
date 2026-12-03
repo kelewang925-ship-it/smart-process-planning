@@ -29,6 +29,7 @@
         "instance.read",
         "task.read.all",
         "task.cad.save",
+        "task.cad.confirm-all",
         "workflow.edit",
         "workflow.publish",
         "knowledge.write",

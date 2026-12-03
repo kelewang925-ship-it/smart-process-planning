@@ -3,7 +3,7 @@ import { BorderOutlined, DatabaseOutlined, FullscreenExitOutlined, FullscreenOut
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useBusiness } from '../shared/business';
-import { canSaveCadResult } from '../../api/permissions';
+import { CAD_FEATURE_CONFIRM_ALL, canSaveCadResult } from '../../api/permissions';
 import { recognitionFileName, recognitionFolderFiles } from '../../api/cad/recognitionFolderFiles';
 import RecognitionFolderDetails, { display, formatTolerance } from './RecognitionFolderDetails';
 import StepPmiDetails, { valueLabel as stepPmiValue } from './StepPmiDetails';
@@ -431,10 +431,11 @@ function ReviewDialog({ operation, feature, saving, onCancel, onSave }) {
 export default function CadAnalysisPage() {
   const { api, can, user } = useBusiness();
   return <CadAnalysisWorkspace key={user.person.id} api={api} canReadLibrary={can('master-data.read')}
-    canOperate={can('task.operate')} canSave={canSaveCadResult(user.allowedActions)} />;
+    canOperate={can('task.operate')} canSave={canSaveCadResult(user.allowedActions)}
+    canConfirmAll={can(CAD_FEATURE_CONFIRM_ALL, 'task.operate')} />;
 }
 
-function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave }) {
+function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canConfirmAll }) {
   const navigate = useNavigate();
   const { message } = App.useApp();
   const [searchParams] = useSearchParams();
@@ -1000,7 +1001,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave }) {
           </li>)}</ol> },
         ...(result ? [{ key: 'manufacturing', label: `加工特征 · ${manufacturing.length}`, children:
           <ManufacturingTable features={manufacturing} selected={selected} recognitionState={recognitionState} candidateCount={candidates.length}
-            busy={saving || reparsing} onLocate={selectFeature} onPlan={() => setPlanOpen(true)}
+            busy={saving || reparsing} canConfirmAll={canConfirmAll} onLocate={selectFeature} onPlan={() => setPlanOpen(true)}
             onReview={(operation, featureId) => saveReview(operation, { featureId })} /> }] : []),
         { key: 'mapping', label: `面映射表 · ${faces.length}`, children: <Table rowKey="id" size="small" dataSource={faces} columns={mapColumns} pagination={{ pageSize: 10 }} scroll={{ x: 650 }} /> },
         ...(result?.pmi ? [{ key: 'step-pmi', label: `STEP PMI · ${result.pmi.annotations.length}`,
