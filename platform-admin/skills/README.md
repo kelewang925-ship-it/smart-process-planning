@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | 智能录入 | [catalog-duplicate-search](catalog-duplicate-search/SKILL.md) | [catalog-business-tools](catalog-business-tools/SKILL.md) |
 | 解析助手 | [cad-face-evidence](cad-face-evidence/SKILL.md) | [cad-analysis-tools](cad-analysis-tools/SKILL.md) |
+| PMI 识别助手 | [pmi-recognition](pmi-recognition/SKILL.md) | [识别数据接入](pmi-recognition/references/pmi-input-contract.md) |
 
 两个现有线上目录已原位更新。共享服务 `process-tools` 的业务工具处理应用已提供的候选条目、字段模板、几何拓扑及 PMI 证据。注册名单、验证和回读结果见 [平台配置记录](../../docs/智能体平台/实施记录/09-智能体平台配置记录.md)。业务工具接入草案各有一个根 `SKILL.md` 和按需读取的 Markdown 文件。发布需远程查询的工具前，单独验证接口、最终用户身份和业务授权链路。
 
