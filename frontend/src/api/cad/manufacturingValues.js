@@ -81,6 +81,7 @@ export function needsGraphicRecognition(annotation) {
 }
 
 export function reviewedTextValue(kind, rawText) {
+  if (['technical_note', 'other'].includes(kind) && text(rawText)) return { text: rawText.trim() };
   if (kind === 'surface_roughness' || kind === 'general_roughness') {
     const match = /^(Ra|Rz|Rq|Rt|Rmax)\s*(\d+(?:\.\d+)?|\.\d+)\s*(?:μm|µm|um)$/.exec(rawText);
     if (match) return { parameter: match[1], value: Number(match[2]), unit: 'um' };

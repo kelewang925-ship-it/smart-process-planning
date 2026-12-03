@@ -7,6 +7,7 @@ export const manualKinds = ['tolerance', 'roughness'];
 const canonicalKinds = { tolerance: 'geometric_tolerance', roughness: 'surface_roughness', dimension: 'dimensional_size', datum: 'datum', other: 'other' };
 const systemKinds = new Set(['dimensional_size', 'geometric_tolerance', 'surface_roughness', 'datum', 'thread',
   'material', 'heat_treatment', 'surface_treatment', 'general_tolerance', 'general_roughness']);
+export const sourceRequirementIsMandatory = (source, kind) => source !== 'manual' && systemKinds.has(kind);
 const idList = value => [...new Set(Array.isArray(value) ? value : [])].sort();
 
 export function manualRequirement(feature, kind, enteredValue = feature.requirements?.[kind] ?? null) {
@@ -130,14 +131,16 @@ export function manufacturingRequirements(result, review, folder, jobId) {
       || audit.targetScope !== requirementTargetScope(audit.target, features) || audit.decisionScope !== decisionScope(audit)));
     const confirmed = audit && !evidenceChanged;
     const scope = confirmed && audit.target ? audit.target : { scopeType: row.scopeType, faceIds: idList(row.faceIds), featureIds: idList(row.featureIds) };
-    const systemRequired = row.source !== 'manual' && systemKinds.has(row.canonicalKind);
+    const canonicalKind = confirmed ? audit.canonicalKind ?? row.canonicalKind : row.canonicalKind;
+    const systemRequired = sourceRequirementIsMandatory(row.source, row.canonicalKind)
+      || sourceRequirementIsMandatory(row.source, audit?.canonicalKind);
     const userRequired = audit?.userRequired ?? audit?.required ?? false;
     const hasConflict = conflictingCandidates(candidates.filter(candidate => candidate.evidenceStatus !== 'source_mismatch'));
     const conflict = hasConflict && !(confirmed && audit.resolveConflict);
     return { ...row, ...scope, candidates, sourceContext, evidenceScope, conflict, hadConflict: hasConflict,
       status: confirmed && !conflict ? audit.status : 'pending',
       value: confirmed && !conflict ? audit.value : null, normalizedValue: confirmed && !conflict ? audit.normalizedValue ?? null : null,
-      canonicalKind: confirmed ? audit.canonicalKind ?? row.canonicalKind : row.canonicalKind,
+      canonicalKind,
       reason: confirmed ? audit.reason : null, reviewer: confirmed ? audit.reviewer : null,
       reviewerId: confirmed ? audit.reviewerId : null, reviewedAt: confirmed ? audit.reviewedAt : null,
       review: audit ?? null, evidenceChanged, userRequired, systemRequired,

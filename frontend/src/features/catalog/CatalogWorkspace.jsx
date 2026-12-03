@@ -151,7 +151,6 @@ function CatalogAssistant({ area, historyKey, api, rows, filters, count, onReset
         setInput('');
         viewport.jumpToLatest();
       }
-      setActivity(null);
       setTurns(previous => retry ? previous.map(turn => turn.id === id ? entry : turn) : [...previous.slice(-19), entry]);
       const update = patch => setTurns(previous => previous.map(turn => turn.id === id ? { ...turn, ...patch } : turn));
       const controller = new window.AbortController();
@@ -188,6 +187,7 @@ function CatalogAssistant({ area, historyKey, api, rows, filters, count, onReset
         update({ answerError: controller.signal.aborted ? '已停止生成。' : error.message, pending: false });
       } finally {
         request.current = null;
+        setActivity(null);
       }
     });
   }
@@ -217,7 +217,7 @@ function CatalogAssistant({ area, historyKey, api, rows, filters, count, onReset
         const candidates = items.filter(item => !cited.includes(item));
         const matchActions = { onOpen, onLocate, onUpdate, canModify, question, matchReasons };
         return <AssistantTurn key={id} question={question}>
-          <AgentProcess activity={activity?.id === id ? activity : null} waiting={pending && !answer} />
+          {pending && <AgentProcess activity={activity?.id === id ? activity : null} waiting={!answer} />}
           {answer && <>
             <small className="muted">{source === 'COUNT' ? '库内统计' : agentName ?? '智能体回复'}</small>
             <AgentResponse text={answer} />

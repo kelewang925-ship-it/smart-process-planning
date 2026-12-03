@@ -194,8 +194,8 @@ it('resolves the bound CAD skill against authorized job geometry and rejects unr
     const custom = { review: { revision: 3 }, createdCount: 1, instanceIds: ['M-custom'] };
     analysis.mockResolvedValueOnce(job).mockResolvedValueOnce(custom);
     expect(await ask('强制定义为「检验组合」', ['S5', 'S1'])).toMatchObject({ partUpdate: { ...custom, customName: '检验组合' } });
-    expect(analysis).toHaveBeenLastCalledWith({ role: 'planner', method: 'POST', jobId, action: 'review', data: {
-      operation: 'addCustomPartFeature', name: '检验组合', faceIds: ['S1', 'S5'], expectedRevision: 2,
+    expect(analysis).toHaveBeenLastCalledWith({ role: 'planner', method: 'POST', jobId, action: 'define-custom-feature', data: {
+      name: '检验组合', faceIds: ['S1', 'S5'], expectedRevision: 2,
     } });
     analysis.mockResolvedValueOnce(job).mockResolvedValueOnce(custom);
     expect(await ask('强制定义为凹槽', ['S4', 'S5'])).toMatchObject({ partUpdate: { customName: '凹槽' } });
