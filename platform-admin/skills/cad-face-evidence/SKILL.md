@@ -16,6 +16,8 @@ description: 核对当前 CAD 作业中的几何面、加工特征、PMI 及制�
 | 当前任务 | 调用条件 |
 | --- | --- |
 | 核对本轮几何面、特征、PMI 关联 | 平台公布 `smart_process_cad_face_evidence` 且本轮有作业证据时调用。传 `jobId`、`revision`、`faceIds`、`faces`，已有特征和 PMI 时附 `features`、`pmi`。引用原始证据和修订版本。 |
+| 确认选面共享边与邻接面 | 平台公布 `smart_process_cad_face_adjacency` 且应用已提供当前修订的拓扑边时调用。传 `jobId`、`revision`、`faceIds` 和 `edges`。缺少边证据的面列为待核对；有裁剪标记时说明返回范围。 |
+| 盘点 PMI 冲突、待确认和缺失项 | 平台公布 `smart_process_cad_pmi_review` 且应用已提供当前修订的制造要求时调用。传 `jobId`、`revision`、`requirements`。按返回的实际标注编号与问题说明待核对事项。 |
 | 查询未提供的面、邻接关系、特征或 PMI | 摘要明确接口可用，且当前用户能读取当前作业。按当前作业与修订取数。 |
 | 检查制造数据包完整性 | 已提供完整待校验数据时，可使用接受数据包输入的工具。需要从作业补取内容时，先核对接口可用性。 |
 

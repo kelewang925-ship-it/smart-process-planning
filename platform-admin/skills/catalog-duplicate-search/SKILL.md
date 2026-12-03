@@ -16,6 +16,8 @@ description: 在工艺系统当前业务库内查找记录、核对重复并整�
 | 当前任务 | 调用条件 |
 | --- | --- |
 | 对本轮候选条目查重或比较 | 平台公布 `smart_process_catalog_duplicate_search` 且本轮有授权候选条目时调用。传 `area`、`candidates` 和 `query` 或 `identifier`。结论限于这批条目。 |
+| 按分类或状态统计本轮候选，按编号查看候选摘要 | 平台公布 `smart_process_catalog_candidate_overview` 且本轮有授权候选时调用。传 `area`、`candidates`，按需传 `categoryCode`、`typeCode`、`status`、`recordId` 和分页参数。结果总数限于本轮候选。 |
+| 预校验拟填字段 | 平台公布 `smart_process_catalog_draft_validate`，且当前账号能准备录入草稿、应用已提供字段模板和版本时调用。传 `area`、`schemaVersion`、`template` 和 `values`。按返回的问题补充草稿，最终提交以系统的业务校验和用户确认为准。 |
 | 查全库、统计或补查记录 | 摘要明确接口可用，且当前账号有查询权限。使用当前库、筛选条件和已授权的接口。 |
 | 生成新增草稿或修改预览 | 核对权限、目标记录和字段。已有字段及候选数据时优先使用支持直接输入的工具。需要系统记录时按对应查询条件取数。 |
 
