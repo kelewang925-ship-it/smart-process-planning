@@ -1,6 +1,6 @@
 import { requireAction, requiredRow, LocalApiError } from './demoTransport.js';
 import { catalogReadActions, filterCatalogRows, knowledgeValidity, searchCatalog } from './catalogSearch.js';
-import { agentCatalogRows, intakeFields, requireIntakeCapability } from './localCatalog.js';
+import { agentCatalogRows, intakeFields, requireIntakeCapability, validateIntakePreview } from './localCatalog.js';
 import { catalogCategories } from './localCatalogSchema.js';
 import { resourceTemplate } from './catalogSchema.js';
 import { activeCadFeatures, isManufacturingFeature, jobFeatureDefinitions } from './cad/manufacturingFeatures.js';
@@ -67,6 +67,46 @@ export function catalogTools({ area, read, filters, onSearch }) {
         if (!['create', 'update'].includes(operation)) return { allowed: false };
         requireIntakeCapability(db, area, operation);
         return { allowed: true, fields: intakeFields(area, user) };
+      }),
+  };
+}
+
+const lookupText = value => typeof value === 'string' ? value.trim().toUpperCase() : '';
+
+export function intakeValidationTools({ area, read }) {
+  const validation = (description, fields, query) => tool('data-validation', description, fields,
+    args => read((db, user, current) => query(db, user, current, args)));
+  return {
+    check_duplicate_records: validation('按编号或名称核对当前库可提供给智能体的候选，同名仅供核对',
+      { identifier: 'text?', name: 'text?', model: 'text?', offset: 'offset?' },
+      (db, user, current, { identifier, name, model, offset }) => {
+        requireIntakeCapability(db, area, 'search');
+        if (!identifier && !name) throw new LocalApiError(422, 'IDENTIFIER_OR_NAME_REQUIRED', '请提供记录编号或名称');
+        const matches = [];
+        for (const row of agentCatalogRows(db, area, user)) {
+          if (row.id === current.record?.id) continue;
+          const label = row.title ?? row.name;
+          const exact = identifier && [row.id, row.resourceCode].some(code => lookupText(code) === lookupText(identifier));
+          const sameName = name && lookupText(label) === lookupText(name);
+          if (exact || sameName) {
+            const match = exact ? 'IDENTIFIER' : model && lookupText(row.model) === lookupText(model) ? 'NAME_AND_MODEL' : 'NAME';
+            matches.push({ id: row.id, name: label, model: row.model, match });
+          }
+        }
+        const order = { IDENTIFIER: 0, NAME_AND_MODEL: 1, NAME: 2 };
+        return page(matches.sort((a, b) => order[a.match] - order[b.match]), offset);
+      }),
+    validate_record_data: validation('使用页面实际业务规则预校验 values 对象，值为文本，不保存记录',
+      { values: 'textFields' }, (db, user, current, { values }) => {
+        const draft = { target: area, recordId: current.record?.id, before: current.before, recordVersion: current.version,
+          approvalRequired: true };
+        try {
+          validateIntakePreview(db, draft, current.record, { ...current.before, ...values }, user);
+          return { valid: true };
+        } catch (error) {
+          if (!(error instanceof LocalApiError) || error.status !== 422) throw error;
+          return { valid: false, code: error.code, message: error.message };
+        }
       }),
   };
 }

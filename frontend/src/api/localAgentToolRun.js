@@ -24,6 +24,12 @@ function validArgs(args, fields) {
   return Object.entries(fields).every(([key, type]) => {
     if (!Object.hasOwn(args, key)) return type.endsWith('?');
     if (type.startsWith('offset')) return Number.isSafeInteger(args[key]) && args[key] >= 0 && args[key] <= 10000;
+    if (type === 'textFields') {
+      const value = args[key];
+      return value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length <= 20
+        && Object.entries(value).every(([key, text]) => /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(key)
+          && typeof text === 'string' && text.length <= 5000);
+    }
     return typeof args[key] === 'string' && args[key].trim().length > 0 && args[key].length <= 240;
   });
 }

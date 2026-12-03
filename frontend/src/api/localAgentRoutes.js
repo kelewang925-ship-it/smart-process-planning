@@ -16,7 +16,7 @@ import { customFeatureInput, invalidCustomFeature, invalidPartGroove, partGroove
 import { releasedCadFacts } from './cad/cadResultSnapshot.js';
 import { getPlanningFacts, verifiedPlanningInput } from './cad/processPlanningInput.js';
 import { runAgentTools } from './localAgentToolRun.js';
-import { cadTools, catalogTools } from './localAgentTools.js';
+import { cadTools, catalogTools, intakeValidationTools } from './localAgentTools.js';
 
 const conversationRoute = /^\/tasks\/([^/]+)\/agent-conversation$/;
 const catalogAssistantRoute = /^\/catalog\/(knowledge|rules|resources)\/assistant$/;
@@ -512,12 +512,14 @@ export function createLocalAgentRoutes(store, options = {}, analysis) {
       return { user, current };
     };
     const references = new Map();
-    const tools = catalogTools({ area, read: operation => store.transaction(db => {
-      const { user } = load(db);
-      return operation(db, user);
-    }), filters: new URLSearchParams(), onSearch: ({ items }) => {
+    const read = operation => store.transaction(db => {
+      const { user, current } = load(db);
+      return operation(db, user, current);
+    });
+    const tools = catalogTools({ area, read, filters: new URLSearchParams(), onSearch: ({ items }) => {
       for (const item of items) references.set(item.id, { id: item.id, name: item.name ?? item.title });
     } });
+    Object.assign(tools, intakeValidationTools({ area, read }));
     tools.get_intake_target = {
       skill: 'change-control', description: '读取本表单允许的录入字段及本次修改目标原值', fields: {},
       execute: () => store.transaction(db => {
@@ -533,7 +535,7 @@ export function createLocalAgentRoutes(store, options = {}, analysis) {
       const result = await runAgentTools({ gateway, agent, context, question: description, tools,
         authorize: () => store.transaction(load), signal: controller.signal,
         audit: event => auditTool(initial.userId, INTAKE_AGENT, context, event),
-        output: '先核对录入目标及字段。最终 answer 必须是 JSON 文本字符串，内容为待填写字段对象，值只用字符串。未知字段留空，禁止编造；数据库仅由用户核对后提交。' });
+        output: '先核对录入目标及字段。按已有编号或名称查重，用 validate_record_data 核对拟填字段。最终 answer 必须是 JSON 文本字符串，内容为待填写字段对象，值只用字符串。未知字段留空，禁止编造；数据库仅由用户核对后提交。' });
       const fields = initial.before && area === 'knowledge' ? initial.fields.filter(key => key !== 'scope') : initial.fields;
       const values = parseDraft(result.answer, fields, INTAKE_ENUMS[area]);
       return store.transaction(db => {

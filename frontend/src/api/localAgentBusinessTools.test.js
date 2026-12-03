@@ -106,3 +106,33 @@ it('blocks raw commits, cross-user access, stale templates and repeated writes w
   expect(db['agent-tool-audit'].filter(row => row.tool === 'confirm_intake')).toHaveLength(1);
   expect(apply('GET')).toMatchObject({ status: 'SAVED', resultId: saved.id });
 });
+
+it('checks catalog duplicates and validates the proposed fields without writing any records', async () => {
+  const db = fixture();
+  const fields = { title: '轴径要求', content: '待核对', table: '检验与质量', scope: '个人级', source: 'A1' };
+  const run = harness(db, null,
+    { skill: 'data-validation', tool: 'check_duplicate_records', args: { name: '轴径要求', identifier: 'k-2' } },
+    { skill: 'data-validation', tool: 'validate_record_data', args: { values: { title: fields.title } } },
+    { skill: 'data-validation', tool: 'validate_record_data', args: { values: fields } },
+    { answer: JSON.stringify(fields) });
+  const draft = await run.post('/intake-drafts', { target: 'knowledge', description: '录入' });
+  expect(run.promptAt(1)).toContain('"match":"NAME"');
+  expect(run.promptAt(1)).not.toContain('K-2');
+  expect(run.promptAt(1)).not.toContain('PRIVATE');
+  expect(run.promptAt(2)).toContain('"valid":false');
+  expect(run.promptAt(3)).toContain('"valid":true');
+  expect(draft.approvalRequired).toBe(true);
+  expect(db.knowledge).toHaveLength(2);
+  expect(db['knowledge-reviews']).toHaveLength(0);
+});
+
+it('rejects an ownership field smuggled into tool validation', async () => {
+  const db = fixture();
+  const run = harness(db, null,
+    { skill: 'data-validation', tool: 'validate_record_data', args: { values: { title: '轴径', ownerId: 'U-02' } } },
+    { answer: '{"title":"轴径"}' });
+  const draft = await run.post('/intake-drafts', { target: 'knowledge', description: '录入' });
+  expect(run.promptAt(1)).toContain('INVALID_INTAKE_FIELDS');
+  expect(draft.ownerId).toBe('U-01');
+  expect(db.knowledge).toHaveLength(2);
+});

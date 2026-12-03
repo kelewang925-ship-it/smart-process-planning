@@ -76,6 +76,17 @@ function checkRecordVersion(record, version) {
   if (recordVersion(record) !== version) throw new LocalApiError(409, 'RECORD_CHANGED', '记录已变化，请重新生成修改预览');
 }
 
+export function validateIntakePreview(db, draft, record, proposed, user) {
+  const fields = draftFields(draft, proposed);
+  const config = CATALOGS[draft.target];
+  if (Object.keys(proposed).some(key => !config.fields.includes(key))) {
+    throw new LocalApiError(422, 'INVALID_INTAKE_FIELDS', '草稿包含未授权字段');
+  }
+  if (draft.target === 'knowledge' && fields.scope !== '个人级') requireAction(user, 'knowledge.submit');
+  applyIntake(structuredClone(db), { ...draft }, record, fields, user, config);
+  return fields;
+}
+
 function intake(db, id, action, method, data, user) {
   if (!id) {
     const target = data.target;
@@ -131,7 +142,7 @@ function controlledIntake(db, draft, record, method, action, data, user) {
     || (current.version ?? null) !== draft.agentRun.agentVersion) {
     throw new LocalApiError(409, 'AGENT_CONTEXT_CHANGED', '录入配置已变化，请重新生成草稿');
   }
-  if (target === 'knowledge' && (preview ? data.fields?.scope : draft.preview?.fields.scope) !== '个人级') {
+  if (commit && target === 'knowledge' && draft.preview.fields.scope !== '个人级') {
     requireAction(user, 'knowledge.submit');
   }
   if (draft.result) return draft.result;
@@ -140,12 +151,7 @@ function controlledIntake(db, draft, record, method, action, data, user) {
     throw new LocalApiError(409, 'TEMPLATE_CHANGED', '字段模板已变化，请重新生成草稿');
   }
   if (preview) {
-    const fields = draftFields(draft, data.fields);
-    if (Object.keys(data.fields).some(key => !CATALOGS[target].fields.includes(key))) {
-      throw new LocalApiError(422, 'INVALID_INTAKE_FIELDS', '草稿包含未授权字段');
-    }
-    const candidateDb = structuredClone(db);
-    applyIntake(candidateDb, { ...draft }, record, fields, user, CATALOGS[target]);
+    const fields = validateIntakePreview(db, draft, record, data.fields, user);
     draft.preview = { id: randomUUID(), fields, hash: recordVersion(fields), createdAt: localTime() };
     return { id: draft.id, before: draft.before, fields, confirmationId: draft.preview.id, expiresAt: draft.expiresAt };
   }
