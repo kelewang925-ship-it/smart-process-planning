@@ -3,9 +3,11 @@ import { shaftThreadDefinitions } from './shaftThreadDefinitions.js';
 
 const length = (key, title, value) => ({ key, title, unit: 'mm', value, min: 0.000001, optional: value === null });
 const measurement = (key, label, source, unit = 'mm') => ({ key, label, source, unit });
+// 阈值初值取样件几何的合理区间，先挡住明显异常（单位错误、退化面），
+// 再按复核结果收窄；null 表示不设限，会让库只有字段没有标定值。
 const radialHoleInputs = () => [
-  length('minimumDiameterMm', '最小孔径', null),
-  length('maximumDiameterMm', '最大孔径', null),
+  length('minimumDiameterMm', '最小孔径', 0.5),
+  length('maximumDiameterMm', '最大孔径', 500),
   { key: 'maximumAngleDeviationDeg', title: '垂直角度容差', unit: '°', value: 5, min: 0, max: 45 },
 ];
 const radialDirectionConditions = [
@@ -17,10 +19,10 @@ const radialPositionOutputs = [
   measurement('stationMm', '轴向位置', '孔中心在零件主轴上的投影'),
   measurement('axis', '孔轴方向', '孔壁圆柱的轴向量', ''),
 ];
-const holeDepthInputs = () => [length('minimumDepthMm', '最小孔深', null), length('maximumDepthMm', '最大孔深', null)];
+const holeDepthInputs = () => [length('minimumDepthMm', '最小孔深', 0.2), length('maximumDepthMm', '最大孔深', 1000)];
 const axisPosition = measurement('stationMm', '轴向位置', '该面在轴类主轮廓上的位置');
 const diameterRange = { title: '外径', description: '实际外径满足已设置的上下限。', range: ['minimumDiameterMm', 'maximumDiameterMm'] };
-const diameterInputs = () => [length('minimumDiameterMm', '最小外径', null), length('maximumDiameterMm', '最大外径', null)];
+const diameterInputs = () => [length('minimumDiameterMm', '最小外径', 1), length('maximumDiameterMm', '最大外径', 3000)];
 const surfaceRole = (label, kind, description) => ({ key: 'surface', label, kind, description, color: '#7c3aed' });
 const blindHoleRoles = [
   { key: 'bore', label: '孔壁', kind: 'cylinder', description: '盲孔的内圆柱面，可由多个分片组成', color: '#7c3aed' },
@@ -105,7 +107,7 @@ export const featureDefinitions = [
     code: 'SHAFT_EXTERNAL_CYLINDER', type: 'shaft_external_surface', name: '外圆', family: '轴类',
     description: '来自轴类主轮廓的同轴外圆段，保留外圆上的开孔。',
     roles: [surfaceRole('外圆柱面', 'cylinder', '同一外圆段对应的圆柱面')],
-    basicInfo: [...diameterInputs(), length('minimumLengthMm', '最小轴向长度', null)],
+    basicInfo: [...diameterInputs(), length('minimumLengthMm', '最小轴向长度', 0.5)],
     conditions: [
       { title: '同轴外圆', description: '来自与零件主轴同轴的外圆段。已归入环槽或圆角对扁台阶的面随相应组合审核。' },
       diameterRange,
@@ -134,7 +136,7 @@ export const featureDefinitions = [
     description: '识别连接两段不同直径同轴外圆的径向平面。',
     roles: [surfaceRole('肩平面', 'plane', '与台阶两侧外圆直接或经圆角相接的径向平面'),
       { ...role('rounds', '肩面圆角', 'torus', '连接肩面和外圆的同轴圆环面', '#057f74'), optional: true }],
-    basicInfo: [length('minimumRadialWidthMm', '最小径向宽度', null)],
+    basicInfo: [length('minimumRadialWidthMm', '最小径向宽度', 0.2)],
     conditions: [
       { title: '台阶连接', description: '通过完整圆边直接连接两侧同轴外圆，或沿共享边跨过圆角连接。环槽槽壁归入环槽。' },
       { title: '宽度', description: '肩面径向宽度满足已设置的下限。' },

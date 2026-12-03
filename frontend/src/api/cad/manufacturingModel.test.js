@@ -131,7 +131,7 @@ test('blocks a part whose machining features cover less than 80% of its faces', 
   const sparse = [feature('only', ['G1', 'G2'])];
   const blocked = snapshot({ ...base, geometry, features: sparse }, { revision: 0, features: sparse });
   expect(blocked.coverage.coveredRatio).toBeCloseTo(0.2);
-  expect(blocked.validation.blockingIssues).toContainEqual({ code: 'LOW_FACE_COVERAGE', severity: 'error' });
+  expect(blocked.validation.blockingIssues).toContainEqual({ code: 'LOW_FACE_COVERAGE', severity: 'error', ref: null });
   expect(blocked.validation.status).toBe('invalid');
   expect(blocked.validation.readiness).toBe('draft');
   const covered = [feature('most', geometry.map(row => row.id).slice(0, 9))];
