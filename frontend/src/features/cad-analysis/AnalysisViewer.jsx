@@ -1,5 +1,5 @@
 import { Alert, Button } from 'antd';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -11,6 +11,7 @@ const axes = [
   ['Y', '#28a054', new THREE.Vector3(0, 0, -1)],
   ['Z', '#1677ff', new THREE.Vector3(0, 1, 0)],
 ];
+const sectionOffsetFormat = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 3 });
 
 function drawAxes(canvas, camera) {
   const ctx = canvas.getContext('2d');
@@ -53,17 +54,34 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
   const compass = useRef(null);
   const instance = useRef(null);
   const pickAction = useRef(onPick);
-  const [ready, setReady] = useState(false);
+  const [bounds, setBounds] = useState(null);
   const [error, setError] = useState('');
   const [wire, setWire] = useState(false);
   const [activeView, setActiveView] = useState('等轴测');
+  const [sectionEnabled, setSectionEnabled] = useState(false);
+  const [sectionAxis, setSectionAxis] = useState(0);
+  const [sectionPosition, setSectionPosition] = useState(500);
+  const [sectionReversed, setSectionReversed] = useState(false);
+  const sectionId = useId();
+  const ready = Boolean(bounds);
+  const [sectionAxisName, , sectionNormal] = axes[sectionAxis];
+  // Project the GLB bounds onto the same CAD direction used by the compass.
+  const start = bounds ? sectionNormal.dot(bounds.min) : 0;
+  const end = bounds ? sectionNormal.dot(bounds.max) : 0;
+  const span = Math.abs(end - start);
+  const sectionOffset = span * (sectionPosition / 1000 - 0.5);
+  const sectionCoordinate = (start + end) / 2 + sectionOffset;
+  const sectionOffsetText = `${sectionOffsetFormat.format(sectionOffset * 1000)} mm`;
   pickAction.current = onPick;
 
   useEffect(() => {
+    setBounds(null);
+    setError('');
     const element = viewport.current;
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
     catch { setError('浏览器无法初始化 WebGL。'); return; }
+    renderer.localClippingEnabled = true;
     const canvas = renderer.domElement;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     element.appendChild(canvas);
@@ -82,9 +100,23 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
       new THREE.MeshStandardMaterial({ color: '#0c9e88', side: THREE.DoubleSide }),
       ...Object.values(roleColors).map(color => new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide })),
     ];
+    const sectionPlane = new THREE.Plane();
+    const sectionPlanes = [sectionPlane];
+    let clipping = false;
     const render = () => {
       renderer.render(scene, camera);
       if (compass.current) drawAxes(compass.current, camera);
+    };
+    const setSection = (enabled, normal, coordinate, reversed) => {
+      clipping = enabled;
+      if (enabled) {
+        const sign = reversed ? -1 : 1;
+        sectionPlane.normal.copy(normal).multiplyScalar(sign);
+        sectionPlane.constant = -coordinate * sign;
+      }
+      materials.forEach(material => { material.clippingPlanes = enabled ? sectionPlanes : null; });
+      pmiLayer.visible = !enabled;
+      render();
     };
     const resize = new window.ResizeObserver(() => {
       if (!element.clientWidth || !element.clientHeight) return;
@@ -149,12 +181,12 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
       const rect = canvas.getBoundingClientRect();
       pointer.set(2 * (event.clientX - rect.left) / rect.width - 1, 1 - 2 * (event.clientY - rect.top) / rect.height);
       ray.setFromCamera(pointer, camera);
-      const hit = ray.intersectObject(model, true)[0];
+      const hit = ray.intersectObject(model, true).find(result => !clipping || sectionPlane.distanceToPoint(result.point) >= 0);
       pickAction.current(hit?.object.userData.faceId ?? null, event.ctrlKey || event.metaKey);
     };
     canvas.addEventListener('pointerdown', down);
     canvas.addEventListener('pointerup', up);
-    instance.current = { view, zoom, focusFeature, materials, meshes, render, pmiLayer };
+    instance.current = { view, zoom, focusFeature, materials, meshes, render, pmiLayer, setSection };
     async function load() {
       try {
         const buffer = await api(endpoint, { binary: true, signal: controller.signal });
@@ -176,7 +208,7 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
         modelBounds = new THREE.Box3().setFromObject(model);
         sphere = modelBounds.getBoundingSphere(new THREE.Sphere());
         view(views.等轴测);
-        setReady(true);
+        setBounds(modelBounds);
       } catch (failure) {
         if (!controller.signal.aborted) setError(failure.message);
       }
@@ -198,6 +230,10 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
       instance.current = null;
     };
   }, [api, endpoint, faces, roleColors]);
+
+  useEffect(() => {
+    if (ready) instance.current?.setSection(sectionEnabled, sectionNormal, sectionCoordinate, sectionReversed);
+  }, [ready, sectionEnabled, sectionNormal, sectionCoordinate, sectionReversed]);
 
   useEffect(() => {
     if (ready && focusRequest && instance.current?.focusFeature(focusRequest)) setActiveView(null);
@@ -252,19 +288,34 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
   }, [ready, pmiAnnotations, visiblePmi, roleColors]);
 
   return <div className="cad-analysis-viewport">
-    <div role="group" aria-label="三维视图控制" className="cad-analysis-viewport-tools">
-      {Object.entries(views).map(([label, direction]) => <Button key={label} size="small" disabled={!ready} aria-pressed={activeView === label}
-        onClick={() => { instance.current.view(direction); setActiveView(label); }}>{label}</Button>)}
-      <Button size="small" aria-label="放大" disabled={!ready} onClick={() => instance.current.zoom(0.8)}>＋</Button>
-      <Button size="small" aria-label="缩小" disabled={!ready} onClick={() => instance.current.zoom(1.25)}>－</Button>
-      <Button size="small" aria-pressed={wire} disabled={!ready} onClick={() => setWire(value => !value)}>线框</Button>
-      {pmiAnnotations.some(row => row.presentation?.polylines?.length) && <Button size="small" disabled={!ready}
-        aria-pressed={Boolean(visiblePmi && visiblePmi.annotationId == null && !visiblePmi.annotationIds)} onClick={onTogglePmi}>全部 PMI</Button>}
-      {pmiAnnotations.some(row => row.presentation?.polylines?.length) && <Button size="small" disabled={!ready}
-        aria-pressed={followPmi} onClick={onToggleFollowPmi}>跟随选择显示 PMI</Button>}
-      <Button size="small" disabled={!ready} onClick={onClear}>清除选择</Button>
+    <div className="cad-analysis-viewport-controls">
+      <div role="group" aria-label="三维视图控制" className="cad-analysis-viewport-tools">
+        {Object.entries(views).map(([label, direction]) => <Button key={label} size="small" disabled={!ready} aria-pressed={activeView === label}
+          onClick={() => { instance.current.view(direction); setActiveView(label); }}>{label}</Button>)}
+        <Button size="small" aria-label="放大" disabled={!ready} onClick={() => instance.current.zoom(0.8)}>＋</Button>
+        <Button size="small" aria-label="缩小" disabled={!ready} onClick={() => instance.current.zoom(1.25)}>－</Button>
+        <Button size="small" aria-pressed={wire} disabled={!ready} onClick={() => setWire(value => !value)}>线框</Button>
+        <Button size="small" aria-expanded={sectionEnabled} aria-controls={sectionId} disabled={!ready}
+          onClick={() => setSectionEnabled(value => !value)}>截面</Button>
+        {pmiAnnotations.some(row => row.presentation?.polylines?.length) && <Button size="small" disabled={!ready || sectionEnabled}
+          aria-pressed={Boolean(visiblePmi && visiblePmi.annotationId == null && !visiblePmi.annotationIds)} onClick={onTogglePmi}>全部 PMI</Button>}
+        {pmiAnnotations.some(row => row.presentation?.polylines?.length) && <Button size="small" disabled={!ready || sectionEnabled}
+          aria-pressed={followPmi} onClick={onToggleFollowPmi}>跟随选择显示 PMI</Button>}
+        <Button size="small" disabled={!ready} onClick={onClear}>清除选择</Button>
+      </div>
+      <div id={sectionId} role="group" aria-label="截面设置" className="cad-analysis-section-tools" hidden={!sectionEnabled || !ready}>
+        <div className="cad-analysis-section-axis" role="group" aria-label="剖切轴">
+          {axes.map(([name], index) => <Button key={name} size="small" aria-pressed={sectionAxis === index}
+            onClick={() => { setSectionAxis(index); if (sectionAxis !== index) setSectionPosition(500); }}>{name}</Button>)}
+        </div>
+        <input type="range" min="0" max="1000" value={sectionPosition} disabled={span === 0}
+          aria-label={`${sectionAxisName} 轴截面偏移（相对模型中点）`} aria-valuetext={sectionOffsetText}
+          onChange={event => setSectionPosition(Number(event.target.value))} />
+        <span title="相对模型中点的偏移">{sectionOffsetText}</span>
+        <Button size="small" aria-pressed={sectionReversed} onClick={() => setSectionReversed(value => !value)}>反转保留侧</Button>
+      </div>
+      <div className="cad-analysis-viewport-hint">拖动旋转 · 滚轮缩放 · 单击选面 · Ctrl 多选</div>
     </div>
-    <div className="cad-analysis-viewport-hint">拖动旋转 · 滚轮缩放 · 单击选面 · Ctrl 多选</div>
     <div ref={viewport} className="cad-analysis-canvas" aria-label="三维模型查看器" />
     {(error || !ready) && <div className="cad-analysis-viewport-message" role="status">
       {error ? <Alert showIcon type="error" message={error} /> : '正在加载三维模型'}

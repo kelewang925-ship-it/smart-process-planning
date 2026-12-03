@@ -107,7 +107,7 @@ export default function CadResultsPage() {
         { title: '特征编号', dataIndex: 'id' }, { title: '名称', render: (_, row) => row.name ?? row.definition?.name ?? row.type },
         { title: '关联面数', render: (_, row) => row.faceIds.length },
       ]} />
-      {viewed === record.id && <div className="cad-analysis">
+      {viewed === record.id && <div className="cad-analysis cad-analysis-result-model">
         <Suspense fallback={<p role="status">正在加载三维查看器</p>}>
           <AnalysisViewer key={record.id} api={api} endpoint={`GET /cad-analysis/jobs/${encodeURIComponent(record.jobId)}/model`}
             faces={record.payload.geometry} picked={picked} featureFaces={noRows} roleFaces={noRows} roleColors={noRoles} assistantFaces={noRows}
