@@ -145,7 +145,7 @@ test('schedules only the shaft specification additions with registered rules', (
   ]));
   const automatic = enabledFeatureSettings(db);
   const recognizedCodes = ['C01', 'C02', 'C04', 'H01', 'H05', 'H08', 'H12', 'H13', 'H14', 'H15',
-    'M03', 'M06', 'M07', 'M14', 'T04', 'T10', 'T12', 'T14'];
+    'M03', 'M06', 'M07', 'M10', 'M11', 'M14', 'M15', 'M19', 'M20', 'T04', 'T10', 'T12', 'T14'];
   expect(additions.filter(entry => !entry.referenceOnly).map(specificationCode).sort()).toEqual(recognizedCodes);
   for (const entry of additions) {
     expect(entry.conditions.length).toBeGreaterThanOrEqual(2);

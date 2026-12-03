@@ -60,6 +60,25 @@ function validateNameAndStatus({ name, enabled }) {
   if (!text(name) || name.trim().length > 80 || typeof enabled !== 'boolean') throw invalid('请填写定义名称和启用状态。');
 }
 
+function validateRule(definition) {
+  if (definition.rule === undefined) return;
+  const rule = definition.rule;
+  const strings = value => typeof value === 'string' && Boolean(value.trim());
+  if (!record(rule) || !identifier(rule.id) || !strings(rule.recognizer) || !strings(rule.evidence)
+      || !['automatic', 'candidate'].includes(rule.status)
+      || !Array.isArray(rule.predicates) || !rule.predicates.every(strings)
+      || (rule.exclusions !== undefined && (!Array.isArray(rule.exclusions) || !rule.exclusions.every(strings)))) {
+    throw invalid('识别规则需包含 id、实现位置、证据类型、结论强度和正向条件列表。');
+  }
+}
+
+function validateParent(definition) {
+  if (definition.parentCode === undefined) return;
+  if (!text(definition.parentCode) || !featureDefinitions.some(row => row.code === definition.parentCode)) {
+    throw invalid('上级特征编码必须是已注册的特征定义。');
+  }
+}
+
 function advancedDefinition(schema, definition) {
   if (!record(definition) || definition.code !== schema.code || definition.type !== schema.type) {
     throw invalid('JSON 必须是当前特征的定义对象，code 和 type 须与已注册的识别器一致。');
@@ -91,9 +110,12 @@ function advancedDefinition(schema, definition) {
     }
   }
   validateThresholds(schema, definition.basicInfo);
+  validateRule(definition);
+  validateParent(definition);
   for (const [key, value] of Object.entries(definition)) {
     if (['code', 'type', 'name', 'enabled'].includes(key)) continue;
-    if (['family', 'description', 'samples'].includes(key) && typeof value === 'string') continue;
+    if (['family', 'description', 'samples', 'parentCode'].includes(key) && typeof value === 'string') continue;
+    if (key === 'rule' && record(value)) continue;
     if (!identifier(key) || !Array.isArray(value)) throw invalid(`附加定义 ${key} 必须是数组。`);
   }
   const registeredFields = new Map(schema.basicInfo.map(field => [field.key, field]));

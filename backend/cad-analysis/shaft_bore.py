@@ -2,7 +2,7 @@ from collections import defaultdict
 from itertools import combinations
 import math
 
-from shaft_turning import TOLERANCE, manufacture, shaft_planar_faces
+from shaft_turning import ARC_COVERAGE, TOLERANCE, manufacture, shaft_planar_faces
 from shaft_edges import coaxial_arc
 
 
@@ -233,7 +233,7 @@ def rounded_terminal_faces(g, faces, matches, definition, *, skipped):
             station, radius, _ = arcs[0][1]
             if not all(abs(t - station) <= TOLERANCE and abs(r - radius) <= TOLERANCE for _, (t, r, _) in arcs):
                 continue
-            if math.isclose(sum(arc[2] for _, arc in arcs), math.tau, abs_tol=TOLERANCE):
+            if sum(arc[2] for _, arc in arcs) >= math.tau * ARC_COVERAGE - TOLERANCE:
                 connected.append((index, station, radius))
         return connected
 
@@ -382,7 +382,7 @@ def shoulders_with_rounds(g, faces, matches, definition, *, skipped):
                         covered[index].append((edge, abs(arc.LastParameter() - arc.FirstParameter()),
                                                neighbor_id if neighbor_id in tori else None))
         complete = [index for index, arcs in covered.items()
-                    if math.isclose(sum(span for _, span, _ in arcs), math.tau, abs_tol=TOLERANCE)]
+                    if sum(span for _, span, _ in arcs) >= math.tau * ARC_COVERAGE - TOLERANCE]
         left = [index for index in complete if g.cylinders[index]["to_mm"] <= station + TOLERANCE]
         right = [index for index in complete if g.cylinders[index]["from_mm"] >= station - TOLERANCE]
         if len(left) != 1 or len(right) != 1:

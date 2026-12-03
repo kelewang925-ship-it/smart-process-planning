@@ -355,34 +355,60 @@ const shaftCatalogDefinitions = [
   }),
 ];
 
-const automaticCoverage = new Map([
-  ['external_cone', '识别两端沿完整同轴圆边直接或经相切圆角连接外圆的同轴外锥面，要求轴向长度大于半径变化，并排除已判定的倒角。'],
-  ['axial_through_hole', '识别直接连接轴两端平面的完整内圆柱通孔，包括同轴和偏心孔。需贯穿整个轴向跨度。'],
-  ['inclined_hole', '支持独立圆柱通孔和平底盲孔。相交孔及接近平行或垂直的过渡角度保留给人工核对。'],
-  ['internal_annular_groove', '识别同轴增径槽底、两道完整环形槽壁及两侧等径小孔。'],
-  ['hollow_shaft', '支持已识别轴向通孔与单个直筒外圆组成的直筒轴。壁厚范围按半径差和孔轴偏心距计算。'],
-  ['ball_end', '识别以完整圆边连接轴端颈部的同轴外球冠，校验球冠面积与实体侧。'],
-  ['eccentric_journal', '识别两端具备完整径向平面边界、与主体圆柱轴向区间独立并经肩面相接的平行偏心外圆。'],
-  ['round_bottom_annular_groove', '识别槽底直接连接两侧外圆、具有完整圆形边界且通过凹向与实体侧验证的圆环面槽。'],
-  ['offset_transverse_hole', '支持可验证外部开口的偏置垂直圆柱通孔和平底盲孔。孔轴偏置须大于 0.01 mm。'],
-  ['counterbored_hole', '识别直接从轴端平面开口的短扩径圆柱段及完整环形底肩，沉孔深度不大于其直径且小于主孔段长度。'],
-  ['stepped_shaft', '依赖已启用并命中的外圆、轴肩和端面定义。识别异径外圆由圆边及径向肩面直接相接的轴类组合。'],
-  ['shaft_with_flats', '将与已识别轴身外圆共用直边的平面扁位组成零件级特征。存在已识别双扁位时优先引用成对结果。'],
-  ['internal_shoulder_or_floor', '从已识别的轴向平底盲孔、轴向锥底盲孔和平底沉孔提取对应孔底或环形肩面。'],
-  ['center_hole_candidate', '从已识别的轴向锥底盲孔中筛选带 60° 同轴扩径锥形孔口的样件，定位用途留待图纸核对。'],
-  ['local_boss', '识别高出同轴参考外圆的矩形顶面。四道平面侧壁与参考外圆相接，输出凸高、宽和轴向长度。'],
-  ['keyway_candidate', '两平行侧壁与同一外圆相接，验证槽底和两端边界，输出方端、圆端、开口及尺寸。'],
-  ['axial_open_slot', '验证轴向平底、平行侧壁及一个或两个开口端。'],
-  ['transverse_slot', '验证横向平底、平行侧壁和两端边界，输出槽宽、深度、长度及开口端数。'],
-]);
+// 每条自动识别条目都要登记：规则标识、实现位置、证据类型与结论强度。
+// 这些元数据随定义一起下发，特征库页面据此说明"这条特征靠什么算出来"。
+const automaticRules = {
+  external_cone: ['shaft_catalog.external_cones', 'shared_edge', '识别两端沿完整同轴圆边直接或经相切圆角连接外圆的同轴外锥面，要求轴向长度大于半径变化，并排除已判定的倒角。'],
+  axial_through_hole: ['shaft_catalog.simple_shaft_holes', 'shared_edge', '识别直接连接轴两端平面的完整内圆柱通孔，包括同轴和偏心孔。需贯穿整个轴向跨度。'],
+  inclined_hole: ['shaft_catalog.simple_shaft_holes', 'shared_edge', '支持独立圆柱通孔和平底盲孔。相交孔及接近平行或垂直的过渡角度保留给人工核对。'],
+  internal_annular_groove: ['shaft_catalog.internal_annular_grooves', 'shared_edge', '识别同轴增径槽底、两道完整环形槽壁及两侧等径小孔。'],
+  hollow_shaft: ['shaft_catalog.hollow_shaft', 'composite', '支持已识别轴向通孔与单个直筒外圆组成的直筒轴。壁厚范围按半径差和孔轴偏心距计算。'],
+  ball_end: ['shaft_catalog.ball_ends', 'solid_side', '识别以完整圆边连接轴端颈部的同轴外球冠，校验球冠面积与实体侧。'],
+  eccentric_journal: ['shaft_catalog.eccentric_journals', 'shared_edge', '识别两端具备完整径向平面边界、与主体圆柱轴向区间独立并经肩面相接的平行偏心外圆。'],
+  round_bottom_annular_groove: ['shaft_catalog.round_bottom_annular_grooves', 'solid_side', '识别槽底直接连接两侧外圆、具有完整圆形边界且通过凹向与实体侧验证的圆环面槽。'],
+  offset_transverse_hole: ['shaft_catalog.simple_shaft_holes', 'shared_edge', '支持可验证外部开口的偏置垂直圆柱通孔和平底盲孔。孔轴偏置须大于 0.01 mm。'],
+  counterbored_hole: ['shaft_catalog.counterbored_holes', 'shared_edge', '识别直接从轴端平面开口的短扩径圆柱段及完整环形底肩，沉孔深度不大于其直径且小于主孔段长度。'],
+  axial_conical_blind_hole: ['shaft_catalog.axial_conical_blind_holes', 'shared_edge', '识别同轴锥底盲孔，锥面分片须合并成单一孔底。'],
+  stepped_shaft: ['shaft_catalog.stepped_shaft', 'composite', '依赖已启用并命中的外圆、轴肩和端面定义。识别异径外圆由圆边及径向肩面直接相接的轴类组合。'],
+  shaft_with_flats: ['shaft_catalog.shaft_with_flats', 'composite', '将与已识别轴身外圆共用直边的平面扁位组成零件级特征。存在已识别双扁位时优先引用成对结果。'],
+  internal_shoulder_or_floor: ['shaft_catalog.internal_shoulders_and_floors', 'composite', '从已识别的轴向平底盲孔、轴向锥底盲孔和平底沉孔提取对应孔底或环形肩面。'],
+  center_hole_candidate: ['shaft_catalog.center_hole_candidates', 'composite', '从已识别的轴向锥底盲孔中筛选带 60° 同轴扩径锥形孔口的样件，定位用途留待图纸核对。'],
+  local_boss: ['shaft_catalog.local_bosses', 'shared_edge', '识别高出同轴参考外圆的矩形顶面。四道平面侧壁与参考外圆相接，输出凸高、宽和轴向长度。'],
+  keyway_candidate: ['shaft_slots.flat_slots', 'shared_edge', '两平行侧壁与同一外圆相接，验证槽底和两端边界，输出方端、圆端、开口及尺寸。'],
+  axial_open_slot: ['shaft_slots.flat_slots', 'shared_edge', '验证轴向平底、平行侧壁及一个或两个开口端。'],
+  transverse_slot: ['shaft_slots.flat_slots', 'shared_edge', '验证横向平底、平行侧壁和两端边界，输出槽宽、深度、长度及开口端数。'],
+  local_inclined_flat: ['shaft_outer_profiles.inclined_flats', 'shared_edge', '平面法向与主轴夹角落在 5°–81°，与已识别外圆共享边，且按法向计算已切入材料。'],
+  local_stepped_flat: ['shaft_outer_profiles.stepped_flats', 'shared_edge', '两块平行平面高度不同，由一道与两者都垂直的连接壁相接，输出高差、宽度和长度。'],
+  polygonal_wrench_seat: ['shaft_outer_profiles.polygonal_seats', 'shared_edge', '至少三个绕轴等距外平面以直边首尾相接成闭合环，输出边数、对边距与对角距。'],
+  freeform_region: ['shaft_outer_profiles.freeform_regions', 'residual', '按共享边把未被任何解析规则认领的自由曲面（样条/球面/其他）连成区域，用途留待确认。'],
+  irregular_outer_profile: ['shaft_outer_profiles.irregular_profiles', 'residual', '把未被扁位、槽、型腔或其他专门规则认领的纵向平面组连成外轮廓候选区域。'],
+};
+
+const automaticCoverage = new Map(Object.entries(automaticRules).map(([type, [, , description]]) => [type, description]));
+
+const parentCodes = {
+  undercut_candidate: 'SHAFT_RING_GROOVE',
+  open_annular_recess: 'SHAFT_RING_GROOVE',
+  keyway_candidate: 'SHAFT_AXIAL_OPEN_SLOT',
+};
 
 export const shaftAutomaticDefinitions = shaftCatalogDefinitions.filter(row => automaticCoverage.has(row.type))
-  .map(({ basicInfo: specification, ...row }) => ({
-    ...row,
-    basicInfo: [],
-    specification,
-    conditions: [...row.conditions, { title: '当前自动识别范围', description: automaticCoverage.get(row.type) }],
-    samples: row.samples + ' 已验证参数化 STEP 样件及排除对照。',
-  }));
+  .map(({ basicInfo: specification, ...row }) => {
+    const [recognizer, evidence, description] = automaticRules[row.type];
+    return {
+      ...row,
+      basicInfo: [],
+      specification,
+      conditions: [...row.conditions, { title: '当前自动识别范围', description }],
+      samples: row.samples + ' 已验证参数化 STEP 样件及排除对照。',
+      rule: {
+        id: `shaft.${row.type}`, recognizer, evidence, status: 'automatic',
+        predicates: [description],
+        exclusions: [row.conditions[1]?.description].filter(Boolean),
+      },
+      ...(parentCodes[row.type] ? { parentCode: parentCodes[row.type] } : {}),
+    };
+  });
 
-export const shaftReferenceDefinitions = shaftCatalogDefinitions.filter(row => !automaticCoverage.has(row.type));
+export const shaftReferenceDefinitions = shaftCatalogDefinitions.filter(row => !automaticCoverage.has(row.type))
+  .map(row => (parentCodes[row.type] ? { ...row, parentCode: parentCodes[row.type] } : row));

@@ -11,6 +11,8 @@ from radial_hole import radial_blind_holes, radial_holes
 from shaft_turning import axial_blind_holes, shaft_external_surfaces, shaft_planar_faces
 from shaft_edges import edge_owners
 from shaft_slots import SLOT_KINDS, flat_slot_candidates, flat_slots
+from shaft_outer_profiles import (freeform_regions, inclined_flats, irregular_profiles,
+                                  outer_profiles, polygonal_seats, stepped_flats)
 from shaft_threads import thread_candidates, threads
 from sample_features import (ShaftGeometry, ear_features, ear_units, end_chamfers, fork_pairs,
                              intersecting_oil_holes, round_keyway_candidates, round_keyways, shaft_flats)
@@ -572,12 +574,21 @@ def analyze(directory, kind):
         "SHAFT_ROUNDED_RADIAL_SLOT": rounded_radial_slots,
     }
     slot_codes = {f"SHAFT_{kind.upper()}": kind for kind in SLOT_KINDS}
+    profile_codes = {
+        "SHAFT_LOCAL_INCLINED_FLAT": "local_inclined_flat",
+        "SHAFT_LOCAL_STEPPED_FLAT": "local_stepped_flat",
+        "SHAFT_POLYGONAL_WRENCH_SEAT": "polygonal_wrench_seat",
+    }
+    region_codes = {
+        "SHAFT_FREEFORM_REGION": "freeform_region",
+        "SHAFT_IRREGULAR_OUTER_PROFILE": "irregular_outer_profile",
+    }
     recognize_slots = any(definitions.get(code) for code in slot_codes)
     geometry_context = None
     if profile and any(definitions.get(code) for code in (
             "SHAFT_RADIAL_BLIND_HOLE", "SHAFT_AXIAL_BLIND_HOLE", "SHAFT_FACE", "SHAFT_SHOULDER_FACE",
             "SHAFT_ROUND_KEYWAY", "SHAFT_EDGE_FILLET", "SHAFT_EDGE_CHAMFER", "SHAFT_TRANSVERSE_BORE_PAIR", "SHAFT_RECESSED_RADIAL_WINDOW",
-            *ear_codes, *special_codes, *slot_codes)):
+            *ear_codes, *special_codes, *slot_codes, *profile_codes, *region_codes)):
         geometry_context = ShaftGeometry(faces, features, owners, profile, topology=topology,
                                          cavity_connectivity=cavities)
         keyways = round_keyway_candidates(geometry_context) if any(
@@ -653,6 +664,17 @@ def analyze(directory, kind):
         candidates = thread_candidates(faces, pmi["annotations"])
         for code in thread_codes:
             recognize_definition(code, partial(threads, candidates, code.removeprefix("SHAFT_").lower()))
+    if geometry_context is not None:
+        # 专门规则先认领，剩下面再按"局部非回转外轮廓 / 自由曲面区域"归集。
+        claimed = {face for row in matches for face in row["faceIds"]}
+        shaped = [*inclined_flats(geometry_context, claimed), *stepped_flats(geometry_context, claimed),
+                  *polygonal_seats(geometry_context, claimed)]
+        for code, kind in profile_codes.items():
+            recognize_definition(code, partial(outer_profiles, shaped, kind))
+        claimed = {face for row in matches for face in row["faceIds"]}
+        regions = [*freeform_regions(geometry_context, claimed), *irregular_profiles(geometry_context, claimed)]
+        for code, kind in region_codes.items():
+            recognize_definition(code, partial(outer_profiles, regions, kind))
     if profile and definitions.get("SHAFT_HOLLOW_SHAFT"):
         recognize_definition("SHAFT_HOLLOW_SHAFT", partial(hollow_shaft, catalog, matches))
     if profile and definitions.get("SHAFT_STEPPED_SHAFT"):
