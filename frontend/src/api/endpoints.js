@@ -30,6 +30,7 @@ export const endpoints = {
   cadAssistantStatus: get('/cad-analysis/assistant'),
   cadResults: get('/cad-results'),
   cadResult: id => get(`/cad-results/${key(id)}`),
+  deleteCadResult: id => `DELETE /cad-results/${key(id)}`,
   publishCadResult: id => post(`/cad-results/${key(id)}/publish`),
   askCadAssistant: id => post(`/cad-analysis/jobs/${key(id)}/assistant`),
   planningInput: (id, inputId) => get(task(id) + '/planning-input' + (inputId ? '/' + key(inputId) : '')),

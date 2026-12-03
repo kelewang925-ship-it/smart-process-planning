@@ -50,6 +50,33 @@ test('blocks saving unreviewed machining features and publishing unresolved mand
   expect(db.tasks).toHaveLength(0);
 });
 
+test('deletes only the owner’s archived version and never reuses its version number', () => {
+  const db = database();
+  const review = { revision: 0, features: [feature], ignored: [] };
+  const older = saveCadResult(db, planner, job, result, review);
+  const saved = saveCadResult(db, planner, job, result, { ...review, revision: 1 });
+  const readOnly = { ...planner, allowedActions: ['task.read'] };
+  const otherOwner = { ...planner, person: { id: 'U2' } };
+  const archiveWriter = { ...planner, allowedActions: ['task.read', 'task.cad.save'] };
+
+  expect(() => cadResultsRequest(db, readOnly, 'DELETE', saved.id)).toThrow(expect.objectContaining({ status: 403 }));
+  expect(() => cadResultsRequest(db, otherOwner, 'DELETE', saved.id)).toThrow(expect.objectContaining({ status: 404 }));
+  expect(cadResultsRequest(db, archiveWriter, 'DELETE', saved.id)).toEqual({ id: saved.id });
+  expect(cadResultsRequest(db, planner, 'GET').map(row => row.id)).toEqual([older.id]);
+  expect(() => cadResultsRequest(db, planner, 'GET', saved.id)).toThrow(expect.objectContaining({ status: 404 }));
+  expect(db['cad-results'].find(row => row.id === saved.id)).not.toHaveProperty('payload');
+  expect(saveCadResult(db, planner, job, result, { ...review, revision: 1 })).toMatchObject({ version: 3 });
+});
+
+test('keeps a CAD archive referenced by a published task', () => {
+  const db = database();
+  const saved = saveCadResult(db, planner, job, result, { revision: 0, features: [feature] });
+  const task = cadResultsRequest(db, planner, 'POST', saved.id, 'publish', { partTypeId: 'PT', sceneId: 'SC', workflowVersionId: 'V' });
+
+  expect(() => cadResultsRequest(db, planner, 'DELETE', saved.id)).toThrow(expect.objectContaining({ code: 'CAD_ARCHIVE_IN_USE' }));
+  expect(cadResultsRequest(db, planner, 'GET', saved.id)).toMatchObject({ status: 'published', taskId: task.taskId });
+});
+
 test('delivers published evidence to the task reasoning gateway', async () => {
   const db = database();
   db.users = [{ ...planner.person, roleId: 'planner', status: '启用' }];

@@ -1,10 +1,11 @@
-import { Alert, Button, Descriptions, Space, Tag } from 'antd';
+import { Alert, Button, Descriptions, Popconfirm, Space, Tag } from 'antd';
 import { lazy, Suspense, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { endpoints } from '../../api/endpoints';
+import { canSaveCadResult } from '../../api/permissions';
 import { requirementLabels } from '../../api/cad/cadRequirements';
 import { isManufacturingFeature } from '../../api/cad/manufacturingFeatures';
-import { DataTable, PageCard, Resource, useBusiness, useResource } from '../shared/business';
+import { DataTable, PageCard, Resource, useBusiness, useCommand, useResource } from '../shared/business';
 import Modal from '../shared/ViewportModal';
 import { CreateTask } from '../tasks/TaskList';
 import './cad-analysis.css';
@@ -49,15 +50,25 @@ function ManufacturingValidation({ model }) {
 export default function CadResultsPage() {
   const { id } = useParams();
   const [params] = useSearchParams();
-  const { api, can } = useBusiness();
+  const { api, can, user } = useBusiness();
   const results = useResource(id ? endpoints.cadResult(id) : endpoints.cadResults, api);
   const options = useResource(can('task.create') ? endpoints.taskOptions : null, api);
+  const { run, busy } = useCommand();
   const [publishing, setPublishing] = useState(null);
   const [viewed, setViewed] = useState(() => params.get('view') === 'model' ? id : null);
   const [picked, setPicked] = useState([]);
   const publish = row => row.taskId ? <Link to={taskPath(row.taskId)}>打开工艺任务</Link>
     : can('task.create') && can('task.operate') && <Button type="primary" size="small" disabled={Boolean(row.blockingIssueCount || row.blockingRequirements || !row.modelSha256)}
       onClick={() => setPublishing(row)}>发布并创建任务</Button>;
+  const remove = row => canSaveCadResult(user.allowedActions) && row.status !== 'published' && !row.taskId && <Popconfirm
+    title="删除解析档案？" description={`${row.partNumber ?? row.fileName} · V${row.version}，删除后无法恢复。`}
+    okText="确认删除" cancelText="取消" okButtonProps={{ danger: true }}
+    onConfirm={() => run(async () => {
+      await api(endpoints.deleteCadResult(row.id));
+      results.refresh();
+    }, '解析档案已删除')}>
+    <Button size="small" type="link" danger disabled={busy}>删除</Button>
+  </Popconfirm>;
   const renderList = data => <PageCard title="零件解析档案" actions={<Link to="/cad-analysis">三维模型解析</Link>}>
     <DataTable rows={data} columns={[
       { title: '零件', render: (_, row) => <Link to={resultPath(row.id)}>{row.partNumber ?? row.fileName}</Link> },
@@ -67,7 +78,7 @@ export default function CadResultsPage() {
         <Tag color="orange">{row.blockingRequirements} 项发布前必核</Tag>}</> },
       { title: '状态', render: (_, row) => stateTag(row) },
       { title: '保存时间', render: (_, row) => dateTime.format(new Date(row.createdAt)) },
-      { title: '操作', render: (_, row) => <Space wrap><Link to={resultPath(row.id)}>查看</Link>{publish(row)}</Space> },
+      { title: '操作', render: (_, row) => <Space wrap><Link to={resultPath(row.id)}>查看</Link>{publish(row)}{remove(row)}</Space> },
     ]} />
   </PageCard>;
 

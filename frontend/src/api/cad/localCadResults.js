@@ -22,7 +22,7 @@ export function saveCadResult(db, user, job, result, review, folder, { draft = f
   const rows = db['cad-results'] ??= [];
   const lineageId = job.analysisLineageId ?? job.jobId;
   const versions = rows.filter(row => row.ownerId === user.person.id && (row.lineageId ?? row.jobId) === lineageId);
-  const previous = versions.find(row => row.jobId === job.jobId && row.reviewRevision === review.revision);
+  const previous = versions.find(row => !row.deletedAt && row.jobId === job.jobId && row.reviewRevision === review.revision);
   if (previous?.payload?.schemaVersion === 2) {
     verifyManufacturingArchive(previous);
     if (jsonSha256(payload) !== previous.payloadSha256) throw conflict('CAD_ARCHIVE_EVIDENCE_CHANGED', '同一审核版本的证据已变化，请重新审核。');
@@ -53,9 +53,21 @@ function summary(entry) {
 
 export function cadResultsRequest(db, user, method, id, action, data) {
   requireAction(user, 'task.read');
-  const rows = (db['cad-results'] ?? []).filter(row => row.ownerId === user.person.id);
+  const archives = db['cad-results'] ?? [];
+  const rows = archives.filter(row => row.ownerId === user.person.id && !row.deletedAt);
   if (method === 'GET' && !id && !action) return rows.map(summary);
   if (method === 'GET' && id && !action) return requiredRow(rows, 'id', id);
+  if (method === 'DELETE' && id && !action) {
+    requireCadResultSave(user);
+    const entry = requiredRow(rows, 'id', id);
+    if (entry.taskId || entry.status === 'published' || db.tasks?.some(task => task.analysisResultId === entry.id)) {
+      throw conflict('CAD_ARCHIVE_IN_USE', '已发布或被工艺任务引用的档案无法删除。');
+    }
+    // Retain the sequence number so future saves cannot reuse a deleted version.
+    const { ownerId, jobId, lineageId, version } = entry;
+    archives[archives.indexOf(entry)] = { id, ownerId, jobId, lineageId, version, deletedAt: localTime() };
+    return { id };
+  }
   if (method !== 'POST' || !id || action !== 'publish') {
     throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作。');
   }
