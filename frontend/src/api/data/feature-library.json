@@ -707,7 +707,7 @@
     "conditions": [
       {
         "title": "共享边界",
-        "description": "扁位平面与同一外圆及两端边界面共享边。"
+        "description": "扁位平面与同一外圆及两端边界面共享边，边界顶点须位于参考外圆包络以内或其边界上。"
       }
     ],
     "outputs": [
@@ -742,7 +742,7 @@
         "unit": "mm"
       }
     ],
-    "samples": "P01 验证两处长 25 mm 的扁位，P05 验证两处长 15 mm 的扁位，对边距均为 24 mm。",
+    "samples": "P01 验证两处长 25 mm 的扁位，P05 验证两处长 15 mm 的扁位，对边距均为 24 mm。601.stp 的凸肋侧壁用于排除对照。",
     "enabled": true
   },
   "SHAFT_CHAMFER": {

@@ -133,7 +133,9 @@ const adaptedRows = (db, area, user) => visibleCatalogRows(db, area, user).map(r
 export function searchVisibleCatalog(db, area, query, user, { forAgent = false } = {}) {
   requireAction(user, catalogReadActions[area]);
   const rows = adaptedRows(db, area, user);
-  return searchCatalog(area, forAgent ? rows.filter(row => row.scope !== '个人级') : rows, query);
+  const evidence = row => row.scope !== '个人级' && (area === 'resources'
+    || !['待审核', '待核对', '草稿', '已退回'].includes(row.status));
+  return searchCatalog(area, forAgent ? rows.filter(evidence) : rows, query);
 }
 
 export function countVisibleCatalog(db, area, filters, user) {

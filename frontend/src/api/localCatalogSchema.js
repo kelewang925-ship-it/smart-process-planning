@@ -1,6 +1,6 @@
 import { LocalApiError, localTime, requireAction } from './demoTransport.js';
 import { actionTypes, availabilityLabels, defaultCatalogCategories, featureCode, knowledgeTableByCategory,
-  recordLevelLabels, resourceTemplate, reviewLabels } from './catalogSchema.js';
+  incompatibleResourceFields, recordLevelLabels, resourceTemplate, reviewLabels } from './catalogSchema.js';
 
 export const catalogError = message => new LocalApiError(422, 'INVALID_CATALOG_RECORD', message);
 export const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -187,6 +187,7 @@ const resourceTextFields = ['name', 'resourceCode', 'model', 'spec', 'specificat
 
 export function prepareResource(db, data, current, user, { importing = false, pendingIds = new Set() } = {}) {
   objectOrError(data, '资源');
+  if (data.kind != null && typeof data.kind !== 'string') throw catalogError('原资源类别须为文本');
   const id = current?.id ?? data.id;
   const previous = current && adaptCatalogRecord('resources', current);
   const categoryCode = Object.hasOwn(data, 'categoryCode') ? data.categoryCode
@@ -201,12 +202,13 @@ export function prepareResource(db, data, current, user, { importing = false, pe
   if (data.attributes !== undefined) objectOrError(data.attributes, '资源属性');
   const schemaVersion = typeChanged || data.upgradeTemplate === true ? type?.schemaVersion ?? 1 : previous.schemaVersion;
   const template = resourceTemplate(definitions, categoryCode, typeCode, schemaVersion);
+  const incompatible = previous ? incompatibleResourceFields(
+    resourceTemplate(definitions, previous.categoryCode, previous.typeCode, previous.schemaVersion), template,
+  ) : [];
   if (data.units !== undefined && (!isObject(data.units) || Object.entries(data.units).some(([key, unit]) =>
     !template.some(field => field.key === key && field.unit === unit)))) throw catalogError('字段单位与分类模板不一致');
   const attributes = typeChanged ? { ...data.attributes } : { ...previous.attributes, ...data.attributes };
-  if (data.upgradeTemplate === true) for (const key of Object.keys(attributes)) {
-    if (!template.some(field => field.key === key) && !Object.hasOwn(data.attributes ?? {}, key)) delete attributes[key];
-  }
+  if (data.upgradeTemplate === true) for (const key of incompatible) if (!Object.hasOwn(data.attributes ?? {}, key)) delete attributes[key];
   if (Object.keys(data.attributes ?? {}).some(key => !template.some(field => field.key === key))) throw catalogError('属性包含当前分类模板未定义的字段');
   for (const field of template) {
     const required = field.required || Boolean(field.requiredWhen && attributes[field.requiredWhen.key] === field.requiredWhen.equals);
@@ -234,21 +236,34 @@ export function prepareResource(db, data, current, user, { importing = false, pe
     record[key] = Object.hasOwn(data, key) ? data[key] : previous?.[key] ?? [];
     if (!Array.isArray(record[key])) throw catalogError(`${key} 须为数组`);
   }
+  const newEvidence = Object.hasOwn(data, 'verifiedCapabilities') && JSON.stringify(data.verifiedCapabilities) !== JSON.stringify(previous?.verifiedCapabilities);
+  if (previous && (typeChanged || incompatible.length) && !newEvidence) record.verifiedCapabilities = [];
   for (const key of ['sourceRefs', 'attachments']) if (record[key].some(ref => !hasText(ref) && (!isObject(ref) || !hasText(ref.id) && !hasText(ref.url)))) throw catalogError(`${key} 包含无效引用`);
   const checkRef = ref => hasText(ref) && ref !== id && (db.resources.some(row => row.id === ref) || pendingIds.has(ref));
   if (record.compatibilityRefs.some(ref => !isObject(ref) || !checkRef(ref.resourceId)
     || (ref.sourceRef != null && !hasText(ref.sourceRef)) || (ref.conditions != null && !isObject(ref.conditions)))) {
     throw catalogError('配套资源引用不存在、自引用或依据、条件格式无效');
   }
-  for (const evidence of record.verifiedCapabilities) {
+  record.verifiedCapabilities = record.verifiedCapabilities.map(evidence => {
     if (!isObject(evidence) || !hasText(evidence.sourceRef) || !isObject(evidence.specification)
       || !['matched', 'not_matched', 'needs_review'].includes(evidence.result)
       || ['featureCodes', 'methodCodes', 'materialCodes', 'requirementIds', 'resourceIds'].some(key => evidence[key] != null && !validCodes(evidence[key]))
       || (evidence.resourceIds ?? []).some(ref => !checkRef(ref)) || (evidence.validUntil != null && !date(evidence.validUntil))
+      || (evidence.resourceVersions != null && (!isObject(evidence.resourceVersions) || Object.entries(evidence.resourceVersions).some(([ref, number]) =>
+        !evidence.resourceIds?.includes(ref) || !Number.isInteger(number) || number < 1 || ![
+          ...db.resources.filter(resource => resource.id === ref).map(resource => resource.version ?? 1),
+          ...(db['resource-versions'] ?? []).filter(resource => resource.id === ref).map(resource => resource.version),
+          ...(pendingIds.has(ref) ? [1] : []),
+        ].includes(number))))
       || Object.entries(evidence.specification).some(([key, value]) => !template.some(field => field.key === key && validateAttribute(field, value)))) {
       throw catalogError('能力记录须填写验证结果、适用规格及依据，关联资源必须存在');
     }
-  }
+    if (!newEvidence || !evidence.resourceIds?.length) return evidence;
+    const resourceVersions = Object.fromEntries(evidence.resourceIds.map(ref => [ref,
+      evidence.resourceVersions?.[ref] ?? db.resources.find(resource => resource.id === ref)?.version ?? 1,
+    ]));
+    return { ...evidence, resourceVersions };
+  });
   if (importing && record.reviewStatus === 'approved') throw catalogError('导入记录须由维护人员审核');
   if (record.reviewStatus === 'approved' && (data.reviewStatus === 'approved' || !previous || previous.reviewStatus !== 'approved')) {
     requireAction(user, 'settings.write');

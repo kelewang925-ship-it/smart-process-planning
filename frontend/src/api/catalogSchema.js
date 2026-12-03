@@ -10,6 +10,20 @@ const rules = [
   '表面粗糙度规则', '基准选择规则', '装夹方式规则', '工序顺序规则', '特征关联规则',
   '工序合并规则', '工序拆分规则', '热处理规则', '表面处理规则', '加工余量规则', '资源匹配规则', '检验规则', '工艺完整性规则',
 ];
+const knowledgeDescriptions = [
+  '各类加工特征的制造特点', '车削、铣削、钻削、磨削、镗削等加工方法', '材料加工性能及注意事项', '加工方法可经济达到的精度范围',
+  '加工方法与表面粗糙度的关系', '棒料、锻件、铸件等的适用场景', '粗加工、半精加工和精加工余量', '粗基准、精基准与定位原则',
+  '卡盘、顶尖、中心架及专用夹具等的装夹知识', '调质、淬火、回火、去应力等热处理知识', '镀铬、发黑、喷涂等表面处理知识',
+  '刀具类型、材料及适用范围', '尺寸、形位公差和粗糙度检验', '国家标准、行业标准及厂内规范', '轴类和活塞杆类历史工艺',
+  '变形、振动、薄壁和深孔等加工风险', '厂内术语、工序名称和加工方法编码', '切削速度、进给量等参数参考数据',
+];
+const ruleDescriptions = [
+  '判断轴类零件及其子类', '根据材料、结构及批量选择毛坯', '根据特征及制造要求选择加工方法', '划分粗加工、半精加工和精加工阶段',
+  '根据尺寸和公差筛选加工方法', '根据粗糙度筛选加工方法', '确定加工定位基准', '确定定位及装夹方式',
+  '基准先行、先粗后精等工序顺序约束', '处理同轴孔、交叉孔及关联表面', '按装夹、设备及加工方向合并工序', '按精度、热处理及装夹变化拆分工序',
+  '热处理与机械加工的顺序关系', '表面处理前后的加工及检验', '分配各阶段加工余量', '校验加工方法与设备、刀具及工装夹具的能力和兼容性',
+  '确定检验项目、时机、方法及量具适用性', '检查工序遗漏、顺序冲突与制造要求覆盖情况',
+];
 export const availabilityLabels = { available: '可用', unavailable: '停用', maintenance: '维护中', retired: '报废', unknown: '待核' };
 export const reviewLabels = { draft: '草稿', pending: '待审核', approved: '已审核', rejected: '已退回' };
 export const recordLevelLabels = { asset: '单台／单件', model: '型号／规格', stock: '库存规格' };
@@ -73,12 +87,15 @@ const resourceTypes = {
 const base = (catalog, code, name, sortOrder, parentCode = null, fieldDefinitions = []) => ({
   catalog, code, name, parentCode, fieldDefinitions, sortOrder, description: '', enabled: true, schemaVersion: 1, reviewStatus: 'approved',
 });
-const numbered = (area, prefix, names) => names.map((name, index) => base(area, `${prefix}${String(index + 1).padStart(2, '0')}`, name, index + 1));
+const numbered = (area, prefix, names, descriptions) => names.map((name, index) => ({
+  ...base(area, `${prefix}${String(index + 1).padStart(2, '0')}`, name, index + 1), description: descriptions[index],
+}));
+const resourceDescriptions = { EQ: '执行加工、处理及辅助作业', CT: '完成材料去除及加工', FX: '工件定位、支承、夹紧及工序辅助', MG: '测量尺寸、形位公差和表面质量' };
 export const defaultCatalogCategories = {
-  knowledge: numbered('knowledge', 'K', knowledge),
-  rules: numbered('rules', 'R', rules),
+  knowledge: numbered('knowledge', 'K', knowledge, knowledgeDescriptions),
+  rules: numbered('rules', 'R', rules, ruleDescriptions),
   resources: Object.entries({ EQ: '设备', CT: '刀具', FX: '工装夹具', MG: '量具' }).flatMap(([code, name], index) => [
-    base('resources', code, name, index + 1, null, resourceFields[code]),
+    { ...base('resources', code, name, index + 1, null, resourceFields[code]), description: resourceDescriptions[code] },
     ...resourceTypes[code].map(([suffix, label, fields], position) => base('resources', `${code}-${suffix}`, label, position + 1, code, fields)),
   ]),
 };
@@ -89,6 +106,11 @@ export function resourceTemplate(categories, categoryCode, typeCode, schemaVersi
   const version = type && schemaVersion && schemaVersion !== type.schemaVersion
     ? type.versions?.find(item => item.schemaVersion === schemaVersion) ?? type : type;
   return [...(parent?.fieldDefinitions ?? []), ...(version?.fieldDefinitions ?? [])];
+}
+
+export function incompatibleResourceFields(previous, next) {
+  return previous.filter(field => !next.some(item => item.key === field.key && item.type === field.type && item.unit === field.unit))
+    .map(field => field.key);
 }
 
 export const knowledgeTableByCategory = {

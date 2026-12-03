@@ -1,211 +1,4714 @@
 [
   {
-    "id": "K-104",
-    "title": "精加工后独立检验的适用条件",
-    "table": "检验与质量",
-    "scope": "场景级",
-    "scene": "航空装配",
-    "source": "GY-2026-014 · 路线决策",
-    "status": "生效",
-    "updatedAt": "11-28",
-    "content": "当零件用于航空装配且存在配合面时，精加工后应设置独立检验工序；检验项覆盖配合尺寸与表面粗糙度，量具按精度选择。",
-    "parts": "非回转体活塞杆",
-    "refs": [
-      "决策 D-18",
-      "规则 R-018"
-    ],
-    "usedCount": 6,
-    "conditions": {
-      "grade": "40Cr / 45",
-      "operation": "40 精车",
-      "sizeBand": "D≤50"
-    },
-    "effectiveFrom": "2026-03-01",
-    "effectiveTo": "",
-    "caseType": "正面",
-    "counterExample": "GY-2026-007 中薄壁段精车后直接并入终检，让刀量 0.04 mm 未被拦截，返修 2 件。",
-    "replacedBy": ""
-  },
-  {
-    "id": "K-107",
-    "title": "键槽加工的刀具与切削参数选择",
-    "table": "工艺路线",
-    "scope": "企业级",
-    "scene": "通用",
-    "source": "演示工艺规程 §3.2",
-    "status": "生效",
-    "updatedAt": "11-26",
-    "content": "8N9 键槽采用 φ8 键槽立铣刀一次成型，转速 900 r/min、进给 60 mm/min；深度大于 4 mm 时分两次进刀。",
-    "parts": "非回转体活塞杆",
-    "refs": [
-      "规程 §3.2"
-    ],
-    "usedCount": 11,
-    "conditions": {
-      "grade": "40Cr",
-      "operation": "50 铣键槽",
-      "sizeBand": "槽宽 6-10"
-    },
-    "effectiveFrom": "2026-04-15",
-    "effectiveTo": "",
-    "caseType": "正面",
-    "counterExample": "按键槽立铣刀上限 0.15 mm/r 加工 40Cr 调质件，刀具寿命由 45 min 降到 22 min。",
-    "replacedBy": ""
-  },
-  {
-    "id": "K-103",
-    "title": "工序变更后的路线复核记录要求",
-    "table": "工艺路线",
-    "scope": "企业级",
-    "scene": "通用",
-    "source": "演示作业说明 §1.3",
-    "status": "生效",
-    "updatedAt": "11-24",
-    "content": "工序、顺序或关键要求变化时，保留原确认修订并生成候选复核；确认记录需包含变化原因与影响节点。",
-    "parts": "通用",
-    "refs": [
-      "作业说明 §1.3"
-    ],
-    "usedCount": 9,
-    "conditions": {
-      "grade": "不限",
-      "operation": "路线变更",
-      "sizeBand": "—"
-    },
-    "effectiveFrom": "2026-02-10",
-    "effectiveTo": "",
-    "caseType": "正面",
-    "counterExample": "",
-    "replacedBy": ""
-  },
-  {
-    "id": "K-112",
-    "title": "缺项补录须引用原始技术条件",
+    "id": "K-V31-FEATURE-06",
+    "title": "外圆的制造域与定位属性",
+    "categoryCode": "K01",
     "table": "特征分析",
     "scope": "企业级",
-    "scene": "通用",
-    "source": "演示作业说明 §2.2",
-    "status": "生效",
-    "updatedAt": "11-22",
-    "content": "补录材料牌号、公差等技术条件时，应引用图纸或技术文件的具体字段，不得依据经验推定。",
-    "parts": "通用",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A6:F6",
+    "content": "工作簿特征：外圆\n制造表面域：outer\n定位特征：否\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
     "refs": [
-      "作业说明 §2.2"
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
     ],
-    "usedCount": 14,
-    "conditions": {
-      "grade": "不限",
-      "operation": "特征补录",
-      "sizeBand": "—"
-    },
-    "effectiveFrom": "2026-05-06",
-    "effectiveTo": "",
-    "caseType": "正面",
-    "counterExample": "",
-    "replacedBy": ""
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 6,
+        "cells": {
+          "A": 1,
+          "B": "外圆",
+          "C": "外圆",
+          "D": "outer",
+          "E": "否",
+          "F": "否"
+        }
+      }
+    ],
+    "applicableFeatureCodes": [
+      "SHAFT_EXTERNAL_CYLINDER"
+    ],
+    "facts": {
+      "featureName": "外圆",
+      "manufacturingDomain": "outer",
+      "locatingFeature": false,
+      "cavityFeature": false
+    }
   },
   {
-    "id": "K-115",
-    "title": "量具按规格选用的确认方式",
+    "id": "K-V31-FEATURE-07",
+    "title": "端面的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A7:F7",
+    "content": "工作簿特征：端面\n制造表面域：outer\n定位特征：否\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 7,
+        "cells": {
+          "A": 2,
+          "B": "端面",
+          "C": "端面",
+          "D": "outer",
+          "E": "否",
+          "F": "否"
+        }
+      }
+    ],
+    "applicableFeatureCodes": [
+      "SHAFT_FACE"
+    ],
+    "facts": {
+      "featureName": "端面",
+      "manufacturingDomain": "outer",
+      "locatingFeature": false,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-08",
+    "title": "倒角的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A8:F8",
+    "content": "工作簿特征：倒角\n制造表面域：outer\n定位特征：否\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 8,
+        "cells": {
+          "A": 3,
+          "B": "倒角",
+          "C": "倒角",
+          "D": "outer",
+          "E": "否",
+          "F": "否"
+        }
+      }
+    ],
+    "facts": {
+      "featureName": "倒角",
+      "manufacturingDomain": "outer",
+      "locatingFeature": false,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-09",
+    "title": "退刀槽的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A9:F9",
+    "content": "工作簿特征：退刀槽\n制造表面域：outer\n定位特征：否\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 9,
+        "cells": {
+          "A": 4,
+          "B": "退刀槽",
+          "C": "退刀槽",
+          "D": "outer",
+          "E": "否",
+          "F": "否"
+        }
+      }
+    ],
+    "applicableFeatureCodes": [
+      "SHAFT_UNDERCUT_CANDIDATE"
+    ],
+    "facts": {
+      "featureName": "退刀槽",
+      "manufacturingDomain": "outer",
+      "locatingFeature": false,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-10",
+    "title": "旋转槽的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A10:F10",
+    "content": "工作簿特征：旋转槽\n制造表面域：outer\n定位特征：否\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 10,
+        "cells": {
+          "A": 5,
+          "B": "旋转槽",
+          "C": "旋转槽",
+          "D": "outer",
+          "E": "否",
+          "F": "否"
+        }
+      }
+    ],
+    "applicableFeatureCodes": [
+      "SHAFT_RING_GROOVE"
+    ],
+    "facts": {
+      "featureName": "旋转槽",
+      "manufacturingDomain": "outer",
+      "locatingFeature": false,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-11",
+    "title": "锥面的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A11:F11",
+    "content": "工作簿特征：锥面\n制造表面域：outer\n定位特征：否\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 11,
+        "cells": {
+          "A": 6,
+          "B": "锥面",
+          "C": "锥面",
+          "D": "outer",
+          "E": "否",
+          "F": "否"
+        }
+      }
+    ],
+    "facts": {
+      "featureName": "锥面",
+      "manufacturingDomain": "outer",
+      "locatingFeature": false,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-12",
+    "title": "凹槽的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A12:F12",
+    "content": "工作簿特征：凹槽\n制造表面域：outer\n定位特征：否\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 12,
+        "cells": {
+          "A": 7,
+          "B": "凹槽",
+          "C": "凹槽",
+          "D": "outer",
+          "E": "否",
+          "F": "否"
+        }
+      }
+    ],
+    "facts": {
+      "featureName": "凹槽",
+      "manufacturingDomain": "outer",
+      "locatingFeature": false,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-13",
+    "title": "键槽的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A13:F13",
+    "content": "工作簿特征：键槽\n制造表面域：outer\n定位特征：否\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 13,
+        "cells": {
+          "A": 8,
+          "B": "键槽",
+          "C": "键槽",
+          "D": "outer",
+          "E": "否",
+          "F": "否"
+        }
+      }
+    ],
+    "facts": {
+      "featureName": "键槽",
+      "manufacturingDomain": "outer",
+      "locatingFeature": false,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-14",
+    "title": "外螺纹的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A14:F14",
+    "content": "工作簿特征：外螺纹\n制造表面域：outer\n定位特征：否\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 14,
+        "cells": {
+          "A": 9,
+          "B": "外螺纹",
+          "C": "外螺纹",
+          "D": "outer",
+          "E": "否",
+          "F": "否"
+        }
+      }
+    ],
+    "applicableFeatureCodes": [
+      "SHAFT_EXTERNAL_THREAD"
+    ],
+    "facts": {
+      "featureName": "外螺纹",
+      "manufacturingDomain": "outer",
+      "locatingFeature": false,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-15",
+    "title": "孔的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A15:F15",
+    "content": "工作簿特征：孔\n制造表面域：inner\n定位特征：否\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 15,
+        "cells": {
+          "A": 10,
+          "B": "孔",
+          "C": "孔",
+          "D": "inner",
+          "E": "否",
+          "F": "否"
+        }
+      }
+    ],
+    "facts": {
+      "featureName": "孔",
+      "manufacturingDomain": "inner",
+      "locatingFeature": false,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-16",
+    "title": "内孔的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A16:F16",
+    "content": "工作簿特征：内孔\n制造表面域：inner\n定位特征：否\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 16,
+        "cells": {
+          "A": 11,
+          "B": "内孔",
+          "C": "内孔",
+          "D": "inner",
+          "E": "否",
+          "F": "否"
+        }
+      }
+    ],
+    "facts": {
+      "featureName": "内孔",
+      "manufacturingDomain": "inner",
+      "locatingFeature": false,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-17",
+    "title": "内螺纹的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A17:F17",
+    "content": "工作簿特征：内螺纹\n制造表面域：inner\n定位特征：否\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 17,
+        "cells": {
+          "A": 12,
+          "B": "内螺纹",
+          "C": "内螺纹",
+          "D": "inner",
+          "E": "否",
+          "F": "否"
+        }
+      }
+    ],
+    "applicableFeatureCodes": [
+      "SHAFT_INTERNAL_THREAD"
+    ],
+    "facts": {
+      "featureName": "内螺纹",
+      "manufacturingDomain": "inner",
+      "locatingFeature": false,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-18",
+    "title": "内锥面的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A18:F18",
+    "content": "工作簿特征：内锥面\n制造表面域：inner\n定位特征：否\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 18,
+        "cells": {
+          "A": 13,
+          "B": "内锥面",
+          "C": "内锥面",
+          "D": "inner",
+          "E": "否",
+          "F": "否"
+        }
+      }
+    ],
+    "applicableFeatureCodes": [
+      "SHAFT_INTERNAL_TAPERED_HOLE"
+    ],
+    "facts": {
+      "featureName": "内锥面",
+      "manufacturingDomain": "inner",
+      "locatingFeature": false,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-19",
+    "title": "内圆的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A19:F19",
+    "content": "工作簿特征：内圆\n制造表面域：inner\n定位特征：否\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 19,
+        "cells": {
+          "A": 14,
+          "B": "内圆",
+          "C": "内圆",
+          "D": "inner",
+          "E": "否",
+          "F": "否"
+        }
+      }
+    ],
+    "facts": {
+      "featureName": "内圆",
+      "manufacturingDomain": "inner",
+      "locatingFeature": false,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-20",
+    "title": "内腔的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A20:F20",
+    "content": "工作簿特征：内腔\n制造表面域：inner\n定位特征：否\n腔体特征：是",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 20,
+        "cells": {
+          "A": 15,
+          "B": "内腔",
+          "C": "内腔",
+          "D": "inner",
+          "E": "否",
+          "F": "是"
+        }
+      }
+    ],
+    "facts": {
+      "featureName": "内腔",
+      "manufacturingDomain": "inner",
+      "locatingFeature": false,
+      "cavityFeature": true
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-21",
+    "title": "型腔的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A21:F21",
+    "content": "工作簿特征：型腔\n制造表面域：inner\n定位特征：否\n腔体特征：是",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 21,
+        "cells": {
+          "A": 16,
+          "B": "型腔",
+          "C": "型腔",
+          "D": "inner",
+          "E": "否",
+          "F": "是"
+        }
+      }
+    ],
+    "facts": {
+      "featureName": "型腔",
+      "manufacturingDomain": "inner",
+      "locatingFeature": false,
+      "cavityFeature": true
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-22",
+    "title": "贯通内腔的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A22:F22",
+    "content": "工作簿特征：贯通内腔\n制造表面域：inner\n定位特征：否\n腔体特征：是",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 22,
+        "cells": {
+          "A": 17,
+          "B": "贯通内腔",
+          "C": "贯通内腔",
+          "D": "inner",
+          "E": "否",
+          "F": "是"
+        }
+      }
+    ],
+    "facts": {
+      "featureName": "贯通内腔",
+      "manufacturingDomain": "inner",
+      "locatingFeature": false,
+      "cavityFeature": true
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-23",
+    "title": "开放型腔的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A23:F23",
+    "content": "工作簿特征：开放型腔\n制造表面域：inner\n定位特征：否\n腔体特征：是",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 23,
+        "cells": {
+          "A": 18,
+          "B": "开放型腔",
+          "C": "开放型腔",
+          "D": "inner",
+          "E": "否",
+          "F": "是"
+        }
+      }
+    ],
+    "facts": {
+      "featureName": "开放型腔",
+      "manufacturingDomain": "inner",
+      "locatingFeature": false,
+      "cavityFeature": true
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-24",
+    "title": "中心孔的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A24:F24",
+    "content": "工作簿特征：中心孔\n制造表面域：locating\n定位特征：是\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 24,
+        "cells": {
+          "A": 19,
+          "B": "中心孔",
+          "C": "中心孔",
+          "D": "locating",
+          "E": "是",
+          "F": "否"
+        }
+      }
+    ],
+    "facts": {
+      "featureName": "中心孔",
+      "manufacturingDomain": "locating",
+      "locatingFeature": true,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-25",
+    "title": "基准孔的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A25:F25",
+    "content": "工作簿特征：基准孔\n制造表面域：locating\n定位特征：是\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 25,
+        "cells": {
+          "A": 20,
+          "B": "基准孔",
+          "C": "基准孔",
+          "D": "locating",
+          "E": "是",
+          "F": "否"
+        }
+      }
+    ],
+    "facts": {
+      "featureName": "基准孔",
+      "manufacturingDomain": "locating",
+      "locatingFeature": true,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-26",
+    "title": "定位孔的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A26:F26",
+    "content": "工作簿特征：定位孔\n制造表面域：locating\n定位特征：是\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 26,
+        "cells": {
+          "A": 21,
+          "B": "定位孔",
+          "C": "定位孔",
+          "D": "locating",
+          "E": "是",
+          "F": "否"
+        }
+      }
+    ],
+    "facts": {
+      "featureName": "定位孔",
+      "manufacturingDomain": "locating",
+      "locatingFeature": true,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-27",
+    "title": "基准面的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A27:F27",
+    "content": "工作簿特征：基准面\n制造表面域：locating\n定位特征：是\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 27,
+        "cells": {
+          "A": 22,
+          "B": "基准面",
+          "C": "基准面",
+          "D": "locating",
+          "E": "是",
+          "F": "否"
+        }
+      }
+    ],
+    "facts": {
+      "featureName": "基准面",
+      "manufacturingDomain": "locating",
+      "locatingFeature": true,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-FEATURE-28",
+    "title": "定位面的制造域与定位属性",
+    "categoryCode": "K01",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!A28:F28",
+    "content": "工作簿特征：定位面\n制造表面域：locating\n定位特征：是\n腔体特征：否",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 28,
+        "cells": {
+          "A": 23,
+          "B": "定位面",
+          "C": "定位面",
+          "D": "locating",
+          "E": "是",
+          "F": "否"
+        }
+      }
+    ],
+    "facts": {
+      "featureName": "定位面",
+      "manufacturingDomain": "locating",
+      "locatingFeature": true,
+      "cavityFeature": false
+    }
+  },
+  {
+    "id": "K-V31-METHOD-BORE",
+    "title": "轴类孔加工方法候选",
+    "categoryCode": "K02",
+    "table": "工艺路线",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P0-03!D22:AN22、P0-03!D25:AN25、P0-09!D15:D15、P0-09!D17:D17、P0-09!D18:D18、P0-09!D19:D19",
+    "content": "工作簿列出钻、扩、铰、镗、内磨、珩磨与研磨等候选，并区分轴向孔和非轴向孔。孔径 10 mm 的分段、长径比和精度边界仍待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "P0-03 轴类特征加工方法规则",
+        "row": 22,
+        "cells": {
+          "D": "174轴类样本中的孔特征采用钻孔（钻孔精度：IT12，扩孔精度：IT11，铰孔：IT8,铰孔10mm以下的孔，镗孔：长径比小于5，IT7，适用于10mm以上，镗孔精度较高IT6的先钻扩角或镗、内磨、再加珩磨或研磨）。适用于通用轴类默认场景，材料未限定。\n端面的60°只是A\\B类顶尖，车工采用中心钻加工\n非轴向孔的精度与上面一样，采用钳工（不能镗孔）或铣加工",
+          "AN": "钻孔"
+        },
+        "redCells": [
+          "D22"
+        ]
+      },
+      {
+        "sheet": "P0-03 轴类特征加工方法规则",
+        "row": 25,
+        "cells": {
+          "D": "174轴类样本中的中心孔特征采用钻中心孔。适用于通用轴类默认场景，材料未限定。\n轴向中心孔采用车工钻",
+          "AN": "钻中心孔"
+        },
+        "redCells": [
+          "D25"
+        ]
+      },
+      {
+        "sheet": "P0-09 轴类工步拆分规则",
+        "row": 15,
+        "cells": {
+          "D": "卧式内磨在“一夹一支”下加工内孔，步骤为：\n(1) 找正基准外圆，不大于形位公差的1/3；\n (2) 内孔特征磨削加工；\n (3) 按需磨削相接端面（底端面垂直度在一丝以内）。。"
+        },
+        "redCells": [
+          "D15"
+        ],
+        "strikeCells": [
+          "D15"
+        ],
+        "struckText": {
+          "D15": [
+            "\n (3) ",
+            "按需磨削相接端面（底端面垂直度在一丝以内）。。"
+          ]
+        }
+      },
+      {
+        "sheet": "P0-09 轴类工步拆分规则",
+        "row": 17,
+        "cells": {
+          "D": "研磨在“未指定装夹”下加工内孔，步骤为：\n(1) 按需对内孔精磨 研磨XX内孔，通常孔径≤30mm、IT6、Ra0.4。。"
+        },
+        "redCells": [
+          "D17"
+        ],
+        "strikeCells": [
+          "D17"
+        ],
+        "struckText": {
+          "D17": [
+            "按需对内孔精磨 "
+          ]
+        }
+      },
+      {
+        "sheet": "P0-09 轴类工步拆分规则",
+        "row": 18,
+        "cells": {
+          "D": "卧珩磨在“未指定装夹”下加工内孔，步骤为：\n(1) 按需对内孔精磨 珩磨XX内孔，通常孔径> ≤30mm、IT6、Ra0.4。。"
+        },
+        "redCells": [
+          "D18"
+        ],
+        "strikeCells": [
+          "D18"
+        ],
+        "struckText": {
+          "D18": [
+            "内孔精磨",
+            "> "
+          ]
+        }
+      },
+      {
+        "sheet": "P0-09 轴类工步拆分规则",
+        "row": 19,
+        "cells": {
+          "D": "立式珩磨在“组合夹具”下加工内孔，步骤为：\n(1) 按需对内孔精磨 珩磨XX内孔，通常孔径>30mm、IT6、Ra0.4。。"
+        },
+        "redCells": [
+          "D19"
+        ],
+        "strikeCells": [
+          "D19"
+        ],
+        "struckText": {
+          "D19": [
+            "内孔精磨"
+          ]
+        }
+      }
+    ],
+    "candidateMethods": [
+      "钻孔",
+      "扩孔",
+      "铰孔",
+      "镗孔",
+      "内磨",
+      "珩磨",
+      "研磨"
+    ]
+  },
+  {
+    "id": "K-V31-METHOD-LOCAL",
+    "title": "非回转面、槽和凸台加工方法候选",
+    "categoryCode": "K02",
+    "table": "工艺路线",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P0-03!D17:AN17、P0-03!D18:D18、P0-03!D19:AN19、P0-03!D27:D27",
+    "content": "工作簿将铣削、线切割、电火花及处理后磨削列入不同特征情形。槽所在表面、精度、刀具可达性和表面处理前后状态影响方法选择。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "P0-03 轴类特征加工方法规则",
+        "row": 17,
+        "cells": {
+          "D": "174轴类样本中的凹槽特征采用铣凹槽。适用于通用轴类默认场景，材料未限定。\n镀铬活塞杆端面槽之后，采用线切割加工（快丝和中丝）；精度IT8的方槽，采用线切割（慢丝），垂直于轴向的槽（也就是杆上面的槽）；\n其它槽采用电火花加工\n活塞头在中间的端面槽，槽底的过度R1.5以上的铣加工，",
+          "AN": "铣凹槽"
+        },
+        "redCells": [
+          "D17"
+        ]
+      },
+      {
+        "sheet": "P0-03 轴类特征加工方法规则",
+        "row": 18,
+        "cells": {
+          "D": "环槽以车为主，外环槽精度特别高（IT6,粗糙度0.4）时，采用刀磨"
+        },
+        "redCells": [
+          "D18"
+        ]
+      },
+      {
+        "sheet": "P0-03 轴类特征加工方法规则",
+        "row": 19,
+        "cells": {
+          "D": "非回转面加工方法以铣削为主，表面处理之后的面加工以磨削为主",
+          "AN": "钻偏心孔"
+        },
+        "redCells": [
+          "D19"
+        ]
+      },
+      {
+        "sheet": "P0-03 轴类特征加工方法规则",
+        "row": 27,
+        "cells": {
+          "D": "采用铣加工"
+        },
+        "redCells": [
+          "D27"
+        ]
+      }
+    ],
+    "applicableFeatureCodes": [
+      "SHAFT_RING_GROOVE"
+    ],
+    "candidateMethods": [
+      "铣削",
+      "线切割",
+      "电火花",
+      "磨削"
+    ]
+  },
+  {
+    "id": "K-V31-METHOD-OUTER",
+    "title": "轴类外圆加工方法候选",
+    "categoryCode": "K02",
+    "table": "工艺路线",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P0-03!D6:AN6、P0-03!D10:AN10、P0-03!D14:AN14、P0-03!D15:AN15、P0-03!D16:AN16",
+    "content": "工作簿列出粗车、半精车、精车，以及按材料、长径比和制造要求考虑的磨削等候选。具体路线需读取相应规则及图纸要求。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "P0-03 轴类特征加工方法规则",
+        "row": 6,
+        "cells": {
+          "D": "外圆在材料“不锈钢”，外圆直径在10-100mm且长度除以直径大于5；精度在“IT7”以下，粗糙度“0.8”以下，该外圆的加工路线为：粗车-半精车-精车-磨削。",
+          "AD": "外圆",
+          "AN": "粗车\n半精车\n精车\n磨削"
+        }
+      },
+      {
+        "sheet": "P0-03 轴类特征加工方法规则",
+        "row": 10,
+        "cells": {
+          "D": "轴类外圆在材料“不锈钢”、规格“直径10-100mm，长径比大于5”、精度“IT6”、粗糙度“0.8”时采用：粗车-半精车-精车-磨削-精磨。",
+          "AD": "外圆",
+          "AN": "粗车\n半精车\n精车\n磨削\n精磨"
+        }
+      },
+      {
+        "sheet": "P0-03 轴类特征加工方法规则",
+        "row": 14,
+        "cells": {
+          "D": "轴类外圆在材料“钛”、规格“直径10-100mm”、精度“IT7”、粗糙度“0.8”时采用：粗车-半精车-精车。",
+          "AD": "外圆",
+          "AN": "粗车\n半精车\n精车"
+        }
+      },
+      {
+        "sheet": "P0-03 轴类特征加工方法规则",
+        "row": 15,
+        "cells": {
+          "D": "轴类外圆在材料“铝合金”、规格“直径10-100mm”、精度“IT7”、粗糙度“0.8”时采用：粗车-半精车-精车。",
+          "AD": "外圆",
+          "AN": "粗车\n半精车\n精车"
+        }
+      },
+      {
+        "sheet": "P0-03 轴类特征加工方法规则",
+        "row": 16,
+        "cells": {
+          "D": "轴类外圆在材料“未限定”、规格“未限定”、精度“未限定”、粗糙度“未限定”时采用：粗车-半精车-精车。",
+          "AD": "外圆",
+          "AN": "粗车\n半精车\n精车"
+        }
+      }
+    ],
+    "applicableFeatureCodes": [
+      "SHAFT_EXTERNAL_CYLINDER"
+    ],
+    "candidateMethods": [
+      "粗车",
+      "半精车",
+      "精车",
+      "磨削"
+    ]
+  },
+  {
+    "id": "K-V31-MAT-006",
+    "title": "15-5PH",
+    "categoryCode": "K03",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-21!A6:M6",
+    "content": "材料牌号：15-5PH\n材料类别：沉淀硬化不锈钢\n力学性能原表记载：H900 时效状态下抗拉强度≥1310 MPa，硬度可达 HRC40-47\n热处理状态：H900\n来源说明：原文表1（第6-7页）第2行\n来源备注：由大模型根据牌号推理\n工作簿将部分材料信息标为大模型推理，力学性能及适用状态待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-21 轴类材料基础数据模板",
+        "row": 6,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-MATERIAL-001",
+          "D": "15-5PH",
+          "E": "15-5PH",
+          "F": "沉淀硬化不锈钢",
+          "H": "H900 时效状态下抗拉强度≥1310 MPa，硬度可达 HRC40-47",
+          "I": "H900",
+          "J": "由大模型根据牌号推理；\n在热处理之后、磨削之后要进行时效\n镀铬前、磨削后进行315°时效（12小时以内）\n镀铬后、磨削后进行190°时效（8小时以内）\n表面处理之前要进行去应力",
+          "K": "原文表1（第6-7页）第2行",
+          "L": "待审核",
+          "M": "由大模型根据牌号推理"
+        },
+        "redCells": [
+          "J6"
+        ]
+      }
+    ],
+    "facts": {
+      "materialGrade": "15-5PH",
+      "materialFamily": "沉淀硬化不锈钢",
+      "mechanicalProperties": "H900 时效状态下抗拉强度≥1310 MPa，硬度可达 HRC40-47",
+      "heatTreatmentState": "H900"
+    }
+  },
+  {
+    "id": "K-V31-MAT-007",
+    "title": "12CrNi3A",
+    "categoryCode": "K03",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-21!A7:L7",
+    "content": "材料牌号：12CrNi3A\n材料类别：高级优质合金结构钢\n执行标准原表记载：GB/T 3077、GJB1220A-2008、GJB 1951-1994（航空）\n力学性能原表记载：抗拉强度≥930MPa，屈服强度≥685MPa。‌‌ 伸长率≥11%，断面收缩率≥50%。‌‌‌\n来源说明：原文表1（第6-7页）第3行",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-21 轴类材料基础数据模板",
+        "row": 7,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-MATERIAL-002",
+          "D": "12CrNi3A",
+          "E": "12CrNi3A",
+          "F": "高级优质合金结构钢",
+          "G": "GB/T 3077、GJB1220A-2008、GJB 1951-1994（航空）",
+          "H": "抗拉强度≥930MPa，屈服强度≥685MPa。‌‌ 伸长率≥11%，断面收缩率≥50%。‌‌‌",
+          "J": "表面处理之前要进行去应力",
+          "K": "原文表1（第6-7页）第3行",
+          "L": "待审核"
+        },
+        "redCells": [
+          "J7"
+        ]
+      }
+    ],
+    "facts": {
+      "materialGrade": "12CrNi3A",
+      "materialFamily": "高级优质合金结构钢",
+      "standard": "GB/T 3077、GJB1220A-2008、GJB 1951-1994（航空）",
+      "mechanicalProperties": "抗拉强度≥930MPa，屈服强度≥685MPa。‌‌ 伸长率≥11%，断面收缩率≥50%。‌‌‌"
+    }
+  },
+  {
+    "id": "K-V31-MAT-008",
+    "title": "18Cr2Ni4WA",
+    "categoryCode": "K03",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-21!A8:L8",
+    "content": "材料牌号：18Cr2Ni4WA\n材料类别：合金结构钢\n执行标准原表记载：GB/T3077-2012 和GJB1951-94\n力学性能原表记载：力学性能：抗拉强度≥1180MPa，屈服强度≥835MPa，硬度≤269HB，渗碳后表面硬度达HRC58-63。\n来源说明：原文表1（第6-7页）第4行",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-21 轴类材料基础数据模板",
+        "row": 8,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-MATERIAL-003",
+          "D": "18Cr2Ni4WA",
+          "E": "18Cr2Ni4WA",
+          "F": "合金结构钢",
+          "G": "GB/T3077-2012 和GJB1951-94",
+          "H": "力学性能：抗拉强度≥1180MPa，屈服强度≥835MPa，硬度≤269HB，渗碳后表面硬度达HRC58-63。",
+          "J": "表面处理之前要进行去应力",
+          "K": "原文表1（第6-7页）第4行",
+          "L": "待审核"
+        },
+        "redCells": [
+          "J8"
+        ]
+      }
+    ],
+    "facts": {
+      "materialGrade": "18Cr2Ni4WA",
+      "materialFamily": "合金结构钢",
+      "standard": "GB/T3077-2012 和GJB1951-94",
+      "mechanicalProperties": "力学性能：抗拉强度≥1180MPa，屈服强度≥835MPa，硬度≤269HB，渗碳后表面硬度达HRC58-63。"
+    }
+  },
+  {
+    "id": "K-V31-MAT-009",
+    "title": "30CrMnSiA",
+    "categoryCode": "K03",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-21!E9:E9",
+    "content": "材料牌号：30CrMnSiA。\n材料类别、执行标准及性能数据待补。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-21 轴类材料基础数据模板",
+        "row": 9,
+        "cells": {
+          "E": "30CrMnSiA"
+        },
+        "redCells": [
+          "E9"
+        ]
+      }
+    ],
+    "facts": {
+      "materialGrade": "30CrMnSiA"
+    }
+  },
+  {
+    "id": "K-V31-MAT-010",
+    "title": "TC4",
+    "categoryCode": "K03",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-21!A10:J10",
+    "content": "材料牌号：TC4\n工作簿分组：钛合金\n关联事项：磨削、电加工与淬火余量建议见同表对应规则候选，需核对适用工艺。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-21 轴类材料基础数据模板",
+        "row": 10,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "D": "TC4",
+          "E": "TC4",
+          "J": "钛合金能不要磨尽量不要磨和电加工（线切割和电火花）\n在热处理（淬火）时，单边需要3mm以上余量"
+        },
+        "redCells": [
+          "J10"
+        ]
+      }
+    ],
+    "facts": {
+      "materialGrade": "TC4"
+    }
+  },
+  {
+    "id": "K-V31-MAT-011",
+    "title": "TC6",
+    "categoryCode": "K03",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-21!A11:J11",
+    "content": "材料牌号：TC6\n工作簿分组：钛合金\n关联事项：磨削、电加工与淬火余量建议见同表对应规则候选，需核对适用工艺。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-21 轴类材料基础数据模板",
+        "row": 11,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "D": "TC6",
+          "E": "TC6",
+          "J": "钛合金能不要磨尽量不要磨和电加工（线切割和电火花）\n在热处理（淬火）时，单边需要3mm以上余量"
+        },
+        "redCells": [
+          "J11"
+        ]
+      }
+    ],
+    "facts": {
+      "materialGrade": "TC6"
+    }
+  },
+  {
+    "id": "K-V31-MAT-012",
+    "title": "TC21 行材料归属待核",
+    "categoryCode": "K03",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-21!A12:J12",
+    "content": "表中记录名称为 TC21，牌号列为铝合金，适用说明同时出现钛合金和双重淬火。牌号、材料类别和说明的归属待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-21 轴类材料基础数据模板",
+        "row": 12,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "D": "TC21",
+          "E": "铝合金",
+          "J": "钛合金能不要磨尽量不要磨和电加工（线切割和电火花）\n在热处理（双重淬火）时，单边需要3mm以上余量；只去应力时，按正常执行"
+        },
+        "redCells": [
+          "J12"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "K-V31-MAT-013",
+    "title": "铝合金",
+    "categoryCode": "K03",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-21!A13:J13",
+    "content": "原表以铝合金分组记录，具体牌号未填。粗加工后的去应力时效说明与热处理规则关联，适用牌号需核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-21 轴类材料基础数据模板",
+        "row": 13,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "D": "铝合金",
+          "J": "在粗加工之后要进行去应力时效"
+        },
+        "redCells": [
+          "J13"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "K-V31-MAT-015",
+    "title": "1Cr11Ni2W2MoVA",
+    "categoryCode": "K03",
+    "table": "特征分析",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-21!A15:J15",
+    "content": "原表登记牌号 1Cr11Ni2W2MoVA，并标注由大模型根据牌号推理。抗拉强度、时效条件和镀层适用性需由材料及热处理人员复核。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-21 轴类材料基础数据模板",
+        "row": 15,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "D": "1Cr11Ni2W2MoVA",
+          "J": "由大模型根据牌号推理；\n镀铬之后，镀层厚度尽量薄\n通常抗拉强度≥1380MPa\n在热处理之后、磨削之后要进行时效进行140°时效（8小时以内）\n表面处理之前要进行去应力"
+        },
+        "redCells": [
+          "J15"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "K-V31-ACCURACY",
+    "title": "车削、内孔和磨削的精度参考口径",
+    "categoryCode": "K04",
+    "table": "检验与质量",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P0-03!D22:D22、P0-04!D6:AF6、P0-04!D8:AF8、P0-04!D14:AF14、P0-04!D16:AF16、P0-04!D21:AF21、P0-04!D22:AF22、P0-04!D25:D25、待明确问题!A10:D10、待明确问题!A11:D11",
+    "content": "加工余量表和特征方法表中的可达 IT 等级按工序及表面域记录。孔的钻、扩、铰、镗参考等级写在 P0-03 D22。标称或参考等级需再用机床、刀具、尺寸及实际验证条件核对，IT 等级比较方向见待明确问题。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "P0-03 轴类特征加工方法规则",
+        "row": 22,
+        "cells": {
+          "D": "174轴类样本中的孔特征采用钻孔（钻孔精度：IT12，扩孔精度：IT11，铰孔：IT8,铰孔10mm以下的孔，镗孔：长径比小于5，IT7，适用于10mm以上，镗孔精度较高IT6的先钻扩角或镗、内磨、再加珩磨或研磨）。适用于通用轴类默认场景，材料未限定。\n端面的60°只是A\\B类顶尖，车工采用中心钻加工\n非轴向孔的精度与上面一样，采用钳工（不能镗孔）或铣加工"
+        },
+        "redCells": [
+          "D22"
+        ]
+      },
+      {
+        "sheet": "P0-04 轴类加工余量规则",
+        "row": 6,
+        "cells": {
+          "D": "粗车的单边去除余量为“大于等于1mm”，可达精度为“IT12”。",
+          "AF": "IT12"
+        }
+      },
+      {
+        "sheet": "P0-04 轴类加工余量规则",
+        "row": 8,
+        "cells": {
+          "D": "精车的单边去除余量为“0.1-0.5”，可达精度为“IT7”。",
+          "AF": "IT7"
+        }
+      },
+      {
+        "sheet": "P0-04 轴类加工余量规则",
+        "row": 14,
+        "cells": {
+          "D": "粗磨的单边去除余量为“小于等于0.15 0.1-0.2”，可达精度为“IT7”。外圆基体",
+          "AF": "IT7"
+        },
+        "redCells": [
+          "D14"
+        ]
+      },
+      {
+        "sheet": "P0-04 轴类加工余量规则",
+        "row": 16,
+        "cells": {
+          "D": "精磨的单边去除余量为“小于等于0.02”，可达精度为“IT6”。外圆镀层\n精磨之后留余量小于等于0.003",
+          "AF": "IT6"
+        },
+        "redCells": [
+          "D16"
+        ]
+      },
+      {
+        "sheet": "P0-04 轴类加工余量规则",
+        "row": 21,
+        "cells": {
+          "D": "镗孔的单边去除余量为“大于等于0”，可达精度为“IT8”。设备：车床",
+          "AF": "IT8"
+        }
+      },
+      {
+        "sheet": "P0-04 轴类加工余量规则",
+        "row": 22,
+        "cells": {
+          "D": "镗孔的单边去除余量为“小于等于2 大于等于0”，可达精度为“IT8”。设备：加工中心",
+          "AF": "IT8"
+        },
+        "redCells": [
+          "D22"
+        ]
+      },
+      {
+        "sheet": "P0-04 轴类加工余量规则",
+        "row": 25,
+        "cells": {
+          "D": "余量大于等于0；精度IT11"
+        },
+        "redCells": [
+          "D25"
+        ]
+      },
+      {
+        "sheet": "待明确问题",
+        "row": 10,
+        "cells": {
+          "A": "Q05",
+          "C": "“内孔精度IT8以上”是指IT数值≤8还是≥8？",
+          "D": "原文表2"
+        }
+      },
+      {
+        "sheet": "待明确问题",
+        "row": 11,
+        "cells": {
+          "A": "Q06",
+          "C": "镗孔可达IT8是否表示可满足IT≤8的要求？",
+          "D": "批注3"
+        }
+      }
+    ]
+  },
+  {
+    "id": "K-V31-ROUGHNESS",
+    "title": "外圆和内孔粗糙度的工艺参考",
+    "categoryCode": "K05",
+    "table": "检验与质量",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P0-03!D7:AG7、P0-03!D10:AG10、P0-03!D18:D18、P0-09!D17:D17、P0-09!D18:D18、P0-09!D19:D19",
+    "content": "模板以 Ra 表达粗糙度。外圆方法表同时考虑材料、尺寸、IT 和 Ra，内孔珩磨／研磨工步还区分孔径及粗糙度。相同 Ra 目标下仍需分别核对形位、工艺阶段、设备和试切结果。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "P0-03 轴类特征加工方法规则",
+        "row": 7,
+        "cells": {
+          "D": "轴类外圆在材料“结构钢”、规格“直径10-100mm，长径比大于5”、精度“IT7”、粗糙度“0.8”时采用：粗车-半精车-精车-磨削。",
+          "AF": "IT7",
+          "AG": "0.8"
+        }
+      },
+      {
+        "sheet": "P0-03 轴类特征加工方法规则",
+        "row": 10,
+        "cells": {
+          "D": "轴类外圆在材料“不锈钢”、规格“直径10-100mm，长径比大于5”、精度“IT6”、粗糙度“0.8”时采用：粗车-半精车-精车-磨削-精磨。",
+          "AF": "IT6",
+          "AG": "0.8"
+        }
+      },
+      {
+        "sheet": "P0-03 轴类特征加工方法规则",
+        "row": 18,
+        "cells": {
+          "D": "环槽以车为主，外环槽精度特别高（IT6,粗糙度0.4）时，采用刀磨"
+        },
+        "redCells": [
+          "D18"
+        ]
+      },
+      {
+        "sheet": "P0-09 轴类工步拆分规则",
+        "row": 17,
+        "cells": {
+          "D": "研磨在“未指定装夹”下加工内孔，步骤为：\n(1) 按需对内孔精磨 研磨XX内孔，通常孔径≤30mm、IT6、Ra0.4。。"
+        },
+        "redCells": [
+          "D17"
+        ],
+        "strikeCells": [
+          "D17"
+        ],
+        "struckText": {
+          "D17": [
+            "按需对内孔精磨 "
+          ]
+        }
+      },
+      {
+        "sheet": "P0-09 轴类工步拆分规则",
+        "row": 18,
+        "cells": {
+          "D": "卧珩磨在“未指定装夹”下加工内孔，步骤为：\n(1) 按需对内孔精磨 珩磨XX内孔，通常孔径> ≤30mm、IT6、Ra0.4。。"
+        },
+        "redCells": [
+          "D18"
+        ],
+        "strikeCells": [
+          "D18"
+        ],
+        "struckText": {
+          "D18": [
+            "内孔精磨",
+            "> "
+          ]
+        }
+      },
+      {
+        "sheet": "P0-09 轴类工步拆分规则",
+        "row": 19,
+        "cells": {
+          "D": "立式珩磨在“组合夹具”下加工内孔，步骤为：\n(1) 按需对内孔精磨 珩磨XX内孔，通常孔径>30mm、IT6、Ra0.4。。"
+        },
+        "redCells": [
+          "D19"
+        ],
+        "strikeCells": [
+          "D19"
+        ],
+        "struckText": {
+          "D19": [
+            "内孔精磨"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "K-V31-STOCK",
+    "title": "轴类毛坯形式及下料尺寸口径",
+    "categoryCode": "K06",
+    "table": "工艺路线",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P1-13!D6:AP6、P1-13!D7:AL7、P1-13!D8:AL8",
+    "content": "模板区分棒料、板料、管料、锻件和半成品。下料尺寸表达涉及外径增量、长度增量及单边余量，管料、锻件和焊接组合另有特殊情形。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "P1-13 轴类下料与毛坯规则",
+        "row": 6,
+        "cells": {
+          "D": "常规下料位于首道工序；下料规格为：\n棒料（除钛合金）：最大直径+3-5mm，长度5-10mm；\n 棒料（钛合金）：最大直径+6-10mm，长度6-10mm； \n板料（铝合金）：单边3-5mm；2-4mm\n 管料：按特殊情况处理。",
+          "AK": "棒料",
+          "AL": "常规下料",
+          "AM": 3,
+          "AN": 5,
+          "AO": 5,
+          "AP": 10
+        },
+        "strikeCells": [
+          "D6"
+        ],
+        "struckText": {
+          "D6": [
+            "3-5mm"
+          ]
+        }
+      },
+      {
+        "sheet": "P1-13 轴类下料与毛坯规则",
+        "row": 7,
+        "cells": {
+          "D": "锻件下料位于首道工序；\n下料规格为：锻件：按特殊情况处理。",
+          "AK": "锻件",
+          "AL": "锻件下料"
+        }
+      },
+      {
+        "sheet": "P1-13 轴类下料与毛坯规则",
+        "row": 8,
+        "cells": {
+          "D": "半成品下料位于首道工序；\n下料规格为：焊接组合：按特殊情况处理。",
+          "AK": "半成品",
+          "AL": "半成品下料"
+        }
+      }
+    ]
+  },
+  {
+    "id": "K-V31-ALLOWANCE",
+    "title": "工序去除余量与工序后留量",
+    "categoryCode": "K07",
+    "table": "工艺路线",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P0-04!D7:AR7、P0-04!D10:AR10、P0-04!D11:AR11、P0-04!D14:AR14、P0-04!D17:AR17、P1-16!D6:D6",
+    "content": "工作簿的余量按工序、内外表面和基体／镀层分别记录。单边去除量、工序后留量和直径补偿需要分开表达。半精车、粗铣、精铣及部分磨削行的正文与结构化数值需核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "P0-04 轴类加工余量规则",
+        "row": 7,
+        "cells": {
+          "D": "半精车的单边去除余量为“0.5 0.2-1”，可达精度为“IT9”。",
+          "E": "半精车：0.5 0.2-1；IT9",
+          "AN": 0.5,
+          "AO": 1,
+          "AP": 0.75,
+          "AQ": "单边",
+          "AR": "mm"
+        },
+        "redCells": [
+          "D7"
+        ],
+        "strikeCells": [
+          "D7",
+          "E7"
+        ],
+        "struckText": {
+          "D7": [
+            "0.5 "
+          ],
+          "E7": [
+            "0.5 "
+          ]
+        }
+      },
+      {
+        "sheet": "P0-04 轴类加工余量规则",
+        "row": 10,
+        "cells": {
+          "D": "粗铣的单边去除余量为“大于等于2”，可达精度为“IT12”。",
+          "E": "粗铣：大于等于2  1；IT12",
+          "AN": 2,
+          "AQ": "单边",
+          "AR": "mm"
+        },
+        "redCells": [
+          "E10"
+        ],
+        "strikeCells": [
+          "E10"
+        ],
+        "struckText": {
+          "E10": [
+            "2"
+          ]
+        }
+      },
+      {
+        "sheet": "P0-04 轴类加工余量规则",
+        "row": 11,
+        "cells": {
+          "D": "精铣的单边去除余量为“小于2 0.5”，可达精度为“IT9”。",
+          "E": "精铣：小于2 0.5；IT9",
+          "AO": 2,
+          "AQ": "单边",
+          "AR": "mm"
+        },
+        "redCells": [
+          "D11",
+          "E11"
+        ],
+        "strikeCells": [
+          "D11"
+        ],
+        "struckText": {
+          "D11": [
+            "2"
+          ]
+        }
+      },
+      {
+        "sheet": "P0-04 轴类加工余量规则",
+        "row": 14,
+        "cells": {
+          "D": "粗磨的单边去除余量为“小于等于0.15 0.1-0.2”，可达精度为“IT7”。外圆基体",
+          "E": "粗磨：小于等于0.15  0.1-0.2；IT7",
+          "AO": 0.15,
+          "AQ": "单边",
+          "AR": "mm"
+        },
+        "redCells": [
+          "D14",
+          "E14"
+        ]
+      },
+      {
+        "sheet": "P0-04 轴类加工余量规则",
+        "row": 17,
+        "cells": {
+          "D": "粗磨的单边去除余量为“小于等于0.15 0.1-0.3”，可达精度为“IT7”。内孔基体",
+          "E": "粗磨：小于等于0.15；IT7",
+          "AO": 0.15,
+          "AQ": "单边",
+          "AR": "mm"
+        },
+        "redCells": [
+          "D17"
+        ]
+      },
+      {
+        "sheet": "P1-16 轴类尺寸链与误差预算规则",
+        "row": 6,
+        "cells": {
+          "D": "轴类车削链采用粗车、半精车和精车时，单边余量最小需求合计为1.60mm；若棒料下料仅提供1.50mm单边余量，存在0.10mm缺口，应阻断并回退。\n大于最终尺寸的1mm的，有冲突时，压缩顺序粗车、半精车，精车尽量不要压缩\n渗碳外圆，需要保证渗碳前≥1.5（强制要求）\n钛合金要淬火的余量要≥3mm（强制要求）"
+        },
+        "redCells": [
+          "D6"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "K-V31-COATING-EXAMPLE",
+    "title": "镀铬与镀镉的镀前尺寸算例",
+    "categoryCode": "K07",
+    "table": "工艺路线",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P1-16!D9:D9、P1-16!D10:D10、待明确问题!A19:D19、待明确问题!A20:D20、待明确问题!A21:D21",
+    "content": "以下是模板中的 φ20f7 镀前尺寸算例，源表中的尺寸和偏差需结合单边镀层厚度、图纸要求及后续磨削量复核。\n\nφ20f7(-0.02~-0.041) 标注：镀前尺寸标注；参考示例：\n镀薄铬：镀层厚度0.01-0.015（单边），镀前尺寸φ20(-0.05~-0.061)  \n镀厚铬：0.02-0.04（单边），镀前尺寸φ20（-0.07~-0.08），镀后加工尺寸保证在（-0.02~0.03）\n\nφ20f7(-0.02~-0.041) 标注：镀前尺寸标注；参考示例：\n镀镉：镀层厚度0.008-0.012（单边），镀前尺寸φ20(-0.044~-0.057)  \n\n咨询军品分厂",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "P1-16 轴类尺寸链与误差预算规则",
+        "row": 9,
+        "cells": {
+          "D": "φ20f7(-0.02~-0.041) 标注：镀前尺寸标注；参考示例：\n镀薄铬：镀层厚度0.01-0.015（单边），镀前尺寸φ20(-0.05~-0.061)  \n镀厚铬：0.02-0.04（单边），镀前尺寸φ20（-0.07~-0.08），镀后加工尺寸保证在（-0.02~0.03）\n"
+        },
+        "redCells": [
+          "D9"
+        ]
+      },
+      {
+        "sheet": "P1-16 轴类尺寸链与误差预算规则",
+        "row": 10,
+        "cells": {
+          "D": "φ20f7(-0.02~-0.041) 标注：镀前尺寸标注；参考示例：\n镀镉：镀层厚度0.008-0.012（单边），镀前尺寸φ20(-0.044~-0.057)  \n\n咨询军品分厂"
+        },
+        "redCells": [
+          "D10"
+        ]
+      },
+      {
+        "sheet": "待明确问题",
+        "row": 19,
+        "cells": {
+          "A": "Q14",
+          "C": "镀层厚度是单边值还是直径方向值？",
+          "D": "原文第22页"
+        }
+      },
+      {
+        "sheet": "待明确问题",
+        "row": 20,
+        "cells": {
+          "A": "Q15",
+          "C": "装饰铬、薄铬、厚铬的镀后链分别是什么？",
+          "D": "批注0-2、表19"
+        }
+      },
+      {
+        "sheet": "待明确问题",
+        "row": 21,
+        "cells": {
+          "A": "Q16",
+          "C": "镀后粗磨余量0.15是否适用于所有镀层分支？",
+          "D": "表19"
+        }
+      }
+    ],
+    "applicableFeatureCodes": [
+      "SHAFT_EXTERNAL_CYLINDER"
+    ]
+  },
+  {
+    "id": "K-V31-DATUM",
+    "title": "轴类定位基准的组成与转换",
+    "categoryCode": "K08",
+    "table": "工艺路线",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P0-01!D6:AS6、P0-01!D16:AO16、P1-15!D6:AR6、P1-15!D15:AR15、P1-15!D16:D16",
+    "content": "基准表区分可用定位特征、主次基准、轴向止推及测量基准，并记录基准转换。中心孔、外圆、端面、内孔以及孔口倒角需按当前装夹和设计要求核对。工序换基准时保留前后关联。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "P0-01 轴类工艺原则规则",
+        "row": 6,
+        "cells": {
+          "D": "原文规定：活塞杆零件执行“基准先行”。适用范围：未限定；基准选择：优先使用顶尖孔或孔口60°倒角。",
+          "AS": "优先使用顶尖孔或孔口60°倒角"
+        }
+      },
+      {
+        "sheet": "P0-01 轴类工艺原则规则",
+        "row": 16,
+        "cells": {
+          "D": "原文规定：活塞杆零件执行“槽”。适用范围：端面开槽在精加工后（下个工序是线切割加工）；基准选择：未指定。\n优化：端面开槽在外圆的半精加工前铣（镀铬），开槽之后需要重新修订基准（下道工序是车）",
+          "AO": "端面开槽在精加工后"
+        },
+        "redCells": [
+          "D16"
+        ]
+      },
+      {
+        "sheet": "P1-15 轴类定位与基准规则（见P0-08）",
+        "row": 6,
+        "cells": {
+          "D": "轴类零件在“长径比大于3的外圆特征”条件下采用“一夹一顶”。外圆特征，长径比>3",
+          "AK": "中心孔\n外圆\n端面\n内孔",
+          "AQ": "端面或止推面，待确认",
+          "AR": "待确认"
+        }
+      },
+      {
+        "sheet": "P1-15 轴类定位与基准规则（见P0-08）",
+        "row": 15,
+        "cells": {
+          "D": "轴类零件在“轴类基准”条件下采用“优先顶尖孔或孔口60°倒角”。基准先行",
+          "AK": "中心孔\n外圆\n端面\n内孔",
+          "AL": "优先使用中心孔或孔口60°倒角；参数待确认",
+          "AO": "优先顶尖孔或孔口60°倒角",
+          "AQ": "端面或止推面，待确认",
+          "AR": "待确认"
+        }
+      },
+      {
+        "sheet": "P1-15 轴类定位与基准规则（见P0-08）",
+        "row": 16,
+        "cells": {
+          "D": "以一夹一支定位时，内孔与外圆有同轴度要求时，找正外圆应不大于同轴度要求的1/3"
+        }
+      }
+    ]
+  },
+  {
+    "id": "K-V31-FIXTURE",
+    "title": "一夹一顶、一夹一支与两顶装夹术语",
+    "categoryCode": "K09",
     "table": "资源选用",
-    "scope": "场景级",
-    "scene": "常规装配",
-    "source": "GY-2026-011 · 资源待办",
-    "status": "生效",
-    "updatedAt": "11-20",
-    "content": "能力满足但无实物编号时，可先接受型号规格并在工艺中标注，待维护人员补录后再匹配具体编号。",
-    "parts": "非回转体活塞杆",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P0-08!D6:AR6、P0-08!D7:AR7、P0-08!D8:AR8、P0-08!D9:AR9、P0-08!D16:AR16、P1-15!D6:AM6、P1-15!D7:AM7、P1-15!D8:AM8",
+    "content": "工作簿区分一夹一顶、中心架支承的一夹一支、两顶及直接夹持。方案适用性随受力、是否加工内部特征和工件尺寸改变，长径比分界及专用工装待按实际条件核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
     "refs": [
-      "决策 D-09"
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
     ],
-    "usedCount": 4,
-    "conditions": {
-      "grade": "不限",
-      "operation": "量具选用",
-      "sizeBand": "IT6-IT8"
-    },
-    "effectiveFrom": "2026-05-20",
-    "effectiveTo": "",
-    "caseType": "正面",
-    "counterExample": "",
-    "replacedBy": ""
+    "sourceRecords": [
+      {
+        "sheet": "P0-08 轴类夹具-工装选择规则",
+        "row": 6,
+        "cells": {
+          "D": "车床在外圆特征，长径比>3下采用一夹一顶；可选工装：三爪/四爪、中心架、顶尖。\n适用范围：直径≥30，长度大于等于3倍直径；直径＜30，长度在5倍以上直径以上",
+          "AL": "车床",
+          "AM": "一夹一顶",
+          "AN": "一夹一顶",
+          "AR": "外圆特征，长径比>3"
+        },
+        "redCells": [
+          "D6"
+        ]
+      },
+      {
+        "sheet": "P0-08 轴类夹具-工装选择规则",
+        "row": 7,
+        "cells": {
+          "D": "车床在内孔、内螺纹、内倒角等特征，中心架右端30以外的特征下采用一夹一支；可选工装：三爪/四爪、中心架、顶尖。\n适用范围：直径≥30，长度大于等于3倍直径；直径＜30，长度在5倍以上直径以上",
+          "AL": "车床",
+          "AM": "一夹一支",
+          "AN": "一夹一支",
+          "AR": "内部特征"
+        },
+        "redCells": [
+          "D7"
+        ]
+      },
+      {
+        "sheet": "P0-08 轴类夹具-工装选择规则",
+        "row": 8,
+        "cells": {
+          "D": "车床在去除余量小的精加工下采用两顶；可选工装：顶尖。",
+          "AL": "车床",
+          "AM": "两顶",
+          "AN": "两顶",
+          "AR": "去除余量小的精加工"
+        }
+      },
+      {
+        "sheet": "P0-08 轴类夹具-工装选择规则",
+        "row": 9,
+        "cells": {
+          "D": "车床在长径比<3下采用直接夹持；可选工装：三爪/四爪、。\n适用范围：直径≥30，长径比＜3；直径＜30，长度在150以内",
+          "AL": "车床",
+          "AM": "直接夹持",
+          "AN": "直接夹持",
+          "AR": "长径比<3"
+        },
+        "redCells": [
+          "D9"
+        ]
+      },
+      {
+        "sheet": "P0-08 轴类夹具-工装选择规则",
+        "row": 16,
+        "cells": {
+          "D": "加工中心在默认下采用组合夹具；可选工装：组合夹具 专用工装（要制作出专用工装）。",
+          "AL": "加工中心",
+          "AM": "组合夹具",
+          "AN": "组合夹具",
+          "AR": "默认"
+        },
+        "redCells": [
+          "D16"
+        ],
+        "strikeCells": [
+          "D16"
+        ],
+        "struckText": {
+          "D16": [
+            "组合夹具"
+          ]
+        }
+      },
+      {
+        "sheet": "P1-15 轴类定位与基准规则（见P0-08）",
+        "row": 6,
+        "cells": {
+          "D": "轴类零件在“长径比大于3的外圆特征”条件下采用“一夹一顶”。外圆特征，长径比>3",
+          "AK": "中心孔\n外圆\n端面\n内孔",
+          "AM": "一夹一顶"
+        }
+      },
+      {
+        "sheet": "P1-15 轴类定位与基准规则（见P0-08）",
+        "row": 7,
+        "cells": {
+          "D": "轴类零件在“内部特征”条件下采用“一夹一支”。内部特征",
+          "AK": "中心孔\n外圆\n端面\n内孔",
+          "AM": "一夹一支"
+        }
+      },
+      {
+        "sheet": "P1-15 轴类定位与基准规则（见P0-08）",
+        "row": 8,
+        "cells": {
+          "D": "轴类零件在“去除余量小的精加工”条件下采用“两顶”。去除余量小的精加工",
+          "AK": "中心孔\n外圆\n端面\n内孔",
+          "AM": "两顶"
+        }
+      }
+    ]
   },
   {
-    "id": "K-118",
-    "title": "个人试跑：键槽对称度检验方法",
+    "id": "K-V31-HEAT",
+    "title": "轴类热处理与时效的工序语境",
+    "categoryCode": "K10",
+    "table": "工艺路线",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P1-10!D6:AN6、P1-10!D8:AN8、P1-10!D9:AN9、P1-10!D10:AN10、P1-10!D11:AP11、P1-10!D14:D14、P1-10!D17:D17、P1-17!D7:D7、P1-17!D8:D8、P1-17!D13:D13、P1-17!D14:D14",
+    "content": "工作簿把渗碳、淬火、强化时效、去应力时效列为不同热处理行为。牌号、组织和性能要求、粗加工或磨削状态、预留余量及随炉试样共同决定工序语境。试片数量和插入位置需按外圆、内孔和试片类型核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md",
+      "P1-17!A6:D6（旧试样条款含删除线）"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "P1-10 轴类热处理规则",
+        "row": 6,
+        "cells": {
+          "D": "马氏体耐热不锈钢（1Cr11Ni2W2MoVA）轴类零件在粗加工后执行渗碳。\n渗碳前渗碳面余量通常在0.3-0.4之间，其余面余量通常≥1.5\n渗碳试片6-8件，规格：渗碳外圆、零件内孔、长度20mm左右",
+          "AL": "渗碳",
+          "AN": "粗加工后"
+        },
+        "redCells": [
+          "D6"
+        ],
+        "strikeCells": [
+          "D6"
+        ],
+        "struckText": {
+          "D6": [
+            "渗碳试片6-8件，规格：渗碳外圆、零件内孔、长度20mm左右"
+          ]
+        }
+      },
+      {
+        "sheet": "P1-10 轴类热处理规则",
+        "row": 8,
+        "cells": {
+          "D": "沉淀硬化不锈钢（17-4PH）轴类零件在粗加工后执行淬火。\n余量还在大于等于0.5，尽量接近0.5（局部余量最大不超过5）",
+          "AL": "淬火",
+          "AN": "粗加工后"
+        },
+        "redCells": [
+          "D8"
+        ]
+      },
+      {
+        "sheet": "P1-10 轴类热处理规则",
+        "row": 9,
+        "cells": {
+          "D": "沉淀硬化不锈钢15-5PH轴类零件在粗加工后执行强化时效。\n余量还在大于等于0.5，尽量接近0.5（局部余量最大不超过5）",
+          "AL": "强化时效",
+          "AN": "粗加工后"
+        },
+        "redCells": [
+          "D9"
+        ]
+      },
+      {
+        "sheet": "P1-10 轴类热处理规则",
+        "row": 10,
+        "cells": {
+          "D": "15-5PH、PH13-8Mo、钛合金、1Cr11Ni2W2MoVA轴类零件，磨削之后执行去应力时效。",
+          "AL": "去应力时效",
+          "AN": "热处理之后，磨削之后"
+        },
+        "redCells": [
+          "D10"
+        ]
+      },
+      {
+        "sheet": "P1-10 轴类热处理规则",
+        "row": 11,
+        "cells": {
+          "D": "12CrNi3A轴类零件在粗加工后执行渗碳。随炉试片（工装管理选用）\n渗碳前渗碳面余量通常在0.3-0.4之间，其余面余量通常≥1.5\n\n渗碳试片6-8件，规格：渗碳外圆、零件内孔、长度20mm左右",
+          "AL": "渗碳",
+          "AN": "粗加工后",
+          "AP": "随炉试片（工装管理选用）"
+        },
+        "redCells": [
+          "D11"
+        ]
+      },
+      {
+        "sheet": "P1-10 轴类热处理规则",
+        "row": 14,
+        "cells": {
+          "D": "18Cr2Ni4WA轴类零件在粗加工后执行渗碳。随炉试片（工装管理选用）\n渗碳前渗碳面余量通常在0.3-0.4之间，其余面余量通常≥1.5\n渗碳试片6-8件，规格：渗碳外圆、零件内孔、长度20mm左右"
+        },
+        "redCells": [
+          "D14"
+        ]
+      },
+      {
+        "sheet": "P1-10 轴类热处理规则",
+        "row": 17,
+        "cells": {
+          "D": "钛合金（TC4\\TC6热处理时余量≥3mm）:磨削之后要进行去应力时效，需要参考军品分厂最近的工艺"
+        },
+        "redCells": [
+          "D17"
+        ]
+      },
+      {
+        "sheet": "P1-17 轴类试样件规则",
+        "row": 7,
+        "cells": {
+          "D": "12CrNi3A在“渗碳”条件下需制作试样；热处理试样：备6件渗碳试片，3件随炉试片。试片下料推荐为渗碳外圆同规格（长度40每件备6件渗碳试片，随炉试片为零件标准规格3件）材料。随炉试片根据材料牌号放热处理工序。；表面处理试样：无；插入位置：未明确。"
+        }
+      },
+      {
+        "sheet": "P1-17 轴类试样件规则",
+        "row": 8,
+        "cells": {
+          "D": "18Cr2Ni4WA在“渗碳”条件下需制作试样；热处理试样：备6件渗碳试片，3件随炉试片。试片下料推荐为渗碳外圆同规格（长度40每件备6件渗碳试片，长度25，随炉试片为零件标准规格3件）材料。随炉试片根据材料牌号放热处理工序。‌‌；表面处理试样：无；插入位置：未明确。"
+        },
+        "redCells": [
+          "D8"
+        ]
+      },
+      {
+        "sheet": "P1-17 轴类试样件规则",
+        "row": 13,
+        "cells": {
+          "D": "18Cr2Ni4WA在“渗碳”条件下需制作试样；热处理试样：备6件渗碳试片，3件热处理试片。试片下料推荐为渗碳内孔同规格同长度（最短不小于25）（长度40每件备6件渗碳试片，随炉试片为零件标准规格3件）材料。随炉试片根据材料牌号放热处理工序。‌‌；表面处理试样：无；插入位置：未明确。"
+        },
+        "redCells": [
+          "D13"
+        ]
+      },
+      {
+        "sheet": "P1-17 轴类试样件规则",
+        "row": 14,
+        "cells": {
+          "D": "12CrNi3A在“渗碳”条件下需制作试样；热处理试样：备6件渗碳试片，3件热处理试片。试片下料推荐为渗碳内孔同规格同长度（最短不小于25）（长度40每件备6件渗碳试片，随炉试片为零件标准规格3件）材料。随炉试片根据材料牌号放热处理工序。‌‌；表面处理试样：无；插入位置：未明确。"
+        },
+        "redCells": [
+          "D14"
+        ]
+      },
+      {
+        "sheet": "P1-17 轴类试样件规则",
+        "row": 6,
+        "cells": {
+          "A": "DOC448-SPECIMEN-001",
+          "D": "15-5PH在“”条件下需制作试样；热处理试样：无；表面处理试样：无；插入位置：未明确。"
+        },
+        "strikeCells": [
+          "D6"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "K-V31-SURFACE",
+    "title": "轴类表面处理用途及镀前镀后阶段",
+    "categoryCode": "K11",
+    "table": "工艺路线",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P1-11!D6:AV6、P1-11!D8:AV8、P1-11!D11:AV11、P1-11!D25:D25、P1-11!D28:D28、待明确问题!A20:D20、待明确问题!A21:D21",
+    "content": "模板区分耐磨厚铬、薄铬，防腐装饰铬，以及钝化、火焰喷涂、硬质阳极化等处理。按材料和用途分别记录镀前、主处理、镀后和检验阶段。厚薄铬端点及装饰铬转检安排尚待确认。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "P1-11 轴类表面处理规则",
+        "row": 6,
+        "cells": {
+          "D": "沉淀硬化不锈钢轴类零件进行耐磨目的的镀铬，厚度规则为厚铬；镀前执行时效、抛光、磁粉探伤、中间检验；镀后执行粗磨、精磨、抛光、加工铬层。原文区间写“0.02以上”，表19写“> 图纸最终≥0.02”，开闭待确认",
+          "AK": "耐磨",
+          "AL": "镀铬",
+          "AM": 0.02,
+          "AN": "不包含",
+          "AS": "时效\n抛光\n磁粉探伤\n中间检验",
+          "AT": "镀铬",
+          "AU": "粗磨\n精磨\n抛光\n加工铬层",
+          "AV": "铬层抛光后磁粉或荧光探伤、检验"
+        },
+        "redCells": [
+          "D6"
+        ]
+      },
+      {
+        "sheet": "P1-11 轴类表面处理规则",
+        "row": 8,
+        "cells": {
+          "D": "沉淀硬化不锈钢轴类零件进行耐磨目的的镀铬，厚度规则为薄铬（通常最终是0.01-0.015）；镀前执行时效、抛光、磁粉探伤、中间检验；镀后执行抛光、加工铬层。0.02 是否包含在薄铬区间待确认；批注5内容矛盾",
+          "AK": "耐磨",
+          "AL": "镀铬",
+          "AM": 0.005,
+          "AN": "包含",
+          "AS": "时效\n抛光\n磁粉探伤\n中间检验",
+          "AT": "镀铬",
+          "AU": "抛光\n加工铬层",
+          "AV": "铬层抛光后磁粉探伤、检验"
+        },
+        "redCells": [
+          "D8"
+        ]
+      },
+      {
+        "sheet": "P1-11 轴类表面处理规则",
+        "row": 11,
+        "cells": {
+          "D": "沉淀硬化不锈钢轴类零件进行防腐目的的镀铬，厚度规则为装饰铬，通常是0.003-0.008；镀前执行时效、抛光、磁粉探伤、中间检验；镀后执行直接交检待确认。批注0提出“装饰铬不是直接交检？”，镀后是否直接交检待确认",
+          "AK": "防腐",
+          "AL": "镀铬",
+          "AM": 0,
+          "AN": "不包含",
+          "AS": "时效\n抛光\n磁粉探伤\n中间检验",
+          "AT": "镀铬",
+          "AV": "最终检验"
+        }
+      },
+      {
+        "sheet": "P1-11 轴类表面处理规则",
+        "row": 25,
+        "cells": {
+          "D": "钛合金轴类零件进行耐磨目的的火焰喷涂；镀前执行时效、抛光、荧光探伤、中间检验；镀后磨削、荧光探伤、抛光。厚度≥0.02，和军品确认"
+        },
+        "redCells": [
+          "D25"
+        ]
+      },
+      {
+        "sheet": "P1-11 轴类表面处理规则",
+        "row": 28,
+        "cells": {
+          "D": "铝合金轴类零件进行耐磨目的的硬阳；镀前执行时效、抛光、荧光探伤、中间检验；镀后磨削（同轴度要求≤0.015）、抛光。厚度0.03-0.06（特殊性：实际厚度＞硬阳前只有0.015-0.03）"
+        },
+        "redCells": [
+          "D28"
+        ]
+      },
+      {
+        "sheet": "待明确问题",
+        "row": 20,
+        "cells": {
+          "A": "Q15",
+          "C": "装饰铬、薄铬、厚铬的镀后链分别是什么？",
+          "D": "批注0-2、表19"
+        }
+      },
+      {
+        "sheet": "待明确问题",
+        "row": 21,
+        "cells": {
+          "A": "Q16",
+          "C": "镀后粗磨余量0.15是否适用于所有镀层分支？",
+          "D": "表19"
+        }
+      }
+    ]
+  },
+  {
+    "id": "K-V31-TOOL-GRIND",
+    "title": "轴类磨削、铣削与电加工刀具类别",
+    "categoryCode": "K12",
+    "table": "资源选用",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P0-06!D17:AM17、P0-06!D18:AM18、P0-06!D20:AL20、P0-06!D21:AL21、P0-06!D22:AL22、P0-06!D26:AL26",
+    "content": "模板列举白刚玉／金刚石、绿色碳化硅砂轮、油石／抛光纸、立铣刀／球头刀及线切割用钼丝／铜丝。材料适用性和厂内规格以维护确认及资源能力为依据。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "P0-06 轴类刀具选择规则",
+        "row": 17,
+        "cells": {
+          "D": "粗磨(外磨)加工外圆时选用“砂轮”，刀具材质为“白刚玉/金刚石”。",
+          "AL": "砂轮",
+          "AM": "白刚玉/金刚石"
+        }
+      },
+      {
+        "sheet": "P0-06 轴类刀具选择规则",
+        "row": 18,
+        "cells": {
+          "D": "粗磨(内磨)加工内孔时选用“砂轮”，刀具材质为“绿色碳化硅”。",
+          "AL": "砂轮",
+          "AM": "绿色碳化硅"
+        }
+      },
+      {
+        "sheet": "P0-06 轴类刀具选择规则",
+        "row": 20,
+        "cells": {
+          "D": "精磨(内磨)加工内孔时选用“油石/抛光纸”，刀具材质为“未登记”。",
+          "AL": "油石/抛光纸"
+        }
+      },
+      {
+        "sheet": "P0-06 轴类刀具选择规则",
+        "row": 21,
+        "cells": {
+          "D": "粗铣加工键槽时选用“立铣刀/机夹刀”，刀具材质为“未登记”。",
+          "AL": "立铣刀/机夹刀"
+        }
+      },
+      {
+        "sheet": "P0-06 轴类刀具选择规则",
+        "row": 22,
+        "cells": {
+          "D": "粗铣加工凸台时选用“立铣刀/球头刀”，刀具材质为“未登记”。",
+          "AL": "立铣刀/球头刀"
+        }
+      },
+      {
+        "sheet": "P0-06 轴类刀具选择规则",
+        "row": 26,
+        "cells": {
+          "D": "线切割加工键槽时选用“钼丝/铜丝”，刀具材质为“未登记”。",
+          "AL": "钼丝/铜丝"
+        }
+      }
+    ]
+  },
+  {
+    "id": "K-V31-TOOL-TURN",
+    "title": "轴类车削常见刀具和材质",
+    "categoryCode": "K12",
+    "table": "资源选用",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P0-06!D6:AM6、P0-06!D7:AM7、P0-06!D8:AM8、P0-06!D10:AM10、P0-06!D12:AM12、P0-06!D14:AM14、P0-06!D15:AM15",
+    "content": "模板列有硬质合金外圆车刀、槽刀、镗刀、螺纹车刀以及高速钢钻头。带涂层、切深和可达限制按工序保留，实物规格与能力需通过资源台账核验。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "P0-06 轴类刀具选择规则",
+        "row": 6,
+        "cells": {
+          "D": "粗车加工外圆时选用“外圆车刀”，刀具材质为“硬质合金”。",
+          "AL": "外圆车刀",
+          "AM": "硬质合金"
+        }
+      },
+      {
+        "sheet": "P0-06 轴类刀具选择规则",
+        "row": 7,
+        "cells": {
+          "D": "半精车加工外圆时选用“外圆车刀（带涂层）”，刀具材质为“硬质合金”。",
+          "AL": "外圆车刀（带涂层）",
+          "AM": "硬质合金"
+        }
+      },
+      {
+        "sheet": "P0-06 轴类刀具选择规则",
+        "row": 8,
+        "cells": {
+          "D": "精车加工外圆时选用“外圆车刀（带涂层）”，刀具材质为“硬质合金”。",
+          "AL": "外圆车刀（带涂层）",
+          "AM": "硬质合金"
+        }
+      },
+      {
+        "sheet": "P0-06 轴类刀具选择规则",
+        "row": 10,
+        "cells": {
+          "D": "精车加工内螺纹时选用“螺纹车刀”，刀具材质为“硬质合金”。",
+          "AL": "螺纹车刀",
+          "AM": "硬质合金"
+        }
+      },
+      {
+        "sheet": "P0-06 轴类刀具选择规则",
+        "row": 12,
+        "cells": {
+          "D": "粗车加工旋转槽时选用“槽刀”，刀具材质为“硬质合金”。原文特征：环槽。",
+          "AL": "槽刀",
+          "AM": "硬质合金"
+        }
+      },
+      {
+        "sheet": "P0-06 轴类刀具选择规则",
+        "row": 14,
+        "cells": {
+          "D": "半精车加工内孔时选用“镗刀”，刀具材质为“硬质合金”。",
+          "AL": "镗刀",
+          "AM": "硬质合金"
+        }
+      },
+      {
+        "sheet": "P0-06 轴类刀具选择规则",
+        "row": 15,
+        "cells": {
+          "D": "钻孔加工内孔时选用“钻头”，刀具材质为“高速钢”。",
+          "AL": "钻头",
+          "AM": "高速钢"
+        }
+      }
+    ],
+    "applicableFeatureCodes": [
+      "SHAFT_EXTERNAL_CYLINDER",
+      "SHAFT_RING_GROOVE"
+    ]
+  },
+  {
+    "id": "K-V31-MEASUREMENT",
+    "title": "轴类尺寸、形位及粗糙度检验参考",
+    "categoryCode": "K13",
     "table": "检验与质量",
-    "scope": "个人级",
-    "scene": "通用",
-    "source": "个人试跑记录",
-    "status": "候选",
-    "updatedAt": "11-29",
-    "content": "用 V 形块定位后以百分表对称测量两侧槽壁，读数差即为对称度偏差；适用于试制阶段快速判断。",
-    "parts": "非回转体活塞杆",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P0-07!D6:AL6、P0-07!D9:AL9、P0-07!D13:AL13、P0-07!D15:AL15、P0-07!D16:AL16、P0-07!D18:AL18、P1-12!D8:D8、P1-12!D9:D9、P1-12!D11:D11、P1-12!D12:D12",
+    "content": "终检覆盖设计尺寸、公差和表面粗糙度。量具表按外圆、孔、螺纹、槽等分别记录候选量具。量程、分辨力、测量不确定度和校准状态需与检验要求对应。三坐标专用条款在检验表有删除线，待核对其适用范围。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
     "refs": [
-      "个人记录"
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
     ],
-    "usedCount": 0,
-    "conditions": {
-      "grade": "40Cr",
-      "operation": "70 终检",
-      "sizeBand": "槽宽 8"
-    },
-    "effectiveFrom": "2026-11-20",
-    "effectiveTo": "",
-    "caseType": "正面",
-    "counterExample": "",
-    "replacedBy": ""
+    "sourceRecords": [
+      {
+        "sheet": "P0-07 轴类量具选择规则",
+        "row": 6,
+        "cells": {
+          "D": "轴类外圆在精度“IT6”时选用“轴类测量仪、指示千分尺”。",
+          "AL": "外圆"
+        }
+      },
+      {
+        "sheet": "P0-07 轴类量具选择规则",
+        "row": 9,
+        "cells": {
+          "D": "轴类外圆在精度“IT12”时选用“指示千分尺、卡车（指示或百分表）”。",
+          "AL": "外圆"
+        }
+      },
+      {
+        "sheet": "P0-07 轴类量具选择规则",
+        "row": 13,
+        "cells": {
+          "D": "轴类螺纹在精度“未限定”时选用“螺纹塞规、螺纹环规、三针”。",
+          "AL": "螺纹"
+        }
+      },
+      {
+        "sheet": "P0-07 轴类量具选择规则",
+        "row": 15,
+        "cells": {
+          "D": "轴类中心孔在精度“未限定”时选用“量具待确认”。",
+          "AL": "中心孔"
+        }
+      },
+      {
+        "sheet": "P0-07 轴类量具选择规则",
+        "row": 16,
+        "cells": {
+          "D": "轴类孔在精度“IT6”时选用“内径千分尺、卡钳”。",
+          "AL": "孔"
+        }
+      },
+      {
+        "sheet": "P0-07 轴类量具选择规则",
+        "row": 18,
+        "cells": {
+          "D": "轴类环槽在精度“未限定”时选用“三坐标、槽径千分尺”。",
+          "AL": "环槽"
+        }
+      },
+      {
+        "sheet": "P1-12 轴类检验规则",
+        "row": 8,
+        "cells": {
+          "D": "轴类零件最终加工完成后检查全部设计尺寸、公差和表面粗糙度。"
+        }
+      },
+      {
+        "sheet": "P1-12 轴类检验规则",
+        "row": 9,
+        "cells": {
+          "D": "轴类存在位置、同轴、圆跳动等形位要求时生成三坐标检验项目。"
+        },
+        "strikeCells": [
+          "D9"
+        ],
+        "struckText": {
+          "D9": [
+            "轴类存在位置、同轴、圆跳动等形位要求时生成三坐标检验项目。"
+          ]
+        }
+      },
+      {
+        "sheet": "P1-12 轴类检验规则",
+        "row": 11,
+        "cells": {
+          "D": "进最终表面处理前（中间检验），对精度要求较高（IT8以上的）零件表面进行尺寸检验、粗糙度检验、形位公差；对所有螺纹表面进行检验；检查多余物毛刺、腐蚀点等"
+        },
+        "redCells": [
+          "D11"
+        ]
+      },
+      {
+        "sheet": "P1-12 轴类检验规则",
+        "row": 12,
+        "cells": {
+          "D": "进镀铬或火焰喷涂前（中间检验），对火焰喷涂表面或镀铬表面进行尺寸和外观检验"
+        },
+        "redCells": [
+          "D12"
+        ]
+      }
+    ]
   },
   {
-    "id": "K-120",
-    "title": "航空装配场景的表面质量要求",
+    "id": "K-V31-NDT",
+    "title": "磁粉与荧光探伤的检验词汇",
+    "categoryCode": "K13",
+    "table": "检验与质量",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P1-12!D6:AS6、P1-12!D7:AS7、待明确问题!A25:D25",
+    "content": "模板分别描述磁粉探伤和荧光探伤在材料、表面处理与工序阶段上的触发条件。频次中出现“通常”，需与图纸要求和必须经过的检验工序分别维护。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "P1-12 轴类检验规则",
+        "row": 6,
+        "cells": {
+          "D": "轴类零件在\n1、机加工序完成后； \n2、镀铬前进行执行磁粉探伤；适用范围为磁粉探伤要求；三维模型中有标识。\n3、镀薄铬后进行磁粉探伤\n4、通常一个零件磁粉探伤≤2次",
+          "AK": "磁粉",
+          "AM": "1、机加工序完成后； 2、镀铬前进行",
+          "AO": "1、机加工序完成后； 2、镀铬前进行",
+          "AS": "是"
+        },
+        "redCells": [
+          "D6"
+        ]
+      },
+      {
+        "sheet": "P1-12 轴类检验规则",
+        "row": 7,
+        "cells": {
+          "D": "轴类零件在\n1、铝合金、钛合金的零件最终加工完成后，最后一道表面处理前；\n 2、镀厚铬或火焰喷涂的铬层表面加工完成后（通常精磨后）执行荧光探伤；适用范围为荧光探伤要求；三维模型中有标识。\n3、铝合金和钛合金在进行表面强化（硬阳、火焰喷涂）前进行荧光探伤\n4、通常一个零件荧光探伤≤2次\n",
+          "AK": "荧光",
+          "AM": "1、铝合金、钛合金的零件最终加工完成后，最后一道表面处理前； 2、镀厚铬的铬层表面加工完成后",
+          "AO": "1、铝合金、钛合金的零件最终加工完成后，最后一道表面处理前； 2、镀厚铬的铬层表面加工完成后",
+          "AS": "是"
+        },
+        "redCells": [
+          "D7"
+        ]
+      },
+      {
+        "sheet": "待明确问题",
+        "row": 25,
+        "cells": {
+          "A": "Q20",
+          "C": "磁粉/荧光探伤是否必须来源于三维模型标识？",
+          "D": "原文表6"
+        }
+      }
+    ]
+  },
+  {
+    "id": "K-V31-STD-006",
+    "title": "尺寸公差带-代号换算 基础总则：公差等级IT、基本偏差、代号规则",
+    "categoryCode": "K14",
     "table": "场景要求",
-    "scope": "场景级",
-    "scene": "航空装配",
-    "source": "场景 S-01 · 维护记录",
-    "status": "待审核",
-    "updatedAt": "11-30",
-    "content": "配合面 Ra 不大于 0.8，非配合面 Ra 不大于 3.2；表面不得有划伤与毛刺。",
-    "parts": "非回转体活塞杆",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A6:N6、P1-14!A6:AU6",
+    "content": "主题：尺寸公差带-代号换算\n名称：基础总则：公差等级IT、基本偏差、代号规则\n中国标准原表记载：GB/T 1800.1~1800.4-2020\n国际标准原表记载：ISO 286-1/2\n换算性质：精确\n原表版本标注：现行\n原表来源：现行有效版本\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
     "refs": [
-      "场景 S-01"
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
     ],
-    "usedCount": 0,
-    "conditions": {
-      "grade": "不限",
-      "operation": "表面质量",
-      "sizeBand": "Ra0.8 以下"
-    },
-    "effectiveFrom": "2026-11-24",
-    "effectiveTo": "",
-    "caseType": "正面",
-    "counterExample": "",
-    "replacedBy": ""
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 6,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-001",
+          "D": "尺寸公差带-代号换算 基础总则：公差等级IT、基本偏差、代号规则",
+          "E": "尺寸公差带-代号换算",
+          "F": "基础总则：公差等级IT、基本偏差、代号规则",
+          "G": "GB/T 1800.1~1800.4-2020",
+          "H": "ISO 286-1/2",
+          "I": "精确",
+          "J": "现行",
+          "L": "现行有效版本",
+          "M": "待审核",
+          "N": "现行有效版本"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 6,
+        "cells": {
+          "A": "DOC448-STANDARD-001",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“尺寸公差带-代号换算”，标准名称“基础总则：公差等级IT、基本偏差、代号规则”，中国标准：GB/T 1800.1~1800.4-2020，国际标准：ISO 286-1/2，换算性质：精确。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第2行",
+          "AM": "GB/HB",
+          "AN": "GB/T 1800.1~1800.4-2020",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "尺寸公差带-代号换算",
+      "name": "基础总则：公差等级IT、基本偏差、代号规则",
+      "chineseStandard": "GB/T 1800.1~1800.4-2020",
+      "internationalStandard": "ISO 286-1/2",
+      "conversion": "精确",
+      "sourceVersionStatus": "现行",
+      "originalSource": "现行有效版本"
+    }
   },
   {
-    "id": "K-121",
-    "title": "精加工后独立检验（2025 版）",
-    "table": "检验与质量",
-    "scope": "场景级",
-    "scene": "航空装配",
-    "source": "旧版厂内规程 §2.1",
-    "status": "已失效",
-    "updatedAt": "06-30",
-    "content": "精加工后的检验原则上并入终检工序，由终检一并覆盖配合尺寸与粗糙度。",
-    "parts": "非回转体活塞杆",
+    "id": "K-V31-STD-007",
+    "title": "尺寸公差带-代号换算 公差带和配合的选择",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A7:M7、P1-14!A7:AU7",
+    "content": "主题：尺寸公差带-代号换算\n名称：公差带和配合的选择\n中国标准原表记载：GB/T 1801-2020\n国际标准原表记载：(同 ISO 286-2 附录)\n换算性质：精确\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
     "refs": [
-      "规则 R-018（2025 版）"
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
     ],
-    "usedCount": 0,
-    "conditions": {
-      "grade": "40Cr / 45",
-      "operation": "40 精车",
-      "sizeBand": "D≤50"
-    },
-    "effectiveFrom": "2025-01-01",
-    "effectiveTo": "2026-06-30",
-    "caseType": "正面",
-    "counterExample": "",
-    "replacedBy": "K-104"
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 7,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-002",
+          "D": "尺寸公差带-代号换算 公差带和配合的选择",
+          "E": "尺寸公差带-代号换算",
+          "F": "公差带和配合的选择",
+          "G": "GB/T 1801-2020",
+          "H": "(同 ISO 286-2 附录)",
+          "I": "精确",
+          "J": "现行",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "待审核"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 7,
+        "cells": {
+          "A": "DOC448-STANDARD-002",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“尺寸公差带-代号换算”，标准名称“公差带和配合的选择”，中国标准：GB/T 1801-2020，国际标准：(同 ISO 286-2 附录)，换算性质：精确。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第3行",
+          "AM": "GB/HB",
+          "AN": "GB/T 1801-2020",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "尺寸公差带-代号换算",
+      "name": "公差带和配合的选择",
+      "chineseStandard": "GB/T 1801-2020",
+      "internationalStandard": "(同 ISO 286-2 附录)",
+      "conversion": "精确",
+      "sourceVersionStatus": "现行",
+      "originalSource": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx"
+    }
+  },
+  {
+    "id": "K-V31-STD-008",
+    "title": "尺寸公差带-代号换算 小尺寸公差带(尺寸≤18mm)",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A8:M8、P1-14!A8:AU8",
+    "content": "主题：尺寸公差带-代号换算\n名称：小尺寸公差带(尺寸≤18mm)\n中国标准原表记载：GB/T 1803-2003\n换算性质：精确\n尺寸范围：≤18mm\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 8,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-003",
+          "D": "尺寸公差带-代号换算 小尺寸公差带(尺寸≤18mm)",
+          "E": "尺寸公差带-代号换算",
+          "F": "小尺寸公差带(尺寸≤18mm)",
+          "G": "GB/T 1803-2003",
+          "I": "精确",
+          "J": "现行",
+          "K": "≤18mm",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "待审核"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 8,
+        "cells": {
+          "A": "DOC448-STANDARD-003",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“尺寸公差带-代号换算”，标准名称“小尺寸公差带(尺寸≤18mm)”，中国标准：GB/T 1803-2003，国际标准：未登记，换算性质：精确。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第4行",
+          "AM": "GB/HB",
+          "AN": "GB/T 1803-2003",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "尺寸公差带-代号换算",
+      "name": "小尺寸公差带(尺寸≤18mm)",
+      "chineseStandard": "GB/T 1803-2003",
+      "conversion": "精确",
+      "sourceVersionStatus": "现行",
+      "sizeScope": "≤18mm",
+      "originalSource": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx"
+    }
+  },
+  {
+    "id": "K-V31-STD-009",
+    "title": "尺寸公差带-基孔基轴 基孔制↔基轴制等价配合转换",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A9:N9、P1-14!A9:AU9",
+    "content": "主题：尺寸公差带-基孔基轴\n名称：基孔制↔基轴制等价配合转换\n中国标准原表记载：GB/T 1801 配合表\n换算性质：精确\n原表版本标注：现行\n原表来源：保持配合性质不变\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 9,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-004",
+          "D": "尺寸公差带-基孔基轴 基孔制↔基轴制等价配合转换",
+          "E": "尺寸公差带-基孔基轴",
+          "F": "基孔制↔基轴制等价配合转换",
+          "G": "GB/T 1801 配合表",
+          "I": "精确",
+          "J": "现行",
+          "L": "保持配合性质不变",
+          "M": "待审核",
+          "N": "保持配合性质不变"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 9,
+        "cells": {
+          "A": "DOC448-STANDARD-004",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“尺寸公差带-基孔基轴”，标准名称“基孔制↔基轴制等价配合转换”，中国标准：GB/T 1801 配合表，国际标准：未登记，换算性质：精确。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第5行",
+          "AM": "GB/HB",
+          "AN": "GB/T 1801 配合表",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "尺寸公差带-基孔基轴",
+      "name": "基孔制↔基轴制等价配合转换",
+      "chineseStandard": "GB/T 1801 配合表",
+      "conversion": "精确",
+      "sourceVersionStatus": "现行",
+      "originalSource": "保持配合性质不变"
+    }
+  },
+  {
+    "id": "K-V31-STD-010",
+    "title": "尺寸公差带-新旧国标 旧国标(1959)→现行国标过渡",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A10:N10、P1-14!A10:AU10",
+    "content": "主题：尺寸公差带-新旧国标\n名称：旧国标(1959)→现行国标过渡\n中国标准原表记载：GB 159-59 / GB 164-59 → GB/T 1800\n换算性质：近似\n原表版本标注：现行\n原表来源：需查《新旧国标对照表》手册\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 10,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-005",
+          "D": "尺寸公差带-新旧国标 旧国标(1959)→现行国标过渡",
+          "E": "尺寸公差带-新旧国标",
+          "F": "旧国标(1959)→现行国标过渡",
+          "G": "GB 159-59 / GB 164-59 → GB/T 1800",
+          "I": "近似",
+          "J": "现行",
+          "L": "需查《新旧国标对照表》手册",
+          "M": "待审核",
+          "N": "需查《新旧国标对照表》手册"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 10,
+        "cells": {
+          "A": "DOC448-STANDARD-005",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“尺寸公差带-新旧国标”，标准名称“旧国标(1959)→现行国标过渡”，中国标准：GB 159-59 / GB 164-59 → GB/T 1800，国际标准：未登记，换算性质：近似。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第6行",
+          "AM": "GB/HB",
+          "AN": "GB 159-59 / GB 164-59 → GB/T 1800",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "尺寸公差带-新旧国标",
+      "name": "旧国标(1959)→现行国标过渡",
+      "chineseStandard": "GB 159-59 / GB 164-59 → GB/T 1800",
+      "conversion": "近似",
+      "sourceVersionStatus": "现行",
+      "originalSource": "需查《新旧国标对照表》手册"
+    }
+  },
+  {
+    "id": "K-V31-STD-011",
+    "title": "尺寸公差带-中外对照 ISO体系(国际通用)",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A11:N11、P1-14!A11:AU11",
+    "content": "主题：尺寸公差带-中外对照\n名称：ISO体系(国际通用)\n中国标准原表记载：GB/T 1800\n国际标准原表记载：ISO 286\n换算性质：精确\n原表版本标注：现行\n原表来源：同体系直接对应\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 11,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-006",
+          "D": "尺寸公差带-中外对照 ISO体系(国际通用)",
+          "E": "尺寸公差带-中外对照",
+          "F": "ISO体系(国际通用)",
+          "G": "GB/T 1800",
+          "H": "ISO 286",
+          "I": "精确",
+          "J": "现行",
+          "L": "同体系直接对应",
+          "M": "待审核",
+          "N": "同体系直接对应"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 11,
+        "cells": {
+          "A": "DOC448-STANDARD-006",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“尺寸公差带-中外对照”，标准名称“ISO体系(国际通用)”，中国标准：GB/T 1800，国际标准：ISO 286，换算性质：精确。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第7行",
+          "AM": "GB/HB",
+          "AN": "GB/T 1800",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "尺寸公差带-中外对照",
+      "name": "ISO体系(国际通用)",
+      "chineseStandard": "GB/T 1800",
+      "internationalStandard": "ISO 286",
+      "conversion": "精确",
+      "sourceVersionStatus": "现行",
+      "originalSource": "同体系直接对应"
+    }
+  },
+  {
+    "id": "K-V31-STD-012",
+    "title": "尺寸公差带-中外对照 美国体系",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A12:N12、P1-14!A12:AU12",
+    "content": "主题：尺寸公差带-中外对照\n名称：美国体系\n原表版本标注：现行\n原表来源：美标用小数/分数公差\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 12,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-007",
+          "D": "尺寸公差带-中外对照 美国体系",
+          "E": "尺寸公差带-中外对照",
+          "F": "美国体系",
+          "J": "现行",
+          "L": "美标用小数/分数公差",
+          "M": "待审核",
+          "N": "美标用小数/分数公差"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 12,
+        "cells": {
+          "A": "DOC448-STANDARD-007",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“尺寸公差带-中外对照”，标准名称“美国体系”，中国标准：未登记，国际标准：未登记，换算性质：近似换算。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第8行",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "尺寸公差带-中外对照",
+      "name": "美国体系",
+      "sourceVersionStatus": "现行",
+      "originalSource": "美标用小数/分数公差"
+    }
+  },
+  {
+    "id": "K-V31-STD-013",
+    "title": "尺寸公差带-中外对照 日本体系",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A13:N13、P1-14!A13:AU13",
+    "content": "主题：尺寸公差带-中外对照\n名称：日本体系\n换算性质：近似\n原表版本标注：现行\n原表来源：多同 ISO 体系\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 13,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-008",
+          "D": "尺寸公差带-中外对照 日本体系",
+          "E": "尺寸公差带-中外对照",
+          "F": "日本体系",
+          "I": "近似",
+          "J": "现行",
+          "L": "多同 ISO 体系",
+          "M": "待审核",
+          "N": "多同 ISO 体系"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 13,
+        "cells": {
+          "A": "DOC448-STANDARD-008",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“尺寸公差带-中外对照”，标准名称“日本体系”，中国标准：未登记，国际标准：未登记，换算性质：近似。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第9行",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "尺寸公差带-中外对照",
+      "name": "日本体系",
+      "conversion": "近似",
+      "sourceVersionStatus": "现行",
+      "originalSource": "多同 ISO 体系"
+    }
+  },
+  {
+    "id": "K-V31-STD-014",
+    "title": "尺寸公差带-中外对照 俄罗斯体系",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A14:M14、P1-14!A14:AU14",
+    "content": "主题：尺寸公差带-中外对照\n名称：俄罗斯体系\n换算性质：近似\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 14,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-009",
+          "D": "尺寸公差带-中外对照 俄罗斯体系",
+          "E": "尺寸公差带-中外对照",
+          "F": "俄罗斯体系",
+          "I": "近似",
+          "J": "现行",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "待审核"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 14,
+        "cells": {
+          "A": "DOC448-STANDARD-009",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“尺寸公差带-中外对照”，标准名称“俄罗斯体系”，中国标准：未登记，国际标准：未登记，换算性质：近似。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第10行",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "尺寸公差带-中外对照",
+      "name": "俄罗斯体系",
+      "conversion": "近似",
+      "sourceVersionStatus": "现行",
+      "originalSource": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx"
+    }
+  },
+  {
+    "id": "K-V31-STD-015",
+    "title": "尺寸公差带-一般公差 未注线性尺寸/角度一般公差",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A15:M15、P1-14!A15:AU15、P1-14!D31:D31",
+    "content": "主题：尺寸公差带-一般公差\n名称：未注线性尺寸/角度一般公差\n中国标准原表记载：GB/T 1804-2000\n国际标准原表记载：ISO 2768-1\n换算性质：精确\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。 未注公差候选还引用 HB5800-2021，需核对图纸优先级、标准版本及适用范围。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 15,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-010",
+          "D": "尺寸公差带-一般公差 未注线性尺寸/角度一般公差",
+          "E": "尺寸公差带-一般公差",
+          "F": "未注线性尺寸/角度一般公差",
+          "G": "GB/T 1804-2000",
+          "H": "ISO 2768-1",
+          "I": "精确",
+          "J": "现行",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "待审核"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 15,
+        "cells": {
+          "A": "DOC448-STANDARD-010",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“尺寸公差带-一般公差”，标准名称“未注线性尺寸/角度一般公差”，中国标准：GB/T 1804-2000 HB5800-2021，国际标准：ISO 2768-1，换算性质：精确。 输出为φ5（H7）+0.015(孔和外圆把公差等级和公差数值带出来)",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第11行",
+          "AM": "GB/HB",
+          "AN": "GB/T 1804-2000",
+          "AT": "是",
+          "AU": "现行"
+        },
+        "redCells": [
+          "D15"
+        ],
+        "strikeCells": [
+          "D15"
+        ],
+        "struckText": {
+          "D15": [
+            "GB/T 1804-2000",
+            "国际标准：",
+            "ISO 2768-1"
+          ]
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 31,
+        "cells": {
+          "D": "未注公差都使用HB5800-2021，或者让工艺员确认一下"
+        },
+        "redCells": [
+          "D31"
+        ]
+      }
+    ],
+    "facts": {
+      "topic": "尺寸公差带-一般公差",
+      "name": "未注线性尺寸/角度一般公差",
+      "chineseStandard": "GB/T 1804-2000",
+      "internationalStandard": "ISO 2768-1",
+      "conversion": "精确",
+      "sourceVersionStatus": "现行",
+      "originalSource": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx"
+    }
+  },
+  {
+    "id": "K-V31-STD-016",
+    "title": "几何公差带 几何公差标注(形状/方向/位置/跳动)",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A16:M16、P1-14!A16:AU16",
+    "content": "主题：几何公差带\n名称：几何公差标注(形状/方向/位置/跳动)\n中国标准原表记载：GB/T 1182-2018\n国际标准原表记载：ISO 1101\n换算性质：精确\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 16,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-011",
+          "D": "几何公差带 几何公差标注(形状/方向/位置/跳动)",
+          "E": "几何公差带",
+          "F": "几何公差标注(形状/方向/位置/跳动)",
+          "G": "GB/T 1182-2018",
+          "H": "ISO 1101",
+          "I": "精确",
+          "J": "现行",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "待审核"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 16,
+        "cells": {
+          "A": "DOC448-STANDARD-011",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“几何公差带”，标准名称“几何公差标注(形状/方向/位置/跳动)”，中国标准：GB/T 1182-2018，国际标准：ISO 1101，换算性质：精确。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第12行",
+          "AM": "GB/HB",
+          "AN": "GB/T 1182-2018",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "几何公差带",
+      "name": "几何公差标注(形状/方向/位置/跳动)",
+      "chineseStandard": "GB/T 1182-2018",
+      "internationalStandard": "ISO 1101",
+      "conversion": "精确",
+      "sourceVersionStatus": "现行",
+      "originalSource": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx"
+    }
+  },
+  {
+    "id": "K-V31-STD-017",
+    "title": "几何公差带 未注几何公差值",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A17:M17、P1-14!A17:AU17",
+    "content": "主题：几何公差带\n名称：未注几何公差值\n中国标准原表记载：GB/T 1184-1996\n国际标准原表记载：ISO 2768-2\n换算性质：精确\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 17,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-012",
+          "D": "几何公差带 未注几何公差值",
+          "E": "几何公差带",
+          "F": "未注几何公差值",
+          "G": "GB/T 1184-1996",
+          "H": "ISO 2768-2",
+          "I": "精确",
+          "J": "现行",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "待审核"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 17,
+        "cells": {
+          "A": "DOC448-STANDARD-012",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“几何公差带”，标准名称“未注几何公差值”，中国标准：GB/T 1184-1996，国际标准：ISO 2768-2，换算性质：精确。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第13行",
+          "AM": "GB/HB",
+          "AN": "GB/T 1184-1996",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "几何公差带",
+      "name": "未注几何公差值",
+      "chineseStandard": "GB/T 1184-1996",
+      "internationalStandard": "ISO 2768-2",
+      "conversion": "精确",
+      "sourceVersionStatus": "现行",
+      "originalSource": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx"
+    }
+  },
+  {
+    "id": "K-V31-STD-018",
+    "title": "航空行业标准 航空一般公差(线性/角度/形位未注)",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A18:N18、P1-14!A18:AU18、P1-14!D31:D31",
+    "content": "主题：航空行业标准\n名称：航空一般公差(线性/角度/形位未注)\n中国标准原表记载：HB 5800-1999\n原表版本标注：待核验\n原表来源：航空常用未注公差，核验最新版\n以工作簿登记为线索，标准号、版本和适用范围待核对。 未注公差候选还引用 HB5800-2021，需核对图纸优先级、标准版本及适用范围。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 18,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-013",
+          "D": "航空行业标准 航空一般公差(线性/角度/形位未注)",
+          "E": "航空行业标准",
+          "F": "航空一般公差(线性/角度/形位未注)",
+          "G": "HB 5800-1999",
+          "J": "待核验",
+          "L": "航空常用未注公差，核验最新版",
+          "M": "待审核",
+          "N": "航空常用未注公差，核验最新版"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 18,
+        "cells": {
+          "A": "DOC448-STANDARD-013",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“航空行业标准”，标准名称“航空一般公差(线性/角度/形位未注)”，中国标准：HB 5800-1999，国际标准：未登记，换算性质：行业。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第14行",
+          "AM": "GB/HB",
+          "AN": "HB 5800-1999",
+          "AT": "是",
+          "AU": "待核验"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 31,
+        "cells": {
+          "D": "未注公差都使用HB5800-2021，或者让工艺员确认一下"
+        },
+        "redCells": [
+          "D31"
+        ]
+      }
+    ],
+    "facts": {
+      "topic": "航空行业标准",
+      "name": "航空一般公差(线性/角度/形位未注)",
+      "chineseStandard": "HB 5800-1999",
+      "sourceVersionStatus": "待核验",
+      "originalSource": "航空常用未注公差，核验最新版"
+    }
+  },
+  {
+    "id": "K-V31-STD-019",
+    "title": "航空行业标准 航空公差与配合(尺寸≤500mm孔轴)",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A19:N19、P1-14!A19:AU19",
+    "content": "主题：航空行业标准\n名称：航空公差与配合(尺寸≤500mm孔轴)\n中国标准原表记载：HB 5614\n尺寸范围：≤500mm\n原表版本标注：待核验\n原表来源：⚠核验最新有效版本号\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 19,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-014",
+          "D": "航空行业标准 航空公差与配合(尺寸≤500mm孔轴)",
+          "E": "航空行业标准",
+          "F": "航空公差与配合(尺寸≤500mm孔轴)",
+          "G": "HB 5614",
+          "J": "待核验",
+          "K": "≤500mm",
+          "L": "⚠核验最新有效版本号",
+          "M": "待审核",
+          "N": "⚠核验最新有效版本号"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 19,
+        "cells": {
+          "A": "DOC448-STANDARD-014",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“航空行业标准”，标准名称“航空公差与配合(尺寸≤500mm孔轴)”，中国标准：HB 5614，国际标准：未登记，换算性质：行业。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第15行",
+          "AM": "GB/HB",
+          "AN": "HB 5614",
+          "AT": "是",
+          "AU": "待核验"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "航空行业标准",
+      "name": "航空公差与配合(尺寸≤500mm孔轴)",
+      "chineseStandard": "HB 5614",
+      "sourceVersionStatus": "待核验",
+      "sizeScope": "≤500mm",
+      "originalSource": "⚠核验最新有效版本号"
+    }
+  },
+  {
+    "id": "K-V31-STD-020",
+    "title": "航空行业标准 航空熔模铸件尺寸公差",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A20:M20、P1-14!A20:AU20",
+    "content": "主题：航空行业标准\n名称：航空熔模铸件尺寸公差\n中国标准原表记载：HB 7597\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 20,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-015",
+          "D": "航空行业标准 航空熔模铸件尺寸公差",
+          "E": "航空行业标准",
+          "F": "航空熔模铸件尺寸公差",
+          "G": "HB 7597",
+          "J": "现行",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "待审核"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 20,
+        "cells": {
+          "A": "DOC448-STANDARD-015",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“航空行业标准”，标准名称“航空熔模铸件尺寸公差”，中国标准：HB 7597，国际标准：未登记，换算性质：行业。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第16行",
+          "AM": "GB/HB",
+          "AN": "HB 7597",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "航空行业标准",
+      "name": "航空熔模铸件尺寸公差",
+      "chineseStandard": "HB 7597",
+      "sourceVersionStatus": "现行",
+      "originalSource": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx"
+    }
+  },
+  {
+    "id": "K-V31-STD-021",
+    "title": "航空行业标准 航空铝合金铸件尺寸公差",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A21:M21、P1-14!A21:AU21",
+    "content": "主题：航空行业标准\n名称：航空铝合金铸件尺寸公差\n中国标准原表记载：HB 7596\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 21,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-016",
+          "D": "航空行业标准 航空铝合金铸件尺寸公差",
+          "E": "航空行业标准",
+          "F": "航空铝合金铸件尺寸公差",
+          "G": "HB 7596",
+          "J": "现行",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "待审核"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 21,
+        "cells": {
+          "A": "DOC448-STANDARD-016",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“航空行业标准”，标准名称“航空铝合金铸件尺寸公差”，中国标准：HB 7596，国际标准：未登记，换算性质：行业。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第17行",
+          "AM": "GB/HB",
+          "AN": "HB 7596",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "航空行业标准",
+      "name": "航空铝合金铸件尺寸公差",
+      "chineseStandard": "HB 7596",
+      "sourceVersionStatus": "现行",
+      "originalSource": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx"
+    }
+  },
+  {
+    "id": "K-V31-STD-022",
+    "title": "航空行业标准 航空压铸件尺寸公差",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A22:M22、P1-14!A22:AU22",
+    "content": "主题：航空行业标准\n名称：航空压铸件尺寸公差\n中国标准原表记载：HB 7795\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 22,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-017",
+          "D": "航空行业标准 航空压铸件尺寸公差",
+          "E": "航空行业标准",
+          "F": "航空压铸件尺寸公差",
+          "G": "HB 7795",
+          "J": "现行",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "待审核"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 22,
+        "cells": {
+          "A": "DOC448-STANDARD-017",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“航空行业标准”，标准名称“航空压铸件尺寸公差”，中国标准：HB 7795，国际标准：未登记，换算性质：行业。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第18行",
+          "AM": "GB/HB",
+          "AN": "HB 7795",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "航空行业标准",
+      "name": "航空压铸件尺寸公差",
+      "chineseStandard": "HB 7795",
+      "sourceVersionStatus": "现行",
+      "originalSource": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx"
+    }
+  },
+  {
+    "id": "K-V31-STD-023",
+    "title": "航空行业标准 航空钣金件公差与成形",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A23:N23、P1-14!A23:AU23",
+    "content": "主题：航空行业标准\n名称：航空钣金件公差与成形\n中国标准原表记载：HB/Z 系列(指导性技术文件)\n原表版本标注：待核验\n原表来源：具体号需核验\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 23,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-018",
+          "D": "航空行业标准 航空钣金件公差与成形",
+          "E": "航空行业标准",
+          "F": "航空钣金件公差与成形",
+          "G": "HB/Z 系列(指导性技术文件)",
+          "J": "待核验",
+          "L": "具体号需核验",
+          "M": "待审核",
+          "N": "具体号需核验"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 23,
+        "cells": {
+          "A": "DOC448-STANDARD-018",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“航空行业标准”，标准名称“航空钣金件公差与成形”，中国标准：HB/Z 系列(指导性技术文件)，国际标准：未登记，换算性质：行业。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第19行",
+          "AM": "GB/HB",
+          "AN": "HB/Z 系列(指导性技术文件)",
+          "AT": "是",
+          "AU": "待核验"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "航空行业标准",
+      "name": "航空钣金件公差与成形",
+      "chineseStandard": "HB/Z 系列(指导性技术文件)",
+      "sourceVersionStatus": "待核验",
+      "originalSource": "具体号需核验"
+    }
+  },
+  {
+    "id": "K-V31-STD-024",
+    "title": "航空行业标准 国际航空材料规范(常含公差)",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A24:N24、P1-14!A24:AU24",
+    "content": "主题：航空行业标准\n名称：国际航空材料规范(常含公差)\n原表版本标注：现行\n原表来源：材料与工艺规范\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 24,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-019",
+          "D": "航空行业标准 国际航空材料规范(常含公差)",
+          "E": "航空行业标准",
+          "F": "国际航空材料规范(常含公差)",
+          "J": "现行",
+          "L": "材料与工艺规范",
+          "M": "待审核",
+          "N": "材料与工艺规范"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 24,
+        "cells": {
+          "A": "DOC448-STANDARD-019",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“航空行业标准”，标准名称“国际航空材料规范(常含公差)”，中国标准：未登记，国际标准：未登记，换算性质：企业/行业。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第20行",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "航空行业标准",
+      "name": "国际航空材料规范(常含公差)",
+      "sourceVersionStatus": "现行",
+      "originalSource": "材料与工艺规范"
+    }
+  },
+  {
+    "id": "K-V31-STD-025",
+    "title": "航空行业标准 航空推荐工艺/尺寸实践",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A25:M25、P1-14!A25:AU25",
+    "content": "主题：航空行业标准\n名称：航空推荐工艺/尺寸实践\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 25,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-020",
+          "D": "航空行业标准 航空推荐工艺/尺寸实践",
+          "E": "航空行业标准",
+          "F": "航空推荐工艺/尺寸实践",
+          "J": "现行",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "待审核"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 25,
+        "cells": {
+          "A": "DOC448-STANDARD-020",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“航空行业标准”，标准名称“航空推荐工艺/尺寸实践”，中国标准：未登记，国际标准：未登记，换算性质：企业/行业。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第21行",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "航空行业标准",
+      "name": "航空推荐工艺/尺寸实践",
+      "sourceVersionStatus": "现行",
+      "originalSource": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx"
+    }
+  },
+  {
+    "id": "K-V31-STD-026",
+    "title": "航空行业标准 波音企业公差与配合/标注标准",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A26:N26、P1-14!A26:AU26",
+    "content": "主题：航空行业标准\n名称：波音企业公差与配合/标注标准\n原表版本标注：现行\n原表来源：企业标准\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 26,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-021",
+          "D": "航空行业标准 波音企业公差与配合/标注标准",
+          "E": "航空行业标准",
+          "F": "波音企业公差与配合/标注标准",
+          "J": "现行",
+          "L": "企业标准",
+          "M": "待审核",
+          "N": "企业标准"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 26,
+        "cells": {
+          "A": "DOC448-STANDARD-021",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“航空行业标准”，标准名称“波音企业公差与配合/标注标准”，中国标准：未登记，国际标准：未登记，换算性质：企业。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第22行",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "航空行业标准",
+      "name": "波音企业公差与配合/标注标准",
+      "sourceVersionStatus": "现行",
+      "originalSource": "企业标准"
+    }
+  },
+  {
+    "id": "K-V31-STD-027",
+    "title": "航空行业标准 空客工艺规范(公差相关)",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A27:N27、P1-14!A27:AU27",
+    "content": "主题：航空行业标准\n名称：空客工艺规范(公差相关)\n原表版本标注：现行\n原表来源：企业标准\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 27,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-022",
+          "D": "航空行业标准 空客工艺规范(公差相关)",
+          "E": "航空行业标准",
+          "F": "空客工艺规范(公差相关)",
+          "J": "现行",
+          "L": "企业标准",
+          "M": "待审核",
+          "N": "企业标准"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 27,
+        "cells": {
+          "A": "DOC448-STANDARD-022",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“航空行业标准”，标准名称“空客工艺规范(公差相关)”，中国标准：未登记，国际标准：未登记，换算性质：企业。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第23行",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "航空行业标准",
+      "name": "空客工艺规范(公差相关)",
+      "sourceVersionStatus": "现行",
+      "originalSource": "企业标准"
+    }
+  },
+  {
+    "id": "K-V31-STD-028",
+    "title": "航空行业标准 欧洲航空材料/尺寸标准",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A28:N28、P1-14!A28:AU28",
+    "content": "主题：航空行业标准\n名称：欧洲航空材料/尺寸标准\n国际标准原表记载：EN 2000 系列\n原表版本标注：现行\n原表来源：欧洲航空通用\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 28,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-023",
+          "D": "航空行业标准 欧洲航空材料/尺寸标准",
+          "E": "航空行业标准",
+          "F": "欧洲航空材料/尺寸标准",
+          "H": "EN 2000 系列",
+          "J": "现行",
+          "L": "欧洲航空通用",
+          "M": "待审核",
+          "N": "欧洲航空通用"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 28,
+        "cells": {
+          "A": "DOC448-STANDARD-023",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“航空行业标准”，标准名称“欧洲航空材料/尺寸标准”，中国标准：未登记，国际标准：EN 2000 系列，换算性质：区域。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第24行",
+          "AM": "ISO",
+          "AN": "EN 2000 系列",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "航空行业标准",
+      "name": "欧洲航空材料/尺寸标准",
+      "internationalStandard": "EN 2000 系列",
+      "sourceVersionStatus": "现行",
+      "originalSource": "欧洲航空通用"
+    }
+  },
+  {
+    "id": "K-V31-STD-029",
+    "title": "航空行业标准 航空质量体系(首件/特殊过程,关联合格判定)",
+    "categoryCode": "K14",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-22!A29:N29、P1-14!A29:AU29",
+    "content": "主题：航空行业标准\n名称：航空质量体系(首件/特殊过程,关联合格判定)\n原表版本标注：现行\n原表来源：非公差本身但关联检验判定\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-22 轴类标准依据数据模板",
+        "row": 29,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "C": "DOC448-STANDARD-FACT-024",
+          "D": "航空行业标准 航空质量体系(首件/特殊过程,关联合格判定)",
+          "E": "航空行业标准",
+          "F": "航空质量体系(首件/特殊过程,关联合格判定)",
+          "J": "现行",
+          "L": "非公差本身但关联检验判定",
+          "M": "待审核",
+          "N": "非公差本身但关联检验判定"
+        }
+      },
+      {
+        "sheet": "P1-14 轴类公差与未注公差规则",
+        "row": 29,
+        "cells": {
+          "A": "DOC448-STANDARD-024",
+          "C": "RULET-MACH-AXIS-TOLERANCE",
+          "D": "标准主题“航空行业标准”，标准名称“航空质量体系(首件/特殊过程,关联合格判定)”，中国标准：未登记，国际标准：未登记，换算性质：体系。",
+          "L": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx",
+          "M": "原文表13（第16-18页）第25行",
+          "AT": "是",
+          "AU": "现行"
+        }
+      }
+    ],
+    "facts": {
+      "topic": "航空行业标准",
+      "name": "航空质量体系(首件/特殊过程,关联合格判定)",
+      "sourceVersionStatus": "现行",
+      "originalSource": "非公差本身但关联检验判定"
+    }
+  },
+  {
+    "id": "K-V31-CASE174",
+    "title": "174 轴类样本的工艺验证来源",
+    "categoryCode": "K15",
+    "table": "工艺路线",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 174补充规则!A5:G5、174补充规则!A6:G6、174补充规则!A7:G7、174补充规则!A9:G9、174补充规则!A17:G17、174补充规则!A18:G18",
+    "content": "174 补充表汇总样本中的特征加工方法与检验候选。主模板里部分行已修订或划删，两处来源需一起核对。样本结论的零件、尺寸和材料适用范围待确认。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "174补充规则",
+        "row": 5,
+        "cells": {
+          "A": "AXIS174-FEATURE-METHOD-001",
+          "B": "RULET-MACH-AXIS-FEATURE-METHOD",
+          "C": "174轴类验证：凹槽加工方法",
+          "D": "174轴类样本中的凹槽特征采用铣凹槽。适用于通用轴类默认场景，材料未限定。",
+          "E": "174轴类零件验证样本",
+          "F": "现有174任务特征方法汇总",
+          "G": "待审核"
+        }
+      },
+      {
+        "sheet": "174补充规则",
+        "row": 6,
+        "cells": {
+          "A": "AXIS174-FEATURE-METHOD-002",
+          "B": "RULET-MACH-AXIS-FEATURE-METHOD",
+          "C": "174轴类验证：非回转面加工方法",
+          "D": "174轴类样本中的非回转面特征采用钻偏心孔。适用于通用轴类默认场景，材料未限定。",
+          "E": "174轴类零件验证样本",
+          "F": "现有174任务特征方法汇总",
+          "G": "待审核"
+        }
+      },
+      {
+        "sheet": "174补充规则",
+        "row": 7,
+        "cells": {
+          "A": "AXIS174-FEATURE-METHOD-003",
+          "B": "RULET-MACH-AXIS-FEATURE-METHOD",
+          "C": "174轴类验证：端面加工方法",
+          "D": "174轴类样本中的端面特征采用粗车端面、半精车端面、精车端面。适用于通用轴类默认场景，材料未限定。",
+          "E": "174轴类零件验证样本",
+          "F": "现有174任务特征方法汇总",
+          "G": "待审核"
+        }
+      },
+      {
+        "sheet": "174补充规则",
+        "row": 9,
+        "cells": {
+          "A": "AXIS174-FEATURE-METHOD-005",
+          "B": "RULET-MACH-AXIS-FEATURE-METHOD",
+          "C": "174轴类验证：孔加工方法",
+          "D": "174轴类样本中的孔特征采用钻孔。适用于通用轴类默认场景，材料未限定。",
+          "E": "174轴类零件验证样本",
+          "F": "现有174任务特征方法汇总",
+          "G": "待审核"
+        }
+      },
+      {
+        "sheet": "174补充规则",
+        "row": 17,
+        "cells": {
+          "A": "AXIS174-INSPECTION-DIM",
+          "B": "RULET-MACH-AXIS-INSPECTION",
+          "C": "轴类最终尺寸检验",
+          "D": "轴类零件最终加工完成后检查全部设计尺寸、公差和表面粗糙度。",
+          "E": "174轴类零件验证样本",
+          "F": "现有174任务检验结果汇总",
+          "G": "待审核"
+        }
+      },
+      {
+        "sheet": "174补充规则",
+        "row": 18,
+        "cells": {
+          "A": "AXIS174-INSPECTION-CMM",
+          "B": "RULET-MACH-AXIS-INSPECTION",
+          "C": "轴类形位尺寸三坐标检验",
+          "D": "轴类存在位置、同轴、圆跳动等形位要求时生成三坐标检验项目。",
+          "E": "174轴类零件验证样本",
+          "F": "现有174任务检验结果汇总",
+          "G": "待审核"
+        }
+      }
+    ]
+  },
+  {
+    "id": "K-V31-EXAMPLES",
+    "title": "轴类 V3.1 录入示例索引",
+    "categoryCode": "K15",
+    "table": "工艺路线",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 录入示例!A6:H6、录入示例!A7:H7、录入示例!A8:H8、录入示例!A9:H9、录入示例!A10:H10、录入示例!A11:H11、录入示例!A12:H12、录入示例!A13:H13、录入示例!A14:H14",
+    "content": "工作簿示例用于核对规则表达和适用边界，涉及基准、镀层路线、外圆选法、设备量具、装夹、检验和渗碳试片。样例中的强度和阈值保留在源表以便审核。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "录入示例",
+        "row": 6,
+        "cells": {
+          "A": "EX-01",
+          "B": "RULET-MACH-AXIS-PRINCIPLE",
+          "C": "基准先行",
+          "D": "所有轴类零件优先使用中心孔或孔口60°倒角作为粗/半精/精基准。",
+          "E": "机加工/轴类/不限材料/不限尺寸",
+          "F": "基准先行，优先顶尖孔或孔口倒角",
+          "G": "强制",
+          "H": "原文表0"
+        }
+      },
+      {
+        "sheet": "录入示例",
+        "row": 7,
+        "cells": {
+          "A": "EX-02",
+          "B": "RULET-MACH-AXIS-ROUTE",
+          "C": "有镀层且存在非轴向特征的路线",
+          "D": "轴类有镀层、有方槽或小孔时，先粗车，再按基体、镀层和非轴向特征安排后续工序。",
+          "E": "沉淀硬化不锈钢/外圆镀层/有非轴向特征",
+          "F": "粗车→半精车→磨削基体→磨削镀层→铣→精车环槽",
+          "G": "必要",
+          "H": "原文表2"
+        }
+      },
+      {
+        "sheet": "录入示例",
+        "row": 8,
+        "cells": {
+          "A": "EX-03",
+          "B": "RULET-MACH-AXIS-FEATURE-METHOD",
+          "C": "IT7长轴外圆方法",
+          "D": "不锈钢轴类外圆直径10-100mm、长径比大于5、IT7时，采用粗车、半精车、精车和磨削。",
+          "E": "不锈钢/外圆/10-100mm/L/D>5/IT7/Ra0.8",
+          "F": "粗车→半精车→精车→磨削",
+          "G": "强制",
+          "H": "原文表3"
+        }
+      },
+      {
+        "sheet": "录入示例",
+        "row": 9,
+        "cells": {
+          "A": "EX-04",
+          "B": "RULET-MACH-AXIS-EQUIPMENT",
+          "C": "普通车床选择",
+          "D": "加工长度不超过1000mm、最大外径不超过200mm的粗车和半精车，可选择能力满足要求的普通车床。",
+          "E": "机加工/轴类/粗车/半精车",
+          "F": "从资源台账选择满足回转和长度能力的车床",
+          "G": "建议",
+          "H": "原文表10"
+        }
+      },
+      {
+        "sheet": "录入示例",
+        "row": 10,
+        "cells": {
+          "A": "EX-05",
+          "B": "RULET-MACH-AXIS-GAUGE",
+          "C": "IT7外圆量具",
+          "D": "外圆直径10-100mm且要求IT7时，使用外径千分尺或轴类测量仪。",
+          "E": "轴类/外圆/IT7/10-100mm",
+          "F": "外径千分尺；轴类测量仪",
+          "G": "强制",
+          "H": "原文表16"
+        }
+      },
+      {
+        "sheet": "录入示例",
+        "row": 11,
+        "cells": {
+          "A": "EX-06",
+          "B": "RULET-MACH-AXIS-WORKSTEP",
+          "C": "一夹一顶车削步骤",
+          "D": "一夹一顶加工外圆时，先找正基准外圆，再加工非夹紧面的外圆和螺纹，最后加工倒角。",
+          "E": "车床/车工/一夹一顶/外圆和外螺纹",
+          "F": "找正→外圆→螺纹→倒角",
+          "G": "建议",
+          "H": "原文表17"
+        }
+      },
+      {
+        "sheet": "录入示例",
+        "row": 12,
+        "cells": {
+          "A": "EX-07",
+          "B": "RULET-MACH-AXIS-SURFACE",
+          "C": "厚铬处理链",
+          "D": "厚铬镀层大于0.02mm时，镀前时效、抛光、磁粉探伤和中间检验，镀后粗磨、精磨、抛光并探伤。",
+          "E": "沉淀硬化不锈钢/耐磨/厚铬/>0.02mm",
+          "F": "镀前链→镀铬→粗磨→精磨→抛光→探伤",
+          "G": "强制",
+          "H": "原文表5、批注2"
+        }
+      },
+      {
+        "sheet": "录入示例",
+        "row": 13,
+        "cells": {
+          "A": "EX-08",
+          "B": "RULET-MACH-AXIS-INSPECTION",
+          "C": "镀铬前磁粉探伤",
+          "D": "机加工完成后、镀铬前必须执行磁粉探伤；不通过不得进入镀铬。",
+          "E": "轴类/镀铬前/模型有标识",
+          "F": "机加工后→磁粉探伤→镀铬",
+          "G": "强制",
+          "H": "原文表6"
+        }
+      },
+      {
+        "sheet": "录入示例",
+        "row": 14,
+        "cells": {
+          "A": "EX-09",
+          "B": "RULET-MACH-AXIS-SPECIMEN",
+          "C": "12CrNi3A渗碳试片",
+          "D": "12CrNi3A渗碳件备6件同规格渗碳试片和3件随炉试片，在热处理工序中使用。",
+          "E": "12CrNi3A/渗碳",
+          "F": "渗碳试片6件；随炉试片3件",
+          "G": "强制",
+          "H": "原文表9"
+        }
+      }
+    ]
+  },
+  {
+    "id": "K-V31-MAT-014",
+    "title": "待辨认牌号的加工与变形注意事项",
+    "categoryCode": "K16",
+    "table": "工艺路线",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 基础-21!A14:J14",
+    "content": "磨削之后要进行酸浸和除氢\n精度在IT7以下的，尽量在热处理之前完成加工，主外圆的余量不超过0.5\n热处理尽量采用真空淬火，变形量应控制在主外圆余量的1/2以内\n尽量不要采用电加工\n滚压强化后，去应力温度为190°\n表面处理之前要进行去应力\n该行缺少材料牌号，先核对牌号、工序和余量口径。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "基础-21 轴类材料基础数据模板",
+        "row": 14,
+        "cells": {
+          "A": "机械加工",
+          "B": "轴类",
+          "J": "磨削之后要进行酸浸和除氢\n精度在IT7以下的，尽量在热处理之前完成加工，主外圆的余量不超过0.5\n热处理尽量采用真空淬火，变形量应控制在主外圆余量的1/2以内\n尽量不要采用电加工\n滚压强化后，去应力温度为190°\n表面处理之前要进行去应力"
+        },
+        "redCells": [
+          "J14"
+        ]
+      }
+    ],
+    "reviewNotes": [
+      "原表未明确牌号"
+    ]
+  },
+  {
+    "id": "K-V31-RISKS",
+    "title": "轴类加工的变形、镀层及定位风险",
+    "categoryCode": "K16",
+    "table": "工艺路线",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P0-08!D6:AR6、P0-08!D7:AR7、P0-08!D9:AR9、P1-16!D6:D6、P1-16!D7:D7、P1-16!D11:D11、P1-19!D10:D10、P1-19!D11:D11、P1-19!D14:D14、基础-21!J14:J14",
+    "content": "工作簿提示防止磨穿基体、装夹变形、镀前镀后尺寸不闭环，以及余量不足和基准更换时的定位风险。变形量控制或余量阈值按材料、加工阶段及审核结论逐项核对。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md",
+      "P0-09!A26:D26（焊接工步注明暂不考虑）"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "P0-08 轴类夹具-工装选择规则",
+        "row": 6,
+        "cells": {
+          "D": "车床在外圆特征，长径比>3下采用一夹一顶；可选工装：三爪/四爪、中心架、顶尖。\n适用范围：直径≥30，长度大于等于3倍直径；直径＜30，长度在5倍以上直径以上",
+          "AR": "外圆特征，长径比>3"
+        },
+        "redCells": [
+          "D6"
+        ]
+      },
+      {
+        "sheet": "P0-08 轴类夹具-工装选择规则",
+        "row": 7,
+        "cells": {
+          "D": "车床在内孔、内螺纹、内倒角等特征，中心架右端30以外的特征下采用一夹一支；可选工装：三爪/四爪、中心架、顶尖。\n适用范围：直径≥30，长度大于等于3倍直径；直径＜30，长度在5倍以上直径以上",
+          "AR": "内部特征"
+        },
+        "redCells": [
+          "D7"
+        ]
+      },
+      {
+        "sheet": "P0-08 轴类夹具-工装选择规则",
+        "row": 9,
+        "cells": {
+          "D": "车床在长径比<3下采用直接夹持；可选工装：三爪/四爪、。\n适用范围：直径≥30，长径比＜3；直径＜30，长度在150以内",
+          "AR": "长径比<3"
+        },
+        "redCells": [
+          "D9"
+        ]
+      },
+      {
+        "sheet": "P1-16 轴类尺寸链与误差预算规则",
+        "row": 6,
+        "cells": {
+          "D": "轴类车削链采用粗车、半精车和精车时，单边余量最小需求合计为1.60mm；若棒料下料仅提供1.50mm单边余量，存在0.10mm缺口，应阻断并回退。\n大于最终尺寸的1mm的，有冲突时，压缩顺序粗车、半精车，精车尽量不要压缩\n渗碳外圆，需要保证渗碳前≥1.5（强制要求）\n钛合金要淬火的余量要≥3mm（强制要求）"
+        },
+        "redCells": [
+          "D6"
+        ]
+      },
+      {
+        "sheet": "P1-16 轴类尺寸链与误差预算规则",
+        "row": 7,
+        "cells": {
+          "D": "外圆镀铬时，镀前尺寸按“最终尺寸减两倍单边镀层厚度”计算，并校核镀后磨削量。"
+        }
+      },
+      {
+        "sheet": "P1-16 轴类尺寸链与误差预算规则",
+        "row": 11,
+        "cells": {
+          "D": "整体原则（和军品分厂讨论）：\n1.优先保证设计标注的尺寸和公差数值较小的尺寸\n2.采用压缩部分尺寸公差的方式去保证所有尺寸均在公差范围内，压缩时通常不超过外圆不超过IT7、内孔不超过IT8、长度不超过IT10\n3.算出结果超过HB5800-2021或图纸要求，需要工艺员判断\n4.螺纹在镀镉前，外螺纹通常降一个等级（MJ螺纹只能降到4g6g，4g6g后通端松下），内螺纹通常执行通端松下\n5.当精度为IT12及以上时，不考虑镀镉层厚度（图纸要求尺寸在镀镉前保证即可）"
+        },
+        "redCells": [
+          "D11"
+        ]
+      },
+      {
+        "sheet": "P1-19 轴类工艺一致性校验规则",
+        "row": 10,
+        "cells": {
+          "D": "轴类工艺设计完成后执行“镀前镀后一致”校验：镀前/镀后精度、粗糙度和尺寸补偿必须闭环。"
+        }
+      },
+      {
+        "sheet": "P1-19 轴类工艺一致性校验规则",
+        "row": 11,
+        "cells": {
+          "D": "轴类工艺设计完成后执行“余量与精度一致”校验：余量必须支持所声明的可达精度。"
+        }
+      },
+      {
+        "sheet": "P1-19 轴类工艺一致性校验规则",
+        "row": 14,
+        "cells": {
+          "D": "轴类工艺设计完成后执行“防止磨穿基体”校验：镀后磨削不得磨穿基体。"
+        }
+      },
+      {
+        "sheet": "基础-21 轴类材料基础数据模板",
+        "row": 14,
+        "cells": {
+          "J": "磨削之后要进行酸浸和除氢\n精度在IT7以下的，尽量在热处理之前完成加工，主外圆的余量不超过0.5\n热处理尽量采用真空淬火，变形量应控制在主外圆余量的1/2以内\n尽量不要采用电加工\n滚压强化后，去应力温度为190°\n表面处理之前要进行去应力"
+        },
+        "redCells": [
+          "J14"
+        ]
+      },
+      {
+        "sheet": "P0-09 轴类工步拆分规则",
+        "row": 26,
+        "cells": {
+          "A": "DOC448-WORKSTEP-011",
+          "D": "焊接在“未指定装夹”下加工相关特征，步骤为：（暂时不考虑，焊接是组件）\n(1) 按图纸要求或特殊情况处理。。"
+        }
+      }
+    ]
+  },
+  {
+    "id": "K-V31-TERMS",
+    "title": "轴类制造表面域与工序层级术语",
+    "categoryCode": "K17",
+    "table": "场景要求",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · 制造域参考!B6:F6、制造域参考!B15:F15、制造域参考!B20:F20、制造域参考!B24:F24、P0-09!D5:AT5、P0-09!D6:AT6、P0-09!D10:AT10",
+    "content": "工作簿采用 outer、inner、locating 表示外表面、内表面和定位域，另标记腔体和定位属性。工艺路线由工序构成，工步模板在同一工序内表达找正、换刀、调头和特征加工顺序。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "制造域参考",
+        "row": 6,
+        "cells": {
+          "B": "外圆",
+          "C": "外圆",
+          "D": "outer",
+          "E": "否",
+          "F": "否"
+        }
+      },
+      {
+        "sheet": "制造域参考",
+        "row": 15,
+        "cells": {
+          "B": "孔",
+          "C": "孔",
+          "D": "inner",
+          "E": "否",
+          "F": "否"
+        }
+      },
+      {
+        "sheet": "制造域参考",
+        "row": 20,
+        "cells": {
+          "B": "内腔",
+          "C": "内腔",
+          "D": "inner",
+          "E": "否",
+          "F": "是"
+        }
+      },
+      {
+        "sheet": "制造域参考",
+        "row": 24,
+        "cells": {
+          "B": "中心孔",
+          "C": "中心孔",
+          "D": "locating",
+          "E": "是",
+          "F": "否"
+        }
+      },
+      {
+        "sheet": "P0-09 轴类工步拆分规则",
+        "row": 5,
+        "cells": {
+          "D": "自然语言规则 *",
+          "AK": "工序类型 *",
+          "AN": "装夹方式 *",
+          "AO": "特征组合 *",
+          "AP": "加工步骤安排 *",
+          "AR": "聚合条件 *",
+          "AS": "换刀拆分 *",
+          "AT": "换面或调头拆分 *"
+        }
+      },
+      {
+        "sheet": "P0-09 轴类工步拆分规则",
+        "row": 6,
+        "cells": {
+          "D": "车床在“一夹一顶”下加工外圆、外螺纹、倒圆、倒角，步骤为：\n(1) 找正基准外圆，找正外圆不大于基准外圆与加工特征形位公差的1/3；\n (2) 非夹紧面的外圆特征加工； \n(3) 有外螺纹特征，加工螺纹；\n (4) 加工区域内的倒圆、倒角等辅助特征。",
+          "AK": "车削",
+          "AN": "一夹一顶",
+          "AO": "外圆、外螺纹、倒圆、倒角",
+          "AP": "(1) 找正基准外圆； (2) 非夹紧面的外圆特征加工； (3) 有外螺纹特征，加工螺纹； (4) 加工区域内的倒圆、倒角等辅助特征。",
+          "AR": "相同刀具在同一步骤完成加工",
+          "AS": "待确认",
+          "AT": "待确认"
+        },
+        "redCells": [
+          "D6"
+        ]
+      },
+      {
+        "sheet": "P0-09 轴类工步拆分规则",
+        "row": 10,
+        "cells": {
+          "D": "立式加工中心在“组合夹具”下加工键槽、凸台，低于IT8的非轴向特征如键槽、凸台、孔、螺纹、倒圆、倒角，步骤为：\n(1) 加工前找正夹具的主定位面，不大于加工特征形位公差的1/3，无形位公差要求时，按0.05；\n (2) 键槽、凸台、低于IT8的非轴向特征（键槽、凸台、孔、倒圆、倒角等）加工。。",
+          "AK": "铣削",
+          "AN": "组合夹具",
+          "AO": "键槽、凸台，低于IT8的非轴向特征如键槽、凸台、孔、倒圆、倒角",
+          "AP": "(1) 找正基准； (2) 键槽、凸台、低于IT8的非轴向特征（键槽、凸台、孔、倒圆、倒角等）加工。",
+          "AR": "相同刀具在同一步骤完成加工",
+          "AS": "待确认",
+          "AT": "待确认"
+        },
+        "redCells": [
+          "D10"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "K-V31-NC",
+    "title": "轴类数控策略的参数和校验项",
+    "categoryCode": "K18",
+    "table": "工艺路线",
+    "scope": "企业级",
+    "parts": "轴类",
+    "source": "轴类规则模板 V3.1 · P1-20!D5:AS5、P1-20!D6:AS6、P1-20!D7:AS7、P1-20!D8:AS8",
+    "content": "工作簿将切削速度、进给量、主轴转速、切深、冷却方式和仿真要求列为参数字段。粗车、精车与车螺纹各有策略说明，三条记录的具体转速、切削速度、进给及切深栏为空，数值待由相应主数据与设备刀具能力提供。",
+    "status": "待核对",
+    "reviewStatus": "pending",
+    "updatedAt": "2026-12-02",
+    "refs": [
+      "机加工轴类规则模板录入_V3.1.xlsx",
+      "机加工轴类规则模板 V3.1 内容与录入分析.md"
+    ],
+    "sourceRecords": [
+      {
+        "sheet": "P1-20 轴类数控策略与加工参数规则",
+        "row": 5,
+        "cells": {
+          "D": "自然语言规则 *",
+          "AM": "切削速度",
+          "AN": "进给量",
+          "AO": "主轴转速",
+          "AP": "切深",
+          "AQ": "加工策略 *",
+          "AR": "冷却方式",
+          "AS": "是否要求仿真 *"
+        }
+      },
+      {
+        "sheet": "P1-20 轴类数控策略与加工参数规则",
+        "row": 6,
+        "cells": {
+          "D": "轴类外圆粗车采用外圆粗车刀，切深、切削速度和进给按当前 NC 策略默认值生成。",
+          "AQ": "粗车外圆，按设备最大切削能力分段",
+          "AS": "是"
+        }
+      },
+      {
+        "sheet": "P1-20 轴类数控策略与加工参数规则",
+        "row": 7,
+        "cells": {
+          "D": "轴类外圆精车采用精车刀，减小切深和进给，按目标精度生成精车轨迹。",
+          "AQ": "精车外圆，保留磨削或镀层后精加工余量",
+          "AS": "是"
+        }
+      },
+      {
+        "sheet": "P1-20 轴类数控策略与加工参数规则",
+        "row": 8,
+        "cells": {
+          "D": "轴类螺纹加工采用螺纹车刀，按螺距、旋向和公差带生成螺纹循环。",
+          "AQ": "按螺距分层进给并生成螺纹循环",
+          "AS": "是"
+        }
+      }
+    ],
+    "applicableFeatureCodes": [
+      "SHAFT_EXTERNAL_CYLINDER"
+    ]
   }
 ]

@@ -1,113 +1,361 @@
 [
   {
+    "resourceCode": null,
+    "model": "CK6150",
+    "recordLevel": "model",
+    "availabilityStatus": "unknown",
+    "reviewStatus": "pending",
+    "compatibilityRefs": [],
+    "verifiedCapabilities": [],
+    "sourceRefs": [
+      {
+        "title": "WMTCNC CK6150 产品规格表",
+        "url": "https://cncwmt.com/product/ck6150/"
+      }
+    ],
+    "attachments": [],
+    "version": 2,
+    "schemaVersion": 1,
     "id": "EQ-CK6150-01",
-    "name": "数控车床 CK6150",
+    "name": "数控车床 CK6150（测试样本）",
     "kind": "设备",
-    "spec": "最大回转直径 500 mm，主轴 4000 r/min",
-    "capability": "外圆、端面、螺纹车削；重复定位精度 0.005 mm",
-    "compatibility": "三爪卡盘 / 软爪 / 中心架",
-    "status": "可用",
-    "updatedAt": "11-20",
-    "capabilities": {
-      "maxPower": "11 kW",
-      "spindle": "60-4000 r/min",
-      "tableSize": "—",
-      "positionAccuracy": "0.005 mm",
-      "roughness": "Ra0.8"
-    }
+    "spec": "床身上回转 φ500 mm，拖板上回转 φ285 mm，主轴通孔 φ82 mm。目录主电机 7.5 kW，11 kW 为选配。",
+    "capability": "目录用途包括外圆车削、端面车削、台阶车削和车螺纹。主轴分档 65–180、195–620、510–1600 r/min。",
+    "compatibility": "主轴端 A2-8。卡盘安装需核对主轴端、背板和紧固尺寸。",
+    "status": "待核",
+    "updatedAt": "2026-12-02T13:32:19.098Z",
+    "capabilities": null,
+    "categoryCode": "EQ",
+    "typeCode": "EQ-CNC-LATHE",
+    "attributes": {
+      "maxSwingDiameterMm": 500,
+      "maxMachiningDiameterMm": null,
+      "maxMachiningLengthMm": null,
+      "spindleSpeedRpm": null,
+      "declaredMaxPowerKw": null,
+      "powerType": null,
+      "ratedSpindlePowerKw": null,
+      "declaredPositionAccuracyMm": null,
+      "declaredRepeatPositionAccuracyMm": null,
+      "declaredRoughness": null,
+      "supportedMethodCodes": [],
+      "supportedFeatureCodes": [],
+      "spindleInterface": "A2-8 主轴端"
+    },
+    "manufacturer": "WMTCNC",
+    "notes": "厂家目录型号样本，用于检索及规格筛查测试。厂内资产、存量和实际能力待核。床身和拖板回转直径均为目录回转尺寸。实际加工直径、加工长度、可达公差和粗糙度待核。分档转速存在间隔，按原目录分档记录。"
   },
   {
+    "resourceCode": null,
+    "model": "XK714",
+    "recordLevel": "model",
+    "availabilityStatus": "unknown",
+    "reviewStatus": "pending",
+    "compatibilityRefs": [],
+    "verifiedCapabilities": [],
+    "sourceRefs": [
+      {
+        "title": "派勒 XK 系列数控铣床技术参数，XK714 列",
+        "url": "https://www.puhlergroup.com/goodsshow.php?cid=21&id=40"
+      }
+    ],
+    "attachments": [],
+    "version": 2,
+    "schemaVersion": 1,
     "id": "EQ-XK714-01",
-    "name": "立式铣床 XK714",
+    "name": "立式数控铣床 XK714（测试样本）",
     "kind": "设备",
-    "spec": "工作台 800×320 mm",
-    "capability": "键槽、平面、孔系铣削",
-    "compatibility": "平口钳 / 对刀块 / 分度头",
-    "status": "可用",
-    "updatedAt": "11-20",
-    "capabilities": {
-      "maxPower": "7.5 kW",
-      "spindle": "80-8000 r/min",
-      "tableSize": "800 × 400 mm",
-      "positionAccuracy": "0.008 mm",
-      "roughness": "Ra1.6"
-    }
+    "spec": "工作台 800 × 420 mm，X/Y/Z 行程 650/400/480 mm，主轴 50–6000 r/min，主电机 5.5 kW。",
+    "capability": "目录用途包括平面、槽、斜面及复杂曲面的铣削，也列出钻、扩、铰孔。标称定位和重复定位以目录为依据。",
+    "compatibility": "BT40 主轴锥孔。刀柄、刀具和夹具需分别核对接口、螺栓布置、有效行程与干涉。",
+    "status": "待核",
+    "updatedAt": "2026-12-02T13:32:19.100Z",
+    "capabilities": null,
+    "categoryCode": "EQ",
+    "typeCode": "EQ-MILL",
+    "attributes": {
+      "axisCount": 3,
+      "tableSizeMm": "800 × 420",
+      "axisTravelMm": "X 650 / Y 400 / Z 480",
+      "spindleSpeedRpm": {
+        "min": 50,
+        "max": 6000
+      },
+      "spindleInterface": "BT40",
+      "declaredPositionAccuracyMm": 0.01,
+      "declaredRepeatPositionAccuracyMm": 0.005
+    },
+    "manufacturer": "派勒（PUHLER）",
+    "notes": "厂家目录型号样本，用于检索及规格筛查测试。厂内资产、存量和实际能力待核。采用该厂家 XK714 列数据。定位精度属于机床目录参数，工件加工精度与粗糙度待实测。"
   },
   {
+    "resourceCode": null,
+    "model": "CNMG 12 04 08-PM 4415",
+    "recordLevel": "model",
+    "availabilityStatus": "unknown",
+    "reviewStatus": "pending",
+    "compatibilityRefs": [],
+    "verifiedCapabilities": [],
+    "sourceRefs": [
+      {
+        "title": "Sandvik Coromant 刀片 7859043 产品数据",
+        "url": "https://www.sandvik.coromant.com/en-gb/product-details?c=CNMG+12+04+08-PM++++4415&m=7859043"
+      },
+      {
+        "title": "Sandvik Coromant PCLNR 2525M 12 刀杆接口数据",
+        "url": "https://www.sandvik.coromant.com/en-us/product-details?c=PCLNR+2525M+12"
+      }
+    ],
+    "attachments": [],
+    "version": 2,
+    "schemaVersion": 1,
     "id": "TO-CNMG120408",
-    "name": "外圆车刀 CNMG120408",
+    "name": "T-Max P 可转位车削刀片 CNMG 120408（测试样本）",
     "kind": "刀具",
-    "spec": "刀片 CNMG120408-PM",
-    "capability": "钢件粗车，切深 1–3 mm",
-    "compatibility": "配套刀杆 PCLNR2525",
-    "status": "可用",
-    "updatedAt": "11-18",
-    "capabilities": null
+    "spec": "ISO 订货规格 CNMG 12 04 08-PM 4415，刀尖圆弧半径 0.7938 mm。",
+    "capability": "可转位车削刀片，用于车削选型。",
+    "compatibility": "同厂 PCLNR 2525M 12 刀杆目录列出 CNMG 12 04 08 接口。刀杆装到机床后的可达性和装夹状态待核。",
+    "status": "待核",
+    "updatedAt": "2026-12-02T13:32:19.100Z",
+    "capabilities": null,
+    "categoryCode": "CT",
+    "typeCode": "CT-INSERT",
+    "attributes": {
+      "insertModel": "CNMG 12 04 08-PM 4415",
+      "noseRadiusMm": 0.7938
+    },
+    "manufacturer": "Sandvik Coromant",
+    "notes": "厂家目录型号样本，用于检索及规格筛查测试。厂内资产、存量和实际能力待核。刀片单独建档。切深、进给和切速随材料、硬度及装夹条件选取。"
   },
   {
+    "resourceCode": null,
+    "model": "403-3150",
+    "recordLevel": "model",
+    "availabilityStatus": "unknown",
+    "reviewStatus": "pending",
+    "compatibilityRefs": [],
+    "verifiedCapabilities": [],
+    "sourceRefs": [
+      {
+        "title": "OSG 403-3150 厂家产品规格",
+        "url": "https://osgtool.com/403-3150/"
+      }
+    ],
+    "attachments": [],
+    "version": 2,
+    "schemaVersion": 1,
     "id": "TO-EM8",
-    "name": "键槽立铣刀 φ8",
+    "name": "三刃硬质合金立铣刀 Ø8（测试样本）",
     "kind": "刀具",
-    "spec": "φ8 三刃立铣刀",
-    "capability": "8N9 键槽一次成型，切深 ≤ 4 mm",
-    "compatibility": "弹簧夹头 ER20",
-    "status": "可用",
-    "updatedAt": "11-18",
-    "capabilities": null
+    "spec": "目录标注直径 8 mm、三刃、硬质合金。",
+    "capability": "目录用途为通用铣削，可作为开槽加工的刀具候选。",
+    "compatibility": "夹头选型需核对实际刀柄直径、夹套规格和所用刀柄的装配条件。",
+    "status": "待核",
+    "updatedAt": "2026-12-02T13:32:19.100Z",
+    "capabilities": null,
+    "categoryCode": "CT",
+    "typeCode": "CT-MILLING",
+    "attributes": {
+      "diameterMm": 8,
+      "toolMaterial": "硬质合金"
+    },
+    "manufacturer": "OSG",
+    "notes": "厂家目录型号样本，用于检索及规格筛查测试。厂内资产、存量和实际能力待核。用于验证刀具直径筛查。槽宽、N9 公差、切深和是否可一次成形均需结合机床、刀柄、工件及试切条件核对。"
   },
   {
+    "resourceCode": null,
+    "model": "JN08RA6",
+    "recordLevel": "model",
+    "availabilityStatus": "unknown",
+    "reviewStatus": "pending",
+    "compatibilityRefs": [],
+    "verifiedCapabilities": [],
+    "sourceRefs": [
+      {
+        "title": "Kitagawa JN-RA 系列产品规格与装配图",
+        "url": "https://www.kitagawa.com/en/mtools/csc/jn-ra.html"
+      }
+    ],
+    "attachments": [],
+    "version": 2,
+    "schemaVersion": 1,
     "id": "FI-SC-01",
-    "name": "三爪卡盘",
+    "name": "三爪手动卡盘 JN08RA6（测试样本）",
     "kind": "工装夹具",
-    "spec": "φ200 三爪自定心",
-    "capability": "圆棒料装夹，定心精度 0.02 mm",
-    "compatibility": "CK6150",
-    "status": "可用",
-    "updatedAt": "11-12",
-    "capabilities": null
+    "spec": "目录外夹 φ4–200 mm、内撑 φ62–190 mm，最高目录转速 3200 r/min。",
+    "capability": "手动三爪联动卡盘。结构化夹持范围按目录外夹规格登记。",
+    "compatibility": "主轴短锥直装。配套前须核对短锥接口与安装尺寸。",
+    "status": "待核",
+    "updatedAt": "2026-12-02T13:32:19.101Z",
+    "capabilities": null,
+    "categoryCode": "FX",
+    "typeCode": "FX-CHUCK",
+    "attributes": {
+      "clampDiameterMm": {
+        "min": 4,
+        "max": 200
+      },
+      "maxSpeedRpm": 3200,
+      "fixtureClass": "通用",
+      "interfaceCode": "主轴短锥直装",
+      "positioningMethod": "三爪联动定心"
+    },
+    "manufacturer": "Kitagawa",
+    "notes": "厂家目录型号样本，用于检索及规格筛查测试。厂内资产、存量和实际能力待核。目录转速用于样本筛查。实际允许转速还取决于卡爪、工件及夹紧条件，定心精度待核。"
   },
   {
+    "resourceCode": null,
+    "model": "DX6",
+    "recordLevel": "model",
+    "availabilityStatus": "unknown",
+    "reviewStatus": "pending",
+    "compatibilityRefs": [],
+    "verifiedCapabilities": [],
+    "sourceRefs": [
+      {
+        "title": "Kurt DX6 产品页和尺寸表",
+        "url": "https://www.kurtworkholding.com/product/kurt-dx6-crossover-vise/"
+      }
+    ],
+    "attachments": [],
+    "version": 2,
+    "schemaVersion": 1,
     "id": "FI-VB-01",
-    "name": "平口钳",
+    "name": "机用平口钳 DX6（测试样本）",
     "kind": "工装夹具",
-    "spec": "150 mm 精密平口钳",
-    "capability": "铣削装夹",
-    "compatibility": "XK714",
-    "status": "可用",
-    "updatedAt": "11-12",
-    "capabilities": null
+    "spec": "钳口宽 6 in（152.4 mm），目录最大开口 9 in（228.6 mm）。",
+    "capability": "用于铣削装夹，按固定钳口定位。",
+    "compatibility": "装到机床前核对工作台 T 槽、固定方式、工件支承、刀具可达性和进给干涉。",
+    "status": "待核",
+    "updatedAt": "2026-12-02T13:32:19.101Z",
+    "capabilities": null,
+    "categoryCode": "FX",
+    "typeCode": "FX-VISE",
+    "attributes": {
+      "fixtureClass": "通用",
+      "positioningMethod": "固定钳口定位",
+      "clampingMethod": "手动丝杠夹紧"
+    },
+    "manufacturer": "Kurt Workholding",
+    "notes": "厂家目录型号样本，用于检索及规格筛查测试。厂内资产、存量和实际能力待核。开口数据对应厂家标注的装夹配置。不同钳口装法的开口不同。"
   },
   {
+    "resourceCode": null,
+    "model": "293-240-30",
+    "recordLevel": "model",
+    "availabilityStatus": "unknown",
+    "reviewStatus": "pending",
+    "compatibilityRefs": [],
+    "verifiedCapabilities": [],
+    "sourceRefs": [
+      {
+        "title": "Mitutoyo Series 293 厂家规格表，293-240-30 行",
+        "url": "https://www.mitutoyo.com/webfoo/wp-content/uploads/B_section.pdf#page=3"
+      }
+    ],
+    "attachments": [],
+    "version": 2,
+    "schemaVersion": 1,
     "id": "GA-MIC-25",
-    "name": "外径千分尺 0-25",
+    "name": "数显外径千分尺 0–25 mm（测试样本）",
     "kind": "量具",
-    "spec": "0-25 mm，分辨力 0.001 mm",
-    "capability": "IT6 级外径测量",
-    "compatibility": "—",
-    "status": "可用",
-    "updatedAt": "11-08",
-    "capabilities": null
+    "spec": "测量范围 0–25 mm，分辨力 0.001 mm，厂家目录最大允许误差 ±0.001 mm。",
+    "capability": "外径测量。检验适用性依据具体尺寸与公差、测量不确定度和有效校准状态。",
+    "compatibility": null,
+    "status": "待核",
+    "updatedAt": "2026-12-02T13:32:19.101Z",
+    "capabilities": null,
+    "categoryCode": "MG",
+    "typeCode": "MG-MICROMETER",
+    "attributes": {
+      "rangeMm": {
+        "min": 0,
+        "max": 25
+      },
+      "resolutionMm": 0.001,
+      "maxPermissibleErrorMm": 0.001,
+      "calibrationStatus": "unknown",
+      "calibrationDueDate": null
+    },
+    "manufacturer": "Mitutoyo（三丰）",
+    "notes": "厂家目录型号样本，用于检索及规格筛查测试。厂内资产、存量和实际能力待核。目录误差限仅作为型号规格，校准及指定 IT 等级的测量能力待核。"
   },
   {
+    "resourceCode": null,
+    "model": "500-181-30",
+    "recordLevel": "model",
+    "availabilityStatus": "unknown",
+    "reviewStatus": "pending",
+    "compatibilityRefs": [],
+    "verifiedCapabilities": [],
+    "sourceRefs": [
+      {
+        "title": "Mitutoyo ABS Digimatic Calipers 厂家目录，500-181-30 行",
+        "url": "https://www.mitutoyo.com/webfoo/wp-content/uploads/E12047.pdf#page=4"
+      }
+    ],
+    "attachments": [],
+    "version": 2,
+    "schemaVersion": 1,
     "id": "GA-CAL-150",
-    "name": "数显卡尺 0-150（规格）",
+    "name": "数显卡尺 0–150 mm（测试样本）",
     "kind": "量具",
-    "spec": "0-150 mm，分辨力 0.01 mm",
-    "capability": "键槽宽度与深度测量",
-    "compatibility": "—",
-    "status": "待补录",
-    "updatedAt": "11-29",
-    "capabilities": null
+    "spec": "测量范围 0–150 mm，分辨力 0.01 mm。目录误差限为 Eₘₚₑ ±0.02 mm、Sₘₚₑ ±0.04 mm。",
+    "capability": "可作为外测、内测、深度及台阶测量的候选量具。具体检项需核对测量方向、误差项和可达性。",
+    "compatibility": null,
+    "status": "待核",
+    "updatedAt": "2026-12-02T13:32:19.101Z",
+    "capabilities": null,
+    "categoryCode": "MG",
+    "typeCode": "MG-CALIPER",
+    "attributes": {
+      "rangeMm": {
+        "min": 0,
+        "max": 150
+      },
+      "resolutionMm": 0.01,
+      "maxPermissibleErrorMm": null,
+      "calibrationStatus": "unknown",
+      "calibrationDueDate": null
+    },
+    "manufacturer": "Mitutoyo（三丰）",
+    "notes": "厂家目录型号样本，用于检索及规格筛查测试。厂内资产、存量和实际能力待核。目录区分两类误差项，通用最大允许误差字段留空。校准状态和有效期待核。"
   },
   {
+    "resourceCode": null,
+    "model": "SJ-210 / 178-561-11A",
+    "recordLevel": "model",
+    "availabilityStatus": "unknown",
+    "reviewStatus": "pending",
+    "compatibilityRefs": [],
+    "verifiedCapabilities": [],
+    "sourceRefs": [
+      {
+        "title": "Mitutoyo Surftest SJ-210/310 厂家目录，SJ-210 规格",
+        "url": "https://www.mitutoyo.com/webfoo/wp-content/uploads/Surftest_SJ-210_310.pdf#page=7"
+      }
+    ],
+    "attachments": [],
+    "version": 2,
+    "schemaVersion": 1,
     "id": "GA-ROUGH-01",
-    "name": "表面粗糙度仪",
+    "name": "便携式粗糙度仪 SJ-210（测试样本）",
     "kind": "量具",
-    "spec": "Ra 0.05–10 μm",
-    "capability": "表面粗糙度测量",
-    "compatibility": "—",
-    "status": "停用",
-    "updatedAt": "11-02",
-    "capabilities": null
+    "spec": "标准驱动型，触针半径 2 μm，测力 0.75 mN。检测器 Z 轴有 25、100、360 μm 三个量程档位。",
+    "capability": "目录支持 Ra、Rq、Rz 等评定参数。实际测量须按被测表面、探头、截止长度与评定条件确定。",
+    "compatibility": null,
+    "status": "待核",
+    "updatedAt": "2026-12-02T13:32:19.104Z",
+    "capabilities": null,
+    "categoryCode": "MG",
+    "typeCode": "MG-ROUGHNESS",
+    "attributes": {
+      "probeSpecification": "触针半径 2 μm，测力 0.75 mN",
+      "roughnessRangeUm": null,
+      "calibrationStatus": "unknown",
+      "calibrationDueDate": null
+    },
+    "manufacturer": "Mitutoyo（三丰）",
+    "notes": "厂家目录型号样本，用于检索及规格筛查测试。厂内资产、存量和实际能力待核。检测器 Z 轴量程按目录记录。工件可测 Ra 区间和校准状态待核。"
   }
 ]

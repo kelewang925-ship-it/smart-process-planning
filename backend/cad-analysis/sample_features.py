@@ -67,6 +67,11 @@ def shaft_flat_candidates(g):
         cylinders = [cylinder for cylinder in g.cylinders if adjacent.intersection(cylinder["faceIds"])]
         if len(cylinders) != 1:
             continue
+        radius = cylinders[0]["radius_mm"]
+        face = g.faces[face_id]
+        if any((vertex.Center() - g.origin).cross(g.axis).Length > radius + TOLERANCE
+               for vertex in face.Vertices()):
+            continue
         start, end = g.station_range(face_id)
         if end - start <= TOLERANCE:
             continue
@@ -80,8 +85,8 @@ def shaft_flat_candidates(g):
             ends.append(matches[0])
         if len(ends) != 2:
             continue
-        offset = abs((g.faces[face_id].Center() - g.origin).dot(normal))
-        depth = cylinders[0]["radius_mm"] - offset
+        offset = abs((face.Center() - g.origin).dot(normal))
+        depth = radius - offset
         if depth <= TOLERANCE:
             continue
         roles = {"flat": [face_id], "boundaries": ends}

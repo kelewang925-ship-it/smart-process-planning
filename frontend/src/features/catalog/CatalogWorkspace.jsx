@@ -31,7 +31,7 @@ const ASSISTANTS = {
 function buildCatalogTree(rows, config, categories) {
   const root = { key: 'all', label: config.root, count: rows.length, filters: { categoryCode: undefined, typeCode: undefined } };
   const leaf = row => ({ key: `record:${row.id}`, label: `${row.id} ${row.title ?? row.name}`, row });
-  const group = (key, label, matches, filters, children) => ({ key, label, count: matches.length, filters, children });
+  const group = (key, label, matches, filters, children, description) => ({ key, label, count: matches.length, filters, children, description });
   const parents = categories.filter(item => !item.parentCode);
   const children = parents.map(parent => {
     const matches = rows.filter(row => row.categoryCode === parent.code);
@@ -40,12 +40,13 @@ function buildCatalogTree(rows, config, categories) {
     const nodes = types.flatMap(type => {
       const typed = matches.filter(row => row.typeCode === type.code);
       return type.enabled || typed.length ? [group(type.code, `${type.name}${type.enabled ? '' : '（停用）'}`, typed,
-        { ...filters, typeCode: type.code }, typed.map(leaf))] : [];
+        { ...filters, typeCode: type.code }, typed.map(leaf), type.description)] : [];
     });
     const untyped = matches.filter(row => !row.typeCode);
     if (types.length && untyped.length) nodes.push(group(`${parent.code}-unclassified`, '二级类型待分类', untyped,
       { ...filters, typeCode: '' }, untyped.map(leaf)));
-    return group(parent.code, types.length ? parent.name : `${parent.code} ${parent.name}`, matches, filters, types.length ? nodes : matches.map(leaf));
+    return group(parent.code, types.length ? parent.name : `${parent.code} ${parent.name}`, matches, filters,
+      types.length ? nodes : matches.map(leaf), parent.description);
   });
   const unclassified = rows.filter(row => !row.categoryCode);
   if (unclassified.length) children.push(group('unclassified', '未分类', unclassified, { categoryCode: '', typeCode: undefined }, unclassified.map(leaf)));
@@ -82,7 +83,7 @@ function CatalogTree({ area, rows, categories, selection, onSelect }) {
       {tree.length > 0 ? <Tree blockNode treeData={tree}
         expandedKeys={query ? branchKeys(tree) : expanded} onExpand={setExpanded}
         selectedKeys={[selection]} onSelect={(_, { node }) => onSelect(node)}
-        titleRender={node => <span className="catalog-tree-label"><span>{node.label}</span>
+        titleRender={node => <span className="catalog-tree-label" title={node.description}><span>{node.label}</span>
           {node.count !== undefined && <span className="muted">{node.count}</span>}
         </span>} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="未找到目录项" />}
     </div>

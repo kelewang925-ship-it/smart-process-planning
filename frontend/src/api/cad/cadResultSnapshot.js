@@ -84,12 +84,27 @@ export function buildCadSnapshot(job, result, review, folder) {
 }
 
 export function releasedCadFacts(snapshot) {
-  const features = snapshot.features.filter(row => isManufacturingFeature(row) && row.status === 'confirmed')
+  const features = snapshot.features.filter(row => isManufacturingFeature(row) && row.status === 'confirmed' && row.scope !== 'derived')
     .map(({ id, name, type, code, definition, faceIds, faceRoles, parameters }) =>
       ({ id, name, type, code: code ?? definition?.code ?? null, faceIds, faceRoles, parameters }));
-  const ids = new Set(features.map(row => row.id));
-  const requirements = snapshot.requirements.filter(row => row.status === 'confirmed').map(({ id, kind, name, value, reason, source, faceIds, featureIds }) =>
-    ({ id, kind, name, value, reason, source, faceIds, featureIds: featureIds.filter(featureId => ids.has(featureId)) }));
+  const releasedById = new Map(features.map(row => [row.id, row]));
+  const derivedLinks = new Map(snapshot.features.filter(row => row.scope === 'derived').map(({ id, parameters }) => [id,
+    [parameters?.parentFeatureId, ...(parameters?.childFeatureIds ?? [])].filter(Boolean),
+  ]));
   const pending = snapshot.requirements.filter(row => row.status === 'pending').map(({ id, name, required }) => ({ id, name, required }));
+  const requirements = [];
+  for (const { id, kind, name, value, reason, source, faceIds, featureIds, status, required } of snapshot.requirements) {
+    if (status !== 'confirmed') continue;
+    const targets = new Set(featureIds.flatMap(featureId => {
+      if (releasedById.has(featureId)) return [featureId];
+      return (derivedLinks.get(featureId) ?? []).filter(link =>
+        releasedById.get(link)?.faceIds.some(faceId => faceIds.includes(faceId)));
+    }));
+    if (!targets.size && featureIds.some(featureId => derivedLinks.has(featureId))) {
+      pending.push({ id, name, required });
+      continue;
+    }
+    requirements.push({ id, kind, name, value, reason, source, faceIds, featureIds: [...targets] });
+  }
   return { source: snapshot.source, unit: snapshot.unit, sizeMm: snapshot.sizeMm, features, requirements, pending };
 }

@@ -2,7 +2,7 @@ const families = {
   T: '轴类回转外部', H: '轴类孔及内表面', M: '轴类非回转局部', C: '轴类组合',
 };
 
-function referenceDefinition({ specificationCode, priority, type, name, geometry, exclusions, roles, outputs }) {
+function referenceDefinition({ specificationCode, priority, type, name, geometry, exclusions, roles, outputs, sample }) {
   return {
     code: 'SHAFT_' + type.toUpperCase(),
     type,
@@ -23,7 +23,7 @@ function referenceDefinition({ specificationCode, priority, type, name, geometry
     outputs: outputs.map(([key, label, unit = 'mm', source = '对应几何、边界及拓扑证据']) => ({
       key, label, source, unit,
     })),
-    samples: '《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 ' + specificationCode + '。',
+    samples: ['《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 ' + specificationCode + '。', sample].filter(Boolean).join(' '),
   };
 }
 
@@ -42,6 +42,7 @@ const shaftCatalogDefinitions = [
     exclusions: '局部边缘倒角优先 T07；长短阈值不能单独决定类别。',
     roles: [['surface', 'cone', '外锥面']],
     outputs: [['diametersMm', '大小端直径'], ['lengthMm', '轴向长度'], ['halfAngleDeg', '半锥角', '°'], ['taper', '锥度', '']],
+    sample: '762.stp 有两个同轴外锥段，分别为 Ø16 至 Ø8、长 16 mm，以及 Ø16 至 Ø13、长 15 mm。',
   }),
   referenceDefinition({
     specificationCode: 'T06', priority: 'P1', type: 'undercut_candidate', name: '退刀槽/越程槽候选',
@@ -70,6 +71,7 @@ const shaftCatalogDefinitions = [
     exclusions: '小倒角与沉头语义有歧义；依据尺寸、PMI区分。',
     roles: [['bore', 'cylinder', '内圆柱孔壁'], ['entry', 'cone', '沉头锥面']],
     outputs: [['diameterMm', '主孔直径'], ['entryDiameterMm', '沉头大径'], ['coneAngleDeg', '沉头锥角', '°'], ['depthMm', '沉头深度']],
+    sample: '28.stp 的 Ø6.8 孔具有大径 Ø8.05、轴向深 0.625 mm、锥角 90° 的入口锥面。孔轴距系统识别的主轴 0.439 mm。按图纸区分孔口倒角与沉头用途。',
   }),
   referenceDefinition({
     specificationCode: 'H08', priority: 'P1', type: 'internal_annular_groove', name: '内环槽',
@@ -97,7 +99,9 @@ const shaftCatalogDefinitions = [
     geometry: '位于轴端、同轴的圆柱/锥面组合。',
     exclusions: '普通轴向盲孔可能同形；用途需标注或人工。',
     roles: [['bore', 'cylinder', '同轴内圆柱'], ['seat', 'cone', '锥形座面']],
-    outputs: [['diametersMm', '大小端直径'], ['angleDeg', '锥面角度', '°'], ['depthMm', '孔深'], ['candidateType', '中心孔类型候选', '', '图纸、PMI 或人工确认记录']],
+    outputs: [['parentFeatureId', '所属盲孔', '', '关联的轴向锥底盲孔'], ['diametersMm', '大小端直径'],
+      ['angleDeg', '锥面角度', '°'], ['depthMm', '孔深'], ['candidateType', '定位用途状态', '', '图纸、PMI 或人工确认记录']],
+    sample: '232.stp 的两端都有与主轴同轴的 Ø4 圆柱孔和 Ø8.5 扩径孔口，孔口锥角 60°。按图纸核对是否用于顶尖定位。',
   }),
   referenceDefinition({
     specificationCode: 'M06', priority: 'P0', type: 'axial_open_slot', name: '轴向开口槽',
@@ -159,8 +163,9 @@ const shaftCatalogDefinitions = [
     specificationCode: 'M14', priority: 'P1', type: 'local_boss', name: '局部凸台',
     geometry: '相对参考外轮廓突出区域，由顶面、侧壁与根部连接组成。',
     exclusions: '只说明成品形态，不能断言由切削形成；无参考面则候选。',
-    roles: [['top', 'other', '凸台顶面'], ['walls', 'other', '凸台侧壁'], ['root', 'other', '根部连接区']],
-    outputs: [['heightMm', '凸台高度'], ['sizeMm', '凸台尺寸'], ['root', '根部边界', ''], ['positionMm', '位置']],
+    roles: [['top', 'plane', '凸台顶面'], ['walls', 'plane', '凸台侧壁'], ['root', 'cylinder', '根部参考外圆']],
+    outputs: [['heightMm', '凸台高度'], ['sizeMm', '凸台宽度及轴向长度'], ['root', '根部共享边', ''], ['positionMm', '轴向起止位置']],
+    sample: '601.stp 在 Ø40 轴身外有轴向凸肋，宽 10 mm、长 70 mm，顶面距轴线 25 mm，沿顶面法向高出参考外圆 5 mm。',
   }),
   referenceDefinition({
     specificationCode: 'M15', priority: 'P2', type: 'freeform_region', name: '自由曲面区域',
@@ -189,13 +194,15 @@ const shaftCatalogDefinitions = [
     exclusions: '未确认键用途时组合也标候选。',
     roles: [['body', 'cylinder', '外圆基体'], ['keyways', 'other', '键槽子特征']],
     outputs: [['childFeatureIds', '子特征标识', '', '参与组合或分组的子特征记录'], ['count', '槽数', '项'], ['orientations', '槽方位', '']],
+    sample: '605.stp 的轴向圆端槽宽 32 mm、全长 86 mm，圆端半径 16 mm。按图纸核对键连接用途。',
   }),
   referenceDefinition({
     specificationCode: 'C04', priority: 'P0', type: 'shaft_with_flats', name: '带扁位轴',
     geometry: '外圆 + M01/M02。',
     exclusions: '不重复生成两侧单扁位加工任务。',
     roles: [['body', 'cylinder', '外圆基体'], ['flats', 'plane', '单侧或双侧扁位']],
-    outputs: [['childFeatureIds', '子特征标识', '', '参与组合或分组的子特征记录'], ['acrossFlatsMm', '对边距（适用时）']],
+    outputs: [['childFeatureIds', '子特征标识', '', '绑定的外圆及扁位识别结果'], ['flatCount', '扁位面数', '处'], ['acrossFlatsMm', '对边距（适用时）']],
+    sample: '310.stp 的同轴外圆包含一组相对扁位，两面间距 12 mm。601.stp 的轴向凸肋作为排除对照。',
   }),
   referenceDefinition({
     specificationCode: 'C07', priority: 'P1', type: 'intersecting_oil_passages_candidate', name: '交叉油道轴候选',
@@ -224,6 +231,7 @@ const shaftCatalogDefinitions = [
     exclusions: '大半径圆角不能仅凭半径当球头；记录球面覆盖。',
     roles: [['surface', 'sphere', '外球面'], ['neck', 'cylinder', '连接颈部', true]],
     outputs: [['radiusMm', '球半径'], ['centerMm', '球心坐标'], ['angularRangeDeg', '角覆盖范围', '°'], ['neckDiameterMm', '颈部直径']],
+    sample: '619.stp 的同轴外球冠半径为 150 mm，连接颈部直径为 Ø60。',
   }),
   referenceDefinition({
     specificationCode: 'T11', priority: 'P2', type: 'crowned_profile', name: '外圆弧轮廓/冠形面',
@@ -252,6 +260,7 @@ const shaftCatalogDefinitions = [
     exclusions: '区别轴肩圆角；归入环槽族，T05为平底子型。',
     roles: [['bottom', 'torus', '圆弧槽底'], ['walls', 'plane', '槽壁', true]],
     outputs: [['widthMm', '槽宽'], ['maximumDepthMm', '最大深度'], ['radiusMm', '槽底圆弧半径'], ['stationMm', '轴向位置']],
+    sample: '258.stp 有两道圆弧底环槽，其中一道槽底半径 1 mm、槽宽 2 mm、最大深度 1 mm。',
   }),
   referenceDefinition({
     specificationCode: 'H13', priority: 'P1', type: 'offset_transverse_hole', name: '偏置横孔',
@@ -266,13 +275,17 @@ const shaftCatalogDefinitions = [
     exclusions: '作为 H06 子型；无依据不确定螺钉安装用途。',
     roles: [['bore', 'cylinder', '主孔孔壁'], ['counterbore', 'cylinder', '孔口扩径壁'], ['shoulder', 'plane', '环形底肩']],
     outputs: [['diameterMm', '主孔直径'], ['counterboreDiameterMm', '沉孔直径'], ['counterboreDepthMm', '沉孔深度'], ['shoulderStationMm', '底肩位置']],
+    sample: '258.stp 的 Ø26 主孔经环形平底肩连接 Ø30 的孔口扩径段，扩径段深 20 mm。',
   }),
   referenceDefinition({
     specificationCode: 'H15', priority: 'P1', type: 'internal_shoulder_or_floor', name: '内部台肩/孔底',
     geometry: '内圆柱邻接环形台肩或平/锥/球底，作为孔子特征。',
     exclusions: '不误作外端面；区分封闭底与环形肩。',
-    roles: [['bore', 'cylinder', '相邻孔壁'], ['shoulder', 'plane', '环形台肩', true], ['floor', 'other', '平形、锥形或球形孔底', true]],
-    outputs: [['floorType', '肩面或孔底类型', ''], ['stationMm', '孔轴方向位置'], ['areaMm2', '面积', 'mm²'], ['angleDeg', '底面角度', '°']],
+    roles: [['bore', 'cylinder', '相邻孔壁'], ['shoulder', 'plane', '环形台肩', true],
+      ['flatFloor', 'plane', '平底', true], ['conicalFloor', 'cone', '锥底', true]],
+    outputs: [['parentFeatureId', '所属孔特征', '', '关联的盲孔或平底沉孔'], ['floorType', '肩面或孔底类型', ''],
+      ['stationMm', '孔轴方向位置'], ['areaMm2', '面积', 'mm²'], ['angleDeg', '锥底顶角', '°']],
+    sample: '258.stp 的 Ø26 主孔与 Ø30 扩径段间有环形底肩。310.stp 的两个锥面分片共同形成一个 120° 锥底。',
   }),
   referenceDefinition({
     specificationCode: 'H16', priority: 'P2', type: 'non_circular_hole', name: '非圆孔',
@@ -344,6 +357,10 @@ const automaticCoverage = new Map([
   ['offset_transverse_hole', '支持可验证外部开口的偏置垂直圆柱通孔和平底盲孔。孔轴偏置须大于 0.01 mm。'],
   ['counterbored_hole', '识别直接从轴端平面开口的短扩径圆柱段及完整环形底肩，沉孔深度不大于其直径且小于主孔段长度。'],
   ['stepped_shaft', '依赖已启用并命中的外圆、轴肩和端面定义。识别异径外圆由圆边及径向肩面直接相接的轴类组合。'],
+  ['shaft_with_flats', '将与已识别轴身外圆共用直边的平面扁位组成零件级特征。存在已识别双扁位时优先引用成对结果。'],
+  ['internal_shoulder_or_floor', '从已识别的轴向平底盲孔、轴向锥底盲孔和平底沉孔提取对应孔底或环形肩面。'],
+  ['center_hole_candidate', '从已识别的轴向锥底盲孔中筛选带 60° 同轴扩径锥形孔口的样件，定位用途留待图纸核对。'],
+  ['local_boss', '识别高出同轴参考外圆的矩形顶面。四道平面侧壁与参考外圆相接，输出凸高、宽和轴向长度。'],
 ]);
 
 export const shaftAutomaticDefinitions = shaftCatalogDefinitions.filter(row => automaticCoverage.has(row.type))

@@ -30,3 +30,19 @@ test('requires evidence for verified values and separates critical pending items
   const review = reviewManufacturingRequirement(result, current, user, { requirementId: 'PMI:#7', status: 'pending', required: true }, undefined, job.jobId);
   expect(buildCadSnapshot(job, result, review).requirements[0]).toMatchObject({ required: true, status: 'pending' });
 });
+
+test('keeps derived recognition in the CAD snapshot and releases only independent manufacturing features', () => {
+  const floor = { id: 'F2', type: 'internal_shoulder_or_floor', scope: 'derived', status: 'confirmed',
+    faceIds: ['F1'], parameters: { parentFeatureId: feature.id } };
+  const features = [feature, floor];
+  const snapshot = buildCadSnapshot(job, { ...result, features }, { revision: 0, features });
+  expect(snapshot.features).toContainEqual(floor);
+  const requirement = { id: 'feature:F2:roughness', kind: 'roughness', name: '孔底粗糙度', status: 'confirmed',
+    source: 'manual', faceIds: ['F1'], featureIds: [floor.id], value: 'Ra 1.6', required: true };
+  const released = releasedCadFacts({ ...snapshot, requirements: [requirement] });
+  expect(released.features.map(row => row.id)).toEqual([feature.id]);
+  expect(released.requirements[0].featureIds).toEqual([feature.id]);
+  const unreleased = releasedCadFacts({ ...snapshot, features: [{ ...feature, status: 'pending' }, floor], requirements: [requirement] });
+  expect(unreleased.requirements).toEqual([]);
+  expect(unreleased.pending).toEqual([{ id: requirement.id, name: requirement.name, required: true }]);
+});

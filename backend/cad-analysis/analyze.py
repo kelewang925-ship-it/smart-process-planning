@@ -14,8 +14,9 @@ from sample_features import (ShaftGeometry, ear_features, ear_units, end_chamfer
                              intersecting_oil_holes, round_keyway_candidates, round_keyways, shaft_flats)
 from shaft_bore import (conical_bore_port, independent_transitions, recessed_radial_windows, rounded_bands, rounded_radial_slots,
                         rounded_terminal_faces, shoulders_with_rounds, stepped_bores, transverse_bore_pairs)
-from shaft_catalog import (ball_ends, counterbored_holes, eccentric_journals, external_cones, hollow_shaft,
-                           internal_annular_grooves, round_bottom_annular_grooves, simple_shaft_holes, stepped_shaft)
+from shaft_catalog import (axial_conical_blind_holes, ball_ends, center_hole_candidates, counterbored_holes, eccentric_journals, external_cones, hollow_shaft,
+                           internal_annular_grooves, internal_shoulders_and_floors, local_bosses,
+                           round_bottom_annular_grooves, shaft_with_flats, simple_shaft_holes, stepped_shaft)
 
 
 def emit(stage, **fields):
@@ -582,8 +583,9 @@ def analyze(directory, kind):
         recognizers["SHAFT_EDGE_CHAMFER"] = partial(independent_transitions, geometry_context, matches, "chamfer")
     recognizers["SHAFT_EXTERNAL_CYLINDER"] = partial(shaft_external_surfaces, matches, profile)
     catalog_holes = ("axial_through_hole", "offset_transverse_hole", "inclined_hole")
-    catalog_codes = ("external_cone", "internal_annular_groove", "counterbored_hole", "ball_end", "eccentric_journal",
-                     "hollow_shaft", "stepped_shaft", "round_bottom_annular_groove", *catalog_holes)
+    catalog_codes = ("external_cone", "internal_annular_groove", "counterbored_hole", "axial_conical_blind_hole", "ball_end", "eccentric_journal",
+                     "hollow_shaft", "stepped_shaft", "round_bottom_annular_groove", "local_boss",
+                     "internal_shoulder_or_floor", "shaft_with_flats", *catalog_holes)
     if profile and any(definitions.get(f"SHAFT_{kind.upper()}") for kind in catalog_codes):
         catalog = geometry_context or ShaftGeometry(faces, features, owners, profile, topology=topology,
                                                    cavity_connectivity=cavities)
@@ -591,11 +593,16 @@ def analyze(directory, kind):
             "SHAFT_EXTERNAL_CONE": partial(external_cones, catalog),
             "SHAFT_INTERNAL_ANNULAR_GROOVE": partial(internal_annular_grooves, catalog),
             "SHAFT_COUNTERBORED_HOLE": partial(counterbored_holes, catalog),
+            "SHAFT_AXIAL_CONICAL_BLIND_HOLE": partial(axial_conical_blind_holes, catalog),
             "SHAFT_BALL_END": partial(ball_ends, catalog, solid),
             "SHAFT_ECCENTRIC_JOURNAL": partial(eccentric_journals, catalog),
             "SHAFT_ROUND_BOTTOM_ANNULAR_GROOVE": partial(round_bottom_annular_grooves, catalog, solid),
+            "SHAFT_LOCAL_BOSS": partial(local_bosses, catalog),
             **{f"SHAFT_{kind.upper()}": partial(simple_shaft_holes, catalog, matches, kind) for kind in catalog_holes},
         })
+        if definitions.get("SHAFT_AXIAL_CONICAL_BLIND_HOLE") and "SHAFT_EDGE_CHAMFER" in recognizers:
+            # The enclosing hole owns its entrance cone when the complete cavity matches.
+            recognizers["SHAFT_EDGE_CHAMFER"] = recognizers.pop("SHAFT_EDGE_CHAMFER")
 
     def recognize_definition(code, recognize):
         if definition := definitions.get(code):
@@ -615,6 +622,11 @@ def analyze(directory, kind):
         recognize_definition("SHAFT_HOLLOW_SHAFT", partial(hollow_shaft, catalog, matches))
     if profile and definitions.get("SHAFT_STEPPED_SHAFT"):
         recognize_definition("SHAFT_STEPPED_SHAFT", partial(stepped_shaft, catalog, matches))
+    if profile and definitions.get("SHAFT_INTERNAL_SHOULDER_OR_FLOOR"):
+        recognize_definition("SHAFT_INTERNAL_SHOULDER_OR_FLOOR", partial(internal_shoulders_and_floors, catalog, matches))
+    recognize_definition("SHAFT_CENTER_HOLE_CANDIDATE", partial(center_hole_candidates, matches))
+    if profile and definitions.get("SHAFT_SHAFT_WITH_FLATS"):
+        recognize_definition("SHAFT_SHAFT_WITH_FLATS", partial(shaft_with_flats, catalog, matches))
     features.extend(matches)
     link_features(pmi, matches)
     bounds = solid.BoundingBox()

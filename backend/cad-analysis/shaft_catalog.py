@@ -1,5 +1,6 @@
 import math
 
+from radial_hole import hole_depth_failures, hole_diameter_failures
 from shaft_bore import coaxial, stations
 from shaft_edges import coaxial_arc
 from shaft_turning import TOLERANCE, manufacture
@@ -110,6 +111,206 @@ def terminal_planes(g):
 def internal_bores(g):
     return [row for row in g.features if row["type"] in ("through_hole", "hole_candidate", "blind_hole")
             and coaxial(g, row["parameters"])]
+
+
+def internal_cone(g, face_id):
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+
+    face = g.faces[face_id]
+    if face.geomType() != "CONE":
+        return None
+    surface = BRepAdaptor_Surface(face.wrapped)
+    cone = surface.Cone()
+    axis = g.Vector(*cone.Axis().Direction().Coord())
+    apex = g.Vector(*cone.Apex().Coord())
+    if not g.parallel(axis, g.axis) or (apex - g.origin).cross(g.axis).Length > TOLERANCE:
+        return None
+    u = (surface.FirstUParameter() + surface.LastUParameter()) / 2
+    v = (surface.FirstVParameter() + surface.LastVParameter()) / 2
+    point = g.Vector(*surface.Value(u, v).Coord())
+    radial = point - g.origin - g.axis * g.station(point)
+    if face.normalAt(point).dot(radial) >= -TOLERANCE:
+        return None
+    return apex, abs(cone.SemiAngle())
+
+
+def conical_tip(g, face_id, station, inward):
+    geometry = internal_cone(g, face_id)
+    if geometry is None:
+        return None
+    apex, half_angle = geometry
+    depth = (g.station(apex) - station) * inward
+    if depth <= TOLERANCE or not any((vertex.Center() - apex).Length <= TOLERANCE
+                                     for vertex in g.faces[face_id].Vertices()):
+        return None
+    return depth, half_angle
+
+
+def closed_contacts(g, faces, supports):
+    return all(others and others <= supports and g.topology.edges[edge_id][2] == "shared"
+               for edge_id, others in g.topology.boundary(faces))
+
+
+def local_bosses(g, definition, *, skipped):
+    rows = []
+    planes = set(g.planes)
+    for top_id in g.planes:
+        top = g.faces[top_id]
+        normal = g.normal(top_id)
+        if not g.transverse(normal, g.axis) or len(top.Edges()) != 4:
+            continue
+        walls = g.adjacent([top_id], "LINE")
+        if len(walls) != 4 or not walls <= planes:
+            continue
+        wall_normals = [g.normal(face) for face in sorted(walls)]
+        across = g.axis.cross(normal).normalized()
+        if not all(any(direction.dot(vector) >= 1 - TOLERANCE for vector in wall_normals)
+                   for direction in (g.axis, -g.axis, across, -across)):
+            continue
+        skin = walls | {top_id}
+        root = g.adjacent(skin)
+        cylinders = [row for row in g.cylinders if root and root <= set(row["faceIds"])]
+        if len(cylinders) != 1 or not closed_contacts(g, skin, root):
+            continue
+        if not all(g.adjacent([face]) & root for face in walls):
+            continue
+        radius = cylinders[0]["radius_mm"]
+        height = (top.Center() - g.origin).dot(normal) - radius
+        if height <= TOLERANCE:
+            continue
+        start, end = g.station_range(top_id)
+        side = [vertex.Center().dot(across) for vertex in top.Vertices()]
+        width = max(side) - min(side)
+        if min(end - start, width) <= TOLERANCE:
+            continue
+        output = {"heightMm": height, "sizeMm": [width, end - start], "positionMm": [start, end],
+                  "root": [edge_id for edge_id, _ in g.topology.boundary(skin)]}
+        rows.append(manufacture("local_boss", definition, {"top": [top_id], "walls": sorted(walls), "root": sorted(root)},
+                                output, "矩形顶面高出外圆，四道正交侧壁沿共享边回接同一外圆。", skipped))
+    return rows
+
+
+def internal_shoulders_and_floors(g, matches, definition, *, skipped):
+    supported = {
+        "axial_blind_hole": ("floor", "flatFloor", "plane", "floorStationMm"),
+        "axial_conical_blind_hole": ("tip", "conicalFloor", "cone", "tipStationMm"),
+        "counterbored_hole": ("shoulder", "shoulder", "annular_shoulder", "shoulderStationMm"),
+    }
+    rows = []
+    for parent in matches:
+        if parent["type"] not in supported:
+            continue
+        parent_role, role, kind, station_key = supported[parent["type"]]
+        faces = parent["faceRoles"][parent_role]
+        params = parent["parameters"]
+        output = {"floorType": kind, "stationMm": params[station_key], "parentFeatureId": parent["id"],
+                  "areaMm2": sum(g.faces[face_id].Area() for face_id in faces)}
+        if kind == "cone":
+            output["angleDeg"] = params["tipAngleDeg"]
+        roles = {"bore": parent["faceRoles"]["bore"], role: faces}
+        row = manufacture("internal_shoulder_or_floor", definition, roles, output,
+                          "从已识别孔提取端部封底或开口扩径段底肩，保留原始面和所属孔。", skipped)
+        rows.append({**row, "scope": "derived"})
+    return rows
+
+
+def center_hole_candidates(matches, definition, *, skipped):
+    rows = []
+    for parent in matches:
+        if parent["type"] != "axial_conical_blind_hole" or "entry" not in parent["faceRoles"]:
+            continue
+        params = parent["parameters"]
+        if not math.isclose(params["entryAngleDeg"], 60, rel_tol=0, abs_tol=0.001):
+            continue
+        roles = {"bore": parent["faceRoles"]["bore"], "seat": parent["faceRoles"]["entry"]}
+        output = {"diametersMm": [params["entryDiameterMm"], params["diameterMm"]], "angleDeg": params["entryAngleDeg"],
+                  "depthMm": params["depthMm"], "candidateType": "unverified", "parentFeatureId": parent["id"]}
+        row = manufacture("center_hole_candidate", definition, roles, output,
+                          "同轴端部盲孔带 60° 锥形孔口，顶尖定位用途待图纸核对。", skipped)
+        rows.append({**row, "scope": "derived"})
+    return rows
+
+
+def conical_entry(g, wall, neighbors, station, inward, radius, ends):
+    profiles = {}
+    for face_id in neighbors:
+        geometry = internal_cone(g, face_id)
+        if geometry is None:
+            continue
+        apex, half_angle = geometry
+        low, high = g.station_range(face_id)
+        mouth, throat = (low, high) if inward > 0 else (high, low)
+        depth = (station - mouth) * inward
+        if (depth > TOLERANCE and abs(throat - station) <= TOLERANCE
+                and (g.station(apex) - station) * inward > TOLERANCE):
+            profiles[face_id] = (mouth, depth, half_angle)
+    faces = set(profiles)
+    if not faces or set(complete_ring_contacts(g, wall, station, radius, faces)) != faces:
+        return None
+    mouth, depth, half_angle = profiles[min(faces)]
+    if any(abs(other_mouth - mouth) > TOLERANCE or abs(other_angle - half_angle) > TOLERANCE
+           for other_mouth, _, other_angle in profiles.values()):
+        return None
+    mouth_radius = radius + depth * math.tan(half_angle)
+    rim = set(complete_ring_contacts(g, faces, mouth, mouth_radius, ends))
+    if not rim or not closed_contacts(g, faces, wall | rim):
+        return None
+    return faces, {"entryStationMm": mouth, "entryDepthMm": depth,
+                   "entryDiameterMm": mouth_radius * 2, "entryAngleDeg": math.degrees(2 * half_angle)}
+
+
+def axial_conical_blind_holes(g, definition, *, skipped):
+    ends = terminal_planes(g)
+    rows = []
+    for bore in internal_bores(g):
+        wall = set(bore["faceIds"])
+        neighbors = g.adjacent(wall)
+        params = bore["parameters"]
+        span = stations(g, params)
+        diameter = params["diameterMm"]
+        radius = diameter / 2
+        for entry_index, inward in ((0, 1), (1, -1)):
+            entry, base = span[entry_index], span[1 - entry_index]
+            rim = set(complete_ring_contacts(g, wall, entry, radius, ends))
+            entrance = {}
+            entry_faces = set()
+            if not rim:
+                opened = conical_entry(g, wall, neighbors, entry, inward, radius, ends)
+                if opened is None:
+                    continue
+                entry_faces, entrance = opened
+                rim = entry_faces
+            tips = neighbors - rim
+            if not tips:
+                continue
+            dimensions = [conical_tip(g, face_id, base, inward) for face_id in sorted(tips)]
+            if any(item is None for item in dimensions):
+                continue
+            tip_depth, half_angle = dimensions[0]
+            if any(abs(depth - tip_depth) > TOLERANCE or abs(angle - half_angle) > TOLERANCE
+                   for depth, angle in dimensions):
+                continue
+            # All open edges of the grouped cone patches must lead back to the bore.
+            if not closed_contacts(g, tips, wall):
+                continue
+            if set(complete_ring_contacts(g, wall, base, radius, tips)) != tips:
+                continue
+            if not closed_contacts(g, wall, rim | tips):
+                continue
+            depth = params["axialSpanMm"] + tip_depth + entrance.get("entryDepthMm", 0)
+            output = {"diameterMm": diameter, "cylinderDepthMm": params["axialSpanMm"], "depthMm": depth,
+                      "tipDepthMm": tip_depth, "tipAngleDeg": math.degrees(2 * half_angle),
+                      "entryStationMm": entry, "tipStationMm": base + inward * tip_depth, "axis": params["axis"],
+                      **entrance}
+            roles = {"bore": sorted(wall), "tip": sorted(tips)}
+            if entry_faces:
+                roles["entry"] = sorted(entry_faces)
+            failures = hole_diameter_failures(definition, diameter) + hole_depth_failures(definition, depth)
+            feature = manufacture("axial_conical_blind_hole", definition, roles, output,
+                                  "端面开口沿同轴孔壁连到闭合锥底，接合处具有完整圆边。", skipped, failures)
+            if feature:
+                rows.append(feature)
+    return rows
 
 
 def smaller_bores_at_shoulder(g, bores, radius, station, end_index, shoulders):
@@ -368,3 +569,32 @@ def stepped_shaft(g, features, definition, *, skipped):
                                for row in journals]}
     return [manufacture("stepped_shaft", definition, roles, output,
                         "异径同轴外圆由已识别的径向肩面直接连接，并保留两个端面及所有子特征引用。", skipped)]
+
+
+def shaft_with_flats(g, matches, definition, *, skipped):
+    journals = [row for row in matches if row["type"] == "shaft_external_surface"]
+    flats = [row for row in matches if row["type"] in ("shaft_milled_flat", "opposed_wrench_flats")]
+    bindings = []
+    paired_faces = set()
+    for row in sorted(flats, key=lambda item: item["type"] != "opposed_wrench_flats"):
+        surface = set(row["faceRoles"].get("flats", row["faceRoles"].get("flat", ())))
+        if surface & paired_faces:
+            continue
+        contacts = [g.adjacent([face], "LINE") for face in surface]
+        candidates = [journal for journal in journals if all(
+            set(journal["faceRoles"]["surface"]) & neighbors for neighbors in contacts)]
+        if len(candidates) == 1:
+            bindings.append((row, candidates[0], surface))
+            if row["type"] == "opposed_wrench_flats":
+                paired_faces.update(surface)
+    if not bindings:
+        return []
+    roles = {"body": sorted({face for _, journal, _ in bindings for face in journal["faceRoles"]["surface"]}),
+             "flats": sorted({face for _, _, surfaces in bindings for face in surfaces})}
+    output = {"childFeatureIds": sorted({item["id"] for row, journal, _ in bindings for item in (row, journal)}),
+              "flatCount": len(roles["flats"])}
+    if len(bindings) == 1 and bindings[0][0]["type"] == "opposed_wrench_flats":
+        output["acrossFlatsMm"] = bindings[0][0]["parameters"]["acrossFlatsMm"]
+    row = manufacture("shaft_with_flats", definition, roles, output,
+                      "沿共享直边绑定扁位与轴身外圆，双扁位组合优先引用成对结果。", skipped)
+    return [{**row, "scope": "derived"}]

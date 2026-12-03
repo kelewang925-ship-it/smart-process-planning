@@ -103,7 +103,13 @@ it('updates account status, revokes local access and protects the last enabled a
 
 it('requires explicit handling before activating a review that conflicts with current records', () => {
   const { db, send } = setup();
-  const review = db['knowledge-reviews'].find(row => row.status === '待审核' && row.conflicts?.length);
+  const priorKnowledge = { id: 'K-REVIEW-BASE', title: '既有检验知识', status: '生效' };
+  const priorRule = { id: 'R-REVIEW-BASE', title: '既有检验规则', status: '生效' };
+  const review = { id: 'A-REVIEW-FIXTURE', title: '替代检验要求', scope: '企业级', status: '待审核',
+    content: '核对适用范围后替代旧条款。', conflicts: [{ id: priorKnowledge.id }, { id: priorRule.id }] };
+  db.knowledge.push(priorKnowledge);
+  db.rules.push(priorRule);
+  db['knowledge-reviews'].push(review);
   const path = `/knowledge-reviews/${review.id}/decision`;
   expect(() => send('POST', path, { decision: 'APPROVED' })).toThrow('请选择替代既有条款');
   expect(review.status).toBe('待审核');

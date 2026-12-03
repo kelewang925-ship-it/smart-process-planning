@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { catalogRequest } from './localCatalog.js';
+import { catalogRequest, searchVisibleCatalog } from './localCatalog.js';
 
 const makeDb = () => Object.fromEntries(['resources', 'knowledge', 'rules'].map(area =>
   [area, JSON.parse(readFileSync(`src/api/data/${area}.json`, 'utf8'))]));
@@ -11,8 +11,20 @@ const request = (db, path, method = 'GET', data = {}, user = maintainer) =>
   catalogRequest(db, path.split('/'), method, data, user, new URLSearchParams());
 
 describe('V1.2 三库维护', () => {
+  it('待审核的模板候选可在库内检索，但不作为智能体答复依据', () => {
+    const db = {
+      knowledge: [{ id: 'K-PENDING', title: '轴类工艺候选', scope: '企业级', status: '待核对', reviewStatus: 'pending' }],
+      rules: [{ id: 'R-PENDING', title: '轴类工艺候选', scope: '企业级', status: '待核对', reviewStatus: 'pending', enabled: false }],
+    };
+    const query = new URLSearchParams({ q: '轴类工艺候选' });
+    for (const area of ['knowledge', 'rules']) {
+      expect(searchVisibleCatalog(db, area, query, maintainer).total).toBe(1);
+      expect(searchVisibleCatalog(db, area, query, maintainer, { forAgent: true }).total).toBe(0);
+    }
+  });
+
   it('提供完整分类，并兼容读取 CK6150 原始记录', () => {
-    const db = makeDb();
+    const db = { resources: JSON.parse(readFileSync('../demo/data/resources.json', 'utf8')) };
     for (const area of ['knowledge', 'rules']) expect(request(db, `catalog/${area}/categories`)).toHaveLength(18);
     expect(request(db, 'catalog/resources/categories').filter(row => !row.parentCode).map(row => row.code))
       .toEqual(['EQ', 'CT', 'FX', 'MG']);
@@ -21,6 +33,27 @@ describe('V1.2 三库维护', () => {
       attributes: { spindleSpeedRpm: { min: 60, max: 4000 }, maxMachiningDiameterMm: null, ratedSpindlePowerKw: null },
       verifiedCapabilities: [], compatibilityRefs: [] });
     expect(record.spec).toBe(db.resources[0].spec);
+  });
+
+  it('厂家目录样本覆盖四类资源，并且只能用于规格筛查', () => {
+    const db = makeDb();
+    const samples = request(db, 'resources').filter(row => row.name.endsWith('（测试样本）'));
+    expect(new Set(samples.map(row => row.categoryCode))).toEqual(new Set(['EQ', 'CT', 'FX', 'MG']));
+    for (const row of samples) {
+      expect(row).toMatchObject({ recordLevel: 'model', availabilityStatus: 'unknown', reviewStatus: 'pending',
+        resourceCode: null, verifiedCapabilities: [], compatibilityRefs: [] });
+      expect(row.sourceRefs.some(ref => /^https:\/\//.test(ref.url))).toBe(true);
+      if (row.categoryCode === 'MG') expect(row.attributes.calibrationStatus).toBe('unknown');
+    }
+    expect(request(db, 'resources/EQ-CK6150-01').attributes).toMatchObject({ maxSwingDiameterMm: 500,
+      maxMachiningDiameterMm: null, spindleSpeedRpm: null, ratedSpindlePowerKw: null,
+      declaredMaxPowerKw: null, declaredPositionAccuracyMm: null, declaredRepeatPositionAccuracyMm: null, declaredRoughness: null });
+    expect(request(db, 'resources/EQ-XK714-01').attributes.tableSizeMm).toBe('800 × 420');
+    expect(request(db, 'resources/GA-ROUGH-01').attributes.roughnessRangeUm).toBeNull();
+    for (const [diameterMm, status] of [[8, 'needs_review'], [10, 'not_matched']]) {
+      const result = request(db, 'resources/matches', 'POST', { resourceIds: ['TO-EM8'], specification: { diameterMm } });
+      expect(result[0].status).toBe(status);
+    }
   });
 
   it('限制分类维护权限，保留模板历史和停用分类的存量记录', () => {
@@ -81,9 +114,36 @@ describe('V1.2 三库维护', () => {
     const query = { resourceIds: ['EQ-LAB'], methodCode: 'TURN', featureCode: 'T01', requirementIds: ['REQ-1'], specification: { maxMachiningDiameterMm: 18 } };
     expect(request(db, 'resources/matches', 'POST', query)[0]).toMatchObject({ status: 'matched', version: 1, sourceRefs: ['组合验证报告'] });
     expect(request(db, 'resources/matches', 'POST', { ...query, requirementIds: ['REQ-2'] })[0].status).toBe('needs_review');
+    expect(request(db, 'resources/matches', 'POST', { resourceIds: ['EQ-LAB'] })[0].status).toBe('needs_review');
+    request(db, 'resources/FX-LAB', 'PATCH', { attributes: { clampDiameterMm: { min: 0, max: 10 } }, reviewStatus: 'approved' });
+    expect(request(db, 'resources/matches', 'POST', query)[0].status).toBe('needs_review');
     request(db, 'resources/FX-LAB', 'DELETE');
     expect(request(db, 'resources/matches', 'POST', query)[0].status).toBe('needs_review');
     expect(request(db, 'resources/FX-LAB/versions/1').availabilityStatus).toBe('available');
+  });
+
+  it('模板单位变化时保留旧版本，并清除未经重录的当前数值与能力依据', () => {
+    const db = makeDb();
+    const template = unit => [{ key: 'oil', label: '油位', type: 'number', unit }];
+    request(db, 'catalog/resources/categories', 'POST', { code: 'EQ-CUSTOM', parentCode: 'EQ', name: '专用设备', fieldDefinitions: template('cm') });
+    request(db, 'resources', 'POST', { id: 'EQ-OIL', name: '油位样例', categoryCode: 'EQ', typeCode: 'EQ-CUSTOM', attributes: { oil: 10 },
+      verifiedCapabilities: [{ specification: { oil: 10 }, sourceRef: '记录', result: 'matched' }] });
+    request(db, 'catalog/resources/categories/EQ-CUSTOM', 'PATCH', { fieldDefinitions: template('mm') });
+    expect(request(db, 'resources/EQ-OIL', 'PATCH', { upgradeTemplate: true })).toMatchObject({ schemaVersion: 2, attributes: {}, verifiedCapabilities: [] });
+    expect(request(db, 'resources/EQ-OIL/versions/1')).toMatchObject({ schemaVersion: 1, attributes: { oil: 10 } });
+  });
+
+  it('忽略范围之外的验证证据，并报告已登记规格明确不符的资源', () => {
+    const db = makeDb();
+    request(db, 'resources', 'POST', { id: 'EQ-RANGE', name: '设备', categoryCode: 'EQ', typeCode: 'EQ-CNC-LATHE',
+      availabilityStatus: 'available', reviewStatus: 'approved', sourceRefs: ['组合报告'], verifiedCapabilities: [20, 50].map(max => ({
+        methodCodes: ['TURN'], specification: { maxMachiningDiameterMm: max }, result: 'matched', sourceRef: `报告${max}`,
+      })) });
+    request(db, 'resources', 'POST', { id: 'CT-NOT', name: '铣刀', categoryCode: 'CT', typeCode: 'CT-MILLING',
+      attributes: { supportedMethodCodes: ['MILL'], diameterMm: 40 } });
+    const query = { resourceIds: ['EQ-RANGE'], methodCode: 'TURN', specification: { maxMachiningDiameterMm: 35 } };
+    expect(request(db, 'resources/matches', 'POST', query)[0]).toMatchObject({ status: 'matched', evidence: [{ sourceRef: '报告50' }] });
+    expect(request(db, 'resources/matches', 'POST', { resourceIds: ['CT-NOT'], methodCode: 'DRILL', specification: { diameterMm: 8 } })[0].status).toBe('not_matched');
   });
 
   it('导入预检解析同批引用，并拒绝过期模板和无权提交', () => {

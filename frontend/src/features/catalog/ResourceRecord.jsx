@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, Descriptions, Form, Input, InputNumber, Select, Space } from 'antd';
 import { endpoints } from '../../api/endpoints';
-import { availabilityLabels, recordLevelLabels, resourceTemplate, reviewLabels } from '../../api/catalogSchema';
+import { availabilityLabels, incompatibleResourceFields, recordLevelLabels, resourceTemplate, reviewLabels } from '../../api/catalogSchema';
 import { Resource, useCommand, useResource } from '../shared/business';
 
 const options = labels => Object.entries(labels).map(([value, label]) => ({ value, label }));
@@ -63,6 +63,21 @@ export function ResourceRecordForm({ row, initialCategory, initialType, categori
     }, '资源已保存');
   }
 
+  function changeType() {
+    form.setFieldValue('attributes', {});
+    form.setFieldValue('verifiedCapabilities', '');
+    setUpgrade(false);
+  }
+
+  function upgradeTemplate() {
+    const incompatible = incompatibleResourceFields(template, resourceTemplate(categories, categoryCode, type.code));
+    if (incompatible.length) {
+      for (const key of incompatible) form.setFieldValue(['attributes', key], null);
+      form.setFieldValue('verifiedCapabilities', '');
+    }
+    setUpgrade(true);
+  }
+
   return <Form form={form} layout="vertical" initialValues={initial} onFinish={submit}>
     <h3>基本信息</h3>
     <div className="catalog-edit-grid">
@@ -70,11 +85,11 @@ export function ResourceRecordForm({ row, initialCategory, initialType, categori
       <Form.Item name="name" label="名称" rules={[{ required: true, whitespace: true }]}><Input /></Form.Item>
       <Form.Item name="categoryCode" label="一级分类" rules={[{ required: !row }]}>
         <Select options={categories.filter(item => !item.parentCode).map(item => ({ value: item.code, label: item.name }))}
-          onChange={() => { form.setFieldValue('typeCode', null); form.setFieldValue('attributes', {}); setUpgrade(false); }} />
+          onChange={() => { form.setFieldValue('typeCode', null); changeType(); }} />
       </Form.Item>
       <Form.Item name="typeCode" label="二级类型" rules={[{ required: !row || categoryCode !== row.categoryCode }]}>
         <Select options={templates.map(item => ({ value: item.code, label: `${item.name}${item.enabled ? '' : '（停用）'}`, disabled: !item.enabled }))}
-          onChange={() => { form.setFieldValue('attributes', {}); setUpgrade(false); }} />
+          onChange={changeType} />
       </Form.Item>
       <Form.Item name="recordLevel" label="记录粒度"><Select options={options(recordLevelLabels)} /></Form.Item>
       <Form.Item name="availabilityStatus" label="可用状态"><Select options={options(availabilityLabels)} /></Form.Item>
@@ -82,7 +97,8 @@ export function ResourceRecordForm({ row, initialCategory, initialType, categori
     </div>
     <h3>能力参数（参与校核）</h3>
     {historical && <Alert type="info" showIcon message={`当前记录使用模板 v${row.schemaVersion}，最新模板 v${type.schemaVersion}`}
-      action={!upgrade && <Button size="small" onClick={() => setUpgrade(true)}>升级模板</Button>} />}
+      description={upgrade ? '请核对新版字段及验证依据。类型或单位变化的字段需要重新录入。' : undefined}
+      action={!upgrade && <Button size="small" onClick={upgradeTemplate}>升级模板</Button>} />}
     <div className="catalog-edit-grid">
       {template.map(field => <AttributeInput key={`${categoryCode}:${type?.code}:${field.key}`} field={field} />)}
     </div>

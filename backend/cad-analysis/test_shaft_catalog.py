@@ -12,7 +12,9 @@ from analyze import analyze
 class ShaftCatalogTests(unittest.TestCase):
     def recognize(self, solid, *types):
         existing_codes = {"shaft_shoulder_face": "SHAFT_SHOULDER_FACE", "shaft_end_face": "SHAFT_FACE",
-                          "shaft_external_surface": "SHAFT_EXTERNAL_CYLINDER"}
+                          "shaft_external_surface": "SHAFT_EXTERNAL_CYLINDER", "shaft_milled_flat": "SHAFT_FLAT",
+                          "opposed_wrench_flats": "PISTON_ROD_OPPOSED_WRENCH_FLATS",
+                          "shaft_edge_chamfer": "SHAFT_EDGE_CHAMFER"}
         codes = [existing_codes.get(kind, f"SHAFT_{kind.upper()}") for kind in types]
         definitions = {code: {"code": code, "name": kind} for code, kind in zip(codes, types)}
         with TemporaryDirectory() as path:
@@ -94,6 +96,103 @@ class ShaftCatalogTests(unittest.TestCase):
         })
         counterbored = shaft.cut(bore.fuse(Solid.makeCylinder(6, 10, Vector())))
         self.assertEqual(self.recognize(counterbored, "internal_annular_groove"), [])
+
+    def test_axial_conical_blind_hole_requires_an_open_rim_and_a_closed_cone(self):
+        shaft = Solid.makeCylinder(15, 100)
+        bore = Solid.makeCylinder(3.4, 30, Vector(0, 0, 70))
+        tip_depth = 3.4 / math.tan(math.radians(59))
+        tip = Solid.makeCone(0, 3.4, tip_depth, Vector(0, 0, 70 - tip_depth))
+        kind = "axial_conical_blind_hole"
+        solid = shaft.cut(bore.fuse(tip))
+        rows = self.recognize(solid, kind, "axial_blind_hole")
+        self.assertEqual([row["type"] for row in rows], [kind])
+        self.assertEqual(set(rows[0]["faceRoles"]), {"bore", "tip"})
+        self.assertAlmostEqual(rows[0]["parameters"]["diameterMm"], 6.8)
+        self.assertAlmostEqual(rows[0]["parameters"]["cylinderDepthMm"], 30)
+        self.assertAlmostEqual(rows[0]["parameters"]["depthMm"], 30 + tip_depth)
+        self.assertAlmostEqual(rows[0]["parameters"]["tipAngleDeg"], 118)
+        for negative in (shaft.cut(bore), shaft.cut(Solid.makeCylinder(3.4, 100)),
+                         solid.cut(Solid.makeCylinder(1, 16, Vector(0, 0, 80), Vector(1, 0, 0)))):
+            self.assertEqual(self.recognize(negative, kind), [])
+
+    def test_protruding_axial_rib_is_not_an_opposed_flat(self):
+        shaft = Solid.makeCylinder(20, 150)
+        rib = Solid.makeBox(10, 7, 70, Vector(-5, 18, 50))
+        self.assertEqual(self.recognize(shaft.fuse(rib), "shaft_milled_flat", "opposed_wrench_flats"), [])
+
+    def test_identifies_rectangular_boss_on_the_reference_cylinder(self):
+        shaft = Solid.makeCylinder(20, 150)
+        rib = Solid.makeBox(10, 7, 70, Vector(-5, 18, 50))
+        rows = self.recognize(shaft.fuse(rib), "local_boss")
+        self.assertEqual(len(rows), 1)
+        self.assertAlmostEqual(rows[0]["parameters"]["heightMm"], 5)
+        self.assertEqual(rows[0]["parameters"]["sizeMm"], [10, 70])
+        self.assertEqual(len(rows[0]["faceRoles"]["walls"]), 4)
+        self.assertEqual(self.recognize(shaft.cut(rib), "local_boss"), [])
+
+    def test_groups_recognized_flats_with_their_shared_shaft_segment(self):
+        shaft = Solid.makeCylinder(15, 100).cut(Solid.makeBox(10, 40, 30, Vector(12, -20, 25)),
+                                               Solid.makeBox(10, 40, 30, Vector(-22, -20, 25)))
+        types = ("shaft_external_surface", "shaft_milled_flat", "opposed_wrench_flats", "shaft_with_flats")
+        rows = self.recognize(shaft, *types)
+        combo, = [row for row in rows if row['type'] == 'shaft_with_flats']
+        self.assertEqual(combo['parameters']['flatCount'], 2)
+        self.assertAlmostEqual(combo['parameters']['acrossFlatsMm'], 24)
+        children = {row['id']: row['type'] for row in rows if row['id'] in combo['parameters']['childFeatureIds']}
+        self.assertEqual(set(children.values()), {'shaft_external_surface', 'opposed_wrench_flats'})
+        self.assertEqual(self.recognize(shaft, 'shaft_with_flats'), [])
+
+    def test_extracts_hole_bottoms_and_shoulders_from_recognized_holes(self):
+        shaft = Solid.makeCylinder(15, 100)
+        bore = Solid.makeCylinder(4, 30, Vector(0, 0, 70))
+        tip = Solid.makeCone(0, 4, 2, Vector(0, 0, 68))
+        hole, floor = self.recognize(shaft.cut(bore.fuse(tip)), 'axial_conical_blind_hole', 'internal_shoulder_or_floor')
+        self.assertEqual(floor['faceRoles']['conicalFloor'], hole['faceRoles']['tip'])
+        self.assertEqual(floor['parameters']['parentFeatureId'], hole['id'])
+        self.assertAlmostEqual(floor['parameters']['stationMm'], 68)
+        self.assertEqual(floor['parameters']['floorType'], 'cone')
+        flat_hole, flat_floor = self.recognize(shaft.cut(bore), 'axial_blind_hole', 'internal_shoulder_or_floor')
+        self.assertEqual(flat_floor['faceRoles']['flatFloor'], flat_hole['faceRoles']['floor'])
+        self.assertAlmostEqual(flat_floor['parameters']['areaMm2'], math.pi * 16)
+        through = Solid.makeCylinder(4, 110, Vector(0, 0, -5))
+        counterbore = shaft.cut(through.fuse(Solid.makeCylinder(6, 15, Vector(0, 0, -5))))
+        parent, shoulder = self.recognize(counterbore, 'counterbored_hole', 'internal_shoulder_or_floor')
+        self.assertEqual(shoulder['faceRoles']['shoulder'], parent['faceRoles']['shoulder'])
+        self.assertAlmostEqual(shoulder['parameters']['areaMm2'], math.pi * 20)
+        self.assertEqual([row['type'] for row in self.recognize(shaft.cut(through), 'axial_through_hole',
+                                                               'internal_shoulder_or_floor')], ['axial_through_hole'])
+
+    def test_flags_sixty_degree_end_seats_as_center_hole_candidates(self):
+        shaft = Solid.makeCylinder(15, 100)
+        bore = Solid.makeCylinder(2, 20, Vector(0, 0, 76))
+        tip = Solid.makeCone(0, 2, 2, Vector(0, 0, 74))
+        kinds = ('axial_conical_blind_hole', 'center_hole_candidate')
+        seat = Solid.makeCone(2, 2 + 4 * math.tan(math.pi / 6), 4, Vector(0, 0, 96))
+        parent, candidate = self.recognize(shaft.cut(bore.fuse(tip, seat)), *kinds)
+        self.assertEqual(candidate['faceRoles']['seat'], parent['faceRoles']['entry'])
+        self.assertEqual(candidate['parameters']['parentFeatureId'], parent['id'])
+        self.assertAlmostEqual(candidate['parameters']['angleDeg'], 60)
+        self.assertEqual(candidate['parameters']['candidateType'], 'unverified')
+        other = Solid.makeCone(2, 6, 4, Vector(0, 0, 96))
+        self.assertEqual([row['type'] for row in self.recognize(shaft.cut(bore.fuse(tip, other)), *kinds)], [kinds[0]])
+
+    def test_axial_conical_blind_hole_measures_an_expanded_conical_entry(self):
+        shaft = Solid.makeCylinder(15, 100)
+        bore = Solid.makeCylinder(3.4, 22, Vector(0, 0, 77.375))
+        entry = Solid.makeCone(3.4, 4.025, 0.625, Vector(0, 0, 99.375))
+        tip_depth = 3.4 / math.tan(math.radians(59))
+        tip = Solid.makeCone(0, 3.4, tip_depth, Vector(0, 0, 77.375 - tip_depth))
+        kind = "axial_conical_blind_hole"
+        solid = shaft.cut(bore.fuse(entry, tip))
+        rows = self.recognize(solid, kind, "shaft_edge_chamfer")
+        self.assertEqual([row["type"] for row in rows], [kind])
+        self.assertEqual(set(rows[0]["faceRoles"]), {"entry", "bore", "tip"})
+        params = rows[0]["parameters"]
+        self.assertAlmostEqual(params["entryDiameterMm"], 8.05)
+        self.assertAlmostEqual(params["entryDepthMm"], 0.625)
+        self.assertAlmostEqual(params["entryAngleDeg"], 90)
+        self.assertAlmostEqual(params["depthMm"], 22.625 + tip_depth)
+        self.assertEqual([row["type"] for row in self.recognize(solid, "shaft_edge_chamfer")], ["shaft_edge_chamfer"])
 
     def test_recognizes_terminal_ball_and_rejects_internal_spherical_floor(self):
         shaft = Solid.makeCylinder(10, 80)

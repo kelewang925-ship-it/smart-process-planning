@@ -157,20 +157,23 @@ export function matchResources(db, input) {
         && (!methodCode || evidence.methodCodes?.includes(methodCode)) && (!feature || evidence.featureCodes?.map(featureCode).includes(feature))
         && (!materialCode || evidence.materialCodes?.includes(materialCode))
         && requirementIds.every(id => evidence.requirementIds?.includes(id)));
-      const outcomes = relevant.map(evidence => {
+      const outcomes = relevant.flatMap(evidence => {
+        const comparisons = Object.entries(specification).map(([key, required]) => compare(key, evidence.specification?.[key], required));
+        if (comparisons.includes(false)) return [];
         if (evidence.resourceIds?.some(id => {
           const associated = db.resources.find(resource => resource.id === id);
-          return !associated || associated.availabilityStatus !== 'available' || associated.reviewStatus !== 'approved';
-        })) return { evidence, status: 'needs_review' };
-        const comparisons = Object.entries(specification).map(([key, required]) => compare(key, evidence.specification?.[key], required));
-        const status = comparisons.includes(null) ? 'needs_review' : comparisons.includes(false) ? 'not_matched' : evidence.result;
-        return { evidence, status };
+          return !associated || associated.availabilityStatus !== 'available' || associated.reviewStatus !== 'approved'
+            || evidence.resourceVersions?.[id] !== (associated.version ?? 1);
+        })) return [{ evidence, status: 'needs_review' }];
+        const status = comparisons.includes(null) ? 'needs_review' : evidence.result;
+        return [{ evidence, status }];
       });
       const statuses = new Set(outcomes.map(item => item.status));
-      if (mismatches.length) return statuses.has('matched') ? result('needs_review', [...mismatches, '与能力验证结果冲突'], relevant)
-        : result('not_matched', mismatches, relevant);
-      if (statuses.size === 1 && statuses.has('matched')) return result('matched', [], relevant);
-      if (statuses.size === 1 && statuses.has('not_matched')) return result('not_matched', ['能力验证结果未满足要求'], relevant);
-      return result('needs_review', ['缺少适用的能力验证或验证结果存在冲突'], relevant);
+      const applicable = outcomes.map(item => item.evidence);
+      if (mismatches.length) return statuses.has('matched') ? result('needs_review', [...mismatches, '与能力验证结果冲突'], applicable)
+        : result('not_matched', mismatches, applicable);
+      if (statuses.size === 1 && statuses.has('matched')) return result('matched', [], applicable);
+      if (statuses.size === 1 && statuses.has('not_matched')) return result('not_matched', ['能力验证结果未满足要求'], applicable);
+      return result('needs_review', ['缺少适用的能力验证、关联资源版本已变化或验证结果存在冲突'], applicable);
     });
 }
