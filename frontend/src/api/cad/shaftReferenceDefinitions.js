@@ -382,6 +382,12 @@ const automaticRules = {
   polygonal_wrench_seat: ['shaft_outer_profiles.polygonal_seats', 'shared_edge', '至少三个绕轴等距外平面以直边首尾相接成闭合环，输出边数、对边距与对角距。'],
   freeform_region: ['shaft_outer_profiles.freeform_regions', 'residual', '按共享边把未被任何解析规则认领的自由曲面（样条/球面/其他）连成区域，用途留待确认。'],
   irregular_outer_profile: ['shaft_outer_profiles.irregular_profiles', 'residual', '把未被扁位、槽、型腔或其他专门规则认领的纵向平面组连成外轮廓候选区域。'],
+  inclined_slot: ['shaft_slots.flat_slots', 'shared_edge', '槽底与相对侧壁构成槽，槽方向与主轴既不平行也不垂直，按斜向槽候选输出方向角。'],
+  keyed_shaft: ['shaft_combinations.keyed_shaft', 'composite', '轴身外圆与已识别的键槽或键槽候选同件出现，引用子特征并保留槽数与方位。'],
+  intersecting_oil_passages_candidate: ['shaft_combinations.intersecting_oil_passages', 'composite', '轴向深孔与径向孔的孔腔在连通图里存在交点，保留连通证据，介质用途待确认。'],
+  threaded_piston_rod_candidate: ['shaft_combinations.threaded_piston_rod', 'composite', '阶梯轴与 PMI 精确关联的螺纹段同件出现，附带可选倒角或退刀槽。'],
+  compound_shaft: ['shaft_combinations.compound_shaft', 'composite', '同一轴上出现两类以上非回转或内孔特征，仅做零件级分组，不重复计算子特征。'],
+  hole_pattern: ['shaft_combinations.hole_patterns', 'composite', '三个以上同径独立孔沿轴向等距排列，节距由孔中心位置校验。'],
 };
 
 const automaticCoverage = new Map(Object.entries(automaticRules).map(([type, [, , description]]) => [type, description]));

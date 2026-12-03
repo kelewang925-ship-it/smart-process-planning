@@ -6,7 +6,7 @@ from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
 from shaft_turning import TOLERANCE, manufacture
 
 
-SLOT_KINDS = ("axial_open_slot", "transverse_slot", "keyway_candidate")
+SLOT_KINDS = ("axial_open_slot", "transverse_slot", "keyway_candidate", "inclined_slot")
 
 
 def slot_end(g, face_id, edge, direction, outward, floor_normal, width, walls, exterior):
@@ -95,8 +95,7 @@ def flat_slot_candidates(g, excluded_floors):
                 continue
             direction = normal.cross(wall_normal).normalized()
             axial = g.parallel(direction, g.axis)
-            if not axial and not g.transverse(direction, g.axis):
-                continue
+            transverse = g.transverse(direction, g.axis)
             sign = direction.dot(g.axis) if axial else max(direction.toTuple(), key=abs)
             if sign < 0:
                 direction = -direction
@@ -130,8 +129,10 @@ def flat_slot_candidates(g, excluded_floors):
                 continue
             if axial:
                 kind = "axial_open_slot" if openings == 2 else "keyway_candidate"
-            else:
+            elif transverse:
                 kind = "transverse_slot"
+            else:
+                kind = "inclined_slot"
             end_faces = sorted({face_id for entries in endpoints for end, face_id, _ in entries if end != "open"})
             roles = {"floor": sorted(floor_ids), "walls": list(pair)}
             if end_faces:
@@ -141,7 +142,8 @@ def flat_slot_candidates(g, excluded_floors):
             if axial:
                 parameters.update(startMm=min(positions), endMm=max(positions))
             else:
-                parameters["angleDeg"] = 90
+                parameters["angleDeg"] = (90 if transverse
+                                          else math.degrees(math.acos(abs(direction.dot(g.axis)))))
             floor_candidates.append((kind, roles, parameters))
         if len(floor_candidates) == 1:
             yield floor_candidates[0]
@@ -151,5 +153,7 @@ def flat_slots(candidates, kind, definition, *, skipped):
     note = "槽底、相对侧壁和两端均有共享边证据。"
     if kind == "keyway_candidate":
         note += "键槽用途待图纸或人工确认。"
+    if kind == "inclined_slot":
+        note += "槽方向与主轴既不平行也不垂直，按斜向槽候选输出。"
     return [manufacture(kind, definition, roles, parameters, note, skipped)
             for candidate, roles, parameters in candidates if candidate == kind]

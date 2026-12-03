@@ -15,9 +15,15 @@ class ShaftCatalogTests(unittest.TestCase):
         existing_codes = {"shaft_shoulder_face": "SHAFT_SHOULDER_FACE", "shaft_end_face": "SHAFT_FACE",
                           "shaft_external_surface": "SHAFT_EXTERNAL_CYLINDER", "shaft_milled_flat": "SHAFT_FLAT",
                           "opposed_wrench_flats": "PISTON_ROD_OPPOSED_WRENCH_FLATS",
+                          "radial_through_hole": "SHAFT_RADIAL_HOLE",
                           "shaft_edge_chamfer": "SHAFT_EDGE_CHAMFER"}
         codes = [existing_codes.get(kind, f"SHAFT_{kind.upper()}") for kind in types]
-        definitions = {code: {"code": code, "name": kind} for code, kind in zip(codes, types)}
+        thresholds = {"SHAFT_RADIAL_HOLE": [("maximumAngleDeviationDeg", 5), ("minimumDiameterMm", None),
+                                            ("maximumDiameterMm", None)]}
+        definitions = {code: {"code": code, "name": kind,
+                              "basicInfo": [{"key": key, "value": value}
+                                            for key, value in thresholds.get(code, [])]}
+                       for code, kind in zip(codes, types)}
         with TemporaryDirectory() as path:
             directory = Path(path)
             solid.exportStep(str(directory / "input.step"))

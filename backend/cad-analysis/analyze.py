@@ -11,6 +11,8 @@ from radial_hole import radial_blind_holes, radial_holes
 from shaft_turning import axial_blind_holes, shaft_external_surfaces, shaft_planar_faces
 from shaft_edges import edge_owners
 from shaft_slots import SLOT_KINDS, flat_slot_candidates, flat_slots
+from shaft_combinations import (compound_shaft, hole_patterns, intersecting_oil_passages,
+                                keyed_shaft, threaded_piston_rod)
 from shaft_outer_profiles import (freeform_regions, inclined_flats, irregular_profiles,
                                   outer_profiles, polygonal_seats, stepped_flats)
 from shaft_threads import thread_candidates, threads
@@ -684,6 +686,16 @@ def analyze(directory, kind):
     recognize_definition("SHAFT_CENTER_HOLE_CANDIDATE", partial(center_hole_candidates, matches))
     if profile and definitions.get("SHAFT_SHAFT_WITH_FLATS"):
         recognize_definition("SHAFT_SHAFT_WITH_FLATS", partial(shaft_with_flats, catalog, matches))
+    # 组合类放在最后：依赖子特征已经命中，自身不新增几何面。
+    combinations = {
+        "SHAFT_KEYED_SHAFT": partial(keyed_shaft, matches),
+        "SHAFT_INTERSECTING_OIL_PASSAGES_CANDIDATE": partial(intersecting_oil_passages, matches, cavities),
+        "SHAFT_THREADED_PISTON_ROD_CANDIDATE": partial(threaded_piston_rod, matches),
+        "SHAFT_COMPOUND_SHAFT": partial(compound_shaft, matches),
+        "SHAFT_HOLE_PATTERN": partial(hole_patterns, matches),
+    }
+    for code, recognize in combinations.items():
+        recognize_definition(code, recognize)
     features.extend(matches)
     link_features(pmi, matches)
     bounds = solid.BoundingBox()
