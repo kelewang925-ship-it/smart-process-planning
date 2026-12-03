@@ -48,7 +48,7 @@ export default function AgentSettings({ api, editable }) {
         ...fields(['名称', 'name'], ['业务类型', 'kind', value => AGENT_KINDS[value] ?? value],
           ['运行环境', 'environment', value => AGENT_ENVIRONMENTS[value] ?? value],
           ['连接', 'connectionKey', value => availableConnections.find(item => item.key === value)?.name ?? value],
-          ['定义 ID', 'definitionId'], ['配置版本', 'version'],
+          ['定义 ID', 'definitionId', value => value || '待填写'], ['配置版本', 'version'],
           ['状态', 'enabled', value => <Tag color={value ? 'green' : undefined}>{value ? '启用' : '停用'}</Tag>]),
         ...(editable ? [{ title: '操作', render: (_, row) =>
           <Button type="link" onClick={() => setEditing({ ...row, status: row.enabled ? 'enabled' : 'disabled' })}>编辑</Button>,

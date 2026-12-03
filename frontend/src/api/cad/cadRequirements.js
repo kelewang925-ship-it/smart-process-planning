@@ -16,20 +16,27 @@ export function manualRequirement(feature, kind, enteredValue = feature.requirem
     evidence: [{ source: 'manual', ref: feature.id, raw: enteredValue }] };
 }
 
-function stepRequirements(result, features) {
+function stepRequirements(result, features, review, jobId) {
+  const recognition = new Map([...(result.pmi?.recognition ?? []), ...(review?.pmiRecognition ?? [])]
+    .filter(item => jobId && item.sourceJobId === jobId && result.pmi?.stepSha256 && item.stepSha256 === result.pmi.stepSha256)
+    .map(item => [item.annotationId, item]));
   return (result.pmi?.annotations ?? []).map(row => {
     const faceIds = exactStepPmiFaceIds({ ...row, references: row.references ?? [] });
     const exact = faceIds.length > 0 && (row.references ?? []).every(ref => ref.mappingStatus === 'exact');
     const kind = row.annotationType === 'dimension' && !row.dimension ? 'dimension' : stepPmiKind(row);
     const [canonicalKind, normalizedValue] = stepManufacturingValue(row);
     const { polylines, ...presentation } = row.presentation ?? {};
+    const attempt = recognition.get(row.annotationId);
     return { id: row.annotationId, kind, canonicalKind: canonicalKind ?? canonicalKinds[kind],
       name: presentation.name ?? row.semanticName ?? requirementLabels[kind],
       source: 'STEP', faceIds, featureIds: features.filter(feature => feature.faceIds?.some(id => faceIds.includes(id))).map(feature => feature.id),
       scopeType: exact ? 'face' : 'unresolved', recognitionStatus: row.parseStatus ?? 'unknown',
       rawText: presentation.name ?? row.semanticName ?? null,
       evidence: [{ source: 'STEP', annotationId: row.annotationId, ref: row.annotationId,
-        raw: { ...row, presentation, ...(polylines && { polylineCount: polylines.length }) } }],
+        raw: { ...row, presentation, ...(polylines && { polylineCount: polylines.length }) } },
+      ...(attempt ? [{ source: 'GRAPHIC_PMI', annotationId: row.annotationId, ref: attempt.attemptId, raw: attempt }] : [])],
+      ...(attempt && { recognition: { ocrStatus: attempt.ocrStatus, ocrIssue: attempt.ocrIssue, projectionStatus: attempt.projection?.status,
+        aiStatus: attempt.ai.status, selectedText: attempt.selectedText, texts: attempt.texts.map(({ text, source }) => ({ text, source })) } }),
       candidates: normalizedValue ? [{ candidateId: row.annotationId + ':native', kind: canonicalKind, normalizedValue,
         recognitionMethod: 'STEP_NATIVE', status: 'pending' }] : [] };
   });
@@ -63,7 +70,10 @@ function catiaRequirements(folder) {
 
 // This is the integration boundary for job-scoped candidates produced by GPMI.
 function addGraphicCandidates(rows, result, jobId) {
-  for (const candidate of result.pmi?.manufacturingCandidates ?? []) {
+  const legacy = (result.pmi?.manufacturingCandidates ?? []).map(candidate => ({ candidate }));
+  const recognized = rows.flatMap(row => row.evidence.filter(item => item.source === 'GRAPHIC_PMI')
+    .flatMap(item => item.raw.candidates.map(candidate => ({ candidate, parentRow: row, attempt: item.raw }))));
+  for (const { candidate, parentRow, attempt } of [...legacy, ...recognized]) {
     if (!candidate?.candidateId || !MANUFACTURING_KINDS.includes(candidate.kind)) continue;
     const sameEvidence = Boolean(result.pmi.stepSha256 && candidate.stepSha256 === result.pmi.stepSha256
       && jobId && candidate.sourceJobId === jobId);
@@ -71,10 +81,13 @@ function addGraphicCandidates(rows, result, jobId) {
     const evidence = { source: 'GRAPHIC_PMI', annotationId: candidate.annotationId ?? null, ref: candidate.candidateId, raw: candidate };
     const pending = { ...candidate, status: 'pending', evidenceStatus: sameEvidence ? 'linked_to_job' : 'source_mismatch' };
     if (parent && (parent.canonicalKind === candidate.kind || parent.canonicalKind === 'other')) {
+      if (parentRow && (parent !== parentRow || !candidate.evidenceIds?.length
+        || !candidate.evidenceIds.every(id => attempt.texts.some(text => text.id === id)))) continue;
       parent.canonicalKind = candidate.kind;
+      if (parent.kind === 'other') parent.kind = Object.keys(canonicalKinds).find(kind => canonicalKinds[kind] === candidate.kind) ?? 'other';
       parent.candidates.push(pending);
-      parent.evidence.push(evidence);
-    } else {
+      if (!parentRow) parent.evidence.push(evidence);
+    } else if (!parentRow) {
       rows.push({ id: 'gpmi:' + candidate.candidateId, kind: 'other', canonicalKind: candidate.kind, name: candidate.rawText ?? candidate.candidateId,
         source: 'GRAPHIC_PMI', scopeType: 'unresolved', faceIds: [], featureIds: [], rawText: candidate.rawText ?? null,
         candidates: [pending], evidence: [evidence] });
@@ -91,16 +104,17 @@ export function requirementTargetScope(binding, features) {
 
 function conflictingCandidates(candidates) {
   return candidates.some((first, index) => candidates.slice(index + 1).some(second =>
-    first.kind === second.kind && Object.entries(first.normalizedValue ?? {}).some(([key, value]) =>
+    first.kind === second.kind && Object.entries(first.normalizedValue ?? first.recognizedFields ?? {}).some(([key, value]) =>
       ['dimensionType', 'nominalValue', 'unit', 'lowerDeviation', 'upperDeviation', 'lowerLimit', 'upperLimit',
         'fitDesignation', 'parameter', 'value', 'label', 'toleranceType', 'datumReferences', 'zoneShape', 'modifiers', 'frames'].includes(key)
-      && value != null && second.normalizedValue?.[key] != null && canonicalJson(value) !== canonicalJson(second.normalizedValue[key]))));
+      && value != null && (second.normalizedValue ?? second.recognizedFields)?.[key] != null
+      && canonicalJson(value) !== canonicalJson((second.normalizedValue ?? second.recognizedFields)[key]))));
 }
 
 export function manufacturingRequirements(result, review, folder, jobId) {
   const features = activeCadFeatures(result, review).filter(row => isManufacturingFeature(row) && row.status !== 'rejected');
   const saved = new Map((review?.requirementReviews ?? []).map(row => [row.id, row]));
-  const sourceRows = [...stepRequirements(result, features), ...catiaRequirements(folder)];
+  const sourceRows = [...stepRequirements(result, features, review, jobId), ...catiaRequirements(folder)];
   addGraphicCandidates(sourceRows, result, jobId);
   const manual = features.flatMap(feature => manualKinds.map(kind => manualRequirement(feature, kind)))
     .filter(row => row.enteredValue || saved.has(row.id));

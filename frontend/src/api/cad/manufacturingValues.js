@@ -74,6 +74,12 @@ export function stepManufacturingValue(annotation) {
   return [null, null];
 }
 
+export function needsGraphicRecognition(annotation) {
+  if (!annotation?.representationTypes?.includes('graphic')) return false;
+  const [kind, value] = stepManufacturingValue(annotation);
+  return annotation.parseStatus !== 'parsed' || !validManufacturingValue(kind, value);
+}
+
 export function reviewedTextValue(kind, rawText) {
   if (kind === 'surface_roughness' || kind === 'general_roughness') {
     const match = /^(Ra|Rz|Rq|Rt|Rmax)\s*(\d+(?:\.\d+)?|\.\d+)\s*(?:μm|µm|um)$/.exec(rawText);

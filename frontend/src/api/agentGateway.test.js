@@ -1,5 +1,13 @@
 import { expect, it, vi } from 'vitest';
-import { createAgentGateway } from './agentGateway';
+import { createAgentGateway, createPmiAgentGateway } from './agentGateway';
+
+it('enables PMI evidence forwarding only for the approved proxy target', () => {
+  const options = { baseUrl: 'http://localhost:33000', proxyTarget: 'https://agent.example.test', token: 'test-token' };
+  expect(createPmiAgentGateway(options)).toMatchObject({ ready: false, unavailableReason: 'target_not_approved' });
+  expect(createPmiAgentGateway({ ...options, pmiApprovedTarget: 'https://other.example.test' }).ready).toBe(false);
+  expect(createPmiAgentGateway({ ...options, proxyTarget: 'invalid', pmiApprovedTarget: 'invalid' }).ready).toBe(false);
+  expect(createPmiAgentGateway({ ...options, pmiApprovedTarget: 'https://agent.example.test/' }).ready).toBe(true);
+});
 
 it('forwards the configured upstream execution address through the local proxy only', async () => {
   const fetchMock = vi.fn().mockResolvedValue(new Response(

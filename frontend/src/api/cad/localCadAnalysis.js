@@ -16,6 +16,9 @@ import { featureDefinitions } from './featureDefinitions.js';
 import { requireCadResultSave, saveCadResult } from './localCadResults.js';
 import { reviewManufacturingRequirement } from './cadResultSnapshot.js';
 import { activeCadFeatures, bindFeatureRoles, isManufacturingFeature, isPartFeature } from './manufacturingFeatures.js';
+import { automaticPmiRows, createPmiRecognition, pmiAgentConfig, PMI_BATCH_SIZE } from './pmiRecognition.js';
+import { needsGraphicRecognition } from './manufacturingValues.js';
+import { linkedStepPmi } from '../../features/cad-analysis/stepPmiSummary.js';
 import { addCustomPartFeature, addPartGrooves, customFeatureInput, invalidCustomFeature, invalidPartGroove, partFaceEvidence, partGrooveGroups, reattachPartFeatures } from './partGrooves.js';
 
 const worker = fileURLToPath(new URL('../../../../backend/cad-analysis/analyze.py', import.meta.url));
@@ -120,13 +123,15 @@ function runPython(python, directory, inputKind, onStage) {
   });
 }
 
-export function createLocalCadAnalysis({ directory, store, python = 'python', catiaEnabled, executable }) {
+export function createLocalCadAnalysis({ directory, store, python = 'python', catiaEnabled, executable, pmiGateway, pmiOcrPython, pmiOcrWeights }) {
   const externalConverter = createCatpartConverter({ executable });
+  const recognize = createPmiRecognition({ gateway: pmiGateway, python, ocrPython: pmiOcrPython, weights: pmiOcrWeights,
+    ocrCache: join(directory, 'pmi-ocr-cache') });
   const catpartEnabled = Boolean(catiaEnabled || externalConverter);
   let running;
   let queue = Promise.resolve();
 
-  async function execute(folder, job, inputKind, carry) {
+  async function execute(folder, job, inputKind, carry, pmiConfig) {
     const advance = name => {
       if (job.status === name) return;
       const time = Date.now();
@@ -151,6 +156,19 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
         }
         job.partFeatureCarry = { restored: carried.length, skipped: carry.features.length - carried.length };
       }
+      if (!failure) {
+        const rows = automaticPmiRows(result, result.features.filter(isManufacturingFeature));
+        if (rows.length) {
+          advance('RECOGNIZING_PMI');
+          try {
+            const recognized = await recognize({ folder, result, job, rows, config: pmiConfig });
+            if (recognized.length) {
+              result.pmi.recognition = recognized;
+              await saveJson(join(folder, 'result.json'), result);
+            }
+          } catch { job.pmiIssue = 'PROGRAM_UNAVAILABLE'; }
+        }
+      }
       if (!failure) job.artifactHashes = await cadArtifactHashes(folder, job);
     } catch {
       failure = 'PARSE_FAILED';
@@ -169,7 +187,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     return pending;
   }
 
-  async function handle({ user, method, jobId, action, data, definitions }) {
+  async function handle({ user, method, jobId, action, data, definitions, pmiConfig }) {
     const owner = join(directory, createHash('sha256').update(user.person.id).digest('hex'));
     const currentPath = join(owner, 'current.json');
     if (!jobId && method === 'GET') {
@@ -211,6 +229,32 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
         if (!user.allowedActions.includes('task.operate')) requireAction(user, CAD_FEATURE_CONFIRM_ALL);
       } else {
         requireAction(user, 'task.operate');
+      }
+      if (action === 'review' && data?.operation === 'recognizePmi') {
+        const { result, current } = await reviewState(folder, job, data);
+        const feature = activeCadFeatures(result, current).find(row => row.id === data.featureId && isManufacturingFeature(row) && row.status !== 'rejected');
+        if (!feature) throw serviceError(422, 'CAD_INVALID_PMI_FEATURE', '请选择当前作业中有效的加工特征。');
+        const reviewed = new Set((current.requirementReviews ?? []).filter(row => row.status !== 'pending').map(row => row.id));
+        const eligible = linkedStepPmi(result.pmi?.annotations ?? [], feature.faceIds).filter(row =>
+          needsGraphicRecognition(row) && !reviewed.has(row.annotationId));
+        if (data.annotationId && !eligible.some(row => row.annotationId === data.annotationId)) {
+          throw serviceError(422, 'CAD_INVALID_PMI_ANNOTATION', '请选择该特征关联的待核图形标注。');
+        }
+        const attempted = new Set((current.pmiRecognition ?? []).map(row => row.annotationId));
+        const rows = (data.annotationId ? eligible.filter(row => row.annotationId === data.annotationId)
+          : [...eligible.filter(row => !attempted.has(row.annotationId)), ...eligible.filter(row => attempted.has(row.annotationId))]).slice(0, PMI_BATCH_SIZE);
+        if (!rows.length) return current;
+        const assets = await cadArtifactHashes(folder, job);
+        if (assets.step !== result.pmi?.stepSha256 || job.artifactHashes && assets.result !== job.artifactHashes.result) {
+          throw serviceError(409, 'CAD_ASSET_HASH_MISMATCH', 'CAD 作业证据已变化，请重新解析并核对。');
+        }
+        const recognized = await recognize({ folder, result, job, rows, config: pmiConfig });
+        if (!recognized.length) return current;
+        const merged = new Map((current.pmiRecognition ?? []).map(row => [row.annotationId, row]));
+        for (const row of recognized) merged.set(row.annotationId, row);
+        const next = { ...current, revision: current.revision + 1, snapshot: null, pmiRecognition: [...merged.values()] };
+        await saveJson(join(folder, 'review.json'), next);
+        return next;
       }
       return review(folder, job, data, action, user);
     }
@@ -279,7 +323,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     const previousId = job?.status === 'SUCCEEDED' ? job.jobId : null;
     await saveJson(currentPath, previousId ? { jobId: previousId, reparseJobId: id } : { jobId: id });
     running = { folder: destination, job: next };
-    void execute(destination, next, carry && inputKind === 'CATPART' ? 'STEP' : inputKind, carry)
+    void execute(destination, next, carry && inputKind === 'CATPART' ? 'STEP' : inputKind, carry, pmiConfig)
       .then(completed => previousId && saveJson(currentPath, { jobId: completed.status === 'SUCCEEDED' ? id : previousId }))
       .catch(error => console.error('CAD analysis failed to save job:', error.code))
       .finally(() => { running = null; });
@@ -287,8 +331,8 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
   }
 
   return async args => {
-    const { user, definitions } = await store.transaction(db => ({
-      user: localIdentity(db, args.role), definitions: enabledFeatureSettings(db),
+    const { user, definitions, pmiConfig } = await store.transaction(db => ({
+      user: localIdentity(db, args.role), definitions: enabledFeatureSettings(db), pmiConfig: pmiAgentConfig(db.settings),
     }));
     requireAction(user, 'task.read');
     if (args.jobId === 'current' && args.method === 'GET' && !args.action) {
@@ -301,7 +345,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       const previous = await handle({ ...args, user, jobId: saved.jobId });
       return reparse.status === 'FAILED' ? previous : { ...previous, reparseJob: reparse };
     }
-    const run = () => handle({ ...args, user, definitions });
+    const run = () => handle({ ...args, user, definitions, pmiConfig });
     return args.method === 'GET' ? run() : transact(run);
   };
 }

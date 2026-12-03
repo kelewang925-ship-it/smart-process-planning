@@ -19,7 +19,7 @@ export function stepPmiKind(row) {
 }
 
 export function exactStepPmiFaceIds(row) {
-  return [...new Set(row.references.filter(ref => ref.mappingStatus === 'exact').flatMap(ref => ref.faceIds))];
+  return [...new Set((row.references ?? []).filter(ref => ref.mappingStatus === 'exact').flatMap(ref => ref.faceIds ?? []))];
 }
 
 export function linkedStepPmi(rows, faceIds) {

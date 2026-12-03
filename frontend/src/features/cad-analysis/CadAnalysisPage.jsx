@@ -14,14 +14,15 @@ import { featureDefinitions, featureSchema } from '../../api/cad/featureDefiniti
 import { GenerationPlan, ManufacturingTable, RoleBindingDialog } from './ManufacturingReview';
 import CadAssistantPanel from './CadAssistantPanel';
 import { manualRequirement, manufacturingRequirements } from '../../api/cad/cadRequirements';
-import { RequirementDialog, RequirementTable } from './RequirementReview';
+import { FeatureRequirementList, RequirementDialog, RequirementTable } from './RequirementReview';
+import { needsGraphicRecognition } from '../../api/cad/manufacturingValues';
 import './cad-analysis.css';
 
 const AnalysisViewer = lazy(() => import('./AnalysisViewer'));
 const ROOT = '/cad-analysis/jobs';
 const jobEndpoint = (method, id, action) => `${method} ${ROOT}${id ? '/' + encodeURIComponent(id) : ''}${action ? '/' + action : ''}`;
 const stages = { QUEUED: '排队', CONVERTING: 'CATPart 转 STEP', IMPORTING: '导入精确几何', RECOGNIZING: '识别加工特征',
-  MESHING: '生成逐面网格', VALIDATING: '校验面映射', SUCCEEDED: '解析完成', FAILED: '解析失败' };
+  MESHING: '生成逐面网格', VALIDATING: '校验面映射', RECOGNIZING_PMI: '识别 PMI 标注', SUCCEEDED: '解析完成', FAILED: '解析失败' };
 const types = { external_cylinder: '外圆', cylinder: '圆柱面待确认', plane: '平面', through_hole: '通孔', blind_hole: '盲孔',
   hole_candidate: '孔候选', groove: '槽', pocket: '型腔', chamfer: '倒角', fillet: '圆角', other: '其他',
   ...Object.fromEntries(featureDefinitions.map(schema => [schema.type, schema.name])) };
@@ -68,6 +69,7 @@ const stageDetails = {
   RECOGNIZING: '识别加工特征并建立面组',
   MESHING: '生成逐面网格和 GLB 模型',
   VALIDATING: '校验几何面、特征引用及网格映射',
+  RECOGNIZING_PMI: '提取文字证据并校验待核候选',
 };
 const groups = [
   ['回转体特征', ['external_cylinder', 'cylinder']],
@@ -281,11 +283,12 @@ function PmiRequirements({ pmi, rows, manual, faceIds, catiaAnnotations, audits 
 }
 
 function AnalysisDetails({ job, result, feature, importedRow, imported, folderData, picked, faces, related, onFeature, onFace, onReview,
-  onRole, selectedRole, onRoleFace, ignored, saving, reparsing, selectionPmi, selectionFaces, requirementRows, onInspectPmi, onShowPmi, onAddRequirement }) {
+  onRole, selectedRole, onRoleFace, ignored, saving, reparsing, selectionPmi, selectionFaces, requirementRows, onInspectPmi, onShowPmi, onAddRequirement,
+  onRecognizePmi, onReviewRequirement, onViewGraphicPmi }) {
   const face = picked.length === 1 ? faces.find(item => item.id === picked[0]) : null;
   const pmi = result.pmi;
-  const audits = feature || picked.length || importedRow ? requirementRows.filter(row => (feature && row.featureIds.includes(feature.id))
-    || row.faceIds.some(id => selectionFaces.includes(id))) : requirementRows;
+  const audits = requirementRows.filter(row => (feature && row.featureIds.includes(feature.id))
+    || (row.scopeType === 'face' || row.scopeType === 'unresolved') && row.faceIds.some(id => (feature?.faceIds ?? selectionFaces).includes(id)));
   const catiaAnnotations = folderData?.pmi;
   const schema = featureSchema(feature);
   const outputs = feature && (Array.isArray(feature.definition?.outputs)
@@ -318,8 +321,11 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
       <DetailGrid items={outputs} />
     </DetailSection>}
     {feature.roleBindingSource === 'manual' && <Alert showIcon type="info" message="绑定已人工调整，尺寸待复核。" />}
-    <PmiRequirements pmi={pmi} rows={selectionPmi} manual={feature.requirements} faceIds={selectionFaces} catiaAnnotations={catiaAnnotations} audits={audits}
-      onInspect={onInspectPmi} onShowGraphics={onShowPmi} />
+    {isManufacturingFeature(feature) ? <DetailSection title="制造要求与关联标注" detail={audits.length ? `${audits.length} 条` : undefined}>
+      <FeatureRequirementList rows={audits} busy={saving || reparsing} canRecognize={Boolean(onRecognizePmi && audits.some(row => row.canRecognize))}
+        onRecognize={onRecognizePmi} onReview={onReviewRequirement} onView={onViewGraphicPmi} />
+    </DetailSection> : <PmiRequirements pmi={pmi} rows={selectionPmi} manual={feature.requirements} faceIds={selectionFaces}
+      catiaAnnotations={catiaAnnotations} audits={audits} onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
     {onAddRequirement && isManufacturingFeature(feature) && feature.status !== 'rejected' && <Space wrap>
       <Button size="small" onClick={() => onAddRequirement(feature, 'tolerance')}>补录公差</Button>
       <Button size="small" onClick={() => onAddRequirement(feature, 'roughness')}>补录粗糙度</Button>
@@ -618,10 +624,18 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
   const requirementRows = useMemo(() => {
     if (!result) return noRows;
     const byId = new Map(pmiAnnotations.map(row => [row.annotationId, row]));
+    const names = new Map();
+    for (const row of pmiAnnotations) {
+      const name = row.presentation?.name ?? row.semanticName;
+      names.set(name, (names.get(name) ?? 0) + 1);
+    }
     return manufacturingRequirements(result, job?.review, folderData, job?.jobId).map(row => {
       const annotation = byId.get(row.id);
+      const annotationName = annotation?.presentation?.name ?? annotation?.semanticName;
+      const catiaValue = annotation && names.get(annotationName) === 1 ? catiaPmiValue(annotation, row.kind, folderData?.pmi) : null;
       return { ...row, preview: Boolean(annotation?.presentation?.polylines?.length),
-        enteredValue: row.enteredValue ?? (annotation && hasStepPmiValue(annotation) ? stepPmiValue(annotation) : undefined) };
+        canRecognize: row.status === 'pending' && (!row.review || row.review.status === 'pending') && needsGraphicRecognition(annotation),
+        enteredValue: row.enteredValue ?? (annotation && hasStepPmiValue(annotation) ? stepPmiValue(annotation) : catiaValue) };
     });
   }, [result, pmiAnnotations, job?.review, job?.jobId, folderData]);
   const pendingRequirements = requirementRows.filter(row => row.status === 'pending');
@@ -835,6 +849,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
       }
       const success = {
         snapshot: '已生成审核快照', generateManufacturing: '加工特征生成范围已更新', confirmAllManufacturing: '全部待确认加工特征已确认',
+        recognizePmi: '已更新 PMI 识别记录',
       };
       message.success(success[operation] ?? '审核已保存');
     } catch (failure) {
@@ -978,6 +993,8 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
             saving={saving} reparsing={reparsing} onFeature={selectFeature} onFace={pick} selectedRole={selectedRole}
             selectionPmi={selectionPmi} selectionFaces={selectionFaces} requirementRows={requirementRows}
             onInspectPmi={() => showBottomTab('step-pmi')} onShowPmi={viewPmiGroup}
+            onRecognizePmi={canOperate && feature?.status !== 'rejected' ? annotationId => saveReview('recognizePmi', { annotationId }) : undefined}
+            onReviewRequirement={canOperate ? setRequirement : undefined} onViewGraphicPmi={viewGraphicPmi}
             onAddRequirement={canOperate && !reparsing ? addRequirement : undefined}
             onRole={role => { setVisiblePmi(null); setPicked([]); setSelectedRole(previous => previous === role ? null : role); }}
             onRoleFace={(role, id) => { setVisiblePmi(null); setPicked([id]); setSelectedRole(role); }}
