@@ -10,7 +10,8 @@ from ring_groove import ring_grooves
 from radial_hole import radial_blind_holes, radial_holes
 from shaft_turning import axial_blind_holes, shaft_external_surfaces, shaft_planar_faces
 from shaft_edges import edge_owners
-from shaft_slots import SLOT_KINDS, flat_slot_candidates, flat_slots
+from shaft_rounds import find_rounds, independent_rounds, profile_round_arcs, round_inventory
+from shaft_slots import SLOT_KINDS, cylindrical_slot_candidates, flat_slot_candidates, flat_slots
 from shaft_pockets import POCKET_KINDS, circular_pockets, pocket_cavities, pockets
 from shaft_combinations import (compound_shaft, hole_patterns, intersecting_oil_passages,
                                 keyed_shaft, threaded_piston_rod)
@@ -20,11 +21,12 @@ from shaft_threads import thread_candidates, threads
 from sample_features import (ShaftGeometry, ear_features, ear_units, end_chamfers, fork_pairs,
                              intersecting_oil_holes, round_keyway_candidates, round_keyways, shaft_flats)
 from shaft_bore import (conical_bore_port, independent_transitions, recessed_radial_windows, rounded_bands, rounded_radial_slots,
-                        rounded_terminal_faces, shoulders_with_rounds, stepped_bores, transverse_bore_pairs)
-from shaft_catalog import (axial_conical_blind_holes, ball_ends, center_hole_candidates, cone_has_exterior_support,
+                        rounded_terminal_faces, shoulders_with_rounds, transverse_bore_pairs)
+from shaft_catalog import (axial_conical_blind_holes, axial_stepped_bores, ball_ends, center_hole_candidates, cone_has_exterior_support,
                            counterbored_holes, eccentric_journals, external_cones, hollow_shaft,
                            internal_annular_grooves, internal_shoulders_and_floors, local_bosses,
-                           round_bottom_annular_grooves, shaft_with_flats, simple_shaft_holes, stepped_shaft)
+                           round_bottom_annular_grooves, shaft_with_flats, simple_shaft_holes, stepped_shaft,
+                           through_axial_bores)
 
 
 def emit(stage, **fields):
@@ -546,8 +548,19 @@ def analyze(directory, kind):
     owners = edge_owners(faces)
     topology = SharedEdges(faces, owners)
     geometry, features = describe_faces(faces, solid, owners)
+    rounds = find_rounds(topology, features)
     cavities = cavity_connectivity(solid, topology, features)
-    profile = shaft_profile(faces, features, owners, topology=topology)
+    rounded_cylinders = {face_id for row in rounds if row["kind"] == "cylinder" for face_id in row["faceIds"]}
+    profile_features = [row for row in features
+                        if row["type"] != "external_cylinder" or not rounded_cylinders.intersection(row["faceIds"])]
+    profile = shaft_profile(faces, profile_features, owners, topology=topology)
+    cylindrical_slots = list(cylindrical_slot_candidates(profile, topology)) if profile else []
+    if cylindrical_slots:
+        floors = {face_id for _, roles, _ in cylindrical_slots for face_id in roles["floor"]}
+        for segment in profile["segments"]:
+            if segment["type"] == "外圆段":
+                segment["faceIds"] = [face_id for face_id in segment["faceIds"] if face_id not in floors]
+        profile["segments"] = [segment for segment in profile["segments"] if segment["faceIds"]]
     definition_path = directory / "feature-definitions.json"
     saved = json.loads(definition_path.read_text(encoding="utf-8")) if definition_path.is_file() else {}
     definitions = saved.get("definitions", {"SHAFT_RING_GROOVE": saved.get("ringGroove")})
@@ -566,12 +579,13 @@ def analyze(directory, kind):
         "PISTON_ROD_SINGLE_EYE_END": "single_eye_end",
         "PISTON_ROD_CLEVIS_END": "clevis_end",
     }
+    slot_walls = {face_id for _, roles, _ in cylindrical_slots for face_id in roles["walls"]}
     special_codes = {
-        "SHAFT_FLAT": shaft_flats,
-        "PISTON_ROD_OPPOSED_WRENCH_FLATS": partial(shaft_flats, paired=True),
+        "SHAFT_FLAT": partial(shaft_flats, excluded=slot_walls),
+        "PISTON_ROD_OPPOSED_WRENCH_FLATS": partial(shaft_flats, paired=True, excluded=slot_walls),
         "SHAFT_CHAMFER": end_chamfers,
         "SHAFT_INTERSECTING_OIL_HOLES": intersecting_oil_holes,
-        "SHAFT_STEPPED_AXIAL_BORE": stepped_bores,
+        "SHAFT_STEPPED_AXIAL_BORE": partial(axial_stepped_bores, solid=solid, cavities=cavities),
         "SHAFT_CONICAL_BORE_WITH_PORT": conical_bore_port,
         "SHAFT_ROUNDED_FLATS_BAND": rounded_bands,
         "SHAFT_ROUNDED_RADIAL_SLOT": rounded_radial_slots,
@@ -591,7 +605,7 @@ def analyze(directory, kind):
     geometry_context = None
     if profile and any(definitions.get(code) for code in (
             "SHAFT_RADIAL_BLIND_HOLE", "SHAFT_AXIAL_BLIND_HOLE", "SHAFT_FACE", "SHAFT_SHOULDER_FACE",
-            "SHAFT_ROUND_KEYWAY", "SHAFT_EDGE_FILLET", "SHAFT_EDGE_CHAMFER", "SHAFT_TRANSVERSE_BORE_PAIR", "SHAFT_RECESSED_RADIAL_WINDOW",
+            "SHAFT_ROUND_KEYWAY", "SHAFT_EDGE_CHAMFER", "SHAFT_TRANSVERSE_BORE_PAIR", "SHAFT_RECESSED_RADIAL_WINDOW",
             "SHAFT_CIRCULAR_POCKET", *ear_codes, *special_codes, *slot_codes, *profile_codes, *region_codes, *pocket_codes)):
         geometry_context = ShaftGeometry(faces, features, owners, profile, topology=topology,
                                          cavity_connectivity=cavities)
@@ -602,7 +616,8 @@ def analyze(directory, kind):
             "SHAFT_RADIAL_BLIND_HOLE": partial(radial_blind_holes, features, faces, owners, profile,
                                              excluded_faces=keyway_ends),
             "SHAFT_AXIAL_BLIND_HOLE": partial(axial_blind_holes, features, faces, owners, profile),
-            "SHAFT_FACE": partial(rounded_terminal_faces, geometry_context, faces, matches),
+            "SHAFT_FACE": partial(rounded_terminal_faces, geometry_context, faces, matches,
+                                  cylindrical_slots=cylindrical_slots),
             "SHAFT_SHOULDER_FACE": partial(shoulders_with_rounds, geometry_context, faces, matches),
             "SHAFT_ROUND_KEYWAY": partial(round_keyways, keyways),
         })
@@ -615,13 +630,12 @@ def analyze(directory, kind):
                                 for code, kind in ear_codes.items()})
         recognizers["SHAFT_TRANSVERSE_BORE_PAIR"] = partial(transverse_bore_pairs, geometry_context, matches)
         recognizers["SHAFT_RECESSED_RADIAL_WINDOW"] = partial(recessed_radial_windows, geometry_context, solid)
-        recognizers["SHAFT_EDGE_FILLET"] = partial(independent_transitions, geometry_context, matches, "fillet")
         recognizers["SHAFT_EDGE_CHAMFER"] = partial(independent_transitions, geometry_context, matches, "chamfer")
     recognizers["SHAFT_EXTERNAL_CYLINDER"] = partial(shaft_external_surfaces, matches, profile)
-    catalog_holes = ("axial_through_hole", "offset_transverse_hole", "inclined_hole")
+    catalog_holes = ("offset_transverse_hole", "inclined_hole")
     catalog_codes = ("external_cone", "internal_annular_groove", "counterbored_hole", "axial_conical_blind_hole", "ball_end", "eccentric_journal",
                      "hollow_shaft", "stepped_shaft", "round_bottom_annular_groove", "local_boss",
-                     "internal_shoulder_or_floor", "shaft_with_flats", *catalog_holes)
+                     "internal_shoulder_or_floor", "shaft_with_flats", "axial_through_hole", *catalog_holes)
     if profile and any(definitions.get(f"SHAFT_{kind.upper()}") for kind in catalog_codes):
         catalog = geometry_context or ShaftGeometry(faces, features, owners, profile, topology=topology,
                                                    cavity_connectivity=cavities)
@@ -634,9 +648,10 @@ def analyze(directory, kind):
             "SHAFT_ECCENTRIC_JOURNAL": partial(eccentric_journals, catalog),
             "SHAFT_ROUND_BOTTOM_ANNULAR_GROOVE": partial(round_bottom_annular_grooves, catalog, solid),
             "SHAFT_LOCAL_BOSS": partial(local_bosses, catalog),
+            "SHAFT_AXIAL_THROUGH_HOLE": partial(through_axial_bores, catalog, solid, cavities, stepped=False),
             **{f"SHAFT_{kind.upper()}": partial(simple_shaft_holes, catalog, matches, kind) for kind in catalog_holes},
         })
-        if definitions.get("SHAFT_AXIAL_CONICAL_BLIND_HOLE") and "SHAFT_EDGE_CHAMFER" in recognizers:
+        if any(definitions.get(code) for code in ("SHAFT_AXIAL_CONICAL_BLIND_HOLE", "SHAFT_AXIAL_THROUGH_HOLE")) and "SHAFT_EDGE_CHAMFER" in recognizers:
             # The enclosing hole owns its entrance cone when the complete cavity matches.
             recognizers["SHAFT_EDGE_CHAMFER"] = recognizers.pop("SHAFT_EDGE_CHAMFER")
 
@@ -656,7 +671,7 @@ def analyze(directory, kind):
         recognize_definition(code, recognize)
     if profile and recognize_slots:
         used_floors = {face for roles, _ in keyways for face in roles["floor"]} if definitions.get("SHAFT_ROUND_KEYWAY") else set()
-        candidates = list(flat_slot_candidates(geometry_context, used_floors))
+        candidates = [*flat_slot_candidates(geometry_context, used_floors), *cylindrical_slots]
         if not definitions.get("SHAFT_KEYWAY_CANDIDATE"):
             candidates = [("axial_open_slot" if kind == "keyway_candidate" and params["openings"] else kind, roles, params)
                           for kind, roles, params in candidates]
@@ -676,6 +691,7 @@ def analyze(directory, kind):
         candidates = thread_candidates(faces, pmi["annotations"])
         for code in thread_codes:
             recognize_definition(code, partial(threads, candidates, code.removeprefix("SHAFT_").lower()))
+    recognize_definition("SHAFT_EDGE_FILLET", partial(independent_rounds, rounds, matches))
     if geometry_context is not None:
         # 专门规则先认领，剩下面再按"局部非回转外轮廓 / 自由曲面区域"归集。
         claimed = {face for row in matches for face in row["faceIds"]}
@@ -706,6 +722,9 @@ def analyze(directory, kind):
     }
     for code, recognize in combinations.items():
         recognize_definition(code, recognize)
+    round_transitions = round_inventory(rounds, matches)
+    if profile:
+        profile["arcs"] = profile_round_arcs(profile, rounds, topology)
     features.extend(matches)
     link_features(pmi, matches)
     bounds = solid.BoundingBox()
@@ -713,12 +732,16 @@ def analyze(directory, kind):
     triangle_count = export_glb(faces, geometry, directory / "model.glb")
     emit("VALIDATING")
     ids = {row["id"] for row in geometry}
-    mapped = features + (profile["segments"] if profile else [])
-    if len(ids) != len(geometry) or any(not set(item["faceIds"]) <= ids for item in mapped):
+    mapped = features + round_transitions + (profile["segments"] + profile["arcs"] if profile else [])
+    if len(ids) != len(geometry) or any(not set(item["faceIds"] + item.get("supportFaceIds", [])) <= ids for item in mapped):
         raise ValueError("INVALID_FACE_MAP")
+    from step_pmi_job_recognition import recognize_job_graphics
+
+    recognize_job_graphics(source, pmi, directory.name, on_start=lambda: emit("RECOGNIZING_PMI"))
     data = {
         "unit": "mm", "engine": "Open CASCADE (OCP)", "geometry": geometry, "features": features,
         "shaftProfile": profile,
+        "roundTransitions": round_transitions,
         "topology": {"edges": topology.export()},
         "cavityConnectivity": cavities,
         "featureDefinitions": definitions,

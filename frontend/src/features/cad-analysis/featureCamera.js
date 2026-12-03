@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 const holeTypes = new Set(['through_hole', 'blind_hole', 'hole_candidate', 'radial_through_hole', 'radial_blind_hole', 'axial_blind_hole',
   'eye_through_hole', 'fork_coaxial_holes', 'intersecting_oil_holes', 'stepped_axial_bore', 'conical_bore_with_port',
-  'transverse_coaxial_bores', 'axial_conical_blind_hole']);
+  'transverse_coaxial_bores', 'axial_through_hole', 'axial_conical_blind_hole']);
 const up = new THREE.Vector3(0, 1, 0);
 const forward = new THREE.Vector3(0, 0, 1);
 const right = new THREE.Vector3(1, 0, 0);

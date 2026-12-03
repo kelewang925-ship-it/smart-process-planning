@@ -1,12 +1,97 @@
 import math
 from itertools import combinations
 
+from cadquery import Vector
 from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
 
-from shaft_turning import TOLERANCE, manufacture
+from shaft_turning import TOLERANCE, cylinder_segments, manufacture
 
 
 SLOT_KINDS = ("axial_open_slot", "transverse_slot", "keyway_candidate", "inclined_slot")
+
+
+def cylindrical_slot_candidates(profile, topology):
+    """Identify double-open axial recesses with a coaxial cylindrical floor."""
+    axis, origin = Vector(*profile["axis"]), Vector(*profile["originMm"])
+    faces = topology.faces
+    cylinders = cylinder_segments(profile)
+
+    def station(point):
+        return (point - origin).dot(axis)
+
+    def shared_edges(face_ids, curve_kind):
+        for edge_id, neighbors in topology.boundary(face_ids):
+            edge, curve, connection, _ = topology.edges[edge_id]
+            if curve == curve_kind and connection == "shared":
+                yield edge, next(iter(neighbors))
+
+    def along_slot(edge, start, end):
+        first, last = sorted(station(edge.positionAt(t)) for t in (0, 1))
+        return (abs(first - start) <= TOLERANCE and abs(last - end) <= TOLERANCE
+                and abs(edge.tangentAt(0.5).dot(axis)) >= 1 - 1e-8)
+
+    for floor in cylinders:
+        start, end, radius = floor["from_mm"], floor["to_mm"], floor["radius_mm"]
+        outer_segments = [row for row in cylinders if row["radius_mm"] > radius + TOLERANCE
+                          and row["from_mm"] <= start + TOLERANCE and row["to_mm"] >= end - TOLERANCE]
+        if not outer_segments:
+            continue
+        pending = set(floor["faceIds"])
+        while pending:
+            seed = min(pending)
+            group = {seed}
+            queue = [seed]
+            pending.remove(seed)
+            while queue:
+                connected = pending.intersection(topology.adjacent([queue.pop()], "LINE"))
+                group.update(connected)
+                pending.difference_update(connected)
+                queue.extend(connected)
+
+            openings = {}
+            for edge, face_id in shared_edges(group, "CIRCLE"):
+                face = faces[face_id]
+                if face.geomType() != "PLANE":
+                    continue
+                point = station(edge.positionAt(0.5))
+                direction = face.normalAt().dot(axis)
+                if direction <= -1 + 1e-8 and abs(point - start) <= TOLERANCE:
+                    openings[0] = face_id
+                if direction >= 1 - 1e-8 and abs(point - end) <= TOLERANCE:
+                    openings[1] = face_id
+            if len(openings) != 2:
+                continue
+
+            center = sum((faces[face_id].Center() for face_id in sorted(group)), Vector()) / len(group)
+            walls = {}
+            for edge, face_id in shared_edges(group, "LINE"):
+                face = faces[face_id]
+                midpoint = edge.positionAt(0.5)
+                if (face.geomType() == "PLANE" and along_slot(edge, start, end)
+                        and abs(face.normalAt().dot(axis)) <= TOLERANCE
+                        and face.normalAt().dot(center - midpoint) > TOLERANCE
+                        and set(openings.values()) <= topology.adjacent([face_id], "LINE")):
+                    walls[face_id] = midpoint
+            if len(walls) != 2:
+                continue
+            contacts = [{face_id: edge.positionAt(0.5) for edge, face_id in shared_edges([wall], "LINE")
+                         if along_slot(edge, start, end)} for wall in sorted(walls)]
+            matches = []
+            for outer in outer_segments:
+                outer_ids = set(outer["faceIds"])
+                lips = [[point for face_id, point in edges.items() if face_id in outer_ids] for edges in contacts]
+                if all(len(points) == 1 for points in lips):
+                    matches.append((outer["radius_mm"], (lips[0][0] - lips[1][0]).Length))
+            if len(matches) != 1:
+                continue
+            outer_radius, mouth_width = matches[0]
+            left, right = walls.values()
+            parameters = {"floorKind": "cylinder", "bottomDiameterMm": 2 * radius,
+                          "referenceDiameterMm": 2 * outer_radius, "bottomWidthMm": (left - right).Length,
+                          "mouthWidthMm": mouth_width, "depthMm": outer_radius - radius,
+                          "lengthMm": end - start, "startMm": start, "endMm": end,
+                          "openings": 2, "endTypes": ["open", "open"], "direction": axis.toTuple()}
+            yield "axial_open_slot", {"floor": sorted(group), "walls": sorted(walls)}, parameters
 
 
 def slot_end(g, face_id, edge, direction, outward, floor_normal, width, walls, exterior):

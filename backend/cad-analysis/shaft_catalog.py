@@ -1,9 +1,10 @@
 import math
 
 from radial_hole import hole_depth_failures, hole_diameter_failures
-from shaft_bore import coaxial, stations
+from shaft_bore import coaxial, stations, stepped_bores
 from shaft_edges import coaxial_arc
 from shaft_turning import TOLERANCE, manufacture
+from topology import VoidPaths
 
 
 def complete_ring_contacts(g, faces, station, radius, supports, axis_origin=None, *, tangent=False):
@@ -109,14 +110,7 @@ def simple_shaft_holes(g, matches, kind, definition, *, skipped):
             continue
         output = {"diameterMm": params["diameterMm"], "axis": params["axis"],
                   "openings": 2 if through else 1}
-        if kind == "axial_through_hole":
-            if not through or angle > axial_angle or len(neighbors & axial_planes) < 2:
-                continue
-            span_along_shaft = params["axialSpanMm"] * abs(g.axis.dot(hole_axis))
-            if abs(span_along_shaft - (g.last - g.first)) > TOLERANCE:
-                continue
-            output.update(lengthMm=params["axialSpanMm"], offsetMm=delta.cross(g.axis).Length)
-        elif kind == "offset_transverse_hole":
+        if kind == "offset_transverse_hole":
             if 90 - angle > axial_angle:
                 continue
             offset = abs(delta.dot(cross.normalized()))
@@ -136,6 +130,85 @@ def simple_shaft_holes(g, matches, kind, definition, *, skipped):
     return rows
 
 
+def axial_bore_opening(g, bore, station, inward, axis_origin, planes):
+    wall = set(bore["faceIds"])
+    radius = bore["parameters"]["diameterMm"] / 2
+    neighbors = g.adjacent(wall)
+    end_faces = {face for face in planes if g.normal(face).dot(g.axis) * inward < 0
+                 and abs(g.station(g.faces[face].Center()) - station) <= TOLERANCE}
+    rim = set(complete_ring_contacts(g, wall, station, radius, end_faces, axis_origin))
+    if rim:
+        return rim, set(), station
+    # An entrance cone can move the opening away from the cylinder's end station.
+    end_faces = {face for face in planes if g.normal(face).dot(g.axis) * inward < 0}
+    entry = conical_entry(g, wall, neighbors, station, inward, radius, end_faces, axis_origin)
+    if entry:
+        faces, dimensions = entry
+        return faces, faces, dimensions["entryStationMm"]
+    return None
+
+
+def through_axial_bores(g, solid, cavities, definition, *, stepped, skipped):
+    rows_by_id = {row["id"]: row for row in g.features}
+    connections = cavities["connections"]
+    planes = {face for face in g.planes if g.parallel(g.normal(face), g.axis)}
+    paths = VoidPaths(solid)
+    reach = 2 * solid.BoundingBox().DiagonalLength
+    results = []
+    for component in cavities["components"]:
+        ids = set(component["nodeIds"])
+        links = [link for link in connections if ids.intersection(link["nodeIds"])]
+        if (len(ids) > 1) != stepped or any(link["kind"] != "axial_transition" for link in links):
+            continue
+        bores = sorted((rows_by_id[node] for node in sorted(ids)),
+                       key=lambda row: g.station(g.Vector(*row["parameters"]["centerMm"])))
+        params = [row["parameters"] for row in bores]
+        if any(not g.parallel(g.Vector(*p["axis"]), g.axis) or not g.same_axis(params[0], p) for p in params):
+            continue
+        spans = [stations(g, p) for p in params]
+        if any(abs(a[1] - b[0]) > TOLERANCE for a, b in zip(spans, spans[1:])):
+            continue
+        center = g.Vector(*params[0]["centerMm"])
+        origin = center - g.axis * g.station(center)
+        left = axial_bore_opening(g, bores[0], spans[0][0], 1, origin, planes)
+        right = axial_bore_opening(g, bores[-1], spans[-1][1], -1, origin, planes)
+        if not left or not right:
+            continue
+        left_supports, left_cones, start = left
+        right_supports, right_cones, end = right
+        step_faces = {face for link in links for face in link["supportFaceIds"]}
+        if not all(closed_contacts(g, bore["faceIds"], step_faces | left_supports | right_supports)
+                   for bore in bores):
+            continue
+        if not paths.clear([origin + g.axis * (start - reach), origin + g.axis * (end + reach)]):
+            continue
+        diameters = [p["diameterMm"] for p in params]
+        output = {"axis": g.axis.toTuple(), "openings": 2, "offsetMm": (origin - g.origin).Length,
+                  "lengthMm": end - start}
+        roles = {"bore": sorted(face for bore in bores for face in bore["faceIds"])}
+        if stepped:
+            output.update(segmentCount=len(bores), diametersMm=diameters, minimumDiameterMm=min(diameters),
+                          maximumDiameterMm=max(diameters), startMm=start, endMm=end)
+            roles["steps"] = sorted(step_faces)
+        else:
+            output["diameterMm"] = diameters[0]
+        if cones := left_cones | right_cones:
+            roles["cones"] = sorted(cones)
+        kind = "stepped_axial_bore" if stepped else "axial_through_hole"
+        feature = manufacture(kind, definition, roles, output,
+                              "孔轴平行于主轴，两端完整开口由无阻挡的轴向空腔连通。", skipped)
+        if feature:
+            results.append(feature)
+    return results
+
+
+def axial_stepped_bores(g, definition, *, solid, cavities, skipped):
+    through = through_axial_bores(g, solid, cavities, definition, stepped=True, skipped=skipped)
+    claimed = {face for row in through for face in row["faceRoles"]["bore"]}
+    return through + [row for row in stepped_bores(g, definition, skipped=skipped)
+                      if not claimed.intersection(row["faceRoles"]["bore"])]
+
+
 def terminal_planes(g):
     return {face for face in g.planes if g.parallel(g.normal(face), g.axis)
             and min(abs(g.station(g.faces[face].Center()) - end) for end in (g.first, g.last)) <= TOLERANCE}
@@ -146,7 +219,7 @@ def internal_bores(g):
             and coaxial(g, row["parameters"])]
 
 
-def internal_cone(g, face_id):
+def internal_cone(g, face_id, axis_origin=None):
     from OCP.BRepAdaptor import BRepAdaptor_Surface
 
     face = g.faces[face_id]
@@ -156,12 +229,13 @@ def internal_cone(g, face_id):
     cone = surface.Cone()
     axis = g.Vector(*cone.Axis().Direction().Coord())
     apex = g.Vector(*cone.Apex().Coord())
-    if not g.parallel(axis, g.axis) or (apex - g.origin).cross(g.axis).Length > TOLERANCE:
+    origin = g.origin if axis_origin is None else axis_origin
+    if not g.parallel(axis, g.axis) or (apex - origin).cross(g.axis).Length > TOLERANCE:
         return None
     u = (surface.FirstUParameter() + surface.LastUParameter()) / 2
     v = (surface.FirstVParameter() + surface.LastVParameter()) / 2
     point = g.Vector(*surface.Value(u, v).Coord())
-    radial = point - g.origin - g.axis * g.station(point)
+    radial = point - origin - g.axis * g.station(point)
     if face.normalAt(point).dot(radial) >= -TOLERANCE:
         return None
     return apex, abs(cone.SemiAngle())
@@ -264,10 +338,10 @@ def center_hole_candidates(matches, definition, *, skipped):
     return rows
 
 
-def conical_entry(g, wall, neighbors, station, inward, radius, ends):
+def conical_entry(g, wall, neighbors, station, inward, radius, ends, axis_origin=None):
     profiles = {}
     for face_id in neighbors:
-        geometry = internal_cone(g, face_id)
+        geometry = internal_cone(g, face_id, axis_origin)
         if geometry is None:
             continue
         apex, half_angle = geometry
@@ -278,14 +352,14 @@ def conical_entry(g, wall, neighbors, station, inward, radius, ends):
                 and (g.station(apex) - station) * inward > TOLERANCE):
             profiles[face_id] = (mouth, depth, half_angle)
     faces = set(profiles)
-    if not faces or set(complete_ring_contacts(g, wall, station, radius, faces)) != faces:
+    if not faces or set(complete_ring_contacts(g, wall, station, radius, faces, axis_origin)) != faces:
         return None
     mouth, depth, half_angle = profiles[min(faces)]
     if any(abs(other_mouth - mouth) > TOLERANCE or abs(other_angle - half_angle) > TOLERANCE
            for other_mouth, _, other_angle in profiles.values()):
         return None
     mouth_radius = radius + depth * math.tan(half_angle)
-    rim = set(complete_ring_contacts(g, faces, mouth, mouth_radius, ends))
+    rim = set(complete_ring_contacts(g, faces, mouth, mouth_radius, ends, axis_origin))
     if not rim or not closed_contacts(g, faces, wall | rim):
         return None
     return faces, {"entryStationMm": mouth, "entryDepthMm": depth,
@@ -556,6 +630,8 @@ def hollow_shaft(g, features, definition, *, skipped):
     if len(through) != 1 or len(g.cylinders) != 1:
         return []
     bore = through[0]
+    if bore["faceRoles"].get("cones"):
+        return []
     cylinder = g.cylinders[0]
     side_faces = set(bore["faceIds"]) | set(cylinder["faceIds"])
     # The closed-form wall calculation is valid for a straight shell with flat ends.

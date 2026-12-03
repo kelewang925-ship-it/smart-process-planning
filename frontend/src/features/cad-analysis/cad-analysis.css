@@ -219,6 +219,16 @@
   font-size: 12px;
 }
 .cad-analysis-detail-section h4 small { color: var(--cad-muted); font-weight: 400; }
+.cad-analysis-related-groups { display: grid; gap: 10px; }
+.cad-analysis-related-groups h5 {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: 12px;
+}
+.cad-analysis-related-groups h5 small { color: var(--cad-muted); font: inherit; font-weight: 400; }
+.cad-analysis-details-body .cad-analysis-related-groups p { margin: 0; }
 .cad-analysis-detail-actions { margin-top: 12px; }
 
 .cad-analysis-properties {

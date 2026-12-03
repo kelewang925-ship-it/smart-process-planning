@@ -58,6 +58,13 @@
         "master-data.read",
         "instance.read"
       ]
+    },
+    {
+      "key": "ROLE-5C53A3E5",
+      "name": "资源只读",
+      "actions": [
+        "resource.read"
+      ]
     }
   ],
   "connections": [

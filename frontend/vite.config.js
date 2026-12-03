@@ -18,6 +18,9 @@ export default defineConfig(({ mode }) => {
   };
   const cadAnalysisOptions = {
     python: env.CAD_ANALYSIS_PYTHON || undefined,
+    pmiOcrPython: env.CAD_PMI_OCR_PYTHON,
+    pmiOcrWeightsDir: env.CAD_PMI_OCR_WEIGHTS_DIR,
+    pmiAgentDefinitionId: mode === 'development' ? env.CAD_PMI_ASSIST_AGENT_ID : undefined,
     catiaEnabled: process.platform === 'win32' && env.CAD_ANALYSIS_CATIA_ENABLED === 'true',
     executable: env.CAD_CATPART_CONVERTER,
   };

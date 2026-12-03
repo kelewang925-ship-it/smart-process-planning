@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "rules": [
     {
       "ruleId": "GPMI-DIMENSION-SYMMETRIC",
@@ -34,7 +34,7 @@
       "enabled": true,
       "sourceCategory": "surface roughness",
       "pmiCode": "PMI11",
-      "pattern": "(?:(?P<parameter>Ra|Rz)\\s*)?(?P<value>{number})\\s*(?P<unit>μm|µm|um)?"
+      "pattern": "(?:(?P<parameter>Ra|Rz)\\s*)?(?P<value>(?!0[0-9]){number})\\s*(?P<unit>μm|µm|um)?"
     }
   ]
 }

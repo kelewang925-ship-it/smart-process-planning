@@ -40,7 +40,9 @@ export function reviewManufacturingRequirement(result, review, user, input, fold
     throw invalid('必核制造标注须保留结构化类型，或依据原图说明其不适用。');
   }
   const candidate = target.candidates.find(row => row.candidateId === input.candidateId && row.evidenceStatus !== 'source_mismatch');
-  if (input.candidateId && (!candidate || candidate.kind !== canonicalKind)) throw invalid('该候选与当前来源或制造要求类型不匹配。');
+  if (input.candidateId && (!candidate || candidate.kind !== canonicalKind || candidate.adoptable === false)) {
+    throw invalid('该候选与当前要求不匹配，或仍有必须人工核对的字段。');
+  }
   if (candidate && input.normalizedValue != null) throw invalid('请选择采用候选或录入人工核对值。');
   if (input.normalizedValue != null && JSON.stringify(input.normalizedValue).length > 12000) throw invalid('结构化制造要求超过长度限制。');
   const structured = status === 'confirmed' ? input.normalizedValue ?? candidate?.normalizedValue ?? reviewedTextValue(canonicalKind, value) : null;
@@ -67,6 +69,11 @@ export function reviewManufacturingRequirement(result, review, user, input, fold
 
 export function buildCadSnapshot(job, result, review, folder) {
   const features = activeCadFeatures(result, review);
+  const featuresById = new Map(features.filter(row => row.status !== 'rejected').map(row => [row.id, row]));
+  const roundTransitions = result.roundTransitions?.map(row => ({
+    ...row, ownerFeatureIds: row.ownerFeatureIds.filter(id =>
+      featuresById.get(id)?.faceIds.some(face => row.faceIds.includes(face))),
+  }));
   const stepPmi = result.pmi && { ...result.pmi, annotations: (result.pmi.annotations ?? []).map(row => {
     if (!row.presentation) return row;
     const { polylines, ...presentation } = row.presentation;
@@ -80,6 +87,7 @@ export function buildCadSnapshot(job, result, review, folder) {
     unit: result.unit, engine: result.engine, sizeMm: result.sizeMm, volumeMm3: result.volumeMm3,
     features, geometry: result.geometry, ignored: review.ignored ?? [], shaftProfile: result.shaftProfile,
     featureDefinitions: result.featureDefinitions, stepPmi, requirements, requirementReviewHistory: review.requirementReviewHistory ?? [],
+    ...(roundTransitions && { roundTransitions }),
     ...(folder && { catia: folder }) });
 }
 

@@ -69,6 +69,44 @@ class ShaftCatalogTests(unittest.TestCase):
         self.assertEqual(rows[0]["parameters"]["openings"], 1)
         self.assertTrue(rows[0]["faceRoles"]["floor"])
 
+    def test_local_axial_through_hole_from_end_face_to_shoulder(self):
+        shaft = Solid.makeCylinder(15, 10).fuse(Solid.makeCylinder(5, 90, Vector(0, 0, 10)))
+        bore = Solid.makeCylinder(2, 12, Vector(9, 0, -1))
+        rows = self.recognize(shaft.cut(bore), "axial_through_hole", "hollow_shaft")
+        self.assertEqual([row["type"] for row in rows], ["axial_through_hole"])
+        self.assertAlmostEqual(rows[0]["parameters"]["lengthMm"], 10)
+        self.assertAlmostEqual(rows[0]["parameters"]["offsetMm"], 9)
+        blind = Solid.makeCylinder(2, 8, Vector(9, 0, -1))
+        self.assertEqual(self.recognize(shaft.cut(blind), "axial_through_hole"), [])
+
+    def test_piston_rod_has_one_local_axial_stepped_through_bore(self):
+        source = (Path(__file__).resolve().parents[2] / "零件解析文件"
+                  / "D002_1-3001B.catia-recognition" / "viewable.derived.stp")
+        codes = {"SHAFT_STEPPED_AXIAL_BORE", "SHAFT_AXIAL_THROUGH_HOLE", "SHAFT_EDGE_CHAMFER"}
+        with TemporaryDirectory() as path:
+            directory = Path(path)
+            copyfile(source, directory / "input.step")
+            (directory / "feature-definitions.json").write_text(json.dumps({
+                "definitions": {code: {"code": code, "name": code} for code in codes}
+            }))
+            analyze(directory, "STEP")
+            rows = json.loads((directory / "result.json").read_text(encoding="utf-8"))["features"]
+        wall = {f"S001-F{i:06}" for i in range(38, 42)}
+        matches = [row for row in rows if row["type"] in {"stepped_axial_bore", "axial_through_hole"}
+                   and wall.intersection(row["faceIds"])]
+        self.assertEqual([row["type"] for row in matches], ["stepped_axial_bore"])
+        row = matches[0]
+        self.assertEqual(set(row["faceRoles"]["bore"]), wall)
+        self.assertEqual(row["faceRoles"]["steps"], ["S001-F000001"])
+        self.assertEqual(row["faceRoles"]["cones"], ["S001-F000043", "S001-F000044"])
+        self.assertEqual(row["parameters"]["diametersMm"], [5.188, 3.0])
+        self.assertAlmostEqual(row["parameters"]["offsetMm"], 5.3)
+        self.assertAlmostEqual(row["parameters"]["lengthMm"], 7)
+        self.assertEqual(row["parameters"]["openings"], 2)
+        self.assertFalse(any(other["type"] == "shaft_edge_chamfer"
+                             and set(other["faceIds"]).intersection(row["faceRoles"]["cones"])
+                             for other in rows))
+
     def test_distinguishes_long_external_taper_from_end_chamfer_and_inner_cone(self):
         shaft = Solid.makeCylinder(15, 60)
         shaft = shaft.fuse(Solid.makeCone(15, 8, 20, Vector(0, 0, 60)))

@@ -7,11 +7,11 @@ import { canSaveCadResult } from '../../api/permissions';
 import { recognitionFileName, recognitionFolderFiles } from '../../api/cad/recognitionFolderFiles';
 import RecognitionFolderDetails, { display, formatTolerance } from './RecognitionFolderDetails';
 import StepPmiDetails, { valueLabel as stepPmiValue } from './StepPmiDetails';
-import { catiaPmiValue, exactStepPmiFaceIds, groupStepPmi, hasStepPmiValue, linkedStepPmi } from './stepPmiSummary';
+import { catiaPmiValue, exactStepPmiFaceIds, graphicPmiValues, groupStepPmi, hasStepPmiValue, linkedStepPmi, stepPmiKind } from './stepPmiSummary';
 import { recognitionOverview } from './recognitionOverview';
 import { activeCadFeatures, isManufacturingFeature, isPartFeature, isUsedGeometry, jobFeatureDefinitions, recognitionStateOf } from '../../api/cad/manufacturingFeatures';
 import { featureDefinitions, featureSchema } from '../../api/cad/featureDefinitions';
-import { GenerationPlan, ManufacturingTable, RoleBindingDialog } from './ManufacturingReview';
+import { GenerationPlan, ManufacturingTable, RoleBindingDialog, RoundTransitionsTable } from './ManufacturingReview';
 import CadAssistantPanel from './CadAssistantPanel';
 import { manualRequirement, manufacturingRequirements } from '../../api/cad/cadRequirements';
 import { RequirementDialog, RequirementTable } from './RequirementReview';
@@ -21,7 +21,8 @@ const AnalysisViewer = lazy(() => import('./AnalysisViewer'));
 const ROOT = '/cad-analysis/jobs';
 const jobEndpoint = (method, id, action) => `${method} ${ROOT}${id ? '/' + encodeURIComponent(id) : ''}${action ? '/' + action : ''}`;
 const stages = { QUEUED: '排队', CONVERTING: 'CATPart 转 STEP', IMPORTING: '导入精确几何', RECOGNIZING: '识别加工特征',
-  MESHING: '生成逐面网格', VALIDATING: '校验面映射', SUCCEEDED: '解析完成', FAILED: '解析失败' };
+  MESHING: '生成逐面网格', VALIDATING: '校验面映射', RECOGNIZING_PMI: '识别图形 PMI',
+  SUCCEEDED: '解析完成', FAILED: '解析失败' };
 const types = { external_cylinder: '外圆', cylinder: '圆柱面待确认', plane: '平面', through_hole: '通孔', blind_hole: '盲孔',
   hole_candidate: '孔候选', groove: '槽', pocket: '型腔', chamfer: '倒角', fillet: '圆角', other: '其他',
   ...Object.fromEntries(featureDefinitions.map(schema => [schema.type, schema.name])) };
@@ -44,6 +45,7 @@ function showOutputValue(key, value) {
       `Ø${round(diameterMm)} mm（${round(startMm)}–${round(endMm)} mm）`).join(' → ');
   }
   if (key === 'termination') return ({ through: '通孔', blind: '盲孔' })[value] ?? showValue(value);
+  if (key === 'surfaceKind' || key === 'floorKind') return geometryLabels[value] ?? showValue(value);
   if (key === 'form') return ({ parallel: '圆柱', tapered: '圆锥' })[value] ?? showValue(value);
   if (key === 'handedness') return ({ left: '左旋', right: '右旋' })[value] ?? showValue(value);
   if (key === 'endTypes' && Array.isArray(value)) {
@@ -75,6 +77,7 @@ const stageDetails = {
   RECOGNIZING: '识别加工特征并建立面组',
   MESHING: '生成逐面网格和 GLB 模型',
   VALIDATING: '校验几何面、特征引用及网格映射',
+  RECOGNIZING_PMI: '从图形标注读取候选值',
 };
 const groups = [
   ['回转体特征', ['external_cylinder', 'cylinder']],
@@ -194,6 +197,22 @@ function DetailSection({ title, detail, children }) {
   </section>;
 }
 
+function RelatedFeatureGroups({ related, ignoredReason, onFeature }) {
+  const groups = [
+    { title: '几何特征', items: related.filter(item => !isManufacturingFeature(item)) },
+    { title: '加工特征', items: related.filter(isManufacturingFeature) },
+  ];
+  return <div className="cad-analysis-related-groups">
+    {groups.map(({ title, items }) => <div key={title}>
+      <h5>{title}<small>{items.length} 项</small></h5>
+      {items.length ? <Space wrap size={4}>{items.map(item =>
+        <Button key={item.id} size="small" type="dashed" onClick={() => onFeature(item.id)}>{item.id} {featureName(item)} →</Button>)}</Space>
+        : <p className="muted">暂无关联{title}</p>}
+    </div>)}
+    {ignoredReason && <p className="muted">{ignoredReason}</p>}
+  </div>;
+}
+
 function ImportedDetails({ row, onFace }) {
   const { item, family, annotations, matches } = row;
   if (family === 'stepProfile') return <>
@@ -203,6 +222,7 @@ function ImportedDetails({ row, onFace }) {
       <DetailGrid items={[
         ['半径 mm', item.radius_mm], ['轴向起点 mm', item.from_mm], ['轴向终点 mm', item.to_mm],
         ['起点半径 mm', item.start_radius_mm], ['终点半径 mm', item.end_radius_mm],
+        ['圆弧中心轴向位置 mm', item.center_axial_mm], ['圆弧中心径向位置 mm', item.center_radius_mm],
       ].filter(([, value]) => value != null).map(([label, value]) => ({ key: label, label, children: showValue(value) }))} />
     </DetailSection>
     <DetailSection title="关联面组" detail={`${item.faceIds.length} 个面`}>
@@ -234,9 +254,19 @@ function ImportedDetails({ row, onFace }) {
   </>;
 }
 
-function PmiRequirements({ pmi, rows, manual, faceIds, catiaAnnotations, audits = [], onInspect, onShowGraphics }) {
+function PmiRequirements({ pmi, rows, manual, faceIds, catiaAnnotations, audits = [], reparsing, onInspect, onShowGraphics }) {
   const scoped = Boolean(faceIds);
-  const groups = groupStepPmi(rows);
+  const auditById = new Map(audits.map(row => [row.id, row]));
+  const candidatesById = new Map(rows.map(row => [row.annotationId, graphicPmiValues(auditById.get(row.annotationId))]));
+  const groups = groupStepPmi(rows, row => {
+    const kind = stepPmiKind(row);
+    const audit = auditById.get(row.annotationId);
+    const candidates = candidatesById.get(row.annotationId);
+    if (kind === 'other' && candidates.length) return candidates[0].kind;
+    const hasFit = audit?.normalizedValue?.fitDesignation
+      || candidates.some(candidate => candidate.kind === 'tolerance');
+    return kind === 'dimension' && hasFit ? 'tolerance' : kind;
+  });
   const names = new Map();
   if (catiaAnnotations?.length) {
     for (const row of pmi?.annotations ?? []) {
@@ -250,17 +280,21 @@ function PmiRequirements({ pmi, rows, manual, faceIds, catiaAnnotations, audits 
     && ref.mappingStatus === 'exact' && ref.faceIds.some(id => faceIds.includes(id))));
   const crossFace = scoped && rows.some(row => exactStepPmiFaceIds(row).some(id => !faceIds.includes(id)));
   return <DetailSection title={scoped ? '制造要求与关联标注' : '制造要求'} detail={rows.length ? `${rows.length} 条 STEP PMI` : undefined}>
+    {reparsing && <p className="muted" role="status">正在重新解析，当前显示的是上一版标注。</p>}
     <DetailGrid items={kinds.flatMap(([key, label]) => {
       const annotations = groups[key];
       const reviewedManual = audits.filter(row => row.source === 'manual' && row.kind === key && row.status === 'confirmed');
       if (scoped && !annotations.length && !reviewedManual.length && key !== 'tolerance' && key !== 'roughness') return [];
       const values = annotations.flatMap(row => {
-        const checked = audits.find(item => item.id === row.annotationId && item.status === 'confirmed');
-        if (checked) return [{ id: row.annotationId, text: checked.value, source: '已核对' }];
+        const checked = auditById.get(row.annotationId);
+        if (checked?.status === 'confirmed') return [{ id: row.annotationId, text: checked.value, source: '已核对' }];
         if (hasStepPmiValue(row)) return [{ id: row.annotationId, text: stepPmiValue(row) }];
         const text = names.get(row.presentation?.name ?? row.semanticName) === 1 ? catiaPmiValue(row, key, catiaAnnotations) : null;
         return text ? [{ id: row.annotationId, text, source: 'CATIA' }] : [];
       });
+      const candidates = annotations.flatMap(row => candidatesById.get(row.annotationId));
+      const displayedIds = new Set(values.map(value => value.id));
+      const unread = annotations.filter(row => !displayedIds.has(row.annotationId) && !candidatesById.get(row.annotationId).length).length;
       const displayable = annotations.filter(row => row.presentation?.polylines?.length);
       const unavailableGraphics = annotations.filter(row => row.parseStatus === 'graphic_only' && !row.presentation?.polylines?.length);
       return [{ key, label, children: <div className="cad-pmi-requirement">
@@ -269,11 +303,14 @@ function PmiRequirements({ pmi, rows, manual, faceIds, catiaAnnotations, audits 
         {values.slice(0, scoped ? values.length : 2).map(value => <span key={value.id}>
           {value.text}{value.source && <small className="muted"> · {value.source}</small>}
         </span>)}
+        {candidates.slice(0, scoped ? candidates.length : 2).map(candidate => <span key={candidate.id}>
+          {candidate.text}<small className="muted"> · {candidate.source}</small>
+        </span>)}
         {!manual?.[key] && !annotations.length && !reviewedManual.length && <span className="muted">{empty}</span>}
-        {values.length < annotations.length && <span className="muted">
-          {values.length ? `${annotations.length - values.length} 条未读取到数值` : '未读取到数值'}
+        {unread > 0 && <span className="muted">
+          {unread < annotations.length ? `${unread} 条未读取到数值` : '未读取到数值'}
         </span>}
-        {values.length > 2 && !scoped && <Button size="small" type="link" onClick={onInspect}>共 {values.length} 条</Button>}
+        {(values.length > 2 || candidates.length > 2) && !scoped && <Button size="small" type="link" onClick={onInspect}>查看全部标注</Button>}
         {displayable.length > 0 && <Button size="small" type="link"
           onClick={() => onShowGraphics(displayable.map(row => row.annotationId))}>{displayable.length} 条原始图形</Button>}
         {unavailableGraphics.length > 0 && <Button size="small" type="link" onClick={onInspect}>
@@ -302,7 +339,7 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
   if (importedRow) return <>
     <ImportedDetails row={importedRow} onFace={onFace} />
     {importedRow.family === 'stepProfile' && pmi && <PmiRequirements pmi={pmi} rows={selectionPmi} faceIds={selectionFaces}
-      catiaAnnotations={catiaAnnotations} onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
+      catiaAnnotations={catiaAnnotations} audits={audits} reparsing={reparsing} onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
   </>;
   if (feature) return <>
     <h3>{featureName(feature)}</h3>
@@ -326,7 +363,7 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
     </DetailSection>}
     {feature.roleBindingSource === 'manual' && <Alert showIcon type="info" message="绑定已人工调整，尺寸待复核。" />}
     <PmiRequirements pmi={pmi} rows={selectionPmi} manual={feature.requirements} faceIds={selectionFaces} catiaAnnotations={catiaAnnotations} audits={audits}
-      onInspect={onInspectPmi} onShowGraphics={onShowPmi} />
+      reparsing={reparsing} onInspect={onInspectPmi} onShowGraphics={onShowPmi} />
     {onAddRequirement && isManufacturingFeature(feature) && feature.status !== 'rejected' && <Space wrap>
       <Button size="small" onClick={() => onAddRequirement(feature, 'tolerance')}>补录公差</Button>
       <Button size="small" onClick={() => onAddRequirement(feature, 'roughness')}>补录粗糙度</Button>
@@ -368,11 +405,10 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
       </DetailSection>}
     </> : <p>{picked.join('、')}</p>}
     {pmi && <PmiRequirements pmi={pmi} rows={selectionPmi} faceIds={selectionFaces} catiaAnnotations={catiaAnnotations}
-      onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
+      audits={audits} reparsing={reparsing} onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
     <DetailSection title="所属特征" detail={related.length ? `${related.length} 项` : undefined}>
-      {related.length ? <Space wrap size={4}>{related.map(item =>
-        <Button key={item.id} size="small" type="dashed" onClick={() => onFeature(item.id)}>{item.id} {featureName(item)} →</Button>)}</Space>
-        : <p className="muted">{ignored.find(item => face?.id === item.id)?.reason ?? '所选面未归属加工特征。'}</p>}
+      <RelatedFeatureGroups related={related} onFeature={onFeature}
+        ignoredReason={!related.length && ignored.find(item => face?.id === item.id)?.reason} />
       {face && related.length === 1 && <div className="cad-analysis-note">
         <strong>面与特征的映射</strong><div>该面属于 {related[0].id}，此特征关联 {related[0].faceIds.length} 个面。</div>
       </div>}
@@ -403,7 +439,8 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
     { key: 'faces', label: '几何面', children: formatCount(faces.length) },
     { key: 'mapping', label: '映射模式', children: '逐面网格' },
     ]} /></DetailSection>
-    {pmi && <PmiRequirements pmi={pmi} rows={pmi.annotations} catiaAnnotations={catiaAnnotations} onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
+    {pmi && <PmiRequirements pmi={pmi} rows={pmi.annotations} catiaAnnotations={catiaAnnotations} audits={audits}
+      reparsing={reparsing} onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
     {folderData && <DetailSection title="技术要求">
       {['heat_treatments', 'surface_treatments', 'technical_notes'].flatMap(key => folderData.requirements?.[key] ?? [])
         .filter(item => typeof item?.text === 'string').slice(0, 5).map((item, index) => <p key={index}>{item.text}</p>)}
@@ -598,10 +635,15 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave }) {
   const recognitionState = recognitionStateOf(result);
   const folderData = job?.recognitionFolder;
   const imported = useMemo(() => recognitionOverview(folderData, result?.features), [folderData, result?.features]);
-  const stepProfile = useMemo(() => (result?.shaftProfile?.segments ?? []).map((item, index) => ({
-    id: `step-profile:${index}`, family: 'stepProfile', item, matches: [item],
-    name: item.type === '外圆段' ? `${item.type} Ø${round(item.radius_mm * 2)}` : `${item.type} · ${round(item.from_mm)} mm`,
-  })), [result?.shaftProfile]);
+  const stepProfile = useMemo(() => {
+    const profile = result?.shaftProfile;
+    return [...(profile?.segments ?? []), ...(profile?.arcs ?? [])].sort((a, b) => a.from_mm - b.from_mm).map((item, index) => ({
+      id: `step-profile:${index}`, family: 'stepProfile', item, matches: [item],
+      name: item.type === '外圆段' ? `${item.type} Ø${round(item.radius_mm * 2)}`
+        : item.type === '圆弧' ? `过渡圆弧 R${round(item.radius_mm)} · ${round(item.from_mm)} mm`
+          : `${item.type} · ${round(item.from_mm)} mm`,
+    }));
+  }, [result?.shaftProfile]);
   const importedRow = imported.catia.find(item => item.id === selected) ?? imported.profile.find(item => item.id === selected)
     ?? stepProfile.find(item => item.id === selected);
   const features = activeCadFeatures(result, job?.review);
@@ -655,6 +697,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave }) {
     jobId, unit: result.unit, features, unassigned: unassigned.map(face => face.id), ignored,
     ...(result.featureDefinitions && { featureDefinitions: result.featureDefinitions }),
     ...(result.shaftProfile && { shaftProfile: result.shaftProfile }),
+    ...(result.roundTransitions && { roundTransitions: result.roundTransitions }),
     ...(result.pmi && { stepPmi: result.pmi }),
     ...(folderData && { catia: {
       partNumber: folderData.partNumber, features: folderData.features, profile: folderData.profile,
@@ -717,7 +760,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave }) {
     setBottomTab('manufacturing');
     if (update.reparseError) message.warning(update.reparseError);
   }
-  function locatePmiFaces(ids) {
+  function locateFaces(ids) {
     clear();
     setExpandPairedFace(false);
     setTreeMode('geometry');
@@ -1009,9 +1052,12 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave }) {
           <ManufacturingTable features={manufacturing} selected={selected} recognitionState={recognitionState} candidateCount={candidates.length}
             busy={saving || reparsing} onLocate={selectFeature} onPlan={() => setPlanOpen(true)}
             onReview={(operation, featureId) => saveReview(operation, { featureId })} /> }] : []),
+        ...(result?.roundTransitions ? [{ key: 'rounds', label: `过渡圆角 · ${result.roundTransitions.length}`,
+          children: <RoundTransitionsTable rounds={result.roundTransitions} features={manufacturing}
+            onLocate={locateFaces} onFeature={selectFeature} /> }] : []),
         { key: 'mapping', label: `面映射表 · ${faces.length}`, children: <Table rowKey="id" size="small" dataSource={faces} columns={mapColumns} pagination={{ pageSize: 10 }} scroll={{ x: 650 }} /> },
         ...(result?.pmi ? [{ key: 'step-pmi', label: `STEP PMI · ${result.pmi.annotations.length}`,
-          children: <StepPmiDetails key={jobId} pmi={result.pmi} picked={picked} onLocate={locatePmiFaces} onViewGraphic={viewGraphicPmi} /> }] : []),
+          children: <StepPmiDetails key={jobId} pmi={result.pmi} picked={picked} onLocate={locateFaces} onViewGraphic={viewGraphicPmi} /> }] : []),
         ...(result ? [{ key: 'requirements', label: `制造要求 · ${pendingRequirements.length} 待核`,
           children: <RequirementTable rows={requirementRows} canReview={canOperate && !saving && !reparsing}
             onReview={setRequirement} onView={viewGraphicPmi} /> }] : []),

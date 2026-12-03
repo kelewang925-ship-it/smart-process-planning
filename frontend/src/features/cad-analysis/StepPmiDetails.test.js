@@ -39,3 +39,23 @@ test('shows zero upper deviation and locates faces without duplicate IDs', () =>
   fireEvent.click(screen.getByRole('button', { name: '定位 2 个面' }));
   expect(onLocate).toHaveBeenCalledWith(['S001-F000001', 'S001-F000002']);
 });
+
+test('shows review-only glyph evidence for the current STEP source', () => {
+  const computedStyle = window.getComputedStyle.bind(window);
+  vi.spyOn(window, 'getComputedStyle').mockImplementation(element => computedStyle(element));
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addListener() {}, removeListener() {} }));
+  const pmi = { status: 'graphic_only', stepSha256: 'current-step', annotations: [
+    { annotationId: 'PMI:#1', annotationType: 'graphic', parseStatus: 'graphic_only',
+      representationTypes: ['graphic'], references: [] },
+  ], manufacturingCandidates: [
+    { annotationId: 'PMI:#1', stepSha256: 'current-step',
+      symbols: [{ symbolId: 'ROUGHNESS_REMOVAL', sourceStrokeIds: ['#20', '#22', '#26'] }] },
+    { annotationId: 'PMI:#1', stepSha256: 'previous-step',
+      symbols: [{ symbolId: 'UNRELATED_GLYPH', sourceStrokeIds: ['#99'] }] },
+  ] };
+  render(createElement(StepPmiDetails, { pmi, picked: [], onLocate: vi.fn(), onViewGraphic: vi.fn() }));
+  fireEvent.click(screen.getByRole('button', { name: 'Expand row' }));
+  expect(screen.getByRole('heading', { name: '矢量符号 · 待核对' })).toBeTruthy();
+  expect(screen.getByText('ROUGHNESS_REMOVAL · 源曲线 #20、#22、#26')).toBeTruthy();
+  expect(screen.queryByText(/UNRELATED_GLYPH/)).toBeNull();
+});

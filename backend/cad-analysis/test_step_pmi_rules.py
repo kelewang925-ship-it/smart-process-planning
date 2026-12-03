@@ -31,6 +31,11 @@ class StepPmiRuleTests(unittest.TestCase):
         self.assertEqual(self.rules.match('Rz 6.3 μm', 'surface roughness')[0]['fields'],
                          {'parameter': 'Rz', 'value': 6.3, 'unit': 'μm'})
 
+    def test_roughness_ocr_does_not_promote_a_dropped_decimal_to_an_integer(self):
+        self.assertEqual(self.rules.match('04', 'surface roughness'), [])
+        self.assertEqual(self.rules.match('0.4', 'surface roughness')[0]['fields'], {'value': 0.4})
+        self.assertEqual(self.rules.match('4', 'surface roughness')[0]['fields'], {'value': 4})
+
     def test_rule_flags_and_unknown_capture_names_are_validated(self):
         rule = {'ruleId': 'roughness-example', 'enabled': False, 'pmiCode': 'PMI11',
                 'sourceCategory': 'surface roughness', 'pattern': r'(?P<value>{number})'}

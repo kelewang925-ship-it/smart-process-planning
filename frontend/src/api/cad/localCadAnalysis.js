@@ -9,6 +9,8 @@ import { localIdentity } from '../localAccounts.js';
 import { createCatpartConverter } from './catpartConverter.js';
 import { maxCadBytes } from './localCadPreview.js';
 import { readRecognitionFolder } from './recognitionFolder.js';
+import { reviewPmiFrames } from './pmiFrameAssist.js';
+import { pmiSymbolLibrary } from './pmiSymbolLibrary.js';
 import { recognitionChecksumFile, recognitionFolderFiles, recognitionStepFile } from './recognitionFolderFiles.js';
 import { enabledFeatureSettings } from '../localFeatureLibrary.js';
 import { featureDefinitions } from './featureDefinitions.js';
@@ -30,7 +32,7 @@ const failureMessages = {
   PARSE_FAILED: 'CAD 服务未能完成此文件的解析。',
   INTERRUPTED: '解析被服务重启打断，请重新解析。',
 };
-const stages = ['QUEUED', 'CONVERTING', 'IMPORTING', 'RECOGNIZING', 'MESHING', 'VALIDATING'];
+const stages = ['QUEUED', 'CONVERTING', 'IMPORTING', 'RECOGNIZING', 'MESHING', 'VALIDATING', 'RECOGNIZING_PMI'];
 const featureTypes = new Set(['plane', 'external_cylinder', 'cylinder', 'through_hole', 'blind_hole', 'hole_candidate',
   'groove', 'pocket', 'chamfer', 'fillet', 'other', ...featureDefinitions.map(definition => definition.type)]);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
@@ -98,11 +100,14 @@ function serviceError(status, code, message) {
   return new LocalApiError(status, code, message);
 }
 
-function runPython(python, directory, inputKind, onStage) {
+function runPython(python, directory, inputKind, onStage, environment) {
   return new Promise(resolve => {
-    const child = spawn(python, ['-B', worker, directory, inputKind], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+    const child = spawn(python, ['-B', worker, directory, inputKind], {
+      env: environment, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'],
+    });
     let failure;
-    const timeout = setTimeout(() => { failure = 'TIMEOUT'; child.kill(); }, 180_000);
+    const timeoutMs = environment.CAD_PMI_OCR_WEIGHTS_DIR ? 420_000 : 180_000;
+    const timeout = setTimeout(() => { failure = 'TIMEOUT'; child.kill(); }, timeoutMs);
     const output = createInterface({ input: child.stdout });
     output.on('line', line => {
       try {
@@ -119,13 +124,19 @@ function runPython(python, directory, inputKind, onStage) {
   });
 }
 
-export function createLocalCadAnalysis({ directory, store, python = 'python', catiaEnabled, executable }) {
+export function createLocalCadAnalysis({ directory, store, python = 'python', catiaEnabled, executable,
+  pmiOcrPython, pmiOcrWeightsDir, pmiAgentGateway, pmiAgentDefinitionId }) {
+  const environment = {
+    ...process.env,
+    ...(pmiOcrPython && { CAD_PMI_OCR_PYTHON: pmiOcrPython }),
+    ...(pmiOcrWeightsDir && { CAD_PMI_OCR_WEIGHTS_DIR: pmiOcrWeightsDir }),
+  };
   const externalConverter = createCatpartConverter({ executable });
   const catpartEnabled = Boolean(catiaEnabled || externalConverter);
   let running;
   let queue = Promise.resolve();
 
-  async function execute(folder, job, inputKind, carry) {
+  async function execute(folder, job, inputKind, carry, canOperate) {
     const advance = name => {
       if (job.status === name) return;
       const time = Date.now();
@@ -140,9 +151,19 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
         try { await externalConverter(folder, { windowsHide: true, timeout: 120_000, maxBuffer: 64 * 1024 }); }
         catch { failure = 'CATIA_CONVERSION_FAILED'; }
       }
-      if (!failure) failure = await runPython(python, folder, inputKind === 'CATPART' && !externalConverter ? 'CATPART' : 'STEP', advance);
+      if (!failure) failure = await runPython(python, folder, inputKind === 'CATPART' && !externalConverter ? 'CATPART' : 'STEP',
+        advance, environment);
       const result = !failure && await readJson(join(folder, 'result.json'));
       if (!failure && !result) failure = 'PARSE_FAILED';
+      if (!failure && canOperate && pmiAgentDefinitionId && result.pmi) {
+        try {
+          const assisted = await reviewPmiFrames(result.pmi, job.jobId, pmiAgentGateway, pmiAgentDefinitionId);
+          if (assisted.length) {
+            result.pmi.frameAssistance = assisted;
+            await saveJson(join(folder, 'result.json'), result);
+          }
+        } catch (error) { console.warn('PMI assistant review unavailable:', error.name); }
+      }
       if (!failure && carry) {
         const carried = reattachPartFeatures(carry, result);
         if (carried.length) {
@@ -168,7 +189,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     return pending;
   }
 
-  async function handle({ user, method, jobId, action, data, definitions }) {
+  async function handle({ user, method, jobId, action, data, definitions, pmiSymbols }) {
     const owner = join(directory, createHash('sha256').update(user.person.id).digest('hex'));
     const currentPath = join(owner, 'current.json');
     if (!jobId && method === 'GET') {
@@ -270,11 +291,12 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       }
     }
     await saveJson(join(destination, 'feature-definitions.json'), { definitions });
+    if (environment.CAD_PMI_OCR_WEIGHTS_DIR) await saveJson(join(destination, 'pmi-symbol-library.json'), pmiSymbols);
     await saveJson(join(destination, 'job.json'), next);
     const previousId = job?.status === 'SUCCEEDED' ? job.jobId : null;
     await saveJson(currentPath, previousId ? { jobId: previousId, reparseJobId: id } : { jobId: id });
     running = { folder: destination, job: next };
-    void execute(destination, next, carry && inputKind === 'CATPART' ? 'STEP' : inputKind, carry)
+    void execute(destination, next, carry && inputKind === 'CATPART' ? 'STEP' : inputKind, carry, user.allowedActions.includes('task.operate'))
       .then(completed => previousId && saveJson(currentPath, { jobId: completed.status === 'SUCCEEDED' ? id : previousId }))
       .catch(error => console.error('CAD analysis failed to save job:', error.code))
       .finally(() => { running = null; });
@@ -282,8 +304,9 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
   }
 
   return async args => {
-    const { user, definitions } = await store.transaction(db => ({
+    const { user, definitions, pmiSymbols } = await store.transaction(db => ({
       user: localIdentity(db, args.role), definitions: enabledFeatureSettings(db),
+      ...(args.method === 'POST' && environment.CAD_PMI_OCR_WEIGHTS_DIR && { pmiSymbols: pmiSymbolLibrary(db.settings) }),
     }));
     requireAction(user, 'task.read');
     if (args.jobId === 'current' && args.method === 'GET' && !args.action) {
@@ -296,7 +319,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       const previous = await handle({ ...args, user, jobId: saved.jobId });
       return reparse.status === 'FAILED' ? previous : { ...previous, reparseJob: reparse };
     }
-    const run = () => handle({ ...args, user, definitions });
+    const run = () => handle({ ...args, user, definitions, pmiSymbols });
     return args.method === 'GET' ? run() : transact(run);
   };
 }

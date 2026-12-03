@@ -9,6 +9,7 @@ import { DataTable, fields, listOf, PageCard, Resource, StateTag, useBusiness, u
 
 import AlgorithmSettings from './AlgorithmSettings';
 import Accounts from './Accounts';
+import PmiSymbols from './PmiSymbols';
 
 function Integrations({ api, editable }) {
   const connections = useResource(endpoints.connections, api);
@@ -76,13 +77,15 @@ export default function Settings() {
   const navigate = useNavigate();
   const props = { api, editable: can('settings.write') };
   const section = new URLSearchParams(location.search).get('section');
-  const activeKey = location.pathname === '/settings/agents' ? 'agents' : ['connections', 'mappings', 'algorithms'].includes(section) ? section : 'users';
+  const activeKey = location.pathname === '/settings/agents' ? 'agents'
+    : ['connections', 'mappings', 'algorithms', 'pmi-symbols'].includes(section) ? section : 'users';
   return <Tabs activeKey={activeKey} onChange={key => navigate(key === 'agents' ? '/settings/agents'
     : key === 'users' ? '/settings' : `/settings?section=${key}`)} items={[
     { key: 'users', label: '用户与权限', children: <Accounts {...props} refreshIdentity={refreshIdentity} /> },
     { key: 'connections', label: '接口连接', children: <Integrations {...props} /> },
     { key: 'mappings', label: '字段映射', children: <Mappings {...props} /> },
     { key: 'algorithms', label: '算法与阈值', children: <AlgorithmSettings {...props} /> },
+    { key: 'pmi-symbols', label: '机械加工符号', children: <PmiSymbols {...props} /> },
     { key: 'agents', label: '智能体配置', children: <AgentSettings {...props} /> },
   ]} />;
 }

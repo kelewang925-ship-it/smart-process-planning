@@ -118,7 +118,9 @@ export function manufacturingRequirements(result, review, folder, jobId) {
     const scope = confirmed && audit.target ? audit.target : { scopeType: row.scopeType, faceIds: idList(row.faceIds), featureIds: idList(row.featureIds) };
     const systemRequired = row.source !== 'manual' && systemKinds.has(row.canonicalKind);
     const userRequired = audit?.userRequired ?? audit?.required ?? false;
-    const hasConflict = conflictingCandidates(candidates.filter(candidate => candidate.evidenceStatus !== 'source_mismatch'));
+    const scopedCandidates = candidates.filter(candidate => candidate.evidenceStatus !== 'source_mismatch');
+    const hasConflict = conflictingCandidates(scopedCandidates)
+      || scopedCandidates.some(candidate => candidate.issues?.some(issue => typeof issue === 'string' && issue.endsWith('_CONFLICT')));
     const conflict = hasConflict && !(confirmed && audit.resolveConflict);
     return { ...row, ...scope, candidates, sourceContext, evidenceScope, conflict, hadConflict: hasConflict,
       status: confirmed && !conflict ? audit.status : 'pending',

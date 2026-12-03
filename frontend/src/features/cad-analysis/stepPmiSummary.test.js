@@ -2,7 +2,16 @@
 import { expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { URL } from 'node:url';
-import { catiaPmiValue, groupStepPmi, hasStepPmiValue, linkedStepPmi } from './stepPmiSummary';
+import { catiaPmiValue, graphicPmiValues, groupStepPmi, hasStepPmiValue, linkedStepPmi } from './stepPmiSummary';
+
+test('shows job-linked graphic candidates as pending and ignores mismatched evidence', () => {
+  const candidate = { candidateId: 'ocr:1', recognitionMethod: 'OCR', kind: 'dimensional_size',
+    rawText: '4.2H12', normalizedValue: { nominalValue: 4.2, fitDesignation: 'H12' }, evidenceStatus: 'linked_to_job' };
+  const row = { id: 'PMI:#1', status: 'pending', candidates: [candidate,
+    { ...candidate, candidateId: 'mismatch', evidenceStatus: 'source_mismatch' }] };
+  expect(graphicPmiValues(row)).toEqual([{ id: 'ocr:1', text: '4.2H12', source: 'OCR · 待核对', kind: 'tolerance' }]);
+  expect(graphicPmiValues({ ...row, status: 'confirmed' })).toEqual([]);
+});
 
 test('uses exact model-face references and preserves graphic manufacturing categories', () => {
   const ref = (id, mappingStatus) => ({ faceIds: [id], mappingStatus });

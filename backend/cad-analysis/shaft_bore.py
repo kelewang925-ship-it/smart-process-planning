@@ -183,7 +183,64 @@ def segmented_terminal_faces(g, excluded, definition, *, skipped):
     return results
 
 
-def rounded_terminal_faces(g, faces, matches, definition, *, skipped):
+def slotted_terminal_faces(g, slots, excluded, definition, *, skipped):
+    from radial_hole import hole_diameter_failures
+
+    if not slots:
+        return []
+
+    stations = [g.station(vertex.Center()) for face in g.faces.values() for vertex in face.Vertices()]
+    results = []
+    for station, outward, slot_end in ((min(stations), -1, "startMm"), (max(stations), 1, "endMm")):
+        end_slots = [roles for _, roles, params in slots if abs(params[slot_end] - station) <= TOLERANCE]
+        floors = {face_id for roles in end_slots for face_id in roles["floor"]}
+        walls = {face_id for roles in end_slots for face_id in roles["walls"]}
+        if not floors:
+            continue
+        for face_id in g.planes:
+            face = g.faces[face_id]
+            if (face_id in excluded or abs(g.station(face.Center()) - station) > TOLERANCE
+                    or face.normalAt().dot(g.axis) * outward < 1 - 1e-8
+                    or len(face.Wires()) != 1 or not face.outerWire().IsClosed()):
+                continue
+
+            contacts = set()
+            outer_radii = []
+            for edge_id, neighbors in g.topology.boundary([face_id]):
+                edge, curve, kind, _ = g.topology.edges[edge_id]
+                if kind != "shared" or len(neighbors) != 1:
+                    break
+                neighbor = next(iter(neighbors))
+                if neighbor in walls and curve == "LINE":
+                    contacts.add(neighbor)
+                    continue
+                if neighbor not in floors and neighbor not in g.outer_faces:
+                    break
+                arc = coaxial_arc(edge, g.origin, g.axis)
+                if arc is None:
+                    break
+                contacts.add(neighbor)
+                if neighbor in g.outer_faces:
+                    outer_radii.append(arc[1])
+            else:
+                if not outer_radii or not contacts.intersection(floors):
+                    continue
+                if any(contacts.intersection(group) and not group <= contacts
+                       for group in (set(roles["floor"] + roles["walls"]) for roles in end_slots)):
+                    continue
+                diameter = 2 * max(outer_radii)
+                parameters = {"diameterMm": diameter, "outline": "非圆闭合轮廓",
+                              "stationMm": station, "areaMm2": face.Area(),
+                              "normal": (g.axis * outward).toTuple()}
+                feature = manufacture("shaft_end_face", definition, {"surface": [face_id]}, parameters,
+                                      "位于轴向极端，外圆、槽底与槽壁沿共享边围成完整闭合边界。",
+                                      skipped, hole_diameter_failures(definition, diameter))
+                if feature:
+                    results.append(feature)
+    return results
+
+
+def rounded_terminal_faces(g, faces, matches, definition, *, skipped, cylindrical_slots=()):
     from OCP.BRepAdaptor import BRepAdaptor_Surface
     from radial_hole import hole_diameter_failures
 
@@ -270,6 +327,9 @@ def rounded_terminal_faces(g, faces, matches, definition, *, skipped):
         if feature:
             results.append(feature)
     excluded = {face for row in results for face in row["faceRoles"]["surface"]}
+    slotted = slotted_terminal_faces(g, cylindrical_slots, excluded, definition, skipped=skipped)
+    results.extend(slotted)
+    excluded.update(face for row in slotted for face in row["faceRoles"]["surface"])
     results.extend(segmented_terminal_faces(g, excluded, definition, skipped=skipped))
     return results
 

@@ -27,10 +27,41 @@ export function linkedStepPmi(rows, faceIds) {
   return selected.size ? rows.filter(row => exactStepPmiFaceIds(row).some(id => selected.has(id))) : [];
 }
 
-export function groupStepPmi(rows) {
+export function groupStepPmi(rows, kindFor = stepPmiKind) {
   const groups = { tolerance: [], roughness: [], dimension: [], datum: [], other: [] };
-  for (const row of rows) groups[stepPmiKind(row)].push(row);
+  for (const row of rows) groups[kindFor(row)].push(row);
   return groups;
+}
+
+export function graphicPmiValues(audit) {
+  if (audit?.status !== 'pending') return [];
+  return (audit.candidates ?? []).flatMap(candidate => {
+    if (candidate.evidenceStatus !== 'linked_to_job') return [];
+    const value = candidate.normalizedValue ?? {};
+    const dimensionHasTolerance = value.fitDesignation || value.lowerDeviation != null || value.upperDeviation != null;
+    const kind = {
+      dimensional_size: dimensionHasTolerance ? 'tolerance' : 'dimension',
+      geometric_tolerance: 'tolerance',
+      surface_roughness: 'roughness',
+      datum: 'datum',
+    }[candidate.kind];
+    const rawText = typeof candidate.rawText === 'string' ? candidate.rawText.trim() : '';
+    const toleranceTypes = { CircularRunout: '圆跳动', Concentricity: '同心度', Coaxiality: '同轴度',
+      Perpendicularity: '垂直度', Parallelism: '平行度', Symmetry: '对称度',
+      Flatness: '平面度', Position: '位置度', ProfileOfSurface: '面轮廓度' };
+    const typeLabel = value.toleranceType ? toleranceTypes[value.toleranceType] ?? value.toleranceType
+      : value.toleranceTypeCandidates?.map(type => toleranceTypes[type] ?? type).join('／');
+    const text = rawText || (candidate.kind === 'geometric_tolerance' ? [
+      typeLabel, Number.isFinite(value.value) ? `${value.zoneShape === 'diametrical' ? '⌀' : ''}${value.value}` : null,
+      value.unit, ...((value.datumReferences ?? []).map(datum => datum.label)),
+    ].filter(item => item != null).join(' · ') : [
+      value.parameter ?? value.toleranceType ?? value.label,
+      value.nominalValue ?? value.value,
+      value.fitDesignation, value.unit,
+    ].filter(item => item != null).join(' '));
+    return kind && text ? [{ id: candidate.candidateId, text,
+      source: `${candidate.recognitionMethod || '图形 PMI'} · 待核对`, kind }] : [];
+  });
 }
 
 export function hasStepPmiValue(row) {
