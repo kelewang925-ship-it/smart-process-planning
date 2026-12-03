@@ -42,6 +42,8 @@ it('keeps program and AI candidates pending until a person confirms, then record
   const input = { requirementId: annotationId, status: 'confirmed', value: 'Ra 1.6 μm', reason: '依据原始标注', resolveConflict: true };
   expect(() => reviewManufacturingRequirement(result, review, user, { ...input, candidateId: attempt.candidates[1].candidateId }, undefined, job.jobId))
     .toThrow('缺失字段');
+  expect(() => reviewManufacturingRequirement(result, review, user, { ...input, value: 'Ra 9 μm', candidateId: attempt.candidates[0].candidateId }, undefined, job.jobId))
+    .toThrow('保留候选原文');
   const confirmed = reviewManufacturingRequirement(result, review, user, { ...input, candidateId: attempt.candidates[0].candidateId }, undefined, job.jobId);
   const saved = buildCadSnapshot(job, result, confirmed).manufacturingModel;
   expect(saved.features[0].requirementIds).toEqual([annotationId]);

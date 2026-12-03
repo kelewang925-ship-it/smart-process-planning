@@ -1,6 +1,6 @@
 import { LocalApiError } from '../demoTransport.js';
 import { activeCadFeatures, isManufacturingFeature } from './manufacturingFeatures.js';
-import { decisionScope, manualKinds, manualRequirement, manufacturingRequirements, requirementTargetScope } from './cadRequirements.js';
+import { decisionScope, manualKinds, manualRequirement, manufacturingRequirements, requirementTargetScope, sourceRequirementIsMandatory } from './cadRequirements.js';
 import { assembleManufacturingModel } from './manufacturingModel.js';
 import { MANUFACTURING_KINDS, reviewedTextValue, validManufacturingValue } from './manufacturingValues.js';
 
@@ -9,11 +9,17 @@ function explicitTarget(input, features, geometry) {
   if (!Array.isArray(faceIds) || !Array.isArray(featureIds)) return null;
   const faces = [...new Set(faceIds)].sort();
   const ids = [...new Set(featureIds)].sort();
-  if (faces.some(id => !geometry.some(face => face.id === id))
-    || ids.some(id => !features.some(feature => feature.id === id))) return null;
+  const selected = ids.map(id => features.find(feature => feature.id === id));
+  if (faces.some(id => !geometry.some(face => face.id === id)) || selected.some(feature => !feature)) return null;
   const valid = { part: !faces.length && !ids.length, face: faces.length > 0,
     feature: ids.length === 1, multi_feature: ids.length > 1 };
-  return Object.hasOwn(valid, scopeType) && valid[scopeType] ? { scopeType, faceIds: faces, featureIds: ids } : null;
+  if (!Object.hasOwn(valid, scopeType) || !valid[scopeType]) return null;
+  if (faces.length && selected.length) {
+    const overlaps = feature => feature.faceIds?.some(id => faces.includes(id));
+    if (!selected.every(overlaps)) return null;
+    if (scopeType !== 'face' && !faces.every(id => selected.some(feature => feature.faceIds?.includes(id)))) return null;
+  }
+  return { scopeType, faceIds: faces, featureIds: ids };
 }
 
 export function reviewManufacturingRequirement(result, review, user, input, folder, jobId) {
@@ -43,11 +49,19 @@ export function reviewManufacturingRequirement(result, review, user, input, fold
   if (input.candidateId && (!candidate || candidate.kind !== canonicalKind)) throw invalid('该候选与当前来源或制造要求类型不匹配。');
   if (candidate && !validManufacturingValue(canonicalKind, candidate.normalizedValue)) throw invalid('候选存在缺失字段，请核对原始证据后录入结构化值。');
   if (candidate && input.normalizedValue != null) throw invalid('请选择采用候选或录入人工核对值。');
+  const candidateText = typeof candidate?.rawText === 'string' ? candidate.rawText.trim() : '';
+  if (status === 'confirmed' && candidateText && candidateText !== value) {
+    throw invalid('采用候选时须保留候选原文。修改数值请使用人工核对值。');
+  }
   if (input.normalizedValue != null && JSON.stringify(input.normalizedValue).length > 12000) throw invalid('结构化制造要求超过长度限制。');
   const structured = status === 'confirmed' ? input.normalizedValue ?? candidate?.normalizedValue ?? reviewedTextValue(canonicalKind, value) : null;
   if (structured != null && !validManufacturingValue(canonicalKind, structured)) throw invalid('结构化制造值、单位、范围或基准引用不合法。');
   const binding = input.target ? explicitTarget(input.target, features, result.geometry ?? []) : target.review?.target && !target.evidenceChanged ? target.review.target : null;
   if (input.target && !binding) throw invalid('制造要求的适用范围、加工特征或面号无效。');
+  if (status === 'confirmed' && (target.systemRequired || sourceRequirementIsMandatory(target.source, canonicalKind) || input.required === true)) {
+    if (!structured) throw invalid('确认必核制造要求前须填写完整的结构化值和适用单位。');
+    if (!binding && target.scopeType === 'unresolved') throw invalid('确认必核制造要求前须核对适用范围。');
+  }
   if (candidate?.evidenceStatus === 'linked_to_job' && !binding && target.scopeType === 'unresolved') {
     throw invalid('使用图形 PMI 候选前须显式核对适用范围。');
   }

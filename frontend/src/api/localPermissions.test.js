@@ -3,12 +3,14 @@
 import { readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, rmdir, unlink, writeFile } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
+import { EventEmitter } from 'node:events';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { demoRequest } from './demoTransport';
 import { saveCadResult } from './cad/localCadResults';
 import { createLocalCadAnalysis } from './cad/localCadAnalysis';
+import { createLocalAgentRoutes } from './localAgentRoutes';
 import { canSaveCadResult } from './permissions';
 
 function setup() {
@@ -75,21 +77,31 @@ it('grants CAD archive saving to all maintenance accounts with owner isolation',
   expect(() => saveCadResult(db, viewer, job, result, review, null, { draft: true })).toThrow('没有该操作的权限');
 });
 
-it('allows maintenance accounts to bulk-confirm their own pending machining features', async () => {
+it('lets maintenance accounts confirm features in bulk and define a feature through their own CAD assistant', async () => {
   const { db } = setup();
+  db.settings.cadAnalysisAgent = { agentConfigId: 'cad-test' };
+  db.settings.agentConfigs = [{ id: 'cad-test', enabled: true, kind: 'CAD_ANALYSIS', environment: 'dev',
+    definitionId: 'cad-definition', connectionKey: 'agent' }];
   const directory = await mkdtemp(join(tmpdir(), 'cad-review-test-'));
   const owner = join(directory, createHash('sha256').update('U-02').digest('hex'));
   const jobId = randomUUID();
   const folder = join(owner, jobId);
-  const analysis = createLocalCadAnalysis({ directory, store: { transaction: callback => callback(db) } });
+  const store = { transaction: callback => callback(db) };
+  const analysis = createLocalCadAnalysis({ directory, store });
+  const assistantUrl = new URL(`/cad-analysis/jobs/${jobId}/assistant`, 'http://local.test');
+  const assistant = createLocalAgentRoutes(store, { baseUrl: 'http://localhost:33000', token: 'test' }, analysis)
+    .match(assistantUrl.pathname, 'POST');
+  const faceIds = ['S1', 'S2'];
+  const define = role => assistant({ role, url: assistantUrl, data: { question: '强制定义为检验组合', faceIds } }, new EventEmitter());
   const post = (role, operation, expectedRevision) => analysis({ role, jobId, method: 'POST', action: 'review',
     data: { operation, expectedRevision } });
   await mkdir(folder, { recursive: true });
   await writeFile(join(folder, 'job.json'), JSON.stringify({ jobId, status: 'SUCCEEDED', inputKind: 'STEP' }));
-  await writeFile(join(folder, 'result.json'), JSON.stringify({ features: [
-    { id: 'pending', scope: 'part', status: 'pending' },
-    { id: 'rejected', scope: 'part', status: 'rejected' },
-    { id: 'geometry', type: 'plane', status: 'pending' },
+  const geometry = faceIds.map(id => ({ id, kind: 'plane', meshKey: id, triangleCount: 4 }));
+  await writeFile(join(folder, 'result.json'), JSON.stringify({ geometry, features: [
+    { id: 'pending', scope: 'part', status: 'pending', faceIds: ['S1'] },
+    { id: 'rejected', scope: 'part', status: 'rejected', faceIds: ['S2'] },
+    { id: 'geometry', type: 'plane', status: 'pending', faceIds: ['S1'] },
   ] }));
   try {
     await expect(post('U-03', 'confirmAllManufacturing', 0)).rejects.toMatchObject({ status: 404 });
@@ -103,6 +115,15 @@ it('allows maintenance accounts to bulk-confirm their own pending machining feat
     ]);
     await expect(post('U-02', 'confirmAllManufacturing', 0)).rejects.toMatchObject({ code: 'CAD_REVIEW_CONFLICT' });
     await expect(post('U-02', 'confirmAllManufacturing', 1)).resolves.toMatchObject({ revision: 1 });
+    await expect(analysis({ role: 'U-02', jobId, method: 'POST', action: 'review', data: {
+      operation: 'addCustomPartFeature', name: '检验组合', faceIds, expectedRevision: 1,
+    } })).rejects.toMatchObject({ status: 403 });
+    await expect(define('U-03')).rejects.toMatchObject({ status: 404 });
+    await expect(define('U-02')).resolves.toMatchObject({
+      answer: expect.stringContaining('待人工确认'), partUpdate: { createdCount: 1, review: { revision: 2 } },
+    });
+    const updated = await analysis({ role: 'U-02', jobId, method: 'GET' });
+    expect(updated.review.features).toContainEqual(expect.objectContaining({ faceIds, status: 'pending' }));
   } finally {
     for (const file of ['job.json', 'result.json', 'review.json']) {
       await unlink(join(folder, file)).catch(error => { if (error.code !== 'ENOENT') throw error; });

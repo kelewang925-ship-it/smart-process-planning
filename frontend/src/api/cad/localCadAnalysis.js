@@ -214,6 +214,10 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     }
 
     if (method !== 'POST') throw serviceError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作。');
+    if (job && action === 'define-custom-feature') {
+      // Only the CAD assistant can dispatch this action for an owned analysis job.
+      return review(folder, job, { ...data, operation: 'addCustomPartFeature' }, 'review', user);
+    }
     if (job && action === 'save-result') {
       requireCadResultSave(user);
       const { result, current } = await reviewState(folder, job, data);

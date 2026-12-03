@@ -31,6 +31,31 @@ test('requires evidence for verified values and separates critical pending items
   expect(buildCadSnapshot(job, result, review).requirements[0]).toMatchObject({ required: true, status: 'pending' });
 });
 
+test('rejects incomplete mandatory confirmation and inconsistent feature bindings', () => {
+  const current = { revision: 0, features: [feature], ignored: [] };
+  const confirm = { requirementId: annotation.annotationId, status: 'confirmed', reason: '核对原始标注' };
+  const unlinked = { ...result, geometry: [...result.geometry, { id: 'F2', kind: 'plane' }],
+    pmi: { annotations: [{ ...annotation, references: [] }] } };
+  expect(() => reviewManufacturingRequirement(result, current, user, { ...confirm, value: '1.6' }, undefined, job.jobId))
+    .toThrow('结构化值');
+  const structured = { ...confirm, value: 'Ra 1.6 μm' };
+  expect(() => reviewManufacturingRequirement(unlinked, current, user, structured, undefined, job.jobId)).toThrow('适用范围');
+  const target = { scopeType: 'feature', faceIds: ['F2'], featureIds: [feature.id] };
+  expect(() => reviewManufacturingRequirement(unlinked, current, user, { ...structured, target }, undefined, job.jobId)).toThrow('面号无效');
+  const next = reviewManufacturingRequirement(unlinked, current, user, { ...structured, target: { ...target, faceIds: ['F1'] } }, undefined, job.jobId);
+  expect(buildCadSnapshot(job, unlinked, next).manufacturingModel.requirements[0]).toMatchObject({ confirmationStatus: 'confirmed', featureIds: ['M1'] });
+  const unknown = { ...unlinked, pmi: { annotations: [{ ...annotation, presentation: {}, references: [] }] } };
+  const classified = { ...structured, canonicalKind: 'surface_roughness', target: { ...target, faceIds: ['F1'] } };
+  expect(() => reviewManufacturingRequirement(unknown, current, user, { ...classified, value: '1.6' }, undefined, job.jobId))
+    .toThrow('结构化值');
+  const classifiedReview = reviewManufacturingRequirement(unknown, current, user, classified, undefined, job.jobId);
+  expect(buildCadSnapshot(job, unknown, classifiedReview).manufacturingModel.requirements[0])
+    .toMatchObject({ confirmationStatus: 'confirmed', kind: 'surface_roughness', systemRequired: true });
+  const movedFeature = { ...classifiedReview, features: [{ ...feature, faceIds: ['F2'] }] };
+  expect(buildCadSnapshot(job, unknown, movedFeature).manufacturingModel.requirements[0])
+    .toMatchObject({ confirmationStatus: 'pending', evidenceChanged: true, systemRequired: true });
+});
+
 test('keeps derived recognition in the CAD snapshot and releases only independent manufacturing features', () => {
   const floor = { id: 'F2', type: 'internal_shoulder_or_floor', scope: 'derived', status: 'confirmed',
     faceIds: ['F1'], parameters: { parentFeatureId: feature.id } };

@@ -214,8 +214,8 @@ export function createLocalAgentRoutes(store, options = {}, analysis) {
     if (force) {
       const custom = customFeatureInput(label, data.faceIds, job.result);
       if (!custom) return { answer: invalidCustomFeature };
-      const update = await analysis({ role, method: 'POST', jobId, action: 'review', data: {
-        operation: 'addCustomPartFeature', ...custom, expectedRevision: job.review?.revision ?? 0,
+      const update = await analysis({ role, method: 'POST', jobId, action: 'define-custom-feature', data: {
+        ...custom, expectedRevision: job.review?.revision ?? 0,
       } });
       let nextJob;
       let reparseError;
