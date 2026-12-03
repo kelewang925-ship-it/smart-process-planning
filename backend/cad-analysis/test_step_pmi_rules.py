@@ -38,3 +38,7 @@ class StepPmiRuleTests(unittest.TestCase):
         rule['pattern'] = r'(?P<unknown>{number})'
         with self.assertRaises(ValueError):
             RuleSet({'version': 'test', 'rules': [rule]})
+
+    def test_runout_does_not_invent_unit_or_datum(self):
+        self.assertEqual(self.rules.match('0.05 A', 'circular runout')[0]['fields'], {'value': 0.05, 'datumLabel': 'A'})
+        self.assertEqual(self.rules.match('0.05', 'circular runout')[0]['fields'], {'value': 0.05})

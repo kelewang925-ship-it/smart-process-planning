@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { PMI_RECOGNITION_AGENT } from './agentConfig';
 import { demoRequest } from './demoTransport';
 
 const preset = {
@@ -6,9 +7,9 @@ const preset = {
   definitionId: 'test-definition', version: '1', enabled: true,
 };
 
-function setup() {
+function setup(agentConfigs = []) {
   const db = {
-    settings: { connections: [{ key: 'agent', protocol: 'AGENT_API' }] },
+    settings: { agentConfigs, connections: [{ key: 'agent', protocol: 'AGENT_API' }] },
     'workflow-versions': [{ id: 'V-1', workflowId: 'WF-1', status: 'DRAFT', nodes: [{ key: 'prepare', executor: 'AI' }] }],
   };
   return (method, path, data, role = 'maintainer') => demoRequest(db, new URL(path, 'http://local.test'), { method, data, role });
@@ -70,4 +71,17 @@ it('binds an enabled CAD assistant without changing the existing intake binding'
   expect(request('PUT', '/admin/agent-cad-analysis', { agentConfigId: assistant.id })).toEqual({ agentConfigId: assistant.id });
   expect(() => request('PATCH', `/admin/agents/${assistant.id}`, { ...config, enabled: false })).toThrow('请先解除引用');
   expect(request('GET', '/admin/agent-intake').agentConfigId).toBe(intake.id);
+});
+
+it('updates the PMI assistant with a platform definition ID and keeps it separate from CAD chat', () => {
+  const request = setup([{
+    ...preset, id: 'AG-PMI', name: 'PMI识别助手', kind: PMI_RECOGNITION_AGENT, definitionId: '', enabled: false,
+  }]);
+  const [config] = request('GET', '/admin/agents');
+  expect(config).toMatchObject({ name: 'PMI识别助手', definitionId: '', enabled: false });
+  const configPath = `/admin/agents/${config.id}`;
+  expect(() => request('PATCH', configPath, { ...config, enabled: true })).toThrow('definitionId');
+  expect(request('PATCH', configPath, { ...config, definitionId: ' pmi-definition ', enabled: true }))
+    .toMatchObject({ definitionId: 'pmi-definition', enabled: true });
+  expect(() => request('PUT', '/admin/agent-cad-analysis', { agentConfigId: config.id })).toThrow('同类型');
 });

@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { createLocalDataStore } from './localDataStore.js';
 import { demoRequest, LocalApiError } from './demoTransport.js';
 import { createLocalAgentRoutes } from './localAgentRoutes.js';
+import { createPmiAgentGateway } from './agentGateway.js';
 import { createLocalCadPreview, maxCadBytes } from './cad/localCadPreview.js';
 import { createCatpartConverter } from './cad/catpartConverter.js';
 import { boundCadArchive } from './localTasks.js';
@@ -65,7 +66,7 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
     const convertCatpart = createCatpartConverter(cadOptions ?? {});
     const cad = createLocalCadPreview({ directory: resolve(server.config.root, '../backend/target/cad-preview'), store, convertCatpart });
     const directory = resolve(server.config.root, '../backend/target/cad-analysis');
-    const analysis = createLocalCadAnalysis({ directory, store, ...cadAnalysisOptions });
+    const analysis = createLocalCadAnalysis({ directory, store, ...cadAnalysisOptions, pmiGateway: createPmiAgentGateway(options) });
     const verifyCadAssets = createCadAssetVerifier(directory);
     const agents = createLocalAgentRoutes(store, { ...options, verifyCadAssets }, analysis);
     server.middlewares.use(async (req, res, next) => {

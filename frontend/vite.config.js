@@ -11,6 +11,7 @@ export default defineConfig(({ mode }) => {
   const agentOptions = mode === 'development' ? {
     baseUrl: env.AGENT_DEV_BASE_URL, token: env.AGENT_DEV_TOKEN, definitionId: env.AGENT_DEV_DEFINITION_ID,
     proxyTarget: env.AGENT_DEV_PROXY_TARGET, businessTools: env.AGENT_DEV_BUSINESS_TOOLS === 'true',
+    pmiApprovedTarget: env.CAD_PMI_APPROVED_AGENT_TARGET,
   } : undefined;
   const cadOptions = {
     automationEnabled: process.platform === 'win32' && env.CAD_CATIA_ENABLED === 'true',
@@ -18,6 +19,8 @@ export default defineConfig(({ mode }) => {
   };
   const cadAnalysisOptions = {
     python: env.CAD_ANALYSIS_PYTHON || undefined,
+    pmiOcrPython: env.CAD_PMI_OCR_PYTHON || undefined,
+    pmiOcrWeights: env.CAD_PMI_OCR_WEIGHTS || undefined,
     catiaEnabled: process.platform === 'win32' && env.CAD_ANALYSIS_CATIA_ENABLED === 'true',
     executable: env.CAD_CATPART_CONVERTER,
   };

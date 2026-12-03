@@ -190,6 +190,17 @@
   ],
   "agentConfigs": [
     {
+      "id": "AG-PMI-RECOGNITION",
+      "name": "PMI识别助手",
+      "kind": "PMI_RECOGNITION",
+      "environment": "dev",
+      "connectionKey": "agent",
+      "definitionId": "52fe2c89799841d08a7c488562c9acc2",
+      "version": "1",
+      "enabled": true,
+      "updatedAt": "2026-12-03T04:58:33.543Z"
+    },
+    {
       "name": "智能工艺系统-解析助手",
       "kind": "CAD_ANALYSIS",
       "environment": "dev",

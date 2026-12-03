@@ -5,6 +5,41 @@ import { MANUFACTURING_KINDS, validManufacturingValue } from '../../api/cad/manu
 const scopes = { part: '零件级', face: '几何面', feature: '单特征', multi_feature: '跨特征', unresolved: '待关联' };
 const idList = value => (value ?? '').split(/[,，\s]+/).filter(Boolean);
 const states = { pending: ['待核对', 'orange'], confirmed: ['已确认', 'green'], not_applicable: ['不适用', 'default'] };
+const recognitionLabels = { validated: 'AI 已按证据校验', uncertain: 'AI 未确定', evidence_mismatch: 'AI 回复与证据不一致',
+  invalid_response: 'AI 回复格式无效', unavailable: 'AI 服务不可用', failed: 'AI 调用失败', timeout: 'AI 调用超时',
+  no_text_evidence: '无可用文字证据', target_not_approved: 'PMI 证据转发目标待配置' };
+
+export function FeatureRequirementList({ rows, canRecognize, onRecognize, onReview, onView, busy }) {
+  return <Space direction="vertical" size={12}>
+    {!rows.length && <span className="muted">当前加工特征没有关联的制造要求或标注。</span>}
+    {canRecognize && <Button size="small" loading={busy} onClick={() => onRecognize()}>识别关联标注</Button>}
+    {rows.map(row => <div key={row.id} className="cad-pmi-requirement">
+      <Space wrap size={4}>
+        <strong>{requirementLabels[row.kind]}</strong>
+        <span>{row.id}</span>
+        <Tag color={states[row.status][1]}>{states[row.status][0]}</Tag>
+        {row.conflict && <Tag color="red">来源冲突</Tag>}
+      </Space>
+      {row.status === 'confirmed' ? <span>{row.value}</span> : row.status === 'pending' && <>
+        {row.enteredValue && <span>{row.enteredValue} · 来源值</span>}
+        {row.candidates.filter(candidate => candidate.rawText && candidate.evidenceStatus !== 'source_mismatch').map(candidate =>
+          <span key={candidate.candidateId}>{candidate.rawText} · {candidate.recognitionMethod === 'AI_ASSISTED_RULE' ? 'AI 辅助候选' : '规则候选'}
+            {!candidate.normalizedValue && ' · 待补字段'}</span>)}
+        {row.recognition?.selectedText && <span>{row.recognition.selectedText} · AI 辅助转写</span>}
+        {row.recognition?.aiStatus && recognitionLabels[row.recognition.aiStatus] && <small className="muted">
+          {recognitionLabels[row.recognition.aiStatus]}
+        </small>}
+        {row.recognition?.ocrStatus === 'not_configured' && <small className="muted">本地 OCR 未配置</small>}
+        {row.recognition?.ocrStatus === 'unavailable' && <small className="muted">本地 OCR 暂未完成</small>}
+      </>}
+      <Space wrap size={4}>
+        {row.preview && <Button size="small" type="link" onClick={() => onView(row.id)}>查看原始标注</Button>}
+        {onReview && <Button size="small" type="link" onClick={() => onReview(row)} disabled={busy}>核对</Button>}
+        {canRecognize && row.canRecognize && <Button size="small" type="link" onClick={() => onRecognize(row.id)} disabled={busy}>识别此标注</Button>}
+      </Space>
+    </div>)}
+  </Space>;
+}
 
 export function RequirementTable({ rows, canReview, onReview, onView }) {
   return <Table size="small" rowKey="id" dataSource={rows} pagination={{ pageSize: 10 }} scroll={{ x: 720 }}
@@ -44,6 +79,14 @@ export function RequirementDialog({ row, busy, onClose, onSave }) {
     okText="保存核对" confirmLoading={busy}>
     <p>{row.name} · {row.source}</p>
     {row.rawText && <p>来源原文 {row.rawText}</p>}
+    {status === 'confirmed' && (row.candidates ?? []).filter(candidate => candidate.rawText && candidate.kind === kind && !candidate.normalizedValue
+      && candidate.evidenceStatus !== 'source_mismatch').map(candidate => <Button key={candidate.candidateId} size="small" type="link"
+      onClick={() => form.setFieldsValue({ value: candidate.rawText, valueMode: 'structured',
+        structured: JSON.stringify(candidate.recognizedFields, null, 2), parameter: candidate.recognizedFields?.parameter,
+        magnitude: candidate.recognizedFields?.value })}>补全候选 {candidate.rawText}</Button>)}
+    {row.recognition?.texts?.length > 0 && <details><summary>查看识别文字证据</summary><ul>
+      {row.recognition.texts.map(({ text, source }) => <li key={`${source}:${text}`}>{text} · {source === 'ocr' ? '本地 OCR' : '源标注'}</li>)}
+    </ul></details>}
     {row.sourceFeatureIds?.length > 0 && <p>源特征编号 {row.sourceFeatureIds.join('、')}</p>}
     <Form form={form} layout="vertical" initialValues={{ status: row.status, required: row.userRequired ?? false,
       value: row.value ?? row.enteredValue, reason: row.reason, canonicalKind: row.canonicalKind, valueMode: row.normalizedValue ? 'structured' : 'text',
@@ -68,7 +111,8 @@ export function RequirementDialog({ row, busy, onClose, onSave }) {
         </Form.Item>
         {mode === 'candidate' && <Form.Item name="candidateId" label="待核候选" rules={[{ required: true }]}>
           <Select options={candidates.map(candidate => ({ value: candidate.candidateId,
-            label: candidate.candidateId + ' · ' + JSON.stringify(candidate.normalizedValue) }))} />
+            label: [candidate.rawText, candidate.recognitionMethod, JSON.stringify(candidate.normalizedValue)].filter(Boolean).join(' · ') }))}
+            onChange={id => { const candidate = candidates.find(item => item.candidateId === id); if (candidate?.rawText) form.setFieldValue('value', candidate.rawText); }} />
         </Form.Item>}
         {mode === 'structured' && (roughness ? <Space wrap>
           <Form.Item name="parameter" label="粗糙度参数" rules={[{ required: true }]}>

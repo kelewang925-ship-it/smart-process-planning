@@ -15,6 +15,13 @@ function cleanHttpUrl(value) {
 
 const withoutTrailingSlash = url => url.href.replace(/\/$/, '');
 
+export function createPmiAgentGateway(options = {}) {
+  const target = cleanHttpUrl(options.proxyTarget);
+  const approved = cleanHttpUrl(options.pmiApprovedTarget);
+  if (!target || target.href !== approved?.href) return { ready: false, unavailableReason: 'target_not_approved' };
+  return createAgentGateway(options);
+}
+
 export function createAgentGateway({ baseUrl, token, proxyTarget } = {}) {
   let trusted;
   const local = cleanHttpUrl(baseUrl);

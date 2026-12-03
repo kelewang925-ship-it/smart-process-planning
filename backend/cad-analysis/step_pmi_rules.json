@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "rules": [
     {
       "ruleId": "GPMI-DIMENSION-SYMMETRIC",
@@ -35,6 +35,13 @@
       "sourceCategory": "surface roughness",
       "pmiCode": "PMI11",
       "pattern": "(?:(?P<parameter>Ra|Rz)\\s*)?(?P<value>{number})\\s*(?P<unit>μm|µm|um)?"
+    },
+    {
+      "ruleId": "GPMI-CIRCULAR-RUNOUT-TEXT",
+      "enabled": true,
+      "sourceCategory": "circular runout",
+      "pmiCode": "CIRCULAR_RUNOUT",
+      "pattern": "(?:↗\\s*)?(?P<value>{number})\\s*(?P<unit>mm)?\\s*(?:[|]\\s*)?(?P<datumLabel>[A-Z])?"
     }
   ]
 }

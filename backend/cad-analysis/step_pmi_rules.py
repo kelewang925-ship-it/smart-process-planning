@@ -7,7 +7,7 @@ from pathlib import Path
 
 _NUMBER = r'[0-9]{1,12}(?:\.[0-9]{1,12})?'
 _NUMERIC_FIELDS = {'nominalValue', 'symmetricDeviation', 'upperDeviation', 'lowerDeviation', 'value'}
-_FIELDS = _NUMERIC_FIELDS | {'unit', 'parameter', 'fitDesignation'}
+_FIELDS = _NUMERIC_FIELDS | {'unit', 'parameter', 'fitDesignation', 'datumLabel'}
 
 
 class RuleSet:

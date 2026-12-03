@@ -41,6 +41,7 @@ export function reviewManufacturingRequirement(result, review, user, input, fold
   }
   const candidate = target.candidates.find(row => row.candidateId === input.candidateId && row.evidenceStatus !== 'source_mismatch');
   if (input.candidateId && (!candidate || candidate.kind !== canonicalKind)) throw invalid('该候选与当前来源或制造要求类型不匹配。');
+  if (candidate && !validManufacturingValue(canonicalKind, candidate.normalizedValue)) throw invalid('候选存在缺失字段，请核对原始证据后录入结构化值。');
   if (candidate && input.normalizedValue != null) throw invalid('请选择采用候选或录入人工核对值。');
   if (input.normalizedValue != null && JSON.stringify(input.normalizedValue).length > 12000) throw invalid('结构化制造要求超过长度限制。');
   const structured = status === 'confirmed' ? input.normalizedValue ?? candidate?.normalizedValue ?? reviewedTextValue(canonicalKind, value) : null;
