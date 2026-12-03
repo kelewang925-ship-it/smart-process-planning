@@ -5,6 +5,10 @@ from radial_hole import flat_floor, hole_depth_failures, hole_diameter_failures
 
 TOLERANCE = 1e-5
 
+# 端面与肩面允许被键槽、油孔、开口槽等局部缺口打断。
+# 圆弧覆盖率达到这个比例即视为"沿同一边界相接"，不再要求严丝合缝的整圆。
+ARC_COVERAGE = 0.8
+
 
 def cylinder_segments(profile):
     return [row for row in profile["segments"] if row["type"] == "外圆段"]
@@ -106,8 +110,7 @@ def shaft_planar_faces(faces, owners, matches, kind, profile, definition, *, ski
                                         for shared, neighbor in owners[edge.hashCode()])):
                             edges.append(edge)
                 arcs = [BRepAdaptor_Curve(edge.wrapped) for edge in edges]
-                if math.isclose(sum(abs(arc.LastParameter() - arc.FirstParameter()) for arc in arcs),
-                                math.tau, abs_tol=TOLERANCE):
+                if sum(abs(arc.LastParameter() - arc.FirstParameter()) for arc in arcs) >= math.tau * ARC_COVERAGE - TOLERANCE:
                     complete.append(segment)
             if len(complete) != 1:
                 continue

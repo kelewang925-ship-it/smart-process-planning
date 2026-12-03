@@ -57,9 +57,11 @@ class ShaftGeometry:
         return flat_floor(candidate, self.faces, self.ids, self.owners)
 
 
-def shaft_flat_candidates(g):
+def shaft_flat_candidates(g, excluded=()):
     flats = []
     for face_id in g.planes:
+        if face_id in excluded:
+            continue
         normal = g.normal(face_id)
         if not g.transverse(normal, g.axis):
             continue
@@ -106,8 +108,8 @@ def opposed_flats(g, flats):
             yield a, b, first["axisOffsetMm"] + second["axisOffsetMm"]
 
 
-def shaft_flats(g, definition, *, skipped, paired=False):
-    flats = shaft_flat_candidates(g)
+def shaft_flats(g, definition, *, skipped, paired=False, excluded=()):
+    flats = shaft_flat_candidates(g, excluded)
     if paired:
         results = []
         for (a, first, _), (b, _, _), width in opposed_flats(g, flats):
@@ -154,7 +156,11 @@ def ear_units(g):
         arc_planes = g.adjacent(arc["faceIds"], "CIRCLE").intersection(g.planes)
         for bore in g.features:
             target = bore["parameters"]
-            if (bore["type"] != "through_hole" or target["diameterMm"] >= params["diameterMm"] - TOLERANCE
+            # 耳环孔在几何阶段常被标成 hole_candidate（孔壁与相邻圆柱相交、内外难判）。
+            # 耳环的四条约束（同轴、孔更小、轴向长度相同、两端颊面）已经足够严格，
+            # 类型只是"通孔还是待定"的差别，不该把整组耳环挡掉。
+            if (bore["type"] not in ("through_hole", "hole_candidate")
+                    or target["diameterMm"] >= params["diameterMm"] - TOLERANCE
                     or abs(target["axialSpanMm"] - params["axialSpanMm"]) > TOLERANCE
                     or not g.same_axis(params, target)
                     or (g.Vector(*target["centerMm"]) - g.Vector(*params["centerMm"])).Length > TOLERANCE):

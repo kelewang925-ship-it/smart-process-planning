@@ -3,6 +3,12 @@ import { isManufacturingFeature } from './manufacturingFeatures.js';
 import { canonicalJson, planningManufacturingValue, validManufacturingValue } from './manufacturingValues.js';
 
 export const jsonSha256 = value => createHash('sha256').update(canonicalJson(value)).digest('hex');
+// 单件几何面覆盖率门槛：低于该比例不允许进入工艺规划（规范第 8 节验收标准）。
+export const MINIMUM_FACE_COVERAGE = 0.8;
+// 微小面豁免阈值。CATIA 常把微小圆柱/球面导成样条碎面，单个 0.3~0.6 mm²；
+// 面数等权时它们能占分母两成，面积却只占万分之二，按面数计会长期压低真实使用率。
+// 只有"面积已知且小于阈值、又没有被任何规则认领"的面才豁免，缺少面积数据时不启用。
+export const MICRO_FACE_AREA_MM2 = 1;
 const list = value => Array.isArray(value) ? value : [];
 const unique = values => [...new Set(values)];
 const knownFormats = ['STEP', 'CATPART', 'CATIA_FOLDER'];
@@ -75,10 +81,20 @@ export function assembleManufacturingModel(job, result, review, features, requir
   const supportIds = unique(baseFeatures.flatMap(row => list(row.childFeatureIds ?? row.parameters?.childFeatureIds))).filter(id => !ids.has(id));
   const instances = [...baseFeatures.map(instance), ...supportIds.filter(id => sourceFeatures.has(id))
     .map(id => ({ ...instance(sourceFeatures.get(id)), status: 'geometry_reference' }))];
-  const faces = (result.geometry ?? []).map(row => row.id);
+  const areaById = new Map((result.geometry ?? []).map(row => [row.id, Number(row.areaMm2)]));
+  const faces = [...areaById.keys()];
   const covered = new Set(instances.filter(row => row.status === 'confirmed').flatMap(row => row.faceIds));
   const ignored = review.ignored ?? [];
   const ignoredIds = new Set(ignored.filter(row => row.reason?.trim()).map(row => row.id));
+  // 未被认领、也没有被显式忽略的面，按面积划分成"微小面豁免"和真正的未归类面。
+  const openFaces = faces.filter(id => !covered.has(id) && !ignoredIds.has(id));
+  const microIds = new Set(openFaces.filter(id => {
+    const area = areaById.get(id);
+    return Number.isFinite(area) && area > 0 && area < MICRO_FACE_AREA_MM2;
+  }));
+  const knownArea = faces.filter(id => Number.isFinite(areaById.get(id)));
+  const areaTotal = knownArea.reduce((sum, id) => sum + areaById.get(id), 0);
+  const coveredAreaMm2 = knownArea.filter(id => covered.has(id)).reduce((sum, id) => sum + areaById.get(id), 0);
   const datums = rows.filter(row => row.kind === 'datum' && row.normalizedValue).map(row => ({
     id: row.id, requirementId: row.id, ...row.normalizedValue, featureIds: row.featureIds, faceIds: row.faceIds,
   }));
@@ -100,7 +116,10 @@ export function assembleManufacturingModel(job, result, review, features, requir
     assets, features: instances, requirements: rows, datums, relations: [...relations, ...cavityRelations(result, instances)],
     globalRequirements: rows.filter(row => row.scope === 'part').map(row => row.id),
     coverage: { faceCount: faces.length, coveredFaceCount: covered.size, ignoredFaces: ignored,
-      unresolvedFaceIds: faces.filter(id => !covered.has(id) && !ignoredIds.has(id)),
+      unresolvedFaceIds: faces.filter(id => !covered.has(id) && !ignoredIds.has(id) && !microIds.has(id)),
+      microFaceIds: [...microIds],
+      areaMm2: areaTotal, coveredAreaMm2,
+      coveredFaceRatio: faces.length ? covered.size / faces.length : null,
       unresolvedAnnotationIds: rows.filter(row => row.confirmationStatus === 'pending' || row.mappingStatus === 'unlinked' && row.confirmationStatus !== 'not_applicable')
         .map(row => row.id),
       pmiStatus: result.pmi?.status ?? 'unknown', pmiPresence: result.pmi?.sourcePresence ?? 'unknown',
@@ -203,6 +222,14 @@ export function validateManufacturingModel(model, faceIds, unit, parsedStepHash,
   if (materialConflict) add('MATERIAL_CONFLICT', 'error');
   else if (!model.part.material) add('MATERIAL_UNKNOWN', 'warning');
   if (model.coverage.unresolvedFaceIds.length) add('UNCOVERED_FACES', 'warning');
+  const faceCount = model.coverage.faceCount;
+  const unresolvedFaceCount = model.coverage.unresolvedFaceIds.length;
+  // 首选面积口径：面积数据不完整时回落到面数口径，避免拿部分面积算出一个假比例。
+  const coveredRatio = model.coverage.areaMm2 > 0
+    ? model.coverage.coveredAreaMm2 / model.coverage.areaMm2
+    : faceCount ? (faceCount - unresolvedFaceCount) / faceCount : null;
+  model.coverage.coveredRatio = coveredRatio;
+  if (coveredRatio !== null && coveredRatio < MINIMUM_FACE_COVERAGE) add('LOW_FACE_COVERAGE', 'error');
   if (model.coverage.sourceCompleteness === 'unknown') add('SOURCE_COMPLETENESS_UNKNOWN', 'warning');
   if (model.coverage.packageRequirementCount != null && model.coverage.packageRequirementCount !== model.coverage.recoveredPackageRequirementCount) {
     add('PACKAGE_REQUIREMENT_COUNT_MISMATCH', 'warning');

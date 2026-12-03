@@ -21,12 +21,12 @@ export function bindFeatureRoles(feature, geometry, binding) {
   const kinds = new Map(geometry.map(face => [face.id, face.kind]));
   const ids = new Set();
   const faceRoles = {};
-  for (const { key: role, kind, optional } of schema.roles) {
+  for (const { key: role, kind, acceptedKinds = [kind], optional } of schema.roles) {
     const faces = binding?.[role];
     if (optional && (faces == null || (Array.isArray(faces) && !faces.length))) continue;
     if (!Array.isArray(faces) || !faces.length) return null;
     for (const id of faces) {
-      if (ids.has(id) || kinds.get(id) !== kind) return null;
+      if (ids.has(id) || !acceptedKinds.includes(kinds.get(id))) return null;
       ids.add(id);
     }
     faceRoles[role] = [...faces].sort();

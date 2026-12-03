@@ -10,11 +10,19 @@ from ring_groove import ring_grooves
 from radial_hole import radial_blind_holes, radial_holes
 from shaft_turning import axial_blind_holes, shaft_external_surfaces, shaft_planar_faces
 from shaft_edges import edge_owners
+from shaft_slots import SLOT_KINDS, flat_slot_candidates, flat_slots
+from shaft_pockets import POCKET_KINDS, circular_pockets, pocket_cavities, pockets
+from shaft_combinations import (compound_shaft, hole_patterns, intersecting_oil_passages,
+                                keyed_shaft, threaded_piston_rod)
+from shaft_outer_profiles import (freeform_regions, inclined_flats, irregular_profiles,
+                                  outer_profiles, polygonal_seats, stepped_flats)
+from shaft_threads import thread_candidates, threads
 from sample_features import (ShaftGeometry, ear_features, ear_units, end_chamfers, fork_pairs,
                              intersecting_oil_holes, round_keyway_candidates, round_keyways, shaft_flats)
 from shaft_bore import (conical_bore_port, independent_transitions, recessed_radial_windows, rounded_bands, rounded_radial_slots,
                         rounded_terminal_faces, shoulders_with_rounds, stepped_bores, transverse_bore_pairs)
-from shaft_catalog import (axial_conical_blind_holes, ball_ends, center_hole_candidates, counterbored_holes, eccentric_journals, external_cones, hollow_shaft,
+from shaft_catalog import (axial_conical_blind_holes, ball_ends, center_hole_candidates, cone_has_exterior_support,
+                           counterbored_holes, eccentric_journals, external_cones, hollow_shaft,
                            internal_annular_grooves, internal_shoulders_and_floors, local_bosses,
                            round_bottom_annular_grooves, shaft_with_flats, simple_shaft_holes, stepped_shaft)
 
@@ -348,7 +356,7 @@ def describe_faces(faces, solid, owners=None):
     return geometry, merge_transition_faces(faces, face_ids, features, owners)
 
 
-def shaft_profile(faces, features, owners=None):
+def shaft_profile(faces, features, owners=None, *, topology=None):
     from cadquery import Vector
     from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
 
@@ -393,8 +401,11 @@ def shaft_profile(faces, features, owners=None):
     if owners is None:
         owners = edge_owners(faces)
     outer = {face_id for row in segments for face_id in row["faceIds"]}
+    fillets = {face_id for feature in features if feature["type"] == "fillet" for face_id in feature["faceIds"]}
+
     for kind in ("CONE", "PLANE"):
         candidates = []
+        directly_attached = set()
         for face in faces:
             if face.geomType() != kind:
                 continue
@@ -416,24 +427,37 @@ def shaft_profile(faces, features, owners=None):
                 rings.append((axial(location), ring.Radius()))
                 attached |= any(face_ids[id(other)] in outer and edge.isSame(shared)
                                 for shared, other in owners[edge.hashCode()])
-            if not attached:
+            if not rings or (not attached and (kind != "CONE" or not fillets)):
                 continue
+            face_id = face_ids[id(face)]
+            if attached:
+                directly_attached.add(face_id)
             start, end = min(rings), max(rings)
             if kind == "CONE" and end[0] - start[0] > 1e-5:
                 candidates.append({"type": "锥面", "from_mm": start[0], "to_mm": end[0],
-                                   "start_radius_mm": start[1], "end_radius_mm": end[1], "faceIds": [face_ids[id(face)]]})
+                                   "start_radius_mm": start[1], "end_radius_mm": end[1], "faceIds": [face_id]})
             elif kind == "PLANE":
                 candidates.append({"type": "端面", "from_mm": start[0],
-                                   "radius_mm": max(radius for _, radius in rings), "faceIds": [face_ids[id(face)]]})
-        outer.update(face_id for row in candidates for face_id in row["faceIds"])
+                                   "radius_mm": max(radius for _, radius in rings), "faceIds": [face_id]})
+        groups = []
         for candidate in candidates:
-            match = next((row for row in segments if row["type"] == candidate["type"]
-                          and all(math.isclose(row[key], value, abs_tol=1e-5)
-                                  for key, value in candidate.items() if key not in {"type", "faceIds"})), None)
+            match = next((row for row in groups if all(math.isclose(row[key], value, abs_tol=1e-5)
+                          for key, value in candidate.items() if key not in {"type", "faceIds"})), None)
             if match is None:
-                segments.append(candidate)
+                groups.append(candidate)
             else:
                 match["faceIds"].extend(candidate["faceIds"])
+
+        rounded_candidates = [row for row in groups if not directly_attached.issuperset(row["faceIds"])]
+        if rounded_candidates:
+            geometry = ShaftGeometry(faces, features, owners,
+                                     {"originMm": origin.toTuple(), "axis": axis.toTuple(), "segments": segments},
+                                     topology=topology)
+            for row in rounded_candidates:
+                if not cone_has_exterior_support(geometry, row, fillets):
+                    row["faceIds"] = [face_id for face_id in row["faceIds"] if face_id in directly_attached]
+        segments.extend(row for row in groups if row["faceIds"])
+        outer.update(face_id for row in groups for face_id in row["faceIds"])
 
     segments.sort(key=lambda row: (row["from_mm"], row.get("to_mm", row["from_mm"])))
     start = segments[0]["from_mm"]
@@ -523,7 +547,7 @@ def analyze(directory, kind):
     topology = SharedEdges(faces, owners)
     geometry, features = describe_faces(faces, solid, owners)
     cavities = cavity_connectivity(solid, topology, features)
-    profile = shaft_profile(faces, features, owners)
+    profile = shaft_profile(faces, features, owners, topology=topology)
     definition_path = directory / "feature-definitions.json"
     saved = json.loads(definition_path.read_text(encoding="utf-8")) if definition_path.is_file() else {}
     definitions = saved.get("definitions", {"SHAFT_RING_GROOVE": saved.get("ringGroove")})
@@ -552,11 +576,23 @@ def analyze(directory, kind):
         "SHAFT_ROUNDED_FLATS_BAND": rounded_bands,
         "SHAFT_ROUNDED_RADIAL_SLOT": rounded_radial_slots,
     }
+    slot_codes = {f"SHAFT_{kind.upper()}": kind for kind in SLOT_KINDS}
+    profile_codes = {
+        "SHAFT_LOCAL_INCLINED_FLAT": "local_inclined_flat",
+        "SHAFT_LOCAL_STEPPED_FLAT": "local_stepped_flat",
+        "SHAFT_POLYGONAL_WRENCH_SEAT": "polygonal_wrench_seat",
+    }
+    region_codes = {
+        "SHAFT_FREEFORM_REGION": "freeform_region",
+        "SHAFT_IRREGULAR_OUTER_PROFILE": "irregular_outer_profile",
+    }
+    recognize_slots = any(definitions.get(code) for code in slot_codes)
+    pocket_codes = {f"SHAFT_{kind.upper()}": kind for kind in POCKET_KINDS}
     geometry_context = None
     if profile and any(definitions.get(code) for code in (
             "SHAFT_RADIAL_BLIND_HOLE", "SHAFT_AXIAL_BLIND_HOLE", "SHAFT_FACE", "SHAFT_SHOULDER_FACE",
             "SHAFT_ROUND_KEYWAY", "SHAFT_EDGE_FILLET", "SHAFT_EDGE_CHAMFER", "SHAFT_TRANSVERSE_BORE_PAIR", "SHAFT_RECESSED_RADIAL_WINDOW",
-            *ear_codes, *special_codes)):
+            "SHAFT_CIRCULAR_POCKET", *ear_codes, *special_codes, *slot_codes, *profile_codes, *region_codes, *pocket_codes)):
         geometry_context = ShaftGeometry(faces, features, owners, profile, topology=topology,
                                          cavity_connectivity=cavities)
         keyways = round_keyway_candidates(geometry_context) if any(
@@ -618,6 +654,39 @@ def analyze(directory, kind):
 
     for code, recognize in recognizers.items():
         recognize_definition(code, recognize)
+    if profile and recognize_slots:
+        used_floors = {face for roles, _ in keyways for face in roles["floor"]} if definitions.get("SHAFT_ROUND_KEYWAY") else set()
+        candidates = list(flat_slot_candidates(geometry_context, used_floors))
+        if not definitions.get("SHAFT_KEYWAY_CANDIDATE"):
+            candidates = [("axial_open_slot" if kind == "keyway_candidate" and params["openings"] else kind, roles, params)
+                          for kind, roles, params in candidates]
+        for code, kind in slot_codes.items():
+            recognize_definition(code, partial(flat_slots, candidates, kind))
+    if geometry_context is not None and (definitions.get("SHAFT_CIRCULAR_POCKET")
+                                        or any(definitions.get(code) for code in pocket_codes)):
+        # 槽已经认领的腔底不再重复算型腔，避免同一条几何被两套规则争用。
+        claimed_floors = {face for row in matches for face in row["faceIds"]}
+        pockets_found = list(pocket_cavities(geometry_context, claimed_floors))
+        for code, kind in pocket_codes.items():
+            recognize_definition(code, partial(pockets, pockets_found, kind))
+        recognize_definition("SHAFT_CIRCULAR_POCKET", partial(circular_pockets, geometry_context))
+    thread_codes = [code for code, definition in definitions.items()
+                    if code.endswith(("_INTERNAL_THREAD", "_EXTERNAL_THREAD")) and definition]
+    if thread_codes:
+        candidates = thread_candidates(faces, pmi["annotations"])
+        for code in thread_codes:
+            recognize_definition(code, partial(threads, candidates, code.removeprefix("SHAFT_").lower()))
+    if geometry_context is not None:
+        # 专门规则先认领，剩下面再按"局部非回转外轮廓 / 自由曲面区域"归集。
+        claimed = {face for row in matches for face in row["faceIds"]}
+        shaped = [*inclined_flats(geometry_context, claimed), *stepped_flats(geometry_context, claimed),
+                  *polygonal_seats(geometry_context, claimed)]
+        for code, kind in profile_codes.items():
+            recognize_definition(code, partial(outer_profiles, shaped, kind))
+        claimed = {face for row in matches for face in row["faceIds"]}
+        regions = [*freeform_regions(geometry_context, claimed), *irregular_profiles(geometry_context, claimed)]
+        for code, kind in region_codes.items():
+            recognize_definition(code, partial(outer_profiles, regions, kind))
     if profile and definitions.get("SHAFT_HOLLOW_SHAFT"):
         recognize_definition("SHAFT_HOLLOW_SHAFT", partial(hollow_shaft, catalog, matches))
     if profile and definitions.get("SHAFT_STEPPED_SHAFT"):
@@ -627,6 +696,16 @@ def analyze(directory, kind):
     recognize_definition("SHAFT_CENTER_HOLE_CANDIDATE", partial(center_hole_candidates, matches))
     if profile and definitions.get("SHAFT_SHAFT_WITH_FLATS"):
         recognize_definition("SHAFT_SHAFT_WITH_FLATS", partial(shaft_with_flats, catalog, matches))
+    # 组合类放在最后：依赖子特征已经命中，自身不新增几何面。
+    combinations = {
+        "SHAFT_KEYED_SHAFT": partial(keyed_shaft, matches),
+        "SHAFT_INTERSECTING_OIL_PASSAGES_CANDIDATE": partial(intersecting_oil_passages, matches, cavities),
+        "SHAFT_THREADED_PISTON_ROD_CANDIDATE": partial(threaded_piston_rod, matches),
+        "SHAFT_COMPOUND_SHAFT": partial(compound_shaft, matches),
+        "SHAFT_HOLE_PATTERN": partial(hole_patterns, matches),
+    }
+    for code, recognize in combinations.items():
+        recognize_definition(code, recognize)
     features.extend(matches)
     link_features(pmi, matches)
     bounds = solid.BoundingBox()

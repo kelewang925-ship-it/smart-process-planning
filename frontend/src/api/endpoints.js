@@ -70,6 +70,8 @@ export const endpoints = {
   createIntake: post('/intake-drafts'),
   saveIntake: id => patch(`/intake-drafts/${key(id)}`),
   commitIntake: id => post(`/intake-drafts/${key(id)}/commit`),
+  cancelIntake: id => post(`/intake-drafts/${key(id)}/cancel`),
+  intakeStatus: id => get(`/intake-drafts/${key(id)}`),
   previewImport: post('/resources/imports'),
   commitImport: id => post(`/resources/imports/${key(id)}/commit`),
   toolReferences: id => get(`/tools/${key(id)}/references`),

@@ -6,7 +6,7 @@ from shaft_edges import coaxial_arc
 from shaft_turning import TOLERANCE, manufacture
 
 
-def complete_ring_contacts(g, faces, station, radius, supports, axis_origin=None):
+def complete_ring_contacts(g, faces, station, radius, supports, axis_origin=None, *, tangent=False):
     """Return support faces when shared circular edges cover a full ring."""
     edges = []
     neighbors = set()
@@ -17,6 +17,11 @@ def complete_ring_contacts(g, faces, station, radius, supports, axis_origin=None
                 continue
             attached = {g.ids[id(other)] for shared, other in g.owners[edge.hashCode()]
                         if g.ids[id(other)] in supports and edge.isSame(shared)}
+            if attached and tangent:
+                point = edge.positionAt(0.5)
+                normal = g.faces[face_id].normalAt(point)
+                attached = {neighbor for neighbor in attached
+                            if abs(normal.dot(g.faces[neighbor].normalAt(point))) >= 1 - 1e-6}
             if not attached:
                 continue
             neighbors.update(attached)
@@ -26,8 +31,32 @@ def complete_ring_contacts(g, faces, station, radius, supports, axis_origin=None
                                              rel_tol=0, abs_tol=TOLERANCE) else []
 
 
+def _cone_end_has_exterior_support(g, faces, station, radius, outward, fillets):
+    if complete_ring_contacts(g, faces, station, radius, g.outer_faces):
+        return True
+    rounds = complete_ring_contacts(g, faces, station, radius, fillets, tangent=True)
+    if not rounds:
+        return False
+    boundary = "to_mm" if outward < 0 else "from_mm"
+    round_ids = set(rounds)
+    return any(
+        (cylinder[boundary] - station) * outward > TOLERANCE
+        and complete_ring_contacts(g, cylinder["faceIds"], cylinder[boundary], cylinder["radius_mm"],
+                                   round_ids, tangent=True) == rounds
+        for cylinder in g.cylinders
+    )
+
+
+def cone_has_exterior_support(g, segment, fillets):
+    return all(
+        _cone_end_has_exterior_support(g, segment["faceIds"], segment[boundary], segment[radius], outward, fillets)
+        for boundary, radius, outward in (("from_mm", "start_radius_mm", -1), ("to_mm", "end_radius_mm", 1))
+    )
+
+
 def external_cones(g, definition, *, skipped):
     chamfers = {face for row in g.features if row["type"] == "chamfer" for face in row["faceIds"]}
+    fillets = {face for row in g.features if row["type"] == "fillet" for face in row["faceIds"]}
     rows = []
     for segment in g.profile["segments"]:
         if segment["type"] != "锥面" or chamfers.intersection(segment["faceIds"]):
@@ -38,14 +67,13 @@ def external_cones(g, definition, *, skipped):
         radial_change = abs(first - last)
         if radial_change <= TOLERANCE or length <= radial_change + TOLERANCE:
             continue
-        if not all(complete_ring_contacts(g, segment["faceIds"], station, radius, g.outer_faces)
-                   for station, radius in ((start, first), (end, last))):
+        if not cone_has_exterior_support(g, segment, fillets):
             continue
         parameters = {"diametersMm": sorted((2 * first, 2 * last), reverse=True),
                       "lengthMm": length, "halfAngleDeg": math.degrees(math.atan2(radial_change, length)),
                       "taper": 2 * radial_change / length}
         rows.append(manufacture("external_cone", definition, {"surface": segment["faceIds"]}, parameters,
-                                "完整同轴锥面分别与两段外圆共享圆边。", skipped))
+                                "完整同轴锥面的两端分别通过圆边直接或经相切圆角连接外圆。", skipped))
     return rows
 
 
@@ -60,14 +88,19 @@ def simple_shaft_holes(g, matches, kind, definition, *, skipped):
     assigned = {face for row in matches for face in row["faceIds"]}
     rows = []
     for candidate in g.features:
-        if candidate["type"] not in ("through_hole", "blind_hole") or assigned.intersection(candidate["faceIds"]):
+        # hole_candidate 表示孔壁与相邻圆柱相交、或内外难判；下面的判据（孔轴角度、
+        # 偏置量、邻面是否都落在外部开口上）本身就是比"类型标签"更强的证据，
+        # 不该因为标签待定就把整条孔丢掉。按贯通孔处理，孔型仍留待图纸核对。
+        if (candidate["type"] not in ("through_hole", "blind_hole", "hole_candidate")
+                or assigned.intersection(candidate["faceIds"])
+                or "相交" in (candidate.get("note") or "")):
             continue
         params = candidate["parameters"]
         hole_axis = g.Vector(*params["axis"])
         delta = g.Vector(*params["centerMm"]) - g.origin
         cross = g.axis.cross(hole_axis)
         angle = math.degrees(math.atan2(cross.Length, abs(g.axis.dot(hole_axis))))
-        through = candidate["type"] == "through_hole"
+        through = candidate["type"] in ("through_hole", "hole_candidate")
         floor = None if through else g.floor(candidate)
         if not through and not floor:
             continue

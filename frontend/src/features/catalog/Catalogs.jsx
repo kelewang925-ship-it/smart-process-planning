@@ -62,6 +62,7 @@ const CATALOG = {
 function Intake({ initialTarget, initialDescription, initialRecord, api, can, onSaved }) {
   const [draft, setDraft] = useState(null);
   const [review, setReview] = useState(null);
+  const [confirmationId, setConfirmationId] = useState(null);
   const { run, busy } = useCommand();
   const targets = Object.entries(CATALOG).filter(([, config]) => can(config.permission)).map(([value, config]) => ({ value, label: config.name }));
   const config = CATALOG[draft?.target ?? initialTarget];
@@ -72,6 +73,7 @@ function Intake({ initialTarget, initialDescription, initialRecord, api, can, on
   const regenerate = values => run(async () => {
     setDraft(await api(endpoints.createIntake, { data: update ? { ...values, target: initialTarget, recordId: initialRecord.id } : values }));
     setReview(null);
+    setConfirmationId(null);
   });
   return <Space direction="vertical" className="business-stack" size="large">
     <Steps size="small" current={review ? 2 : draft ? 1 : 0} items={[{ title: '描述' }, { title: '核对字段' }, { title: '确认' }]} />
@@ -97,10 +99,14 @@ function Intake({ initialTarget, initialDescription, initialRecord, api, can, on
           : review[item.name] || '—',
       }))} />
       <Space>
-        <Button onClick={() => { setDraft(previous => ({ ...previous, fields: review })); setReview(null); }} disabled={busy}>返回编辑</Button>
+        <Button onClick={() => {
+          setDraft(previous => ({ ...previous, fields: review }));
+          setReview(null);
+          setConfirmationId(null);
+        }} disabled={busy}>返回编辑</Button>
         <Button type="primary" loading={busy} onClick={() => run(async () => {
           const id = draft.id ?? draft.draftId;
-          await api(endpoints.commitIntake(id), { data: { fields: review } });
+          await api(endpoints.commitIntake(id), { data: draft.approvalRequired ? { confirmationId } : { fields: review } });
           onSaved();
         }, draft.target === 'knowledge' && review.scope !== '个人级' ? '已提交共享审核' : '记录已保存')}>
           {update ? '确认修改' : '确认录入'}
@@ -120,9 +126,21 @@ function Intake({ initialTarget, initialDescription, initialRecord, api, can, on
         if (update && !definition.some(item => (values[item.name]?.trim() ?? '') !== (draft.before?.[item.name] ?? ''))) {
           return run(async () => { throw new Error('请至少修改一项字段'); });
         }
+        if (draft.approvalRequired) return run(async () => {
+          const preview = await api(endpoints.saveIntake(draft.id), { data: { fields: values } });
+          setReview(preview.fields);
+          setConfirmationId(preview.confirmationId);
+        });
         setReview(values);
       }} />
-      <Button onClick={() => setDraft(null)}>重新描述或改选目标</Button>
+      <Button disabled={busy} onClick={() => {
+        if (!draft.approvalRequired) return setDraft(null);
+        return run(async () => {
+          await api(endpoints.cancelIntake(draft.id));
+          setDraft(null);
+          setConfirmationId(null);
+        });
+      }}>重新描述或改选目标</Button>
     </>}
   </Space>;
 }

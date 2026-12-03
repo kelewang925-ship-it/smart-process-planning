@@ -125,3 +125,41 @@ test('uses cavity topology only when each node maps to one confirmed machining f
   expect(manufacturingPlanningFacts(ambiguous).relations).toEqual([]);
 });
 
+
+test('blocks a part whose machining features cover less than 80% of its faces', () => {
+  const geometry = Array.from({ length: 10 }, (_, index) => ({ id: `G${index + 1}` }));
+  const sparse = [feature('only', ['G1', 'G2'])];
+  const blocked = snapshot({ ...base, geometry, features: sparse }, { revision: 0, features: sparse });
+  expect(blocked.coverage.coveredRatio).toBeCloseTo(0.2);
+  expect(blocked.validation.blockingIssues).toContainEqual({ code: 'LOW_FACE_COVERAGE', severity: 'error', ref: null });
+  expect(blocked.validation.status).toBe('invalid');
+  expect(blocked.validation.readiness).toBe('draft');
+  const covered = [feature('most', geometry.map(row => row.id).slice(0, 9))];
+  const passing = snapshot({ ...base, geometry, features: covered }, { revision: 0, features: covered });
+  expect(passing.coverage.coveredRatio).toBeCloseTo(0.9);
+  expect(passing.validation.blockingIssues.map(row => row.code)).not.toContain('LOW_FACE_COVERAGE');
+});
+
+test('weighs coverage by face area and exempts sub-millimetre slivers', () => {
+  const geometry = [
+    ...Array.from({ length: 4 }, (_, index) => ({ id: `BIG${index}`, areaMm2: 100 })),
+    ...Array.from({ length: 6 }, (_, index) => ({ id: `MICRO${index}`, areaMm2: 0.5 })),
+  ];
+  const covered = [feature('most', ['BIG0', 'BIG1', 'BIG2'])];
+  const blocked = snapshot({ ...base, geometry, features: covered }, { revision: 0, features: covered });
+  // 比例按面积算：300 / (4×100 + 6×0.5) = 0.744，低于门槛。
+  expect(blocked.coverage.areaMm2).toBeCloseTo(403);
+  expect(blocked.coverage.coveredAreaMm2).toBeCloseTo(300);
+  expect(blocked.coverage.coveredRatio).toBeCloseTo(300 / 403);
+  expect(blocked.coverage.coveredFaceRatio).toBeCloseTo(0.3);
+  // 六个碎面被豁免，未归类只剩一个 100 mm² 的大面。
+  expect(blocked.coverage.microFaceIds).toHaveLength(6);
+  expect(blocked.coverage.unresolvedFaceIds).toEqual(['BIG3']);
+  expect(blocked.validation.blockingIssues.map(row => row.code)).toContain('LOW_FACE_COVERAGE');
+
+  const full = [feature('all', geometry.map(row => row.id))];
+  const passing = snapshot({ ...base, geometry, features: full }, { revision: 0, features: full });
+  expect(passing.coverage.coveredRatio).toBeCloseTo(1);
+  expect(passing.coverage.microFaceIds).toEqual([]);
+  expect(passing.validation.blockingIssues.map(row => row.code)).not.toContain('LOW_FACE_COVERAGE');
+});

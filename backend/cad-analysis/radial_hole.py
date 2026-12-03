@@ -99,8 +99,18 @@ def recognize_radial_holes(features, profile, definition, *, skipped, find_floor
     first = min(row["from_mm"] for row in cylinders)
     last = max(row["to_mm"] for row in cylinders)
     results = []
+    # hole_candidate 是"内外难判、或与另一孔相交"的圆柱腔。径向孔的两条硬判据
+    # （孔轴穿过主轴、开口落在主轮廓轴向区间内）已经足以把它定为横向孔，
+    # 只是孔型（通孔/盲孔/沉孔）仍需图纸核对，所以照常输出并在 note 里标注。
+    candidate_types = {geometry_type}
+    if geometry_type == "through_hole":
+        candidate_types.add("hole_candidate")
     for candidate in features:
-        if candidate["type"] != geometry_type:
+        if candidate["type"] not in candidate_types:
+            continue
+        # 与另一圆柱孔相交的腔由"相交油孔/孔组"专门规则处理，
+        # 否则同一批面会被普通横孔和相交孔重复认领（P05 样件就是这样多出一条）。
+        if "相交" in (candidate.get("note") or ""):
             continue
         params = candidate["parameters"]
         hole_axis = Vector(*params["axis"])
@@ -132,8 +142,13 @@ def recognize_radial_holes(features, profile, definition, *, skipped, find_floor
         if failed:
             skipped.append({**info, "decision": "threshold", "failed": failed})
             continue
+        if candidate["type"] == "hole_candidate":
+            note = "孔壁与相邻圆柱面相交或内外难判，按横向孔认领，孔型待图纸核对。"
+        elif find_floor:
+            note = "孔壁与封闭平底沿完整圆边相接，孔轴通过零件主轴。"
+        else:
+            note = "孔壁来自已判定贯通的内圆柱面，孔轴通过零件主轴。"
         results.append({**info, "type": manufacturing_type, "faceIds": sorted({face for group in roles.values() for face in group}),
                         "source": "geometry", "status": "pending", "requirements": candidate["requirements"],
-                        "note": ("孔壁与封闭平底沿完整圆边相接，孔轴通过零件主轴。" if find_floor
-                                 else "孔壁来自已判定贯通的内圆柱面，孔轴通过零件主轴。")})
+                        "note": note})
     return results
