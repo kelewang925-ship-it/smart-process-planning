@@ -88,14 +88,19 @@ def simple_shaft_holes(g, matches, kind, definition, *, skipped):
     assigned = {face for row in matches for face in row["faceIds"]}
     rows = []
     for candidate in g.features:
-        if candidate["type"] not in ("through_hole", "blind_hole") or assigned.intersection(candidate["faceIds"]):
+        # hole_candidate 表示孔壁与相邻圆柱相交、或内外难判；下面的判据（孔轴角度、
+        # 偏置量、邻面是否都落在外部开口上）本身就是比"类型标签"更强的证据，
+        # 不该因为标签待定就把整条孔丢掉。按贯通孔处理，孔型仍留待图纸核对。
+        if (candidate["type"] not in ("through_hole", "blind_hole", "hole_candidate")
+                or assigned.intersection(candidate["faceIds"])
+                or "相交" in (candidate.get("note") or "")):
             continue
         params = candidate["parameters"]
         hole_axis = g.Vector(*params["axis"])
         delta = g.Vector(*params["centerMm"]) - g.origin
         cross = g.axis.cross(hole_axis)
         angle = math.degrees(math.atan2(cross.Length, abs(g.axis.dot(hole_axis))))
-        through = candidate["type"] == "through_hole"
+        through = candidate["type"] in ("through_hole", "hole_candidate")
         floor = None if through else g.floor(candidate)
         if not through and not floor:
             continue
