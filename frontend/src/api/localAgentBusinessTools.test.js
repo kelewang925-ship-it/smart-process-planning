@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { createLocalAgentRoutes } from './localAgentRoutes.js';
 import { catalogRequest } from './localCatalog.js';
 import { localIdentity } from './localAccounts.js';
+import { defaultRoles } from './permissions.js';
 
 const jobId = '00000000-0000-4000-8000-000000000001';
 const connectionKey = 'test-platform';
@@ -135,4 +136,24 @@ it('rejects an ownership field smuggled into tool validation', async () => {
   expect(run.promptAt(1)).toContain('INVALID_INTAKE_FIELDS');
   expect(draft.ownerId).toBe('U-01');
   expect(db.knowledge).toHaveLength(2);
+});
+
+it('sends an internal current-library permission summary and refreshes it between tool rounds', async () => {
+  const db = fixture();
+  const run = harness(db, null, () => {
+    db.settings.roles = defaultRoles.map(role => role.key === 'planner'
+      ? { ...role, actions: role.actions.filter(action => action !== 'knowledge.write') } : role);
+    return { skill: 'library-navigation', tool: 'check_operation_permission', args: { operation: 'create' } };
+  }, { answer: '当前可以查询条目。' });
+  const response = await run.post('/catalog/knowledge/assistant', {
+    question: '能新增记录吗？', allowedActions: ['settings.write', 'rule.write'],
+  });
+  expect(run.promptAt(0)).toContain('内部权限上下文');
+  expect(run.promptAt(0)).toContain('生成新增草稿');
+  expect(run.promptAt(1)).toContain('页面可用操作：查看');
+  expect(run.promptAt(1)).not.toContain('生成新增草稿');
+  expect(run.promptAt(1)).toContain('FORBIDDEN');
+  expect(run.promptAt(1)).not.toContain('settings.write');
+  expect(response).not.toHaveProperty('permissionSummary');
+  expect(JSON.stringify(db['agent-tool-audit'])).not.toContain('内部权限上下文');
 });

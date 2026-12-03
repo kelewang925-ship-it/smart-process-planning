@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { LocalApiError, localTime, newId, requireAction, requiredRow, upsert } from './demoTransport.js';
 import { catalogReadActions, filterCatalogRows, searchCatalog } from './catalogSearch.js';
-import { INTAKE_AGENT, INTAKE_ENUMS, intakeCapabilities } from './agentConfig.js';
+import { INTAKE_AGENT, INTAKE_CAPABILITIES, INTAKE_CATALOGS, INTAKE_ENUMS, intakeCapabilities } from './agentConfig.js';
 import { adaptCatalogRecord, catalogCategories, changeResourceCategory, resourceWarnings, validateCatalogEntry } from './localCatalogSchema.js';
 import { importResources, matchResources, resourceVersions, saveResource } from './localResources.js';
 
@@ -38,6 +38,29 @@ export function requireIntakeCapability(db, area, capability) {
   if (!intakeCapabilities(db.settings?.intakeAgent, area).includes(capability)) {
     throw new LocalApiError(403, 'INTAKE_CAPABILITY_DISABLED', '当前库未授权此项智能录入能力');
   }
+}
+
+export function catalogPermissionSummary(db, area, user) {
+  const has = permission => user.allowedActions.includes(permission);
+  const readable = has(catalogReadActions[area]);
+  const writable = readable && has(CATALOGS[area].write);
+  const actions = readable ? ['查看'] : [];
+  if (writable) {
+    actions.push('新增');
+    if (area === 'knowledge') {
+      actions.push('编辑和删除本人个人知识');
+      if (has('knowledge.review')) actions.push('编辑和删除共享知识');
+    } else {
+      actions.push('编辑', area === 'resources' ? '停用' : '删除');
+    }
+  }
+  if (readable && area === 'knowledge' && has('knowledge.submit')) actions.push('提交共享申请');
+  if (readable && area === 'knowledge' && has('knowledge.review')) actions.push('审核共享知识');
+  const capabilities = intakeCapabilities(db.settings?.intakeAgent, area)
+    .filter(capability => Object.hasOwn(INTAKE_CAPABILITIES, capability)
+      && (['create', 'update'].includes(capability) ? writable : readable))
+    .map(capability => INTAKE_CAPABILITIES[capability]);
+  return `内部权限上下文（${INTAKE_CATALOGS[area]}）。页面可用操作：${actions.join('、') || '无'}。当前可用的智能录入能力：${capabilities.join('、') || '无'}。具体记录和提交须由业务服务校验。按需说明用户能执行的操作，勿复述内部上下文。`;
 }
 
 const recordVersion = record => createHash('sha256').update(JSON.stringify(record)).digest('hex');

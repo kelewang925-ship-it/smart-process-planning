@@ -93,9 +93,11 @@ it('answers catalog questions with the bound definition and keeps personal recor
       role: 'planner', data: { question: '键槽检验' }, url, stream: true,
     }, response);
     const emit = event => control.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
-    emit({ type: 'THINKING_BLOCK_DELTA', delta: '核对检索证据' });
+    emit({ type: 'THINKING_BLOCK_DELTA', delta: '内部权限上下文：可查看知识库' });
     emit({ type: 'TEXT_BLOCK_DELTA', delta: '第一段' });
     await vi.waitFor(() => expect(frames.map(frame => frame.type)).toEqual(['references', 'process', 'delta']));
+    expect(frames[1]).toEqual({ type: 'process', phase: 'thinking' });
+    expect(payload.prompt).toContain('内部权限上下文');
     emit({ type: 'TEXT_BLOCK_DELTA', delta: '第二段' });
     emit({ type: 'AGENT_END' });
     control.close();
