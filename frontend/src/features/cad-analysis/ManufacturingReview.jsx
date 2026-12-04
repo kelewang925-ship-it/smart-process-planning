@@ -25,6 +25,9 @@ const thresholdReasons = {
   axisAngle: parameters => `孔轴与主轴夹角 ${parameters.axisAngleDeg.toFixed(2)}°，超出垂直容差`,
 };
 const name = row => row.customDefinition ? row.name : isPartFeature(row) && row.type === 'groove' ? '凹槽' : row.definition?.name ?? featureSchema(row)?.name ?? '加工特征';
+const parameterSummary = row => row.parameters?.designation || featureSchema(row)?.outputs
+  .filter(field => typeof row.parameters?.[field.key] === 'number').slice(0, 2)
+  .map(field => [field.label, Number(row.parameters[field.key].toFixed(4)), field.unit].join(' ')).join(' · ') || '—';
 const emptyPlan = {
   unknown: ['作业未记录加工特征识别条件', '重新解析将使用加工特征库里的当前设置。'],
   disabled: ['本次作业停用了加工特征识别', '可在加工特征库启用识别，再重新解析当前模型。'],
@@ -37,9 +40,7 @@ function commonColumns() {
     { title: '定义或来源', key: 'definition', render: (_, row) => isPartFeature(row)
       ? <Tag color="purple">{row.customDefinition ? '助手自定义 · 当前零件' : '解析助手添加 · 当前零件'}</Tag> : row.definition?.code ?? '人工录入' },
     { title: '角色覆盖', key: 'coverage', render: (_, row) => isPartFeature(row) ? '—' : roleCoverage(row) },
-    { title: '主要参数', key: 'parameters', render: (_, row) => featureSchema(row)?.outputs
-      .filter(field => typeof row.parameters?.[field.key] === 'number').slice(0, 2)
-      .map(field => [field.label, Number(row.parameters[field.key].toFixed(4)), field.unit].join(' ')).join(' · ') || '—' },
+    { title: '主要参数', key: 'parameters', render: (_, row) => parameterSummary(row) },
   ];
 }
 
@@ -72,6 +73,29 @@ export function ManufacturingTable({ features, selected, recognitionState, candi
         {candidateCount ? <Button size="small" onClick={onPlan}>选择候选</Button> : <Link to="/feature-library">查看加工特征库</Link>}
       </Empty>}
   </>;
+}
+
+const roundKinds = { torus: '圆环过渡', cylinder: '圆柱圆角', sphere: '球面转角', bspline: '样条过渡' };
+
+export function RoundTransitionsTable({ rounds, features, onLocate, onFeature }) {
+  const byId = new Map(features.map(feature => [feature.id, feature]));
+  const columns = [
+    { title: '过渡圆角', key: 'kind', render: (_, row) => <>{roundKinds[row.kind]} <code>{row.id}</code></> },
+    { title: '半径', key: 'radius', render: (_, row) => row.radiusMm == null ? '待核对' : `R${Number(row.radiusMm.toFixed(4))} mm` },
+    { title: '加工归属', key: 'ownership', render: (_, row) => {
+      const owners = row.ownerFeatureIds.map(id => byId.get(id))
+        .filter(feature => feature?.status !== 'rejected' && feature?.faceIds.some(id => row.faceIds.includes(id)));
+      if (!owners.length) return row.status === 'candidate' ? <Tag color="orange">过渡候选</Tag> : '待归属';
+      return <Space wrap size={4}>{owners.map(feature => <Button key={feature.id} type="link" size="small"
+        onClick={() => onFeature(feature.id, true)}>{name(feature)} · {feature.id}</Button>)}</Space>;
+    } },
+    { title: '原始几何面', key: 'faces', render: (_, row) => <Space wrap size={4}>
+      {row.faceIds.length > 1 && <Button size="small" onClick={() => onLocate(row.faceIds)}>定位整组</Button>}
+      {row.faceIds.map(id => <Button key={id} size="small" onClick={() => onLocate([id])}>{id}</Button>)}
+    </Space> },
+  ];
+  return <Table dataSource={rounds} columns={columns} rowKey="id" size="small" scroll={{ x: 650 }}
+    pagination={{ pageSize: 10 }} locale={{ emptyText: '本次解析没有匹配的过渡圆角' }} />;
 }
 
 export function GenerationPlan({ candidates, skipped, diagnosticsRecorded, currentIds, definitions, recognitionState, fileName, faceCount, geometryCount, busy,

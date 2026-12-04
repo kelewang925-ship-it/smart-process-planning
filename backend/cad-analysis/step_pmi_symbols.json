@@ -1,0 +1,502 @@
+{
+  "schemaVersion": 1,
+  "revision": "vpmi4",
+  "symbols": [
+    {
+      "symbolId": "GDT_STRAIGHTNESS",
+      "name": "直线度",
+      "geometry": "line",
+      "enabled": false,
+      "status": "draft",
+      "contexts": [
+        "tolerance_type_cell"
+      ],
+      "semanticCandidates": [],
+      "standardRefs": [],
+      "positiveSampleRefs": [],
+      "negativeSampleRefs": [],
+      "confusableSymbols": [],
+      "shapeDescription": "公差类型格内有一条独立直线，需与框线、尺寸引线及线轮廓弧区分。"
+    },
+    {
+      "symbolId": "GDT_FLATNESS",
+      "name": "平面度",
+      "geometry": "parallelogram",
+      "enabled": true,
+      "status": "sample_calibrated",
+      "contexts": [
+        "tolerance_type_cell"
+      ],
+      "semanticCandidates": [
+        "Flatness"
+      ],
+      "standardRefs": [],
+      "positiveSampleRefs": [
+        "NIST STC AP242 e3 XDE 0:1:4:40",
+        "NIST STC AP242 e3 XDE 0:1:4:41"
+      ],
+      "negativeSampleRefs": [
+        "synthetic rectangle",
+        "synthetic crossed ring"
+      ],
+      "confusableSymbols": [
+        "rectangle",
+        "crossed ring"
+      ],
+      "shapeDescription": "四边闭合，两组对边近似平行且等长，相邻边斜交。直角矩形需排除。"
+    },
+    {
+      "symbolId": "GDT_CIRCULARITY",
+      "name": "圆度",
+      "geometry": "single_ring",
+      "enabled": false,
+      "status": "draft",
+      "contexts": [
+        "tolerance_type_cell"
+      ],
+      "semanticCandidates": [],
+      "standardRefs": [],
+      "positiveSampleRefs": [],
+      "negativeSampleRefs": [],
+      "confusableSymbols": [],
+      "shapeDescription": "公差类型格内有一个近闭合圆形，需与带十字、斜线和双环的轮廓区分。"
+    },
+    {
+      "symbolId": "GDT_CYLINDRICITY",
+      "name": "圆柱度",
+      "geometry": "ring_with_parallel_lines",
+      "enabled": false,
+      "status": "draft",
+      "contexts": [
+        "tolerance_type_cell"
+      ],
+      "semanticCandidates": [],
+      "standardRefs": [],
+      "positiveSampleRefs": [],
+      "negativeSampleRefs": [],
+      "confusableSymbols": [],
+      "shapeDescription": "圆形轮廓两侧各有一条近似平行的直线，需核对直线与圆的相对位置。"
+    },
+    {
+      "symbolId": "GDT_LINE_PROFILE",
+      "name": "线轮廓度",
+      "geometry": "arc",
+      "enabled": false,
+      "status": "draft",
+      "contexts": [
+        "tolerance_type_cell"
+      ],
+      "semanticCandidates": [],
+      "standardRefs": [],
+      "positiveSampleRefs": [],
+      "negativeSampleRefs": [],
+      "confusableSymbols": [],
+      "shapeDescription": "公差类型格内有一条开放弧线，需核对下方是否连接底线。"
+    },
+    {
+      "symbolId": "GDT_SURFACE_PROFILE",
+      "name": "面轮廓度",
+      "geometry": "arc_with_baseline",
+      "enabled": true,
+      "status": "sample_calibrated",
+      "contexts": [
+        "tolerance_type_cell"
+      ],
+      "semanticCandidates": [
+        "ProfileOfSurface"
+      ],
+      "standardRefs": [],
+      "positiveSampleRefs": [
+        "NIST STC AP242 e3 XDE 0:1:4:36",
+        "NIST STC AP242 e3 XDE 0:1:4:48"
+      ],
+      "negativeSampleRefs": [
+        "synthetic detached arc",
+        "synthetic rectangle"
+      ],
+      "confusableSymbols": [
+        "detached arc",
+        "rectangle"
+      ],
+      "shapeDescription": "弧形轮廓与一条横向底线闭合，弧位于底线同侧。分离圆弧及三角形需排除。"
+    },
+    {
+      "symbolId": "GDT_PARALLELISM",
+      "name": "平行度",
+      "geometry": "parallel_lines",
+      "enabled": true,
+      "status": "sample_calibrated",
+      "contexts": [
+        "tolerance_type_cell"
+      ],
+      "semanticCandidates": [
+        "Parallelism"
+      ],
+      "standardRefs": [],
+      "positiveSampleRefs": [
+        "E008-4211-121 PMI:#16451"
+      ],
+      "negativeSampleRefs": [
+        "synthetic: staggered strokes",
+        "synthetic: perpendicular pair",
+        "synthetic: three equal bars"
+      ],
+      "confusableSymbols": [
+        "staggered strokes",
+        "perpendicular pair",
+        "three equal bars"
+      ],
+      "shapeDescription": "两条近似平行且等长的斜线，沿线方向位置相近。错位斜线需排除。"
+    },
+    {
+      "symbolId": "GDT_PERPENDICULARITY",
+      "name": "垂直度",
+      "geometry": "perpendicular_lines",
+      "enabled": true,
+      "status": "sample_calibrated",
+      "contexts": [
+        "tolerance_type_cell"
+      ],
+      "semanticCandidates": [
+        "Perpendicularity"
+      ],
+      "standardRefs": [],
+      "positiveSampleRefs": [
+        "D002_1-3001B PMI:#2421",
+        "A119Z-0009 PMI:#60452",
+        "E008-4211-121 PMI:#13771"
+      ],
+      "negativeSampleRefs": [
+        "synthetic: cross",
+        "synthetic: corner",
+        "synthetic: parallel pair"
+      ],
+      "confusableSymbols": [
+        "cross",
+        "corner",
+        "parallel pair"
+      ],
+      "shapeDescription": "两线近似正交，竖线端点接在横线中部，构成丁字结构。十字与端点相交的角线需排除。"
+    },
+    {
+      "symbolId": "GDT_ANGULARITY",
+      "name": "倾斜度",
+      "geometry": "angular_lines",
+      "enabled": false,
+      "status": "draft",
+      "contexts": [
+        "tolerance_type_cell"
+      ],
+      "semanticCandidates": [],
+      "standardRefs": [],
+      "positiveSampleRefs": [],
+      "negativeSampleRefs": [],
+      "confusableSymbols": [],
+      "shapeDescription": "两条直线在端点相接形成锐角，需与垂直角线及轮廓符号区分。"
+    },
+    {
+      "symbolId": "GDT_POSITION",
+      "name": "位置度",
+      "geometry": "ring_cross",
+      "enabled": true,
+      "status": "sample_calibrated",
+      "contexts": [
+        "tolerance_type_cell"
+      ],
+      "semanticCandidates": [
+        "Position"
+      ],
+      "standardRefs": [],
+      "positiveSampleRefs": [
+        "NIST STC AP242 e3 XDE 0:1:4:28",
+        "NIST STC AP242 e3 XDE 0:1:4:32"
+      ],
+      "negativeSampleRefs": [
+        "synthetic plain ring",
+        "synthetic diameter slash"
+      ],
+      "confusableSymbols": [
+        "plain ring",
+        "diameter slash"
+      ],
+      "shapeDescription": "闭合圆形轮廓叠加经过中心的两条正交线，横竖线均伸出轮廓。"
+    },
+    {
+      "symbolId": "GDT_CONCENTRIC_RINGS",
+      "name": "同心圆图形",
+      "geometry": "nested_rings",
+      "enabled": true,
+      "status": "sample_calibrated",
+      "contexts": [
+        "tolerance_type_cell"
+      ],
+      "semanticCandidates": [
+        "Concentricity",
+        "Coaxiality"
+      ],
+      "standardRefs": [],
+      "positiveSampleRefs": [
+        "A092-0003 PMI:#33997"
+      ],
+      "negativeSampleRefs": [
+        "synthetic circle/double-circle/crossed-circle/leader controls"
+      ],
+      "confusableSymbols": [
+        "CHAR_0",
+        "LEADER_ARROW",
+        "GDT_POSITION",
+        "GDT_CIRCULARITY"
+      ],
+      "shapeDescription": "公差类型格内有两个大小不同、圆心近重合的闭合圆形轮廓，小圆位于大圆内部。具体语义结合源类别、适用标准和被测要素核对。",
+      "recognitionParameters": {
+        "minInnerRadiusRatio": 0.25,
+        "maxInnerRadiusRatio": 0.8,
+        "maxCenterOffsetRatio": 0.1
+      }
+    },
+    {
+      "symbolId": "GDT_SYMMETRY",
+      "name": "对称度",
+      "geometry": "three_parallel_lines",
+      "enabled": true,
+      "status": "sample_calibrated",
+      "contexts": [
+        "tolerance_type_cell"
+      ],
+      "semanticCandidates": [
+        "Symmetry"
+      ],
+      "standardRefs": [],
+      "positiveSampleRefs": [
+        "E008-4211-121 PMI:#16594",
+        "A095-0007 PMI:#15110"
+      ],
+      "negativeSampleRefs": [
+        "synthetic: three equal bars",
+        "synthetic: parallel pair",
+        "synthetic: off-center bars"
+      ],
+      "confusableSymbols": [
+        "three equal bars",
+        "parallel pair",
+        "off-center bars"
+      ],
+      "shapeDescription": "三条近似平行的横线，中间较长，两侧短线近等长并与中线对齐。"
+    },
+    {
+      "symbolId": "GDT_CIRCULAR_RUNOUT",
+      "name": "圆跳动",
+      "geometry": "single_arrow",
+      "enabled": true,
+      "status": "sample_calibrated",
+      "contexts": [
+        "tolerance_type_cell"
+      ],
+      "semanticCandidates": [
+        "CircularRunout"
+      ],
+      "standardRefs": [],
+      "positiveSampleRefs": [
+        "A092-0003 PMI:#35785"
+      ],
+      "negativeSampleRefs": [
+        "synthetic circle/double-circle/crossed-circle/leader controls"
+      ],
+      "confusableSymbols": [
+        "CHAR_0",
+        "LEADER_ARROW",
+        "GDT_POSITION",
+        "GDT_CIRCULARITY"
+      ],
+      "shapeDescription": "公差类型格内有一根斜箭杆，两条短翼在同一尖端汇合，分居箭杆两侧。需与框外引线和全跳动区分。",
+      "recognitionParameters": {
+        "minShaftCellRatio": 0.48,
+        "maxTipGapRatio": 0.025,
+        "minWingShaftRatio": 0.22,
+        "maxWingShaftRatio": 0.65
+      }
+    },
+    {
+      "symbolId": "GDT_TOTAL_RUNOUT",
+      "name": "全跳动",
+      "geometry": "double_arrow",
+      "enabled": false,
+      "status": "draft",
+      "contexts": [
+        "tolerance_type_cell"
+      ],
+      "semanticCandidates": [],
+      "standardRefs": [],
+      "positiveSampleRefs": [],
+      "negativeSampleRefs": [],
+      "confusableSymbols": [],
+      "shapeDescription": "公差类型格内为双箭头结构，需核对箭杆方向及两个可分辨的箭头。"
+    },
+    {
+      "symbolId": "DIAMETER",
+      "name": "直径",
+      "geometry": "slashed_ring",
+      "enabled": true,
+      "status": "sample_calibrated",
+      "contexts": [
+        "tolerance_value_cell"
+      ],
+      "semanticCandidates": [
+        "diametrical"
+      ],
+      "standardRefs": [],
+      "positiveSampleRefs": [
+        "A092-0003 PMI:#33997"
+      ],
+      "negativeSampleRefs": [
+        "synthetic circle/double-circle/crossed-circle/leader controls"
+      ],
+      "confusableSymbols": [
+        "CHAR_0",
+        "LEADER_ARROW",
+        "GDT_POSITION",
+        "GDT_CIRCULARITY"
+      ],
+      "shapeDescription": "公差数值格前端有一个近闭合圆和一条穿过圆心附近的斜线，需与普通零字形区分。",
+      "recognitionParameters": {
+        "minSlashRadiusRatio": 1.9,
+        "maxSlashRadiusRatio": 3.5,
+        "maxSlashCenterOffsetRatio": 0.18
+      }
+    },
+    {
+      "symbolId": "RADIUS",
+      "name": "半径",
+      "geometry": "radius_letter",
+      "enabled": false,
+      "status": "draft",
+      "contexts": [
+        "draft"
+      ],
+      "semanticCandidates": [],
+      "standardRefs": [],
+      "positiveSampleRefs": [],
+      "negativeSampleRefs": [],
+      "confusableSymbols": [],
+      "shapeDescription": "尺寸数值前有字母 R，需结合尺寸语法及源类别区分普通文字。"
+    },
+    {
+      "symbolId": "DATUM",
+      "name": "基准",
+      "geometry": "datum_frame",
+      "enabled": true,
+      "status": "sample_calibrated",
+      "contexts": [
+        "datum"
+      ],
+      "semanticCandidates": [
+        "DatumFrame"
+      ],
+      "standardRefs": [],
+      "positiveSampleRefs": [
+        "A066Z-107 PMI:#3528",
+        "D002_1-3001B PMI:#1713",
+        "E008-4211-121 PMI:#14470"
+      ],
+      "negativeSampleRefs": [
+        "synthetic empty square",
+        "synthetic two-cell frame"
+      ],
+      "confusableSymbols": [
+        "empty square",
+        "two-cell frame"
+      ],
+      "shapeDescription": "独立基准标注含近方形闭合框和框内字母。字母与所指几何分别核对。"
+    },
+    {
+      "symbolId": "MATERIAL_MODIFIER",
+      "name": "公差修饰符",
+      "geometry": "circled_letter",
+      "enabled": false,
+      "status": "draft",
+      "contexts": [
+        "draft"
+      ],
+      "semanticCandidates": [],
+      "standardRefs": [],
+      "positiveSampleRefs": [],
+      "negativeSampleRefs": [],
+      "confusableSymbols": [],
+      "shapeDescription": "圈内有字母或其他修饰字形。需结合字母、单元格位置和适用标准解释。"
+    },
+    {
+      "symbolId": "ROUGHNESS_BASIC",
+      "name": "粗糙度基本符号",
+      "description": "检测粗糙度符号共有的长短双支线。真实样件的双支线均包含在带横线变体中。命中只表示字形证据，粗糙度参数和单位仍待核对。",
+      "geometry": "texture_check",
+      "enabled": true,
+      "status": "sample_calibrated",
+      "contexts": [
+        "surface_texture"
+      ],
+      "semanticCandidates": [
+        "SurfaceTextureCheck"
+      ],
+      "standardRefs": [],
+      "positiveSampleRefs": [
+        "A092-0003 PMI:#14365",
+        "A092-0003 PMI:#15139",
+        "A066Z-107 PMI:#2109"
+      ],
+      "negativeSampleRefs": [
+        "synthetic equal-arm V",
+        "synthetic disconnected arms"
+      ],
+      "confusableSymbols": [
+        "equal-arm V",
+        "disconnected arms"
+      ],
+      "shapeDescription": "长短不等的两条斜支线在同一尖端相接。该双支线也是带横线变体的组成部分。"
+    },
+    {
+      "symbolId": "ROUGHNESS_REMOVAL",
+      "name": "材料去除",
+      "description": "检测横线从短支末端接到长支中段的字形。匹配作为待核对证据，适用标准与制造要求由业务审核确认。",
+      "geometry": "texture_bar",
+      "enabled": true,
+      "status": "sample_calibrated",
+      "contexts": [
+        "surface_texture"
+      ],
+      "semanticCandidates": [
+        "SurfaceTextureCrossbar"
+      ],
+      "standardRefs": [],
+      "positiveSampleRefs": [
+        "A092-0003 PMI:#15139",
+        "A066Z-107 PMI:#2109",
+        "D002_1-3001B PMI:#1572"
+      ],
+      "negativeSampleRefs": [
+        "synthetic detached bar",
+        "synthetic V without bar"
+      ],
+      "confusableSymbols": [
+        "detached bar",
+        "V without bar"
+      ],
+      "shapeDescription": "横线从短支末端连接到长支中段。脱开的横线需排除。"
+    },
+    {
+      "symbolId": "ROUGHNESS_NO_REMOVAL",
+      "name": "禁止去除材料",
+      "geometry": "texture_circle",
+      "enabled": false,
+      "status": "draft",
+      "contexts": [
+        "draft"
+      ],
+      "semanticCandidates": [],
+      "standardRefs": [],
+      "positiveSampleRefs": [],
+      "negativeSampleRefs": [],
+      "confusableSymbols": [],
+      "shapeDescription": "双斜支线的夹角处附有圆形，需核对附圈与两支及邻近数值的位置。"
+    }
+  ]
+}

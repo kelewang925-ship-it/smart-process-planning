@@ -2,6 +2,70 @@
 
 `frontend/` 当前注册 16 个业务路由，其中 13 个配置了侧边栏入口。「工艺编制工作台」入口会打开可访问的任务，工作流编排和智能体配置从各自的上级页面进入。Java 后端提供 DEV-01 的工程底座和模拟身份、演示写入及 AI 接口，演示接口仅在 `dev`、`test` profile 注册。后端现有接口契约为 `backend/src/main/resources/openapi.yaml`，运行后可访问 `/api/v1/openapi.yaml`。
 
+## 本地运行快速开始（Windows）
+
+本地样例模式由前端 Vite 服务提供页面和本地业务接口，不需要启动 Java 或 MySQL。三维解析需要 Python 环境；连接真实智能体还需要单独启动 33000 代理并配置令牌。以下命令在 PowerShell 中执行，除特别说明外，路径均相对于本项目根目录。
+
+### 1. 准备三维解析环境
+
+安装 Python 3.12 和 Node.js 20。首次运行时，在项目根目录创建 Python 环境并安装 CAD 依赖：
+
+```powershell
+py -3.12 -m venv .venv-cad
+.\.venv-cad\Scripts\python.exe -m pip install -r backend/cad-analysis/requirements.txt
+```
+
+Python 解析程序由前端服务在提交解析作业时启动，无须另开常驻 Python 服务。STEP/STP 可直接解析；CATPart 还需要已授权的 CATIA 会话或独立转换器，见[三维模型解析配置](docs/technical/CAD-standalone-analysis.md)。
+
+### 2. 配置并启动前端
+
+首次运行时复制配置模板；如果 `.env.local` 已存在，请直接编辑，不要覆盖已有配置：
+
+```powershell
+cd frontend
+Copy-Item .env.example .env.local
+npm ci
+```
+
+在 `frontend/.env.local` 中设置本地模式和 Python 路径，例如（路径按实际项目位置修改）：
+
+```dotenv
+VITE_DATA_SOURCE=local
+CAD_ANALYSIS_PYTHON=D:/projectCode/smart-process-planning/.venv-cad/Scripts/python.exe
+CAD_ANALYSIS_CATIA_ENABLED=false
+```
+
+在 `frontend/` 目录启动，并保持终端运行：
+
+```powershell
+npm run dev
+```
+
+访问 [http://127.0.0.1:5173/](http://127.0.0.1:5173/)；三维解析入口为「工艺编制 → 三维模型解析」。本地数据会写入 `frontend/src/api/data/`，解析作业保存在 `backend/target/cad-analysis/`。
+
+### 3. 启动 33000 智能体代理（需要智能体时）
+
+智能体平台的参考前端是独立项目，不在本仓库内。本机示例路径为 `D:/projectCode/starlinks-ai-app-ui`；其他环境请使用实际安装路径，并确保其 Vite 配置将 `/api/agent` 转发至可用的智能体平台。在另一个 PowerShell 终端启动：
+
+```powershell
+cd D:/projectCode/starlinks-ai-app-ui
+npm run dev -- --host 127.0.0.1
+```
+
+该参考项目使用 33000 端口；本机可通过 [http://127.0.0.1:33000/ui/ai-app](http://127.0.0.1:33000/ui/ai-app) 检查服务。然后在本项目的 `frontend/.env.local` 配置：
+
+```dotenv
+AGENT_DEV_BASE_URL=http://127.0.0.1:33000
+AGENT_DEV_PROXY_TARGET=http://ai-hub.xianxtw.cn
+AGENT_DEV_TOKEN=填写实际平台令牌
+```
+
+`AGENT_DEV_PROXY_TARGET` 应与「系统管理 → 接口连接」中填写的平台基础地址一致，示例地址仅适用于对应的本机代理配置。令牌从平台获取并仅保存在本地配置中，不要提交或发给他人。智能体配置还需绑定可用的平台连接和 `definitionId`；未绑定的工作流可按需设置 `AGENT_DEV_DEFINITION_ID`。配置变化后确认 Vite 已重启，必要时手动重启。详见[智能体使用文档](docs/智能工艺系统智能体使用文档.md)。
+
+### 4. Java 后端（可选）
+
+只有联调 Java 接口时才需启动 JDK 17、MySQL 8 和后端，并将前端切换到 `VITE_DATA_SOURCE=api`。数据库、账号和启动命令见下方「数据库与后端」。当前 Java 演示底座尚未实现全部本地业务及 CAD 接口，切换后应以实际后端能力为准。
+
 ## 数据库与后端
 
 目标基线为 JDK 17、Spring Boot 3.3.13、MySQL 8.0；实际验证版本以交付记录为准。准备独立 MySQL 数据库 `smart_process` 与测试库 `smart_process_test`，分别创建受限账号并授予相应库权限。也可用 Docker：`docker run --name smart-process-mysql -e MYSQL_ROOT_PASSWORD=<密码> -p 3306:3306 -d mysql:8.0`，随后连接 MySQL 创建两个库及账号。不要将真实密码提交到项目。

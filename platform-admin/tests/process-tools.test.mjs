@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { validManufacturingValue } from '../../frontend/src/api/cad/manufacturingValues.js';
 
 function execute(name, input) {
   const source = readFileSync(new URL(`../tools/process-tools/${name}.js`, import.meta.url), 'utf8');
@@ -75,4 +76,31 @@ test('PMI review keeps conflicts, missing values and unresolved bindings visible
   assert.deepEqual(response.items[0].issues, []);
   assert.deepEqual(response.items[1].issues, ['CONFLICT', 'NEEDS_CONFIRMATION', 'UNRESOLVED_SCOPE', 'VALUE_MISSING']);
   assert.deepEqual(response.items[2].issues, []);
+});
+
+test('PMI reference audit distinguishes direct face evidence from edge candidates and missing topology', () => {
+  const result = execute('smart_process_pmi_reference_audit', { jobId: 'J1', revision: 2, availableFaceIds: ['F1', 'F2'], annotations: [
+    { annotationId: 'PMI:#1', references: [
+      { mappingStatus: 'exact', geometryType: 'face', faceIds: ['F1', 'F9'] },
+      { mappingStatus: 'exact', geometryType: 'edge', faceIds: ['F2'] },
+    ] },
+    { annotationId: 'PMI:#2' },
+  ] });
+  assert.deepEqual(result.items[0].exactFaceIds, ['F1']);
+  assert.deepEqual(result.items[0].candidateFaceIds, ['F2']);
+  assert.deepEqual(result.items[0].missingFaceIds, ['F9']);
+  assert.deepEqual(result.items[1].issues, ['REFERENCES_MISSING']);
+});
+
+test('PMI candidate validation respects existing value rules and preserves the need to review OCR', () => {
+  const check = (kind, normalizedValue, recognitionMethod = 'OCR') => execute('smart_process_pmi_candidate_validate', {
+    jobId: 'J1', revision: 2, annotationId: 'PMI:#5', recognitionMethod, evidenceRefs: ['asset:crop-1'], kind, normalizedValue,
+  });
+  const dimension = { dimensionType: 'diameter', nominalValue: 40, lowerDeviation: -0.01, upperDeviation: 0, unit: 'mm' };
+  assert.equal(check('dimensional_size', dimension).valid, validManufacturingValue('dimensional_size', dimension));
+  assert.deepEqual(check('dimensional_size', dimension).reviewReasons, ['RECOGNITION_CANDIDATE']);
+  const roughness = { parameter: 'Ra', value: 0.8, unit: 'mm' };
+  assert.equal(check('surface_roughness', roughness).valid, validManufacturingValue('surface_roughness', roughness));
+  assert.equal(check('geometric_tolerance', { toleranceType: 'position', value: 0.02, unit: 'mm', datumReferences: [] }, 'STEP_NATIVE').valid, true);
+  assert.deepEqual(check('thread', { designation: 'M8' }).issues, ['UNSUPPORTED_KIND']);
 });

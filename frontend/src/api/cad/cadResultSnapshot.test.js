@@ -56,6 +56,23 @@ test('rejects incomplete mandatory confirmation and inconsistent feature binding
     .toMatchObject({ confirmationStatus: 'pending', evidenceChanged: true, systemRequired: true });
 });
 
+test('keeps a source-bound vector frame in review and blocks direct adoption', () => {
+  const frame = { ...annotation, presentation: { ...annotation.presentation, sourceCategory: 'circular runout' } };
+  const candidate = { candidateId: 'frame:1', annotationId: frame.annotationId, sourceJobId: job.jobId,
+    stepSha256: 'digest', kind: 'geometric_tolerance', recognitionMethod: 'VECTOR_MATCH',
+    normalizedValue: { toleranceType: 'CircularRunout', value: 0.05, unit: 'mm', datumReferences: [{ label: 'A' }] },
+    issues: ['SOURCE_SYMBOL_CONFLICT'], adoptable: false, status: 'pending' };
+  const source = { ...result, pmi: { stepSha256: 'digest', annotations: [frame], manufacturingCandidates: [candidate] } };
+  const current = { revision: 0, features: [feature], ignored: [] };
+  const snapshot = buildCadSnapshot(job, source, current);
+  expect(snapshot.requirements[0]).toMatchObject({ required: true, conflict: true, status: 'pending' });
+  expect(releasedCadFacts(snapshot).requirements).toEqual([]);
+  expect(() => reviewManufacturingRequirement(source, current, user, {
+    requirementId: frame.annotationId, candidateId: candidate.candidateId, status: 'confirmed',
+    value: '圆跳动 0.05 mm A', reason: '核对依据', resolveConflict: true,
+  }, undefined, job.jobId)).toThrow(/人工核对/);
+});
+
 test('keeps derived recognition in the CAD snapshot and releases only independent manufacturing features', () => {
   const floor = { id: 'F2', type: 'internal_shoulder_or_floor', scope: 'derived', status: 'confirmed',
     faceIds: ['F1'], parameters: { parentFeatureId: feature.id } };
@@ -70,4 +87,15 @@ test('keeps derived recognition in the CAD snapshot and releases only independen
   const unreleased = releasedCadFacts({ ...snapshot, features: [{ ...feature, status: 'pending' }, floor], requirements: [requirement] });
   expect(unreleased.requirements).toEqual([]);
   expect(unreleased.pending).toEqual([{ id: requirement.id, name: requirement.name, required: true }]);
+});
+
+test('preserves round geometry in the snapshot and drops ownership excluded from manufacturing', () => {
+  const round = { id: 'F2', type: 'shaft_edge_fillet', faceIds: ['F1'], faceRoles: { transition: ['F1'] },
+    parameters: { radiusMm: 0.3 }, status: 'pending' };
+  const entries = [{ id: 'R001', kind: 'cylinder', faceIds: ['F1'], radiusMm: 0.3, ownerFeatureIds: ['F2'] }];
+  const source = { ...result, features: [round], roundTransitions: entries };
+  const snapshot = buildCadSnapshot(job, source, { revision: 0, features: [round], manufacturingIds: [] });
+  expect(snapshot.features).toEqual([]);
+  expect(snapshot.roundTransitions).toEqual([{ ...entries[0], ownerFeatureIds: [] }]);
+  expect(entries[0].ownerFeatureIds).toEqual(['F2']);
 });

@@ -9,6 +9,9 @@ import { createLocalCadPreview, maxCadBytes } from './cad/localCadPreview.js';
 import { createCatpartConverter } from './cad/catpartConverter.js';
 import { boundCadArchive } from './localTasks.js';
 import { createLocalCadAnalysis, createCadAssetVerifier } from './cad/localCadAnalysis.js';
+import { localIdentity } from './localAccounts.js';
+import { getPmiSymbolLibrary, savePmiSymbol } from './cad/pmiSymbolLibrary.js';
+import { createAgentGateway } from './agentGateway.js';
 
 const prefix = '/api/v1';
 const maxBytes = 8 * 1024 * 1024;
@@ -66,7 +69,9 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
     const convertCatpart = createCatpartConverter(cadOptions ?? {});
     const cad = createLocalCadPreview({ directory: resolve(server.config.root, '../backend/target/cad-preview'), store, convertCatpart });
     const directory = resolve(server.config.root, '../backend/target/cad-analysis');
-    const analysis = createLocalCadAnalysis({ directory, store, ...cadAnalysisOptions, pmiGateway: createPmiAgentGateway(options) });
+    const analysis = createLocalCadAnalysis({ directory, store, ...cadAnalysisOptions,
+      pmiGateway: createPmiAgentGateway(options),
+      pmiAgentGateway: cadAnalysisOptions?.pmiAgentDefinitionId ? createAgentGateway(options) : undefined });
     const verifyCadAssets = createCadAssetVerifier(directory);
     const agents = createLocalAgentRoutes(store, { ...options, verifyCadAssets }, analysis);
     server.middlewares.use(async (req, res, next) => {
@@ -85,6 +90,19 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
         const cadPath = /^\/tasks\/([^/]+)\/cad-preview(?:\/([\da-f-]{36})\/model)?$/.exec(url.pathname);
         const analysisPath = /^\/cad-analysis\/jobs(?:\/([^/]+)(?:\/(model|retry|review|snapshot|save-result))?)?$/.exec(url.pathname);
         const data = writable ? await readBody(req, url, method === 'POST' && ((cadPath && !cadPath[2]) || (analysisPath && !analysisPath[1]))) : undefined;
+        const symbolPath = /^\/admin\/pmi-symbols(?:\/([A-Z_0-9]+))?$/.exec(url.pathname);
+        if (symbolPath) {
+          const id = symbolPath[1];
+          if (!(method === 'GET' && !id || method === 'POST' && !id || method === 'PUT' && id)) {
+            throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '该符号接口不支持此请求方法。');
+          }
+          const payload = await store.transaction(db => {
+            const user = localIdentity(db, req.headers['x-demo-role']);
+            return method === 'GET' ? getPmiSymbolLibrary(db.settings, user) : savePmiSymbol(db.settings, user, id, data);
+          }, method !== 'GET');
+          json(res, 200, payload);
+          return;
+        }
         if (cadPath || analysisPath) {
           const payload = cadPath
             ? await cad({ taskId: decodeURIComponent(cadPath[1]), jobId: cadPath[2], role: req.headers['x-demo-role'], method, data })

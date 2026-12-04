@@ -64,6 +64,7 @@ export function RequirementDialog({ row, busy, onClose, onSave }) {
   const mode = Form.useWatch('valueMode', form) ?? 'text';
   const scope = Form.useWatch('scopeType', form);
   const candidates = (row.candidates ?? []).filter(candidate => candidate.kind === kind && candidate.evidenceStatus !== 'source_mismatch'
+    && candidate.adoptable !== false
     && validManufacturingValue(kind, candidate.normalizedValue));
   const roughness = kind === 'surface_roughness';
   function submit(values) {
@@ -88,6 +89,8 @@ export function RequirementDialog({ row, busy, onClose, onSave }) {
       {row.recognition.texts.map(({ text, source }) => <li key={`${source}:${text}`}>{text} · {source === 'ocr' ? '本地 OCR' : '源标注'}</li>)}
     </ul></details>}
     {row.sourceFeatureIds?.length > 0 && <p>源特征编号 {row.sourceFeatureIds.join('、')}</p>}
+    {(row.candidates ?? []).filter(candidate => candidate.layout && candidate.evidenceStatus === 'linked_to_job').map(candidate =>
+      <p key={candidate.candidateId}>矢量框格候选，待核字段见 STEP PMI 的标注详情。请核对原图后录入确认值。</p>)}
     <Form form={form} layout="vertical" initialValues={{ status: row.status, required: row.userRequired ?? false,
       value: row.value ?? row.enteredValue, reason: row.reason, canonicalKind: row.canonicalKind, valueMode: row.normalizedValue ? 'structured' : 'text',
       structured: row.normalizedValue && JSON.stringify(row.normalizedValue, null, 2),

@@ -158,6 +158,28 @@ def _thread_faces(geometry, annotation):
     return sorted(face_ids) if face_ids <= geometry.keys() else []
 
 
+def _annotation_spec(annotation):
+    labels = (annotation.get("semanticName"), (annotation.get("presentation") or {}).get("name"))
+    typed = annotation["annotationType"] == "thread" or any(
+        isinstance(label, str) and THREAD_PREFIX.fullmatch(label.strip()) for label in labels)
+    specs = [spec for label in labels if (spec := parse_thread_label(label, typed=typed))]
+    if not specs:
+        return None
+    specs.sort(key=lambda spec: len(spec[3]) + bool(spec[2]), reverse=True)
+    series, side, grade, parameters = specs[0]
+    for other_series, other_side, other_grade, other_parameters in specs[1:]:
+        if (other_series != series or (side and other_side and other_side != side)
+                or (grade and other_grade and other_grade != grade)
+                or any(parameters[key] != value for key, value in other_parameters.items()
+                       if key in parameters and key != "designation")):
+            return None
+        for key, value in other_parameters.items():
+            parameters.setdefault(key, value)
+        side = side or other_side
+        grade = grade or other_grade
+    return series, side, grade, parameters
+
+
 def thread_candidates(faces, annotations):
     _, geometry = face_index(faces)
     candidates = {}
@@ -166,17 +188,10 @@ def thread_candidates(faces, annotations):
     for annotation in annotations:
         if annotation.get("annotationType") not in {"graphic", "dimension", "thread"}:
             continue
-        labels = (annotation.get("semanticName"), (annotation.get("presentation") or {}).get("name"))
-        typed = annotation["annotationType"] == "thread" or any(
-            isinstance(label, str) and THREAD_PREFIX.fullmatch(label.strip()) for label in labels)
-        specs = [spec for label in labels if (spec := parse_thread_label(label, typed=typed))]
-        if not specs:
+        spec = _annotation_spec(annotation)
+        if not spec:
             continue
-        series, side_hint, grade, parameters = specs[0]
-        if any(other[:3] != specs[0][:3]
-               or any(value != parameters.get(key) for key, value in other[3].items() if key != "designation")
-               for other in specs[1:]):
-            continue
+        series, side_hint, grade, parameters = spec
         face_ids = _thread_faces(geometry, annotation)
         if not face_ids:
             continue

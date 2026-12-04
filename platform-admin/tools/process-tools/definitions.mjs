@@ -78,4 +78,25 @@ export const definitions = [
       }, ['id', 'status'])),
     }, ['jobId', 'revision', 'requirements']),
   },
+  {
+    name: 'smart_process_pmi_reference_audit',
+    description: '核对当前 CAD 修订已提供的原始 PMI 引用，区分精确面引用、候选面和缺失拓扑。',
+    parameters: object({
+      ...jobRevision, ...pagination, availableFaceIds: array(id, 2000),
+      annotations: array(object({
+        annotationId: id,
+        references: array(object({ mappingStatus: string(40), geometryType: string(40), faceIds }, ['mappingStatus']), 30),
+      }, ['annotationId'])),
+    }, ['jobId', 'revision', 'annotations']),
+  },
+  {
+    name: 'smart_process_pmi_candidate_validate',
+    description: '校验尺寸、形位公差、表面粗糙度或基准的制造语义候选结构，保留识别方法和证据，结果供审核。',
+    parameters: object({
+      ...jobRevision, annotationId: id, kind: string(48),
+      recognitionMethod: { type: 'string', enum: ['STEP_NATIVE', 'CATIA_FOLDER', 'SOURCE_TEXT', 'VECTOR_MATCH', 'OCR', 'VISION_ASSIST', 'MANUAL'] },
+      evidenceRefs: { ...array(string(), 20), minItems: 1 },
+      normalizedValue: { type: 'object', maxProperties: 40, additionalProperties: {} },
+    }, ['jobId', 'revision', 'annotationId', 'kind', 'recognitionMethod', 'evidenceRefs', 'normalizedValue']),
+  },
 ];

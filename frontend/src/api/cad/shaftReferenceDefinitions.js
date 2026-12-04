@@ -53,9 +53,9 @@ const shaftCatalogDefinitions = [
   }),
   referenceDefinition({
     specificationCode: 'H01', priority: 'P0', type: 'axial_through_hole', name: '轴向通孔',
-    geometry: '轴线平行A的内圆柱壁，两个外部开口经内部空腔连通。',
-    exclusions: '相交孔截断不等于通孔；同轴/偏心分属性；台阶孔为父级。',
-    roles: [['bore', 'cylinder', '内圆柱孔壁']],
+    geometry: '孔轴平行于零件主轴，两个外部开口经等径圆柱孔连通。可贯穿整根轴，也可只贯穿轴端法兰或轴肩处的局部厚度。',
+    exclusions: '多段直径变化的贯通结构归入轴向多段内孔。需要完整的开口边界和连通证据。',
+    roles: [['bore', 'cylinder', '内圆柱孔壁'], ['cones', 'cone', '孔口锥面', true]],
     outputs: [['diameterMm', '孔径'], ['axis', '孔轴方向', ''], ['openings', '外部开口数', '处', '外开口边界和空腔连通证据'], ['lengthMm', '孔长'], ['offsetMm', '孔轴偏心距']],
   }),
   referenceDefinition({
@@ -89,8 +89,8 @@ const shaftCatalogDefinitions = [
   }),
   referenceDefinition({
     specificationCode: 'H11', priority: 'P2', type: 'internal_thread', name: '内螺纹孔',
-    geometry: '明确螺纹 PMI/设计属性，或可测螺旋牙型几何。',
-    exclusions: '简化光孔不能推断螺距、旋向或等级；仅候选时不自动确认。',
+    geometry: '内螺纹分类参考。具体加工特征按牙型系列及内侧位置生成。',
+    exclusions: '简化光孔无法单独提供螺距、旋向或等级。',
     roles: [['thread', 'other', '内螺纹段']],
     outputs: [['nominalDiameterMm', '公称直径', 'mm', '经验证的牙型几何、图纸或 PMI'], ['pitchMm', '螺距', 'mm', '经验证的牙型几何、图纸或 PMI'], ['handedness', '旋向', '', '经验证的牙型几何、图纸或 PMI'], ['lengthMm', '有效长度', 'mm', '经验证的牙型几何、图纸或 PMI'], ['grade', '螺纹等级', '', '经验证的牙型几何、图纸或 PMI'], ['evidence', '证据来源', '', '经验证的牙型几何、图纸或 PMI']],
   }),
@@ -113,10 +113,13 @@ const shaftCatalogDefinitions = [
   }),
   referenceDefinition({
     specificationCode: 'M06', priority: 'P0', type: 'axial_open_slot', name: '轴向开口槽',
-    geometry: '平底和双侧壁沿主轴延伸，至少一端有外部开放边界。',
+    geometry: '槽底和双侧壁沿主轴延伸。支持平底开口槽，以及同轴圆弧底、两端开口并接回较大外圆的凹槽。',
     exclusions: '启用轴向键槽候选时，单端开口且另一端封闭的槽优先归入该候选。',
-    roles: [['walls', 'plane', '相对槽壁'], ['floor', 'plane', '槽底'], ['ends', 'plane', '封闭端壁', true, ['plane', 'cylinder']]],
-    outputs: [['widthMm', '槽宽'], ['depthMm', '槽深'], ['lengthMm', '槽长'], ['openings', '开口端', '', '外开口边界和空腔连通证据'],
+    roles: [['walls', 'plane', '相对槽壁'], ['floor', 'plane', '槽底', false, ['plane', 'cylinder']],
+      ['ends', 'plane', '封闭端壁', true, ['plane', 'cylinder']]],
+    outputs: [['widthMm', '槽宽'], ['mouthWidthMm', '槽口弦宽'], ['bottomWidthMm', '槽底弦宽'],
+      ['depthMm', '槽深'], ['lengthMm', '槽长'], ['floorKind', '槽底曲面', ''], ['bottomDiameterMm', '槽底直径'],
+      ['referenceDiameterMm', '参考外径'], ['openings', '开口端', '', '外开口边界和空腔连通证据'],
       ['startMm', '轴向起点'], ['endMm', '轴向终点'], ['endTypes', '两端形态', ''], ['direction', '槽方向', '']],
   }),
   referenceDefinition({
@@ -230,8 +233,8 @@ const shaftCatalogDefinitions = [
   }),
   referenceDefinition({
     specificationCode: 'T09', priority: 'P2', type: 'external_thread', name: '外螺纹',
-    geometry: '外圆表面关联明确螺纹标注或螺旋牙型。',
-    exclusions: '不依据圆柱直径猜测螺纹；无标注时仅几何候选。',
+    geometry: '外螺纹分类参考。具体加工特征按牙型系列及外侧位置生成。',
+    exclusions: '外圆直径需配合可定位的螺纹标注核对。',
     roles: [['thread', 'other', '外螺纹段']],
     outputs: [['nominalDiameterMm', '公称直径', 'mm', '经验证的牙型几何、图纸或 PMI'], ['pitchMm', '螺距', 'mm', '经验证的牙型几何、图纸或 PMI'], ['handedness', '旋向', '', '经验证的牙型几何、图纸或 PMI'], ['grade', '螺纹等级', '', '经验证的牙型几何、图纸或 PMI'], ['lengthMm', '有效长度', 'mm', '经验证的牙型几何、图纸或 PMI']],
   }),
@@ -359,7 +362,7 @@ const shaftCatalogDefinitions = [
 // 这些元数据随定义一起下发，特征库页面据此说明"这条特征靠什么算出来"。
 const automaticRules = {
   external_cone: ['shaft_catalog.external_cones', 'shared_edge', '识别两端沿完整同轴圆边直接或经相切圆角连接外圆的同轴外锥面，要求轴向长度大于半径变化，并排除已判定的倒角。'],
-  axial_through_hole: ['shaft_catalog.simple_shaft_holes', 'shared_edge', '识别直接连接轴两端平面的完整内圆柱通孔，包括同轴和偏心孔。需贯穿整个轴向跨度。'],
+  axial_through_hole: ['shaft_catalog.through_axial_bores', 'shared_edge', '核对端面或轴肩上的两个完整开口、可选的孔口锥面以及贯通空腔，计算同轴或偏心通孔的长度。'],
   inclined_hole: ['shaft_catalog.simple_shaft_holes', 'shared_edge', '支持独立圆柱通孔和平底盲孔。相交孔及接近平行或垂直的过渡角度保留给人工核对。'],
   internal_annular_groove: ['shaft_catalog.internal_annular_grooves', 'shared_edge', '识别同轴增径槽底、两道完整环形槽壁及两侧等径小孔。'],
   hollow_shaft: ['shaft_catalog.hollow_shaft', 'composite', '支持已识别轴向通孔与单个直筒外圆组成的直筒轴。壁厚范围按半径差和孔轴偏心距计算。'],
@@ -375,7 +378,7 @@ const automaticRules = {
   center_hole_candidate: ['shaft_catalog.center_hole_candidates', 'composite', '从已识别的轴向锥底盲孔中筛选带 60° 同轴扩径锥形孔口的样件，定位用途留待图纸核对。'],
   local_boss: ['shaft_catalog.local_bosses', 'shared_edge', '识别高出同轴参考外圆的矩形顶面。四道平面侧壁与参考外圆相接，输出凸高、宽和轴向长度。'],
   keyway_candidate: ['shaft_slots.flat_slots', 'shared_edge', '两平行侧壁与同一外圆相接，验证槽底和两端边界，输出方端、圆端、开口及尺寸。'],
-  axial_open_slot: ['shaft_slots.flat_slots', 'shared_edge', '验证轴向平底、平行侧壁及一个或两个开口端。'],
+  axial_open_slot: ['shaft_slots.flat_slots', 'shared_edge', '验证轴向平底或同轴圆弧底及轴向槽壁。圆弧底型要求两端开口、两侧接回同一较大外圆。'],
   transverse_slot: ['shaft_slots.flat_slots', 'shared_edge', '验证横向平底、平行侧壁和两端边界，输出槽宽、深度、长度及开口端数。'],
   local_inclined_flat: ['shaft_outer_profiles.inclined_flats', 'shared_edge', '平面法向与主轴夹角落在 5°–81°，与已识别外圆共享边，且按法向计算已切入材料。'],
   local_stepped_flat: ['shaft_outer_profiles.stepped_flats', 'shared_edge', '两块平行平面高度不同，由一道与两者都垂直的连接壁相接，输出高差、宽度和长度。'],
@@ -392,8 +395,6 @@ const automaticRules = {
   circular_pocket: ['shaft_pockets.circular_pockets', 'composite', '从已判定盲孔中按径深比不大于 0.6 提取；同形几何不推测钻/铣。'],
   through_pocket_or_window: ['shaft_pockets.pocket_cavities', 'shared_edge', '闭合侧壁环的两端开口都落在回转外表面上，且无封闭腔底。'],
   non_circular_hole: ['shaft_pockets.pocket_cavities', 'shared_edge', '闭合侧壁环为长圆或非正交多边形，含腔底时需与开口边界区分。'],
-  internal_thread: ['shaft_threads.threads', 'pmi', '仅在 PMI 标注精确关联到内圆柱面时确认，按标注解析公称直径、螺距与旋向。', 'candidate'],
-  external_thread: ['shaft_threads.threads', 'pmi', '仅在 PMI 标注精确关联到外圆柱面时确认，无标注时保留候选不猜测螺距。', 'candidate'],
 };
 
 const automaticCoverage = new Map(Object.entries(automaticRules).map(([type, [, , description]]) => [type, description]));

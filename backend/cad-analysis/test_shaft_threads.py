@@ -83,6 +83,15 @@ class ShaftThreadTests(unittest.TestCase):
         self.assertEqual(thread_candidates(faces, annotations + [thread_annotation(3, "M12x1-6g", wall)]), [])
         self.assertEqual(thread_candidates(faces, [thread_annotation(4, "M2x0.4-6g", wall)]), [])
 
+    def test_uses_more_specific_presentation_label_when_consistent_with_semantic_name(self):
+        faces = Solid.makeCylinder(6, 30).Faces()
+        wall = next(f"S001-F{i:06}" for i, face in enumerate(faces, 1) if face.geomType() == "CYLINDER")
+        annotated = {**thread_annotation(1, "M12", wall), "presentation": {"name": "M12x1.5-6g"}}
+        candidate, = thread_candidates(faces, [annotated])
+        self.assertEqual(candidate[2]["designation"], "M12x1.5-6g")
+        self.assertEqual(candidate[2]["pitchMm"], 1.5)
+        self.assertEqual(thread_candidates(faces, [{**annotated, "semanticName": "M10"}]), [])
+
     def test_explicit_thread_pmi_generates_separate_internal_and_external_types(self):
         solid = Solid.makeCylinder(12.7, 70).cut(Solid.makeCylinder(5, 72, Vector(0, 0, -1)))
         walls = {round(face.Area()): f"S001-F{index:06}"
