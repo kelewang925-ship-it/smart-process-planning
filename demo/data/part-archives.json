@@ -1,0 +1,384 @@
+{
+  "updatedAt": "2026-12-04 09:12",
+  "summary": {
+    "total": 9,
+    "published": 5,
+    "draft": 3,
+    "failed": 1,
+    "averageCoverage": 0.891
+  },
+  "archives": [
+    {
+      "id": "ARC-20261203-0042",
+      "code": "P02-RH-0001",
+      "name": "活塞杆 · 径向孔样件",
+      "fileName": "P02_radial_holes.CATPart",
+      "format": "CATPart",
+      "source": "CATIA V5 R30",
+      "engine": "CATIA V5 → STEP AP242 → OCCT 7.8.1",
+      "material": "40Cr",
+      "blank": "Ø45 × 168 圆钢",
+      "size": "Ø40 × 160",
+      "status": "published",
+      "jobId": "JOB-20261201-0042",
+      "owner": "林工",
+      "savedAt": "2026-12-03 15:42",
+      "elapsed": "4.50 s",
+      "faces": 18,
+      "features": 7,
+      "coverage": 0.963,
+      "unresolvedFaces": 2,
+      "revision": 3,
+      "note": "径向孔与沉孔按孔腔规则归并，剩余 2 个过渡面待确认。",
+      "geometry": {
+        "profile": [
+          [
+            18,
+            24
+          ],
+          [
+            20,
+            96
+          ],
+          [
+            16,
+            40
+          ]
+        ],
+        "hollow": null,
+        "sides": null,
+        "sidesAt": null
+      }
+    },
+    {
+      "id": "ARC-20261203-0039",
+      "code": "A092-0003",
+      "name": "阶梯轴 · 内孔与圆角肩",
+      "fileName": "A092-0003.catia-recognition.stp",
+      "format": "STEP",
+      "source": "零件解析文件 · 批次 12",
+      "engine": "STEP AP242 → OCCT 7.8.1",
+      "material": "45 钢",
+      "blank": "Ø48 × 164 圆钢",
+      "size": "Ø44 × 158",
+      "status": "published",
+      "jobId": "JOB-20261203-0039",
+      "owner": "林工",
+      "savedAt": "2026-12-03 11:08",
+      "elapsed": "6.12 s",
+      "faces": 26,
+      "features": 11,
+      "coverage": 1,
+      "unresolvedFaces": 0,
+      "revision": 5,
+      "note": "26 个面全部收敛到加工特征，可作为该族基准档案。",
+      "geometry": {
+        "profile": [
+          [
+            14,
+            18
+          ],
+          [
+            22,
+            42
+          ],
+          [
+            22,
+            26
+          ],
+          [
+            12,
+            74
+          ]
+        ],
+        "hollow": 6,
+        "sides": null,
+        "sidesAt": null
+      }
+    },
+    {
+      "id": "ARC-20261202-0031",
+      "code": "A095-0007",
+      "name": "带环形槽的阶梯轴",
+      "fileName": "A095-0007.catia-recognition.stp",
+      "format": "STEP",
+      "source": "零件解析文件 · 批次 12",
+      "engine": "STEP AP242 → OCCT 7.8.1",
+      "material": "40CrNiMo",
+      "blank": "Ø52 × 172 圆钢",
+      "size": "Ø48 × 160",
+      "status": "published",
+      "jobId": "JOB-20261202-0031",
+      "owner": "陈工",
+      "savedAt": "2026-12-02 17:26",
+      "elapsed": "5.84 s",
+      "faces": 24,
+      "features": 10,
+      "coverage": 0.963,
+      "unresolvedFaces": 1,
+      "revision": 2,
+      "note": "环形槽两侧圆角按承载面归属到槽特征。",
+      "geometry": {
+        "profile": [
+          [
+            16,
+            20
+          ],
+          [
+            24,
+            50
+          ],
+          [
+            23,
+            10
+          ],
+          [
+            24,
+            60
+          ],
+          [
+            16,
+            20
+          ]
+        ],
+        "hollow": null,
+        "sides": null,
+        "sidesAt": null
+      }
+    },
+    {
+      "id": "ARC-20261202-0028",
+      "code": "A119Z-0012",
+      "name": "六角头传动轴",
+      "fileName": "A119Z.catia-recognition.stp",
+      "format": "STEP",
+      "source": "零件解析文件 · 批次 11",
+      "engine": "STEP AP242 → OCCT 7.8.1",
+      "material": "45 钢",
+      "blank": "Ø36 × 140 六角棒",
+      "size": "六角 32 / Ø32 × 136",
+      "status": "published",
+      "jobId": "JOB-20261202-0028",
+      "owner": "陈工",
+      "savedAt": "2026-12-02 10:04",
+      "elapsed": "3.97 s",
+      "faces": 22,
+      "features": 9,
+      "coverage": 0.923,
+      "unresolvedFaces": 2,
+      "revision": 1,
+      "note": "多边形扳手位按 M10 规则命中，剩 2 个端面圆角未归并。",
+      "geometry": {
+        "profile": [
+          [
+            20,
+            30
+          ],
+          [
+            16,
+            106
+          ]
+        ],
+        "hollow": null,
+        "sides": 6,
+        "sidesAt": 0
+      }
+    },
+    {
+      "id": "ARC-20261201-0019",
+      "code": "E008-0004",
+      "name": "大直径空心轴",
+      "fileName": "E008-0004.catia-recognition.stp",
+      "format": "STEP",
+      "source": "零件解析文件 · 批次 09",
+      "engine": "STEP AP242 → OCCT 7.8.1",
+      "material": "35CrMo",
+      "blank": "Ø220 × 240 锻件",
+      "size": "Ø196 × 220",
+      "status": "draft",
+      "jobId": "JOB-20261201-0019",
+      "owner": "林工",
+      "savedAt": "2026-12-01 16:31",
+      "elapsed": "18.60 s",
+      "faces": 41,
+      "features": 14,
+      "coverage": 0.814,
+      "unresolvedFaces": 6,
+      "revision": 1,
+      "note": "孔壁与圆角判据仍在调整，6 个面未收敛，建议核对后再发布。",
+      "geometry": {
+        "profile": [
+          [
+            30,
+            40
+          ],
+          [
+            45,
+            60
+          ],
+          [
+            45,
+            80
+          ],
+          [
+            30,
+            40
+          ]
+        ],
+        "hollow": 22,
+        "sides": null,
+        "sidesAt": null
+      }
+    },
+    {
+      "id": "ARC-20261201-0016",
+      "code": "D002-0008",
+      "name": "偏心孔轴",
+      "fileName": "D002-0008.catia-recognition.stp",
+      "format": "STEP",
+      "source": "零件解析文件 · 批次 09",
+      "engine": "STEP AP242 → OCCT 7.8.1",
+      "material": "40Cr",
+      "blank": "Ø34 × 168 圆钢",
+      "size": "Ø30 × 160",
+      "status": "draft",
+      "jobId": "JOB-20261201-0016",
+      "owner": "陈工",
+      "savedAt": "2026-12-01 14:12",
+      "elapsed": "5.31 s",
+      "faces": 19,
+      "features": 6,
+      "coverage": 0.793,
+      "unresolvedFaces": 12,
+      "revision": 1,
+      "note": "偏心轴向孔在规范 60 项里暂无对应条目，需先补条目再自动识别。",
+      "geometry": {
+        "profile": [
+          [
+            10,
+            30
+          ],
+          [
+            15,
+            90
+          ],
+          [
+            10,
+            40
+          ]
+        ],
+        "hollow": null,
+        "sides": null,
+        "sidesAt": null
+      }
+    },
+    {
+      "id": "ARC-20261130-0011",
+      "code": "A066Z-0001",
+      "name": "光轴 · 基准样件",
+      "fileName": "A066Z.catia-recognition.stp",
+      "format": "STEP",
+      "source": "零件解析文件 · 批次 08",
+      "engine": "STEP AP242 → OCCT 7.8.1",
+      "material": "45 钢",
+      "blank": "Ø16 × 148 冷拉圆钢",
+      "size": "Ø12 × 144",
+      "status": "published",
+      "jobId": "JOB-20261130-0011",
+      "owner": "林工",
+      "savedAt": "2026-11-30 09:48",
+      "elapsed": "1.72 s",
+      "faces": 6,
+      "features": 3,
+      "coverage": 1,
+      "unresolvedFaces": 0,
+      "revision": 2,
+      "note": "最简形态，用于校验外圆、端面、倒角三类基础规则。",
+      "geometry": {
+        "profile": [
+          [
+            12,
+            8
+          ],
+          [
+            12,
+            128
+          ],
+          [
+            10,
+            8
+          ]
+        ],
+        "hollow": null,
+        "sides": null,
+        "sidesAt": null
+      }
+    },
+    {
+      "id": "ARC-20261130-0009",
+      "code": "G041-0006",
+      "name": "花键轴 · 齿形轮廓",
+      "fileName": "G041-0006.catia-recognition.stp",
+      "format": "STEP",
+      "source": "零件解析文件 · 批次 08",
+      "engine": "STEP AP242 → OCCT 7.8.1",
+      "material": "20CrMnTi",
+      "blank": "Ø52 × 186 圆钢",
+      "size": "Ø46 × 178",
+      "status": "draft",
+      "jobId": "JOB-20261130-0009",
+      "owner": "陈工",
+      "savedAt": "2026-11-30 09:12",
+      "elapsed": "7.05 s",
+      "faces": 34,
+      "features": 8,
+      "coverage": 0.868,
+      "unresolvedFaces": 5,
+      "revision": 1,
+      "note": "非回转外轮廓已命中，齿侧过渡面仍按自由曲面处理。",
+      "geometry": {
+        "profile": [
+          [
+            14,
+            20
+          ],
+          [
+            22,
+            108
+          ],
+          [
+            18,
+            50
+          ]
+        ],
+        "hollow": null,
+        "sides": 12,
+        "sidesAt": 1
+      }
+    },
+    {
+      "id": "ARC-20261129-0004",
+      "code": "K017-0003",
+      "name": "联轴节半体",
+      "fileName": "K017-0003.CATPart",
+      "format": "CATPart",
+      "source": "CATIA V5 R28",
+      "engine": "—",
+      "material": "HT250",
+      "blank": "Ø120 × 90 铸件",
+      "size": "Ø112 × 84",
+      "status": "failed",
+      "jobId": "JOB-20261129-0004",
+      "owner": "林工",
+      "savedAt": "2026-11-29 17:55",
+      "elapsed": "0.00 s",
+      "faces": 0,
+      "features": 0,
+      "coverage": 0,
+      "unresolvedFaces": 0,
+      "revision": 0,
+      "note": "CATPart 未授权转换：本机未连接 CATIA 会话，请上传派生 STEP 后重新解析。",
+      "geometry": null
+    }
+  ]
+}

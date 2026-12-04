@@ -1,6 +1,34 @@
 import { expect, test } from 'vitest';
 import * as THREE from 'three';
-import { featureCameraView } from './featureCamera';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { featureCameraView, RollableCamera } from './featureCamera';
+
+test('rolls a vertical shaft into a horizontal projection while keeping face picking aligned', () => {
+  const camera = new RollableCamera(42, 1.6, 0.1, 100);
+  camera.position.set(3, 2, 10);
+  const controls = new OrbitControls(camera);
+  const tip = new THREE.Vector3(0, 1, 0);
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.1), new THREE.MeshBasicMaterial());
+  face.position.copy(tip);
+  face.updateMatrixWorld();
+  const before = tip.clone().project(camera);
+  expect(before.x).toBeCloseTo(0);
+  expect(before.y).toBeGreaterThan(0);
+
+  camera.screenRoll = Math.PI / 2;
+  controls.update();
+  controls.update();
+  const after = tip.clone().project(camera);
+  expect(after.y).toBeCloseTo(0);
+  expect(after.x).toBeGreaterThan(0);
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(after, camera);
+  expect(ray.intersectObject(face)[0]?.object).toBe(face);
+
+  camera.screenRoll = 0;
+  controls.update();
+  expect(tip.clone().project(camera).distanceTo(before)).toBeLessThan(1e-8);
+});
 
 function setup(feature, occluder) {
   const model = new THREE.Group();

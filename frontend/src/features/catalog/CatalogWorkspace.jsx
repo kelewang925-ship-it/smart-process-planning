@@ -100,6 +100,10 @@ function restoreTurns(key) {
   }
 }
 
+function precedingQuestions(turns, index) {
+  return turns.slice(0, index).filter(turn => !turn.pending).slice(-4).map(turn => turn.question);
+}
+
 function CatalogMatches({ items, onOpen, onLocate, onUpdate, canModify, question, matchReasons }) {
   return <>
     <ul className="catalog-citations">{items.map(item => <li key={item.id}>
@@ -116,7 +120,7 @@ function CatalogMatches({ items, onOpen, onLocate, onUpdate, canModify, question
   </>;
 }
 
-function CatalogAssistant({ area, historyKey, api, rows, filters, count, onReset, onLocate, onOpen, onIntake, onUpdate, canModify, onCollapse }) {
+function CatalogAssistant({ area, historyKey, api, rows, filters, count, onReset, onLocate, onOpen, onIntake, intakeBusy, onUpdate, canModify, onCollapse }) {
   const config = ASSISTANTS[area];
   const [input, setInput] = useState('');
   const [turns, setTurns] = useState(() => restoreTurns(historyKey));
@@ -145,6 +149,7 @@ function CatalogAssistant({ area, historyKey, api, rows, filters, count, onReset
     if (busy || !question) return;
     run(async () => {
       const id = retry?.id ?? window.crypto.randomUUID();
+      const previousQuestions = precedingQuestions(turns, retry ? turns.indexOf(retry) : turns.length);
       const requestFilters = retry?.filters ?? filters;
       const entry = { id, question, filters: requestFilters, scope: retry?.scope ?? scope, pending: true, itemIds: [], total: 0 };
       if (!retry) {
@@ -160,7 +165,7 @@ function CatalogAssistant({ area, historyKey, api, rows, filters, count, onReset
       };
       try {
         const response = await api(endpoints.catalogAssistant(area), {
-          data: { question, filters: requestFilters }, signal: controller.signal,
+          data: { question, filters: requestFilters, previousQuestions }, signal: controller.signal,
           stream: 'optional', headers: { Accept: 'text/event-stream' },
         });
         if (!response?.getReader) {
@@ -208,7 +213,7 @@ function CatalogAssistant({ area, historyKey, api, rows, filters, count, onReset
         </form>
       }>
       {turns.length === 0 && <AssistantIntro prompts={config.questions} disabled={busy} onAsk={send}>{config.intro}</AssistantIntro>}
-      {turns.map(turn => {
+      {turns.map((turn, index) => {
         const { id, question, scope: turnScope, itemIds, pending, total, source, answer, answerError, agentName, matchReasons, excludedCount } = turn;
         const items = pending ? [] : (itemIds ?? []).map(itemId => rows.find(row => row.id === itemId)).filter(Boolean);
         const mentionedIds = new Set(answer?.toUpperCase().match(/[A-Z0-9_-]+/g) ?? []);
@@ -236,22 +241,24 @@ function CatalogAssistant({ area, historyKey, api, rows, filters, count, onReset
           </details>}
           {(answerError || (!pending && onIntake)) && <div className="assistant-actions">
             {answerError && <Button size="small" disabled={busy} onClick={() => send(question, turn)}>重试</Button>}
-            {!pending && onIntake && <Button size="small" onClick={() => onIntake(question)}>转为录入草稿</Button>}
+            {!pending && onIntake && <Button size="small" disabled={intakeBusy}
+              onClick={() => onIntake(question, precedingQuestions(turns, index))}>转为录入草稿</Button>}
           </div>}
         </AssistantTurn>;
       })}
+      {intakeBusy && <p className="muted" role="status">正在生成录入草稿…</p>}
       {historyError && <p className="muted" role="status">浏览器暂时无法保存对话历史。</p>}
     </AssistantConversation>
   </aside>;
 }
 
 export default function CatalogWorkspace({ area, historyKey, api, rows, categories, scopedRows, filters, selection, onSelect, onReset, onLocate,
-  onOpen, onIntake, onUpdate, canModify, children }) {
+  onOpen, onIntake, intakeBusy, onUpdate, canModify, children }) {
   const [collapsed, setCollapsed] = useState(false);
   return <div className={`catalog-workspace${collapsed ? ' catalog-assistant-collapsed' : ''}`}>
     <div className="catalog-assistant-area" hidden={collapsed}>
       <CatalogAssistant area={area} historyKey={historyKey} api={api} rows={rows} filters={filters} count={scopedRows.length}
-        onCollapse={() => setCollapsed(true)} onReset={onReset} onLocate={onLocate} onOpen={onOpen} onIntake={onIntake}
+        onCollapse={() => setCollapsed(true)} onReset={onReset} onLocate={onLocate} onOpen={onOpen} onIntake={onIntake} intakeBusy={intakeBusy}
         onUpdate={onUpdate} canModify={canModify} />
     </div>
     {collapsed && <Button className="catalog-assistant-rail" icon={<RightOutlined />} onClick={() => setCollapsed(false)}>展开对话</Button>}

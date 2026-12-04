@@ -102,7 +102,11 @@ it('lets maintenance accounts confirm features in bulk and define a feature thro
     { id: 'pending', scope: 'part', status: 'pending', faceIds: ['S1'] },
     { id: 'rejected', scope: 'part', status: 'rejected', faceIds: ['S2'] },
     { id: 'geometry', type: 'plane', status: 'pending', faceIds: ['S1'] },
-  ] }));
+  ], pmi: { annotations: [
+    { annotationId: 'PMI:#1', annotationType: 'dimension', references: [{ mappingStatus: 'exact', faceIds: ['S1'] }],
+      dimension: { type: 'Size_Diameter', nominalValue: 15, unit: 'mm' } },
+    { annotationId: 'PMI:#2', annotationType: 'graphic', references: [] },
+  ] } }));
   try {
     await expect(post('U-03', 'confirmAllManufacturing', 0)).rejects.toMatchObject({ status: 404 });
     await expect(post('U-02', 'generateManufacturing', 0)).rejects.toMatchObject({ status: 403 });
@@ -124,6 +128,11 @@ it('lets maintenance accounts confirm features in bulk and define a feature thro
     });
     const updated = await analysis({ role: 'U-02', jobId, method: 'GET' });
     expect(updated.review.features).toContainEqual(expect.objectContaining({ faceIds, status: 'pending' }));
+    await expect(post('U-03', 'confirmAllStepPmi', 2)).rejects.toMatchObject({ status: 404 });
+    await expect(post('U-02', 'confirmAllStepPmi', 2)).resolves.toMatchObject({ confirmedCount: 1, pendingCount: 1,
+      review: { revision: 3, requirementReviews: [{ id: 'PMI:#1', status: 'confirmed', value: '⌀15 mm' }] } });
+    await expect(post('U-02', 'confirmAllStepPmi', 2)).rejects.toMatchObject({ code: 'CAD_REVIEW_CONFLICT' });
+    await expect(post('U-02', 'confirmAllStepPmi', 3)).resolves.toMatchObject({ confirmedCount: 0, pendingCount: 1, review: { revision: 3 } });
   } finally {
     for (const file of ['job.json', 'result.json', 'review.json']) {
       await unlink(join(folder, file)).catch(error => { if (error.code !== 'ENOENT') throw error; });

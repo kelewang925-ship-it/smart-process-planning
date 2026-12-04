@@ -32,6 +32,9 @@ test('keeps zero, negative deviations, fit case and explicit dimensional units',
   expect(validManufacturingValue('dimensional_size', { ...v, hasFitDesignation: true })).toBe(false);
   expect(reviewedTextValue('dimensional_size', '⌀40 H7 mm').fitDesignation).toBe('H7');
   expect(reviewedTextValue('dimensional_size', '⌀40 h7 mm').fitDesignation).toBe('h7');
+  expect(reviewedTextValue('dimensional_size', '15 ±0.1 mm')).toEqual({ nominalValue: 15, unit: 'mm',
+    dimensionType: 'linear', lowerDeviation: -0.1, upperDeviation: 0.1 });
+  expect(reviewedTextValue('dimensional_size', '15±0.1')).toBeNull();
   expect(reviewedTextValue('dimensional_size', '0 °')).toMatchObject({ nominalValue: 0, unit: 'deg', dimensionType: 'angle' });
   expect(reviewedTextValue('surface_roughness', '0.8')).toBeNull();
   expect(reviewedTextValue('surface_roughness', 'Ra 0.8')).toBeNull();

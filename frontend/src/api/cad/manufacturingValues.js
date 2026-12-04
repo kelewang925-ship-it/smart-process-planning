@@ -1,7 +1,9 @@
-export const MANUFACTURING_KINDS = [
-  'dimensional_size', 'geometric_tolerance', 'surface_roughness', 'datum', 'thread', 'material',
-  'heat_treatment', 'surface_treatment', 'general_tolerance', 'general_roughness', 'technical_note', 'other',
-];
+export const MANUFACTURING_KIND_LABELS = {
+  dimensional_size: '尺寸', geometric_tolerance: '形位公差', surface_roughness: '表面粗糙度', datum: '基准',
+  thread: '螺纹', material: '材料', heat_treatment: '热处理', surface_treatment: '表面处理',
+  general_tolerance: '一般公差', general_roughness: '一般粗糙度', technical_note: '技术说明', other: '其他',
+};
+export const MANUFACTURING_KINDS = Object.keys(MANUFACTURING_KIND_LABELS);
 
 const number = Number.isFinite;
 const text = value => typeof value === 'string' && Boolean(value.trim());
@@ -87,9 +89,14 @@ export function reviewedTextValue(kind, rawText) {
     if (match) return { parameter: match[1], value: Number(match[2]), unit: 'um' };
   }
   if (kind === 'dimensional_size') {
-    const match = /^(⌀|Ø|Φ|R)?\s*(-?(?:\d+(?:\.\d+)?|\.\d+))\s*(?:([A-Za-z]{1,2}\d{1,2})\s*)?(mm|deg|°)$/.exec(rawText);
-    if (match) return { dimensionType: match[1] === 'R' ? 'radius' : match[1] ? 'diameter' : ['deg', '°'].includes(match[4]) ? 'angle' : 'linear',
-      nominalValue: Number(match[2]), unit: match[4] === '°' ? 'deg' : match[4], ...(match[3] && { fitDesignation: match[3] }) };
+    const match = /^(⌀|Ø|Φ|R)?\s*(-?(?:\d+(?:\.\d+)?|\.\d+))\s*(?:([A-Za-z]{1,2}\d{1,2})\s*)?(?:±\s*(\d+(?:\.\d+)?|\.\d+)\s*)?(mm|deg|°)$/.exec(rawText);
+    if (match) {
+      const [, symbol, nominal, fitDesignation, symmetricDeviation, unit] = match;
+      const deviation = Number(symmetricDeviation);
+      return { dimensionType: symbol === 'R' ? 'radius' : symbol ? 'diameter' : ['deg', '°'].includes(unit) ? 'angle' : 'linear',
+        nominalValue: Number(nominal), unit: unit === '°' ? 'deg' : unit, ...(fitDesignation && { fitDesignation }),
+        ...(symmetricDeviation != null && { lowerDeviation: 0 - deviation, upperDeviation: deviation }) };
+    }
   }
   return null;
 }

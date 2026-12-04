@@ -80,7 +80,7 @@ export default function CadAssistantPanel({ active, reparsing, api, job, context
     try {
       const response = await api(endpoints.askCadAssistant(job.jobId), {
         signal: controller.signal, stream: 'optional', data: { question, view: context.view, faceIds: context.faceIds,
-          featureId: context.featureId, history },
+          featureId: context.featureId, expectedRevision: job.review?.revision ?? 0, history },
       });
       let result = response;
       if (typeof response?.getReader === 'function') {
@@ -102,7 +102,7 @@ export default function CadAssistantPanel({ active, reparsing, api, job, context
       if (controller.signal.aborted) throw new Error('已停止生成。');
       if (typeof result?.answer !== 'string') throw new Error('对话连接中断，请重试。');
       const { partUpdate, ...reply } = result;
-      const partSummary = partUpdate && (partUpdate.customName ? '自定义特征 · 仅当前零件'
+      const partSummary = partUpdate && !partUpdate.requirementId && (partUpdate.customName ? '自定义特征 · 仅当前零件'
         : partUpdate.createdCount ? `已添加 ${partUpdate.createdCount} 项凹槽 · 仅当前零件` : '指定凹槽已纳入当前零件的加工特征');
       setTurns(previous => [...previous.slice(0, -1), { question, reply, partSummary }]);
       if (reply.operation) apply(reply.operation);

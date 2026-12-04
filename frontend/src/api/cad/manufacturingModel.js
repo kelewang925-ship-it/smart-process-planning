@@ -107,7 +107,7 @@ export function assembleManufacturingModel(job, result, review, features, requir
     source: { jobId: job.jobId, lineageId: job.analysisLineageId ?? job.jobId, reviewRevision: review.revision,
       format: job.inputKind, fileName: job.fileName, originalSha256: assets.source?.sha256 ?? null,
       stepSha256: assets.step?.sha256 ?? null, parserVersion: result.pmi?.parserVersion ?? null },
-    part: { partNumber: folder?.partNumber ?? null, partName: folder?.partName ?? null, designRevision: null,
+    part: { partNumber: job.partNumber ?? folder?.partNumber ?? null, partName: job.partName ?? folder?.partName ?? null, designRevision: null,
       partTypeId: null, material: null, materialState: null },
     units: { length: 'mm', angle: 'deg', roughness: 'um' },
     geometrySummary: { sizeMm: result.unit === 'mm' ? result.sizeMm ?? null : null,

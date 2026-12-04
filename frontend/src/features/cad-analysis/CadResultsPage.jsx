@@ -1,13 +1,15 @@
 import { Alert, Button, Descriptions, Popconfirm, Space, Tag } from 'antd';
-import { lazy, Suspense, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { endpoints } from '../../api/endpoints';
+import { itemsOf } from '../../api/business';
 import { canSaveCadResult } from '../../api/permissions';
 import { requirementLabels } from '../../api/cad/cadRequirements';
 import { isManufacturingFeature } from '../../api/cad/manufacturingFeatures';
 import { DataTable, PageCard, Resource, useBusiness, useCommand, useResource } from '../shared/business';
 import Modal from '../shared/ViewportModal';
 import { CreateTask } from '../tasks/TaskList';
+import CadArchiveList from './CadArchiveList';
 import './cad-analysis.css';
 
 const AnalysisViewer = lazy(() => import('./AnalysisViewer'));
@@ -16,22 +18,70 @@ const noRoles = {};
 
 const resultPath = id => `/cad-results/${encodeURIComponent(id)}`;
 const taskPath = id => `/tasks/${encodeURIComponent(id)}`;
+const analysisPath = (id, archiveId) => `/cad-analysis?${new URLSearchParams({ job: id, ...(archiveId && { archive: archiveId }) })}`;
 const statuses = { pending: '待核对', confirmed: '已确认', not_applicable: '不适用' };
 const dateTime = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
 const stateTag = row => <Tag color={row.status === 'published' ? 'green' : 'blue'}>
   {row.status === 'published' ? '已发布' : '已保存'}
 </Tag>;
+const savedTime = row => {
+  const value = Date.parse(row.updatedAt ?? row.createdAt);
+  return Number.isFinite(value) ? dateTime.format(value) : '—';
+};
 
 function downloadResult(record) {
   const { payload, ...recordInfo } = record;
-  const url = window.URL.createObjectURL(new window.Blob([JSON.stringify({ ...recordInfo, ...payload }, null, 2)], { type: 'application/json' }));
+  downloadCadJson({ ...recordInfo, ...payload }, `${record.id}-V${record.version}.json`);
+}
+
+function downloadCadJson(data, fileName) {
+  const url = window.URL.createObjectURL(new window.Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = `${record.id}-V${record.version}.json`;
+  link.download = fileName;
   document.body.append(link);
   link.click();
   link.remove();
   window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+}
+
+const archiveJsonPreviewLimit = 16000;
+
+function ArchiveJson({ payload }) {
+  const [preview, setPreview] = useState(null);
+  const togglePreview = () => {
+    if (preview) {
+      setPreview(null);
+      return;
+    }
+    const json = JSON.stringify(payload, null, 2);
+    setPreview({ text: json.slice(0, archiveJsonPreviewLimit), truncated: json.length > archiveJsonPreviewLimit });
+  };
+
+  return <PageCard title="档案 JSON" actions={<Button size="small" aria-expanded={Boolean(preview)} onClick={togglePreview}>
+    {preview ? '收起 JSON 预览' : '查看 JSON 预览'}
+  </Button>}>
+    {preview ? <>
+      {preview.truncated && <p>此处仅预览前 {archiveJsonPreviewLimit.toLocaleString('zh-CN')} 个字符。完整内容可通过「导出档案 JSON」下载。</p>}
+      <pre className="cad-analysis-json">{preview.text}</pre>
+    </> : <p>可预览档案 JSON，或通过页首的「导出档案 JSON」下载完整内容。</p>}
+  </PageCard>;
+}
+
+function ArchiveHistory({ id, api }) {
+  const [open, setOpen] = useState(false);
+  const versions = useResource(open ? endpoints.cadResultVersions(id) : null, api);
+  return <PageCard title="版本历史" actions={<Button size="small" aria-expanded={open} onClick={() => setOpen(!open)}>
+    {open ? '收起版本历史' : '查看版本历史'}
+  </Button>}>
+    {open ? <Resource resource={versions}>{data => <DataTable rows={itemsOf(data)} columns={[
+      { title: '版本', render: (_, row) => row.id === id ? <span>V{row.version} · 当前查看</span>
+        : <Link to={resultPath(row.id)}>打开 V{row.version}</Link> },
+      { title: '源模型', dataIndex: 'fileName' },
+      { title: '状态', render: (_, row) => stateTag(row) },
+      { title: '保存时间', render: (_, row) => savedTime(row) },
+    ]} />}</Resource> : <p>查看该零件已保存的各个版本。</p>}
+  </PageCard>;
 }
 
 const scopeLabels = { part: '零件级', face: '几何面', feature: '单特征', multi_feature: '跨特征', unresolved: '待关联' };
@@ -50,13 +100,49 @@ function ManufacturingValidation({ model }) {
 export default function CadResultsPage() {
   const { id } = useParams();
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   const { api, can, user } = useBusiness();
-  const results = useResource(id ? endpoints.cadResult(id) : endpoints.cadResults, api);
+  const canManageIntake = canSaveCadResult(user.allowedActions);
+  const results = useResource(id ? endpoints.cadResult(id) : endpoints.cadResultsAllVersions, api, { keepDataOnRefresh: !id });
+  const { refresh } = results;
+  const analyzing = !id && itemsOf(results.data).some(row => row.status === 'analyzing');
   const options = useResource(can('task.create') ? endpoints.taskOptions : null, api);
   const { run, busy } = useCommand();
   const [publishing, setPublishing] = useState(null);
   const [viewed, setViewed] = useState(() => params.get('view') === 'model' ? id : null);
   const [picked, setPicked] = useState([]);
+  const [starting, setStarting] = useState(null);
+  useEffect(() => {
+    if (!analyzing) return;
+    const timer = window.setTimeout(refresh, 2000);
+    return () => window.clearTimeout(timer);
+  }, [analyzing, refresh, results.data]);
+
+  async function createIntake(data) {
+    await api(endpoints.createCadIntake, { data });
+    refresh();
+  }
+
+  async function startIntake(row) {
+    if (starting) return;
+    setStarting(row.id);
+    try {
+      await run(async () => {
+        const job = await api(endpoints.startCadIntake(row.jobId));
+        navigate(analysisPath(job.jobId));
+      });
+    } finally {
+      setStarting(null);
+    }
+  }
+
+  function intakeAction(row) {
+    if (row.status !== 'pending_analysis') return <Link className="cad-archive-link" to={analysisPath(row.jobId)}>
+      {row.status === 'ready_to_archive' ? '继续核对' : '查看解析'}
+    </Link>;
+    if (canManageIntake) return <Button type="primary" size="small" loading={starting === row.id}
+      disabled={busy && starting !== row.id} onClick={() => startIntake(row)}>开始解析</Button>;
+  }
   const publish = row => row.taskId ? <Link to={taskPath(row.taskId)}>打开工艺任务</Link>
     : can('task.create') && can('task.operate') && <Button type="primary" size="small" disabled={Boolean(row.blockingIssueCount || row.blockingRequirements || !row.modelSha256)}
       onClick={() => setPublishing(row)}>发布并创建任务</Button>;
@@ -69,32 +155,35 @@ export default function CadResultsPage() {
     }, '解析档案已删除')}>
     <Button size="small" type="link" danger disabled={busy}>删除</Button>
   </Popconfirm>;
-  const renderList = data => <PageCard title="零件解析档案" actions={<Link to="/cad-analysis">三维模型解析</Link>}>
-    <DataTable rows={data} columns={[
-      { title: '零件', render: (_, row) => <Link to={resultPath(row.id)}>{row.partNumber ?? row.fileName}</Link> },
-      { title: '版本', render: (_, row) => `V${row.version}` },
-      { title: '已确认特征', dataIndex: 'confirmedFeatures' },
-      { title: '待核制造要求', render: (_, row) => <>{row.pendingRequirements}{row.blockingRequirements > 0 &&
-        <Tag color="orange">{row.blockingRequirements} 项发布前必核</Tag>}</> },
-      { title: '状态', render: (_, row) => stateTag(row) },
-      { title: '保存时间', render: (_, row) => dateTime.format(new Date(row.createdAt)) },
-      { title: '操作', render: (_, row) => <Space wrap><Link to={resultPath(row.id)}>查看</Link>{publish(row)}{remove(row)}</Space> },
-    ]} />
-  </PageCard>;
+  const renderList = data => <CadArchiveList key={user.person.id} rows={itemsOf(data)} api={api}
+    onCreate={canManageIntake ? createIntake : undefined} resultPath={resultPath}
+    renderActions={row => row.analysisTask ? intakeAction(row) : <>{publish(row)}{remove(row)}</>}
+    onExport={rows => downloadCadJson(rows, '零件解析档案清单.json')} />;
 
   const renderDetail = record => <Space direction="vertical" className="business-stack">
     <PageCard title={`${record.partNumber ?? record.fileName} · V${record.version}`} actions={<Space wrap>
       <Link to="/cad-results">返回档案列表</Link>
-      <Link to={`/cad-analysis?job=${encodeURIComponent(record.jobId)}`}>打开原解析作业</Link>
+      {record.isLatestVersion !== false && <Link to={analysisPath(record.jobId, record.id)}>打开原解析作业</Link>}
+      {canManageIntake && record.isLatestVersion !== false && <Popconfirm title="升版零件档案？"
+        description="新版本继承当前档案，可在新版本中继续更新。" okText="确认升版" cancelText="取消"
+        onConfirm={() => run(async () => {
+          const next = await api(endpoints.upgradeCadResult(record.id));
+          navigate(resultPath(next.id));
+        }, '已创建新版本')}>
+        <Button size="small" loading={busy}>升版</Button>
+      </Popconfirm>}
       <Button size="small" onClick={() => downloadResult(record)}>导出档案 JSON</Button>{publish(record)}
     </Space>}>
       <Descriptions size="small" items={[
         { key: 'id', label: '档案编号', children: record.id },
-        { key: 'status', label: '状态', children: stateTag(record) },
+        { key: 'status', label: '状态', children: <>{stateTag(record)}{record.isLatestVersion === false && <Tag>历史版本</Tag>}</> },
         { key: 'source', label: '源模型', children: record.fileName },
+        ...(record.payload.manufacturingModel?.part?.partName ? [{ key: 'part-name', label: '零件名称',
+          children: record.payload.manufacturingModel.part.partName }] : []),
+        ...(record.partNumber ? [{ key: 'part-number', label: '零件编号', children: record.partNumber }] : []),
         { key: 'confirmed', label: '已确认加工特征', children: record.confirmedFeatures },
         { key: 'pending', label: '待核制造要求', children: record.pendingRequirements },
-        { key: 'saved', label: '保存时间', children: dateTime.format(new Date(record.createdAt)) },
+        { key: 'saved', label: '保存时间', children: savedTime(record) },
       ]} />
       {record.payload.manufacturingModel && <ManufacturingValidation model={record.payload.manufacturingModel} />}
       {!record.modelSha256 && <Alert showIcon type="info" message="历史档案" description="发布前请打开原解析作业复核并保存新版。" />}
@@ -125,7 +214,8 @@ export default function CadResultsPage() {
         { title: '核对依据', render: (_, row) => row.reason ?? '—' },
       ]} />
     </PageCard>
-    <PageCard title="档案 JSON"><pre className="cad-analysis-json">{JSON.stringify(record.payload, null, 2)}</pre></PageCard>
+    <ArchiveHistory id={record.id} api={api} />
+    <ArchiveJson key={record.id} payload={record.payload} />
   </Space>;
 
   return <>

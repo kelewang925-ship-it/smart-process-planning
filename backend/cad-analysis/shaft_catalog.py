@@ -258,43 +258,91 @@ def closed_contacts(g, faces, supports):
                for edge_id, others in g.topology.boundary(faces))
 
 
-def local_bosses(g, definition, *, skipped):
-    rows = []
+def rounded_boss_end(g, edge, face, normal, radius, sides):
+    from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
+
+    circle = BRepAdaptor_Curve(edge.wrapped).Circle()
+    cylinder = BRepAdaptor_Surface(g.faces[face].wrapped).Cylinder()
+    if (abs(circle.Radius() - radius) > TOLERANCE
+            or not g.parallel(g.Vector(*cylinder.Axis().Direction().Coord()), normal)
+            or abs(edge.Length() / radius - math.pi) > TOLERANCE
+            or not sides <= g.adjacent([face], "LINE")):
+        return None
+    midpoint = edge.positionAt(0.5)
+    radial = midpoint - g.Vector(*circle.Location().Coord())
+    if abs(abs(radial.dot(g.axis)) - radius) > TOLERANCE or g.faces[face].normalAt(midpoint).dot(radial) <= 0:
+        return None
+    return g.station(midpoint)
+
+
+def local_boss_candidates(g):
     planes = set(g.planes)
     for top_id in g.planes:
         top = g.faces[top_id]
         normal = g.normal(top_id)
-        if not g.transverse(normal, g.axis) or len(top.Edges()) != 4:
+        if not g.transverse(normal, g.axis) or len(top.Wires()) != 1 or len(top.Edges()) != 4:
             continue
-        walls = g.adjacent([top_id], "LINE")
-        if len(walls) != 4 or not walls <= planes:
-            continue
-        wall_normals = [g.normal(face) for face in sorted(walls)]
         across = g.axis.cross(normal).normalized()
-        if not all(any(direction.dot(vector) >= 1 - TOLERANCE for vector in wall_normals)
-                   for direction in (g.axis, -g.axis, across, -across)):
+        neighbors = g.adjacent([top_id], "LINE") & planes
+        sides = {face for face in neighbors if g.parallel(g.normal(face), across)}
+        if len(sides) != 2 or abs(sum(g.normal(face).dot(across) for face in sides)) > TOLERANCE:
             continue
-        skin = walls | {top_id}
-        root = g.adjacent(skin)
-        cylinders = [row for row in g.cylinders if root and root <= set(row["faceIds"])]
-        if len(cylinders) != 1 or not closed_contacts(g, skin, root):
+        limits = neighbors - sides
+        if any(not g.parallel(g.normal(face), g.axis) for face in limits):
             continue
-        if not all(g.adjacent([face]) & root for face in walls):
+        curved_edges = {}
+        for edge_id, others in g.topology.boundary([top_id]):
+            edge, curve, kind, _ = g.topology.edges[edge_id]
+            if kind == "shared" and curve == "CIRCLE" and len(others) == 1:
+                face = next(iter(others))
+                if g.faces[face].geomType() == "CYLINDER":
+                    curved_edges[face] = edge
+        rounded = set(curved_edges)
+        if len(limits) + len(rounded) != 2:
             continue
-        radius = cylinders[0]["radius_mm"]
-        height = (top.Center() - g.origin).dot(normal) - radius
-        if height <= TOLERANCE:
-            continue
-        start, end = g.station_range(top_id)
-        side = [vertex.Center().dot(across) for vertex in top.Vertices()]
+        side = [g.faces[face].Center().dot(across) for face in sides]
         width = max(side) - min(side)
-        if min(end - start, width) <= TOLERANCE:
+        if width <= TOLERANCE:
             continue
-        output = {"heightMm": height, "sizeMm": [width, end - start], "positionMm": [start, end],
-                  "root": [edge_id for edge_id, _ in g.topology.boundary(skin)]}
-        rows.append(manufacture("local_boss", definition, {"top": [top_id], "walls": sorted(walls), "root": sorted(root)},
-                                output, "矩形顶面高出外圆，四道正交侧壁沿共享边回接同一外圆。", skipped))
-    return rows
+        tips = [rounded_boss_end(g, edge, face, normal, width / 2, sides)
+                for face, edge in curved_edges.items()]
+        if any(tip is None for tip in tips):
+            continue
+        stations = [g.station(g.faces[face].Center()) for face in limits]
+        start, end = min(stations + tips), max(stations + tips)
+        if end - start <= TOLERANCE:
+            continue
+        if any(g.normal(face).dot(g.axis) * (g.station(g.faces[face].Center()) - (start + end) / 2) <= 0
+               for face in limits):
+            continue
+        for cylinder in g.cylinders:
+            reference = set(cylinder["faceIds"])
+            flush = {face for face in limits if g.adjacent([face]) & reference
+                     and min(abs(g.station(g.faces[face].Center()) - cylinder[key])
+                             for key in ("from_mm", "to_mm")) <= TOLERANCE}
+            walls = neighbors - (flush if rounded else set())
+            skin = walls | rounded | {top_id}
+            root = g.adjacent(skin)
+            if (not root & reference or not root <= reference | flush or not closed_contacts(g, skin, root)
+                    or not all(g.adjacent([face]) & reference for face in walls | rounded)):
+                continue
+            height = (top.Center() - g.origin).dot(normal) - cylinder["radius_mm"]
+            if height <= TOLERANCE:
+                continue
+            output = {"heightMm": height, "sizeMm": [width, end - start], "positionMm": [start, end],
+                      "root": [edge_id for edge_id, adjacent in g.topology.boundary(skin) if adjacent & reference]}
+            roles = {"top": [top_id], "walls": sorted(walls)}
+            if rounded:
+                roles["cylindricalEnds"] = sorted(rounded)
+                output["endRadiusMm"] = width / 2
+            yield roles, output, sorted(root & reference)
+            break
+
+
+def local_bosses(candidates, definition, *, skipped):
+    return [{**manufacture("local_boss", definition, roles, output,
+                           "凸台顶面高出参考外圆，侧壁与参考外圆连续相接。", skipped),
+             "supportFaceIds": supports} for roles, output, supports in candidates]
 
 
 def internal_shoulders_and_floors(g, matches, definition, *, skipped):
@@ -651,7 +699,7 @@ def hollow_shaft(g, features, definition, *, skipped):
 
 
 def stepped_shaft(g, features, definition, *, skipped):
-    journals = sorted((row for row in features if row["type"] == "shaft_external_surface"),
+    journals = sorted((row for row in features if row["type"] in ("shaft_external_surface", "boss_interrupted_cylinder")),
                       key=lambda row: row["parameters"]["startMm"])
     shoulders = [row for row in features if row["type"] == "shaft_shoulder_face"]
     terminal = terminal_planes(g)

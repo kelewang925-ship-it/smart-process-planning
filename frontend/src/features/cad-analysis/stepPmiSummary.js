@@ -27,6 +27,13 @@ export function linkedStepPmi(rows, faceIds) {
   return selected.size ? rows.filter(row => exactStepPmiFaceIds(row).some(id => selected.has(id))) : [];
 }
 
+export function stepPmiWithinSelection(rows, faceIds) {
+  const selected = new Set(faceIds);
+  if (!selected.size) return [];
+  return rows.filter(row => row.references?.length && row.references.every(ref =>
+    ref.mappingStatus === 'exact' && ref.faceIds?.length && ref.faceIds.every(id => selected.has(id))));
+}
+
 export function groupStepPmi(rows, kindFor = stepPmiKind) {
   const groups = { tolerance: [], roughness: [], dimension: [], datum: [], other: [] };
   for (const row of rows) groups[kindFor(row)].push(row);

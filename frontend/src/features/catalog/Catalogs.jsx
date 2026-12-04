@@ -53,14 +53,14 @@ const CATALOG = {
       ['状态', 'status', (value, row) => <StateTag value={availabilityLabels[row.availabilityStatus] ?? value} />]),
     definition: [
       fieldDef('名称', 'name'), fieldDef('类别', 'kind', { options: KINDS }),
-      fieldDef('型号规格', 'spec'), fieldDef('加工能力', 'capability', { multiline: true }),
+      fieldDef('型号规格', 'spec'), fieldDef('加工能力', 'capability', { multiline: true, required: false }),
       fieldDef('配套条件', 'compatibility', { required: false }),
     ],
   },
 };
 
-function Intake({ initialTarget, initialDescription, initialRecord, api, can, onSaved }) {
-  const [draft, setDraft] = useState(null);
+function Intake({ initialTarget, initialDescription, initialDraft, previousQuestions, initialRecord, api, can, onSaved }) {
+  const [draft, setDraft] = useState(initialDraft ?? null);
   const [review, setReview] = useState(null);
   const [confirmationId, setConfirmationId] = useState(null);
   const { run, busy } = useCommand();
@@ -71,7 +71,10 @@ function Intake({ initialTarget, initialDescription, initialRecord, api, can, on
     ? config.definition.map(item => item.name === 'scope' ? { ...item, readOnly: true } : item)
     : config.definition;
   const regenerate = values => run(async () => {
-    setDraft(await api(endpoints.createIntake, { data: update ? { ...values, target: initialTarget, recordId: initialRecord.id } : values }));
+    const data = { ...values, ...(update && { target: initialTarget, recordId: initialRecord.id }),
+      ...(values.target === initialTarget && previousQuestions?.length && { previousQuestions }),
+      ...(initialDraft && { fromConversation: true }) };
+    setDraft(await api(endpoints.createIntake, { data }));
     setReview(null);
     setConfirmationId(null);
   });
@@ -116,7 +119,7 @@ function Intake({ initialTarget, initialDescription, initialRecord, api, can, on
       <Alert type="info" showIcon message={`目标库：${config.name}。请核对提取值、依据和必填项。`}
         description={draft.source === 'AGENT' ? `草稿来源：${draft.agentName ?? '智能录入智能体'}`
           : draft.source === 'SIMULATED' ? update ? '已加载原记录，请填写需要修改的字段。' : '草稿来源：本地样例规则' : undefined} />
-      {draft.description && <div className="catalog-question">{draft.description}</div>}
+      {!initialDraft && draft.description && <div className="catalog-question">{draft.description}</div>}
       {!!draft.references?.length && <div>
         <strong>检索参考</strong>
         <ul>{draft.references.map(item => <li key={item.id}>{item.id} · {item.name}</li>)}</ul>
@@ -152,6 +155,7 @@ function CatalogPage({ area, business }) {
   const categoryResource = useResource(endpoints.catalogCategories(area), api);
   const authorization = useResource(endpoints.catalogAssistantCapabilities(area), api);
   const { run, busy } = useCommand();
+  const { run: runIntake, busy: intakeBusy } = useCommand();
   const [filter, setFilter] = useState({});
   const [selection, setSelection] = useState('all');
   const [pinned, setPinned] = useState(null);
@@ -188,7 +192,12 @@ function CatalogPage({ area, business }) {
     }, { replace: true });
   };
   const saved = () => { close(); resource.refresh(); };
-  const openIntake = description => setDrawer({ type: 'intake', description });
+  const openIntake = (description, previousQuestions) => runIntake(async () => {
+    const draft = await api(endpoints.createIntake, {
+      data: { target: area, description, previousQuestions, fromConversation: true },
+    });
+    setDrawer({ type: 'intake', description, previousQuestions, draft });
+  });
   const openUpdate = (row, description) => setDrawer({ type: 'intake', row, description });
   const openDetail = item => setDrawer({ type: 'details', row: item });
   const openCitation = id => {
@@ -281,7 +290,7 @@ function CatalogPage({ area, business }) {
       historyKey={JSON.stringify(['catalog-assistant', area, user.person.id ?? user.person.name, business.role])}
       api={api} rows={rows} categories={categories} scopedRows={scopedRows} filters={filter}
       selection={selection} onSelect={selectTree} onReset={reset} onLocate={setPinned} onOpen={openCitation}
-      onIntake={canCreate ? openIntake : undefined} onUpdate={openUpdate} canModify={canModify}>
+      onIntake={canCreate ? openIntake : undefined} intakeBusy={intakeBusy} onUpdate={openUpdate} canModify={canModify}>
       <section className="catalog-panel catalog-records" aria-label={`${config.name}条目`}>
         <header className="catalog-panel-heading"><h3>条目列表</h3><span className="muted">共 {visible.length} 条</span></header>
         <Space className="catalog-list-filters" wrap>
@@ -331,7 +340,8 @@ function CatalogPage({ area, business }) {
       : drawer?.type === 'categories' ? '资源分类模板维护'
       : drawer?.type === 'share' ? '申请共享' : drawer?.type === 'edit' ? row ? '编辑记录' : '新增记录' : row?.[config.title]}
       open={Boolean(drawer)} onCancel={close} footer={null} destroyOnHidden>
-      {drawer?.type === 'intake' && <Intake initialTarget={area} initialDescription={drawer.description} initialRecord={row}
+      {drawer?.type === 'intake' && <Intake initialTarget={area} initialDescription={drawer.description}
+        initialDraft={drawer.draft} previousQuestions={drawer.previousQuestions} initialRecord={row}
         api={api} can={can} onSaved={saved} />}
       {drawer?.type === 'import' && <ResourceImport api={api} onSaved={saved} categories={categories} initialType={selectedType?.code} />}
       {drawer?.type === 'categories' && <ResourceCategories api={api} categories={categories} onSaved={() => { close(); categoryResource.refresh(); }} />}

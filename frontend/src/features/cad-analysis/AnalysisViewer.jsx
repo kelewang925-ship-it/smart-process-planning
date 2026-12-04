@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { featureCameraView } from './featureCamera';
+import { featureCameraView, RollableCamera } from './featureCamera';
 
 const views = { 等轴测: [1, 0.65, 1], 前视: [0, 0, 1], 左视: [-1, 0, 0], 俯视: [0, 1, 0.0001] };
 const axes = [
@@ -58,12 +58,16 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
   const [error, setError] = useState('');
   const [wire, setWire] = useState(false);
   const [activeView, setActiveView] = useState('等轴测');
+  const [rollOpen, setRollOpen] = useState(false);
+  const [rollAngle, setRollAngle] = useState(0);
   const [sectionEnabled, setSectionEnabled] = useState(false);
   const [sectionAxis, setSectionAxis] = useState(0);
   const [sectionPosition, setSectionPosition] = useState(500);
   const [sectionReversed, setSectionReversed] = useState(false);
   const sectionId = useId();
+  const rollId = useId();
   const ready = Boolean(bounds);
+  const rollLabel = rollAngle === 0 ? '0°' : `${rollAngle > 0 ? '顺时针' : '逆时针'} ${Math.abs(rollAngle)}°`;
   const [sectionAxisName, , sectionNormal] = axes[sectionAxis];
   // Project the GLB bounds onto the same CAD direction used by the compass.
   const start = bounds ? sectionNormal.dot(bounds.min) : 0;
@@ -86,7 +90,7 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     element.appendChild(canvas);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, 1, 0.00001, 1000);
+    const camera = new RollableCamera(42, 1, 0.00001, 1000);
     const controls = new OrbitControls(camera, canvas);
     const light = new THREE.DirectionalLight('#ffffff', 2.2);
     light.position.set(2, 4, 5);
@@ -138,6 +142,8 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
     let sphere;
     function view(direction) {
       if (!sphere) return;
+      camera.screenRoll = 0;
+      setRollAngle(0);
       const vertical = THIRD_FOV;
       const halfSide = Math.atan(Math.tan(vertical) * camera.aspect);
       const distance = sphere.radius * 1.38 / Math.sin(Math.max(0.04, Math.min(vertical, halfSide)));
@@ -173,6 +179,11 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
       controls.update();
       render();
     };
+    const roll = degrees => {
+      camera.screenRoll = THREE.MathUtils.degToRad(degrees);
+      controls.update();
+      render();
+    };
     const down = event => { origin = event.button === 0 ? [event.clientX, event.clientY] : null; };
     const up = event => {
       const start = origin;
@@ -186,7 +197,7 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
     };
     canvas.addEventListener('pointerdown', down);
     canvas.addEventListener('pointerup', up);
-    instance.current = { view, zoom, focusFeature, materials, meshes, render, pmiLayer, setSection };
+    instance.current = { view, zoom, roll, focusFeature, materials, meshes, render, pmiLayer, setSection };
     async function load() {
       try {
         const buffer = await api(endpoint, { binary: true, signal: controller.signal });
@@ -287,11 +298,22 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
     };
   }, [ready, pmiAnnotations, visiblePmi, roleColors]);
 
+  function updateRoll(angle) {
+    instance.current?.roll(angle);
+    setRollAngle(angle);
+  }
+
+  const followedPmiCount = visiblePmi?.annotationIds?.size ?? 0;
+  const followPmiMessage = followedPmiCount ? `跟随显示 ${followedPmiCount} 条 PMI`
+    : picked.length || selectionLabel ? '当前选区没有专属 PMI' : '选择几何面或特征以显示 PMI';
+
   return <div className="cad-analysis-viewport">
     <div className="cad-analysis-viewport-controls">
       <div role="group" aria-label="三维视图控制" className="cad-analysis-viewport-tools">
         {Object.entries(views).map(([label, direction]) => <Button key={label} size="small" disabled={!ready} aria-pressed={activeView === label}
           onClick={() => { instance.current.view(direction); setActiveView(label); }}>{label}</Button>)}
+        <Button size="small" aria-expanded={rollOpen} aria-controls={rollId} disabled={!ready}
+          onClick={() => setRollOpen(value => !value)}>画面旋转</Button>
         <Button size="small" aria-label="放大" disabled={!ready} onClick={() => instance.current.zoom(0.8)}>＋</Button>
         <Button size="small" aria-label="缩小" disabled={!ready} onClick={() => instance.current.zoom(1.25)}>－</Button>
         <Button size="small" aria-pressed={wire} disabled={!ready} onClick={() => setWire(value => !value)}>线框</Button>
@@ -302,6 +324,12 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
         {pmiAnnotations.some(row => row.presentation?.polylines?.length) && <Button size="small" disabled={!ready || sectionEnabled}
           aria-pressed={followPmi} onClick={onToggleFollowPmi}>跟随选择显示 PMI</Button>}
         <Button size="small" disabled={!ready} onClick={onClear}>清除选择</Button>
+      </div>
+      <div id={rollId} role="group" aria-label="画面旋转设置" className="cad-analysis-rotation-tools" hidden={!rollOpen || !ready}>
+        <input type="range" min="-180" max="180" step="15" value={rollAngle} aria-label="画面旋转角度" aria-valuetext={rollLabel}
+          onChange={event => updateRoll(Number(event.target.value))} />
+        <span>{rollLabel}</span>
+        <Button size="small" disabled={rollAngle === 0} onClick={() => updateRoll(0)}>恢复角度</Button>
       </div>
       <div id={sectionId} role="group" aria-label="截面设置" className="cad-analysis-section-tools" hidden={!sectionEnabled || !ready}>
         <div className="cad-analysis-section-axis" role="group" aria-label="剖切轴">
@@ -315,6 +343,7 @@ export default function AnalysisViewer({ api, endpoint, faces, picked, featureFa
         <Button size="small" aria-pressed={sectionReversed} onClick={() => setSectionReversed(value => !value)}>反转保留侧</Button>
       </div>
       <div className="cad-analysis-viewport-hint">拖动旋转 · 滚轮缩放 · 单击选面 · Ctrl 多选</div>
+      {ready && followPmi && !sectionEnabled && <div className="cad-analysis-pmi-follow-status" role="status">{followPmiMessage}</div>}
     </div>
     <div ref={viewport} className="cad-analysis-canvas" aria-label="三维模型查看器" />
     {(error || !ready) && <div className="cad-analysis-viewport-message" role="status">

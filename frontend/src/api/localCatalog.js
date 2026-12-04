@@ -83,8 +83,8 @@ function draftFields(draft, value) {
   const allowed = CATALOGS[draft.target].fields;
   const fields = Object.fromEntries(allowed.filter(key => typeof value[key] === 'string')
     .map(key => [key, value[key].trim()]));
-  const optional = draft.target === 'resources' ? 'compatibility' : 'scene';
-  if (allowed.some(key => key !== optional && !fields[key]) || (fields.scope === '场景级' && !fields.scene)
+  const optional = draft.target === 'resources' ? ['capability', 'compatibility'] : ['scene'];
+  if (allowed.some(key => !optional.includes(key) && !fields[key]) || (fields.scope === '场景级' && !fields.scene)
     || Object.values(fields).some(text => text.length > 5000)
     || Object.entries(INTAKE_ENUMS[draft.target]).some(([key, values]) => !values.includes(fields[key]))) {
     throw new LocalApiError(422, 'INVALID_INTAKE_FIELDS', '请填写必填项并检查内容长度');
@@ -114,6 +114,9 @@ function intake(db, id, action, method, data, user) {
   if (!id) {
     const target = data.target;
     const { record, before, version } = intakeContext(db, data, user);
+    if (data.fromConversation === true) {
+      throw new LocalApiError(422, 'INTAKE_AGENT_UNAVAILABLE', '当前库的智能录入智能体不可用，请稍后重试或手动补录。');
+    }
     const description = typeof data.description === 'string' ? data.description.trim() : '';
     if (!description || description.length > 4000) throw new LocalApiError(422, 'INVALID_INTAKE_DESCRIPTION', '描述长度须为 1 至 4000 字符');
     const title = description.split(/[。；\n]/)[0].slice(0, 60);

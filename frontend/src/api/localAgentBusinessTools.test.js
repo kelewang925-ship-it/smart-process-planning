@@ -44,6 +44,45 @@ function harness(db, analysis, ...replies) {
 
 afterEach(() => vi.unstubAllGlobals());
 
+it('carries the steel ruler intake request into a follow-up with no catalog matches', async () => {
+  const db = fixture();
+  db.settings.intakeAgent.catalogs = ['resources'];
+  db.settings.intakeAgent.capabilities.resources = ['search', 'create'];
+  db.resources = [];
+  const fields = { name: '钢板尺', kind: '量具', spec: '0-1000、0-150、0-200、0-300、0-500' };
+  const first = `我需要添加一个量具，名称叫钢板尺，型号规格有${fields.spec}`;
+  const run = harness(db, null, { skill: 'library-navigation', tool: 'search_library_records', args: { query: '钢板尺' } },
+    { answer: '钢板尺草稿，精度待核。' },
+    { answer: '建议新增钢板尺，精度待核对。' }, { draft: fields });
+  await expect(run.post('/catalog/resources/assistant', {
+    question: '可以，完善草稿', previousQuestions: [first],
+  }, 'maintainer')).resolves.toMatchObject({ items: [], answer: '钢板尺草稿，精度待核。' });
+  for (const index of [0, 1]) {
+    expect(run.promptAt(index)).toContain(first);
+    expect(run.promptAt(index)).toContain('可以，完善草稿');
+  }
+  const draft = await run.post('/intake-drafts', { target: 'resources', description: '可以，完善草稿', fromConversation: true,
+    previousQuestions: [first] }, 'maintainer');
+  expect(run.promptAt(2)).toContain(first);
+  expect(run.promptAt(3)).toContain('上一轮回复无法填入表单');
+  expect(draft).toMatchObject({ fields, approvalRequired: true });
+  const reviewer = localIdentity(db, 'maintainer');
+  const preview = catalogRequest(db, ['intake-drafts', draft.id], 'PATCH', { fields }, reviewer);
+  expect(db.resources).toEqual([]);
+  const saved = catalogRequest(db, ['intake-drafts', draft.id, 'commit'],
+    'POST', { confirmationId: preview.confirmationId }, reviewer);
+  expect(saved).toMatchObject(fields);
+});
+
+it('does not create an intake draft when both draft replies are unstructured', async () => {
+  const db = fixture();
+  const run = harness(db, null, { answer: '建议新增，缺少精度。' }, { draft: { title: [], scope: '公开' } });
+  await expect(run.post('/intake-drafts', { target: 'knowledge', description: '添加检验条目', fromConversation: true }))
+    .rejects.toMatchObject({ code: 'INVALID_AGENT_DRAFT' });
+  expect(run.fetch).toHaveBeenCalledTimes(2);
+  expect(db['intake-drafts']).toBeUndefined();
+});
+
 it('uses the actual catalog search chosen by the agent and keeps private data out of model and citations', async () => {
   const db = fixture();
   const run = harness(db, null, { skill: 'library-navigation', tool: 'search_library_records', args: { query: '轴径' } },

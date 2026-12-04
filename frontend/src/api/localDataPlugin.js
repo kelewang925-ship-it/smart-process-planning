@@ -88,8 +88,15 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
         }
         const url = new URL(`http://local.invalid${path.slice(prefix.length)}`);
         const cadPath = /^\/tasks\/([^/]+)\/cad-preview(?:\/([\da-f-]{36})\/model)?$/.exec(url.pathname);
-        const analysisPath = /^\/cad-analysis\/jobs(?:\/([^/]+)(?:\/(model|retry|review|snapshot|save-result))?)?$/.exec(url.pathname);
-        const data = writable ? await readBody(req, url, method === 'POST' && ((cadPath && !cadPath[2]) || (analysisPath && !analysisPath[1]))) : undefined;
+        const analysisPath = /^\/cad-analysis\/jobs(?:\/([^/]+)(?:\/(model|pmi-previews|start|retry|review|snapshot|save-result))?)?$/.exec(url.pathname);
+        const intake = method === 'POST' && url.pathname === '/cad-analysis/intakes';
+        const data = writable ? await readBody(req, url, method === 'POST' && (intake || (cadPath && !cadPath[2]) || (analysisPath && !analysisPath[1]))) : undefined;
+        if (intake || method === 'GET' && url.pathname === '/cad-results') {
+          const payload = await analysis({ action: intake ? 'intake' : 'archive-list', role: req.headers['x-demo-role'], method, data,
+            includeVersions: url.searchParams.get('versions') === 'all' });
+          json(res, intake ? 201 : 200, payload);
+          return;
+        }
         const symbolPath = /^\/admin\/pmi-symbols(?:\/([A-Z_0-9]+))?$/.exec(url.pathname);
         if (symbolPath) {
           const id = symbolPath[1];

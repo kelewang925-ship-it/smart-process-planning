@@ -1,10 +1,10 @@
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { LocalApiError, requireAction } from '../demoTransport.js';
+import { LocalApiError, localTime, requireAction } from '../demoTransport.js';
 import { localIdentity } from '../localAccounts.js';
 import { CAD_FEATURE_CONFIRM_ALL } from '../permissions.js';
 import { createCatpartConverter } from './catpartConverter.js';
@@ -15,10 +15,11 @@ import { pmiSymbolLibrary } from './pmiSymbolLibrary.js';
 import { recognitionChecksumFile, recognitionFolderFiles, recognitionStepFile } from './recognitionFolderFiles.js';
 import { enabledFeatureSettings } from '../localFeatureLibrary.js';
 import { featureDefinitions } from './featureDefinitions.js';
-import { requireCadResultSave, saveCadResult } from './localCadResults.js';
-import { reviewManufacturingRequirement } from './cadResultSnapshot.js';
+import { cadResultsRequest, requireCadResultSave, saveCadResult } from './localCadResults.js';
+import { confirmAllStepPmi, reviewManufacturingRequirement } from './cadResultSnapshot.js';
 import { activeCadFeatures, bindFeatureRoles, isManufacturingFeature, isPartFeature } from './manufacturingFeatures.js';
 import { automaticPmiRows, createPmiRecognition, pmiAgentConfig, PMI_BATCH_SIZE } from './pmiRecognition.js';
+import { readPmiPreviews } from './pmiPreviews.js';
 import { needsGraphicRecognition } from './manufacturingValues.js';
 import { linkedStepPmi } from '../../features/cad-analysis/stepPmiSummary.js';
 import { addCustomPartFeature, addPartGrooves, customFeatureInput, invalidCustomFeature, invalidPartGroove, partFaceEvidence, partGrooveGroups, reattachPartFeatures } from './partGrooves.js';
@@ -40,6 +41,10 @@ const stages = ['QUEUED', 'CONVERTING', 'IMPORTING', 'RECOGNIZING', 'MESHING', '
 const featureTypes = new Set(['plane', 'external_cylinder', 'cylinder', 'through_hole', 'blind_hole', 'hole_candidate',
   'groove', 'pocket', 'chamfer', 'fillet', 'other', ...featureDefinitions.map(definition => definition.type)]);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+const pendingStatus = 'PENDING_ANALYSIS';
+const intakeStatuses = { [pendingStatus]: 'pending_analysis', SUCCEEDED: 'ready_to_archive', FAILED: 'analysis_failed' };
+const ownerDirectory = (directory, ownerId) => join(directory, createHash('sha256').update(ownerId).digest('hex'));
+const sourceFileName = inputKind => inputKind === 'CATPART' ? 'source.CATPart' : 'input.step';
 
 async function readJson(path) {
   try { return JSON.parse(await readFile(path, 'utf8')); }
@@ -102,6 +107,15 @@ export function createCadAssetVerifier(directory) {
 
 function serviceError(status, code, message) {
   return new LocalApiError(status, code, message);
+}
+
+function intakeText(data, field, label, maxLength) {
+  const value = data?.get?.(field);
+  if (value == null) return undefined;
+  if (typeof value !== 'string' || value.trim().length > maxLength) {
+    throw serviceError(422, 'CAD_INVALID_INTAKE_FIELD', `${label}须为不超过 ${maxLength} 个字符的文本。`);
+  }
+  return value.trim() || undefined;
 }
 
 function runPython(python, directory, inputKind, onStage, environment) {
@@ -204,9 +218,39 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     return pending;
   }
 
-  async function handle({ user, method, jobId, action, data, definitions, pmiConfig, pmiSymbols }) {
-    const owner = join(directory, createHash('sha256').update(user.person.id).digest('hex'));
+  async function readJob(folder) {
+    if (running?.folder === folder) return running.job;
+    const job = await readJson(join(folder, 'job.json'));
+    return job?.status === 'QUEUED' ? { ...job, status: 'FAILED', error: { code: 'INTERRUPTED', message: failureMessages.INTERRUPTED } } : job;
+  }
+
+  function updateIntake(job, user, previousJobId) {
+    return store.transaction(db => {
+      const entry = db['cad-analysis-intakes']?.find(row => row.ownerId === user.person.id && row.id === job.intakeId);
+      if (entry?.jobId === previousJobId) entry.jobId = job.jobId;
+    }, true);
+  }
+
+  async function launch({ folder, next, previous, owner, carry, user, definitions, pmiConfig, pmiSymbols }) {
+    await saveJson(join(folder, 'feature-definitions.json'), { definitions });
+    if (environment.CAD_PMI_OCR_WEIGHTS_DIR) await saveJson(join(folder, 'pmi-symbol-library.json'), pmiSymbols);
+    await saveJson(join(folder, 'job.json'), next);
+    const previousId = previous?.status === 'SUCCEEDED' ? previous.jobId : null;
     const currentPath = join(owner, 'current.json');
+    await saveJson(currentPath, previousId ? { jobId: previousId, reparseJobId: next.jobId } : { jobId: next.jobId });
+    if (next.intakeId && previous && !previousId) await updateIntake(next, user, previous.jobId);
+    running = { folder, job: next };
+    void execute(folder, next, carry && next.inputKind === 'CATPART' ? 'STEP' : next.inputKind, carry, pmiConfig,
+      user.allowedActions.includes('task.operate')).then(async completed => {
+      if (!previousId) return;
+      await saveJson(currentPath, { jobId: completed.status === 'SUCCEEDED' ? next.jobId : previousId });
+      if (next.intakeId && completed.status === 'SUCCEEDED') await updateIntake(next, user, previousId);
+    }).catch(error => console.error('CAD analysis failed to save job:', error.code)).finally(() => { running = null; });
+    return next;
+  }
+
+  async function handle({ user, method, jobId, action, data, definitions, pmiConfig, pmiSymbols }) {
+    const owner = ownerDirectory(directory, user.person.id);
     if (!jobId && method === 'GET') {
       return { catpartEnabled };
     }
@@ -215,13 +259,15 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     if (jobId) {
       if (!uuid.test(jobId)) throw serviceError(404, 'CAD_JOB_NOT_FOUND', '解析作业不存在。');
       folder = join(owner, jobId);
-      job = running?.folder === folder ? running.job : await readJson(join(folder, 'job.json'));
+      job = await readJob(folder);
       if (!job) throw serviceError(404, 'CAD_JOB_NOT_FOUND', '解析作业不存在。');
-      if (job.status === 'QUEUED' && running?.folder !== folder) {
-        job = { ...job, status: 'FAILED', error: { code: 'INTERRUPTED', message: failureMessages.INTERRUPTED } };
-      }
       if (method === 'GET') {
         if (action === 'model' && job.status === 'SUCCEEDED') return readFile(join(folder, 'model.glb'));
+        if (action === 'pmi-previews' && job.status === 'SUCCEEDED') {
+          const result = await readJson(join(folder, 'result.json'));
+          try { return await readPmiPreviews(python, folder, result?.pmi); }
+          catch { throw serviceError(503, 'PMI_PREVIEW_UNAVAILABLE', '当前无法生成 STEP PMI 二维预览。'); }
+        }
         if (!action) {
           const result = job.status === 'SUCCEEDED' ? await readJson(join(folder, 'result.json')) : null;
           return { ...job, result, review: result ? await readJson(join(folder, 'review.json')) : null,
@@ -231,6 +277,25 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     }
 
     if (method !== 'POST') throw serviceError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作。');
+    const intake = !job && action === 'intake';
+    if (intake || action === 'start' || job?.intakeId && action === 'retry') requireCadResultSave(user);
+    const launchConfig = { owner, user, definitions, pmiConfig, pmiSymbols };
+    if (job && action === 'start') {
+      if (job.intakeId !== jobId) throw serviceError(409, 'CAD_NOT_PENDING', '请选择档案中的待解析任务。');
+      if (job.status !== pendingStatus) return job;
+      if (running) throw serviceError(409, 'CAD_BUSY', 'CAD 服务正在解析文件，请稍后重试。');
+      if (job.inputKind === 'CATPART' && !catpartEnabled) {
+        throw serviceError(503, 'CATIA_UNAVAILABLE', '服务端尚未配置 PyCATIA / CATIA V5 或独立转换器。');
+      }
+      const source = await stat(join(folder, sourceFileName(job.inputKind))).catch(error => {
+        if (error.code !== 'ENOENT') throw error;
+        return null;
+      });
+      if (!source?.isFile() || source.size !== job.fileSize) {
+        throw serviceError(409, 'CAD_ASSET_MISSING', '待解析文件已缺失或大小发生变化，请重新上传文件。');
+      }
+      return launch({ ...launchConfig, folder, next: { ...job, status: 'QUEUED', stages: [{ name: 'QUEUED', startedAt: Date.now() }] } });
+    }
     if (job && action === 'define-custom-feature') {
       // Only the CAD assistant can dispatch this action for an owned analysis job.
       return review(folder, job, { ...data, operation: 'addCustomPartFeature' }, 'review', user);
@@ -243,11 +308,14 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       if (job.artifactHashes && Object.entries(artifactHashes).some(([key, value]) => job.artifactHashes[key] !== value)) {
         throw serviceError(409, 'CAD_ASSET_HASH_MISMATCH', 'CAD 作业证据已变化，请重新解析并核对。');
       }
-      return store.transaction(db => saveCadResult(db, user, { ...job, artifactHashes }, result, current, recognition, { draft: data.draft === true }), true);
+      return store.transaction(db => saveCadResult(db, user, { ...job, artifactHashes }, result, current, recognition,
+        { draft: data.draft === true, archiveId: data.archiveId }), true);
     }
     if (job && (action === 'review' || action === 'snapshot')) {
       if (action === 'review' && data?.operation === 'confirmAllManufacturing') {
         if (!user.allowedActions.includes('task.operate')) requireAction(user, CAD_FEATURE_CONFIRM_ALL);
+      } else if (action === 'review' && ['reviewManufacturingRequirement', 'confirmAllStepPmi'].includes(data?.operation)) {
+        requireCadResultSave(user);
       } else {
         requireAction(user, 'task.operate');
       }
@@ -279,9 +347,15 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       }
       return review(folder, job, data, action, user);
     }
-    if (job && action !== 'retry') throw serviceError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作。');
-    if (running) throw serviceError(409, 'CAD_BUSY', 'CAD 服务正在解析文件，请稍后重试。');
-    const inputFolder = !job && (data?.has?.('folderName') || data?.has?.('folderFiles')) ? await readRecognitionFolder(data) : null;
+    if (job ? action !== 'retry' : action && !intake) throw serviceError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作。');
+    if (job?.status === pendingStatus) throw serviceError(409, 'CAD_NOT_STARTED', '请先开始解析该任务。');
+    if (running && !intake) throw serviceError(409, 'CAD_BUSY', 'CAD 服务正在解析文件，请稍后重试。');
+    if (job?.intakeId) {
+      const latestId = await store.transaction(db => db['cad-analysis-intakes']?.find(row =>
+        row.ownerId === user.person.id && row.id === job.intakeId)?.jobId);
+      if (latestId !== jobId) throw serviceError(409, 'CAD_JOB_SUPERSEDED', '任务已有更新的解析作业，请从档案列表打开。');
+    }
+    const inputFolder = !job && !intake && (data?.has?.('folderName') || data?.has?.('folderFiles')) ? await readRecognitionFolder(data) : null;
     const folderMode = Boolean(inputFolder || job?.inputKind === 'CATIA_FOLDER');
     const file = !job && !folderMode && data?.get?.('file');
     const name = job?.fileName ?? inputFolder?.name ?? (typeof file?.name === 'string' ? basename(file.name) : '');
@@ -290,12 +364,16 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     if ((!folderMode && !['.catpart', '.step', '.stp'].includes(kind)) || !bytes || bytes > maxCadBytes) {
       throw serviceError(422, 'CAD_INVALID_UPLOAD', '请选择不超过 24 MB 的 CATPart 或 STEP 单零件。');
     }
+    const partName = intake ? intakeText(data, 'partName', '零件名称', 80) : job?.partName;
+    const partNumber = intake ? intakeText(data, 'partNumber', '零件编号', 64) : job?.partNumber;
     const id = randomUUID();
     const destination = join(owner, id);
     const inputKind = folderMode ? 'CATIA_FOLDER' : kind === '.catpart' ? 'CATPART' : 'STEP';
-    const sourceName = inputKind === 'CATPART' ? 'source.CATPart' : 'input.step';
+    const sourceName = sourceFileName(inputKind);
     const next = { jobId: id, fileName: name, fileSize: bytes, inputKind, status: 'QUEUED',
       ...(job && { analysisLineageId: job.analysisLineageId ?? job.jobId }),
+      ...(job?.intakeId && { intakeId: job.intakeId }),
+      ...(partName && { partName }), ...(partNumber && { partNumber }),
       stages: [{ name: 'QUEUED', startedAt: Date.now() }] };
     let carry;
     if (job) {
@@ -308,7 +386,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
         carry = await readJson(join(folder, 'part-features.json'));
       }
     }
-    if (kind === '.catpart' && !catpartEnabled && !carry) {
+    if (!intake && kind === '.catpart' && !catpartEnabled && !carry) {
       throw serviceError(503, 'CATIA_UNAVAILABLE', '服务端尚未配置 PyCATIA / CATIA V5 或独立转换器。');
     }
     await mkdir(destination, { recursive: true });
@@ -339,27 +417,43 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
         await saveJson(join(destination, 'recognition-folder.json'), inputFolder.summary);
       }
     }
-    await saveJson(join(destination, 'feature-definitions.json'), { definitions });
-    if (environment.CAD_PMI_OCR_WEIGHTS_DIR) await saveJson(join(destination, 'pmi-symbol-library.json'), pmiSymbols);
-    await saveJson(join(destination, 'job.json'), next);
-    const previousId = job?.status === 'SUCCEEDED' ? job.jobId : null;
-    await saveJson(currentPath, previousId ? { jobId: previousId, reparseJobId: id } : { jobId: id });
-    running = { folder: destination, job: next };
-    void execute(destination, next, carry && inputKind === 'CATPART' ? 'STEP' : inputKind, carry, pmiConfig, user.allowedActions.includes('task.operate'))
-      .then(completed => previousId && saveJson(currentPath, { jobId: completed.status === 'SUCCEEDED' ? id : previousId }))
-      .catch(error => console.error('CAD analysis failed to save job:', error.code))
-      .finally(() => { running = null; });
-    return next;
+    if (intake) {
+      const pending = { ...next, intakeId: id, status: pendingStatus, stages: [] };
+      await saveJson(join(destination, 'job.json'), pending);
+      await store.transaction(db => (db['cad-analysis-intakes'] ??= []).push({ id, jobId: id, fileName: name, inputKind,
+        ownerId: user.person.id, owner: user.person.name, createdAt: localTime() }), true);
+      return pending;
+    }
+    return launch({ ...launchConfig, folder: destination, next, previous: job, carry });
   }
 
   return async args => {
+    if (args.method === 'GET' && args.action === 'archive-list') {
+      const { user, archives, intakes } = await store.transaction(db => {
+        const owner = localIdentity(db, args.role);
+        const archives = cadResultsRequest(db, owner, 'GET', undefined, undefined, { includeVersions: args.includeVersions });
+        const archived = new Set((db['cad-results'] ?? []).filter(row => row.ownerId === owner.person.id)
+          .map(row => row.lineageId ?? row.jobId));
+        const intakes = (db['cad-analysis-intakes'] ?? []).filter(row => row.ownerId === owner.person.id && !archived.has(row.id));
+        return { user: owner, archives, intakes };
+      });
+      const owner = ownerDirectory(directory, user.person.id);
+      const tasks = await Promise.all(intakes.map(async ({ id, jobId, fileName, inputKind, owner: name, createdAt }) => {
+        const job = await readJob(join(owner, jobId));
+        const status = job ? intakeStatuses[job.status] ?? 'analyzing' : 'analysis_failed';
+        return { id, jobId, fileName, owner: name, createdAt, status, analysisTask: true, partNumber: job?.partNumber,
+          preview: { format: inputKind, partName: job?.partName },
+          ...(job?.error && { analysisError: job.error.message }) };
+      }));
+      return [...tasks, ...archives];
+    }
     const { user, definitions, pmiConfig, pmiSymbols } = await store.transaction(db => ({
       user: localIdentity(db, args.role), definitions: enabledFeatureSettings(db), pmiConfig: pmiAgentConfig(db.settings),
       ...(args.method === 'POST' && environment.CAD_PMI_OCR_WEIGHTS_DIR && { pmiSymbols: pmiSymbolLibrary(db.settings) }),
     }));
     requireAction(user, 'task.read');
     if (args.jobId === 'current' && args.method === 'GET' && !args.action) {
-      const owner = join(directory, createHash('sha256').update(user.person.id).digest('hex'));
+      const owner = ownerDirectory(directory, user.person.id);
       const saved = await readJson(join(owner, 'current.json'));
       if (!saved) return null;
       if (!saved.reparseJobId) return handle({ ...args, user, jobId: saved.jobId });
@@ -393,9 +487,14 @@ async function review(folder, job, input, action, user) {
     return next;
   }
   const { operation, featureId, faceIds, type, note, tolerance, roughness } = input;
-  if (operation === 'reviewManufacturingRequirement') {
-    requireAction(user, 'task.operate');
+  if (operation === 'reviewManufacturingRequirement' || operation === 'confirmAllStepPmi') {
+    requireCadResultSave(user);
     const recognition = job.inputKind === 'CATIA_FOLDER' ? await readJson(join(folder, 'recognition-folder.json')) : null;
+    if (operation === 'confirmAllStepPmi') {
+      const outcome = confirmAllStepPmi(result, current, user, recognition, job.jobId);
+      if (outcome.confirmedCount) await saveJson(join(folder, 'review.json'), outcome.review);
+      return outcome;
+    }
     const next = reviewManufacturingRequirement(result, current, user, input, recognition, job.jobId);
     await saveJson(join(folder, 'review.json'), next);
     return next;
@@ -459,7 +558,7 @@ async function review(folder, job, input, action, user) {
     if (operation === 'reject' && !reason) throw invalid();
     const marked = value => typeof value === 'string' && value.trim() ? value.trim().slice(0, 120) : null;
     const resetCombination = type !== existing.type && (existing.definition || existing.faceRoles)
-      ? { definition: undefined, faceRoles: undefined, roleBindingSource: undefined, parameters: {} } : {};
+      ? { definition: undefined, faceRoles: undefined, supportFaceIds: undefined, roleBindingSource: undefined, parameters: {} } : {};
     const next = operation === 'edit' ? { ...existing, ...resetCombination, type, note: reason, status: 'pending',
       requirements: { tolerance: marked(tolerance), roughness: marked(roughness) }, reviewedManually: true } :
       { ...existing, status: operation === 'confirm' ? 'confirmed' : operation === 'restore' ? 'pending' : 'rejected', ...(reason ? { note: reason } : {}) };

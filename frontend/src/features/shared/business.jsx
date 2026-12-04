@@ -32,22 +32,24 @@ export function useBusiness() {
   return { user, role, api, can, refreshIdentity };
 }
 
-export function useResource(path, api) {
+export function useResource(path, api, { keepDataOnRefresh = false } = {}) {
   const [reload, setReload] = useState(0);
   const [state, setState] = useState({ path: null, loading: true });
+  const refresh = useCallback(() => setReload(value => value + 1), []);
   useEffect(() => {
     if (!path) return;
     const abort = new window.AbortController();
-    setState({ path, loading: true });
+    setState(previous => keepDataOnRefresh && previous.path === path && previous.api === api && previous.data !== undefined
+      ? previous : { path, api, loading: true });
     api(path, { signal: abort.signal }).then(
-      data => { if (!abort.signal.aborted) setState({ path, data, loading: false }); },
-      error => { if (!abort.signal.aborted) setState({ path, error, loading: false }); },
+      data => { if (!abort.signal.aborted) setState({ path, api, data, loading: false }); },
+      error => { if (!abort.signal.aborted) setState({ path, api, error, loading: false }); },
     );
     return () => abort.abort();
-  }, [api, path, reload]);
+  }, [api, path, reload, keepDataOnRefresh]);
   return {
-    ...(path === state.path ? state : { loading: Boolean(path) }),
-    refresh: () => setReload(value => value + 1),
+    ...(path === state.path && api === state.api ? state : { loading: Boolean(path) }),
+    refresh,
   };
 }
 

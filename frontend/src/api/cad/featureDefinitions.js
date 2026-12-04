@@ -105,7 +105,7 @@ export const featureDefinitions = [
   },
   {
     code: 'SHAFT_EXTERNAL_CYLINDER', type: 'shaft_external_surface', name: '外圆', family: '轴类',
-    description: '来自轴类主轮廓的同轴外圆段，保留外圆上的开孔。',
+    description: '来自轴类主轮廓的同轴外圆段，保留外圆上的开孔。与局部凸台相接的外圆单独分类。',
     roles: [surfaceRole('外圆柱面', 'cylinder', '同一外圆段对应的圆柱面')],
     basicInfo: [...diameterInputs(), length('minimumLengthMm', '最小轴向长度', 0.5)],
     conditions: [
@@ -118,6 +118,17 @@ export const featureDefinitions = [
       measurement('startMm', '轴向起点', '外圆段起点'), measurement('endMm', '轴向终点', '外圆段终点'),
     ],
     samples: 'P02_radial_holes 验证 Ø40 × 125 mm 和 Ø32 × 35 mm 两段外圆。',
+  },
+  {
+    code: 'SHAFT_BOSS_INTERRUPTED_CYLINDER', type: 'boss_interrupted_cylinder', name: '带凸台外圆', family: '轴类',
+    description: '被高出参考圆柱的局部凸台打断的外圆，需结合凸台核对加工路径。',
+    roles: [surfaceRole('受凸台打断的圆柱面', 'cylinder', '沿共享边连接局部凸台根部的参考外圆')],
+    basicInfo: [...diameterInputs(), length('minimumLengthMm', '最小轴向长度', 0.5)],
+    conditions: [...sharedBoundary('同轴圆柱面沿共享边连接已验证的局部凸台。'), diameterRange,
+      { title: '长度', description: '圆柱面的轴向跨度满足已设置的下限。' }],
+    outputs: [measurement('diameterMm', '参考直径', '圆柱面的几何直径'),
+      measurement('lengthMm', '轴向跨度', '圆柱面沿主轴的跨度'), ...axialLimits],
+    samples: '29.stp 两段 Ø15.875 圆柱面分别与局部凸台相接。',
   },
   {
     code: 'SHAFT_FACE', type: 'shaft_end_face', name: '端面', family: '轴类',

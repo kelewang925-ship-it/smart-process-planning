@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { buildCadSnapshot, reviewManufacturingRequirement, releasedCadFacts } from './cadResultSnapshot.js';
+import { buildCadSnapshot, confirmAllStepPmi, reviewManufacturingRequirement, releasedCadFacts } from './cadResultSnapshot.js';
 
 const annotation = { annotationId: 'PMI:#7', annotationType: 'graphic', parseStatus: 'graphic_only',
   references: [{ mappingStatus: 'exact', faceIds: ['F1'] }],
@@ -8,6 +8,29 @@ const feature = { id: 'M1', scope: 'part', name: '环槽', status: 'confirmed', 
 const result = { features: [feature], geometry: [{ id: 'F1', kind: 'plane' }], pmi: { annotations: [annotation] } };
 const job = { jobId: 'job-1', fileName: 'A092.stp', inputKind: 'STEP' };
 const user = { person: { id: 'U1', name: '审核员' } };
+
+test('bulk-confirms complete linked STEP candidates in one revision and preserves unresolved rows', () => {
+  const stepSha256 = 'current-step';
+  const row = id => ({ ...annotation, annotationId: id });
+  const candidate = (annotationId, value, fields = {}) => ({ annotationId, candidateId: `${annotationId}:${value}`,
+    sourceJobId: job.jobId, stepSha256, kind: 'surface_roughness', recognitionMethod: 'OCR', rawText: String(value),
+    normalizedValue: { parameter: 'Ra', value, unit: 'um' }, ...fields });
+  const source = { ...result, pmi: { stepSha256, annotations: [row('PMI:#1'), row('PMI:#2'), row('PMI:#3'), row('PMI:#4'),
+    { ...row('PMI:#5'), references: [] }, row('PMI:#6')], manufacturingCandidates: [
+    candidate('PMI:#1', 0.8), candidate('PMI:#2', 1.6), candidate('PMI:#3', 8, { normalizedValue: { value: 8 } }),
+    candidate('PMI:#4', 0.8), candidate('PMI:#4', 8), candidate('PMI:#5', 3.2), candidate('PMI:#6', 0.8),
+  ] } };
+  const prior = reviewManufacturingRequirement(source, { revision: 0, features: [feature], ignored: [] }, user,
+    { requirementId: 'PMI:#6', status: 'confirmed', value: 'Ra 0.8 μm', reason: '逐条核对' }, undefined, job.jobId);
+  const outcome = confirmAllStepPmi(source, prior, user, undefined, job.jobId);
+  expect(outcome).toMatchObject({ confirmedCount: 2, pendingCount: 3, review: { revision: 2 } });
+  expect(outcome.review.requirementReviews).toEqual([prior.requirementReviews[0],
+    expect.objectContaining({ id: 'PMI:#1', status: 'confirmed', candidateId: 'PMI:#1:0.8', reviewerId: 'U1' }),
+    expect.objectContaining({ id: 'PMI:#2', status: 'confirmed', candidateId: 'PMI:#2:1.6', reviewerId: 'U1' })]);
+  expect(confirmAllStepPmi(source, outcome.review, user, undefined, job.jobId)).toMatchObject({
+    confirmedCount: 0, pendingCount: 3, review: outcome.review,
+  });
+});
 
 test('holds OCR and graphical values until independently reviewed', () => {
   const initial = { revision: 0, features: [feature], ignored: [] };
@@ -22,6 +45,14 @@ test('holds OCR and graphical values until independently reviewed', () => {
   const saved = buildCadSnapshot(job, result, review);
   expect(releasedCadFacts(saved).requirements[0]).toMatchObject({ value: 'Ra 1.6 μm', featureIds: ['M1'], reason: '与 CATIA 原图核对' });
   expect(pending.requirements[0].status).toBe('pending');
+
+  const edited = reviewManufacturingRequirement(result, review, user, {
+    requirementId: 'PMI:#7', status: 'confirmed', value: 'Ra 0.8 μm', reason: '重新核对原始标注', required: true,
+  }, undefined, job.jobId);
+  const corrected = buildCadSnapshot(job, result, edited);
+  expect(releasedCadFacts(corrected).requirements[0].value).toBe('Ra 0.8 μm');
+  expect(corrected.manufacturingModel.requirements[0].normalizedValue).toEqual({ parameter: 'Ra', value: 0.8, unit: 'um' });
+  expect(edited.requirementReviewHistory[0]).toMatchObject({ value: 'Ra 1.6 μm', supersededAtRevision: 2 });
 });
 
 test('requires evidence for verified values and separates critical pending items', () => {

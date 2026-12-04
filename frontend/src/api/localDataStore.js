@@ -9,7 +9,7 @@ const tables = [
 ];
 const optional = ['blanks', 'cutting-params', 'time-quotas', 'feature-capabilities', 'instances', 'algorithm-settings',
   'master-imports', 'files', 'intake-drafts', 'imports', 'agent-conversations', 'feature-library', 'cad-results',
-  'catalog-categories', 'resource-versions', 'agent-tool-audit'];
+  'catalog-categories', 'resource-versions', 'agent-tool-audit', 'cad-analysis-intakes'];
 const allowed = [...tables, ...optional];
 
 async function tryRead(path) {

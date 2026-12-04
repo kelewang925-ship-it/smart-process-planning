@@ -89,7 +89,10 @@ export function demoRequest(db, url, { role, method, data, idempotencyKey, agent
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
   const [area] = parts;
   const user = localIdentity(db, role);
-  if (area === 'cad-results' && parts.length <= 3) return cadResultsRequest(db, user, method, parts[1], parts[2], data);
+  if (area === 'cad-results' && parts.length <= 3) {
+    const options = method === 'GET' && parts.length === 1 ? { includeVersions: url.searchParams.get('versions') === 'all' } : data;
+    return cadResultsRequest(db, user, method, parts[1], parts[2], options);
+  }
   if (area === 'auth' && parts.length === 2 && parts[1] === 'me' && method === 'GET') return user;
   if (method === 'DELETE' && (!['knowledge', 'rules', 'resources'].includes(area) || parts.length !== 2)) {
     throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作');

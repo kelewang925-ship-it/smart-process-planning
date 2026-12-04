@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { URL } from 'node:url';
-import { catiaPmiValue, graphicPmiValues, groupStepPmi, hasStepPmiValue, linkedStepPmi } from './stepPmiSummary';
+import { catiaPmiValue, graphicPmiValues, groupStepPmi, hasStepPmiValue, linkedStepPmi, stepPmiWithinSelection } from './stepPmiSummary';
 
 test('shows job-linked graphic candidates as pending and ignores mismatched evidence', () => {
   const candidate = { candidateId: 'ocr:1', recognitionMethod: 'OCR', kind: 'dimensional_size',
@@ -24,6 +24,23 @@ test('uses exact model-face references and preserves graphic manufacturing categ
   expect(linkedStepPmi([roughness, tolerance, label], ['face-1'])).toEqual([roughness]);
   expect(linkedStepPmi([roughness, tolerance, label], ['face-1', 'face-2'])).toEqual([roughness, tolerance]);
   expect(groupStepPmi([roughness, tolerance, label])).toMatchObject({ roughness: [roughness], tolerance: [tolerance], other: [label] });
+});
+
+test('following F121 hides shared dimensions and labels until every reference lies in the selection', () => {
+  const ref = (faceIds, mappingStatus = 'exact') => ({ faceIds, mappingStatus });
+  const shoulder = 'S001-F000011';
+  const end = 'S001-F000060';
+  const direct = { annotationId: 'direct', references: [ref([shoulder])] };
+  const sharedDimension = { annotationId: 'PMI:#12986', references: [ref([end]), ref([shoulder])] };
+  const sharedLabel = { annotationId: 'PMI:#43493', references: [ref([shoulder]), ref(['S001-F000117', 'S001-F000118'])] };
+  const partial = { annotationId: 'partial', references: [ref([shoulder]), ref([], 'ambiguous')] };
+  const missing = { annotationId: 'missing', references: [] };
+  const rows = [direct, sharedDimension, sharedLabel, partial, missing];
+  const featureFaces = [shoulder, 'S001-F000003', 'S001-F000004', 'S001-F000014', 'S001-F000015'];
+  expect(linkedStepPmi(rows, featureFaces)).toEqual([direct, sharedDimension, sharedLabel, partial]);
+  expect(stepPmiWithinSelection(rows, featureFaces)).toEqual([direct]);
+  expect(stepPmiWithinSelection(rows, [shoulder, end])).toEqual([direct, sharedDimension]);
+  expect(stepPmiWithinSelection(rows, [])).toEqual([]);
 });
 
 test('reads the named concentricity value from the A092 CATIA sidecar', () => {

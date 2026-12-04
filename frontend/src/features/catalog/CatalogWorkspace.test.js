@@ -40,3 +40,25 @@ it('shows thinking during generation and removes it after the catalog reply comp
   await waitFor(() => expect(screen.queryByText('思考过程')).toBeNull());
   expect(screen.getByText('已找到检验要求。')).toBeTruthy();
 });
+
+it('sends prior user text on follow-up and when opening its intake draft', async () => {
+  const question = '添加量具钢板尺，规格0-1000、0-150';
+  const followup = '可以，完善草稿';
+  const api = vi.fn().mockResolvedValueOnce({ answer: '初稿', source: 'AGENT' })
+    .mockResolvedValueOnce({ answer: '完善的草稿', source: 'AGENT' });
+  const onIntake = vi.fn();
+  render(createElement(App, null, createElement(CatalogWorkspace, {
+    area: 'resources', historyKey, api, onIntake, rows: [], categories: [], scopedRows: [], filters: {}, selection: 'all',
+  })));
+  const send = value => {
+    fireEvent.change(screen.getByRole('textbox', { name: '向助手提问' }), { target: { value } });
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+  };
+  send(question);
+  await screen.findByText('初稿');
+  send(followup);
+  await screen.findByText('完善的草稿');
+  expect(api.mock.calls[1][1].data).toMatchObject({ question: followup, previousQuestions: [question] });
+  fireEvent.click(screen.getAllByRole('button', { name: '转为录入草稿' })[1]);
+  expect(onIntake).toHaveBeenCalledWith(followup, [question]);
+});

@@ -21,5 +21,21 @@
       "condition": "镀铬后需要抛光",
       "scope": "个人级"
     }
+  },
+  {
+    "id": "IN-F0DD83DE",
+    "target": "resources",
+    "description": "转为录入草稿",
+    "ownerId": "U-02",
+    "source": "AGENT",
+    "fields": {
+      "name": "钢板尺",
+      "kind": "量具",
+      "spec": "0-1000；0-150；0-200；0-300；0-500",
+      "capability": "",
+      "compatibility": ""
+    },
+    "agentName": "智能工艺系统-智能录入",
+    "references": []
   }
 ]

@@ -35,7 +35,7 @@ def groove_faces(matches, *roles):
             for role in roles for face in item["faceRoles"].get(role, ())}
 
 
-def shaft_external_surfaces(matches, profile, definition, *, skipped):
+def shaft_external_surfaces(matches, profile, definition, *, skipped, boss_supports=(), interrupted=False):
     if not profile:
         return []
     assigned_cylinders = groove_faces(matches, "bottom") | {
@@ -43,7 +43,8 @@ def shaft_external_surfaces(matches, profile, definition, *, skipped):
     }
     result = []
     for cylinder in cylinder_segments(profile):
-        if assigned_cylinders.intersection(cylinder["faceIds"]):
+        surface = set(cylinder["faceIds"])
+        if assigned_cylinders & surface or bool(surface.intersection(boss_supports)) != interrupted:
             continue
         start, end = cylinder["from_mm"], cylinder["to_mm"]
         diameter = 2 * cylinder["radius_mm"]
@@ -54,8 +55,10 @@ def shaft_external_surfaces(matches, profile, definition, *, skipped):
             failed.append("minimumLength")
         parameters = {"diameterMm": diameter, "lengthMm": length, "startMm": start, "endMm": end,
                       "axis": profile["axis"]}
-        feature = manufacture("shaft_external_surface", definition, {"surface": cylinder["faceIds"]}, parameters,
-                              "来自轴类主轮廓中的同轴外圆段。", skipped, failed)
+        kind = "boss_interrupted_cylinder" if interrupted else "shaft_external_surface"
+        note = ("圆柱面在局部凸台根部中断，核对保留凸台的加工路径。"
+                if interrupted else "来自轴类主轮廓中的同轴外圆段。")
+        feature = manufacture(kind, definition, {"surface": cylinder["faceIds"]}, parameters, note, skipped, failed)
         if feature:
             result.append(feature)
     return result

@@ -1,6 +1,6 @@
 import { activeCadFeatures, isManufacturingFeature } from './manufacturingFeatures.js';
 import { exactStepPmiFaceIds, stepPmiKind } from '../../features/cad-analysis/stepPmiSummary.js';
-import { canonicalJson, MANUFACTURING_KINDS, reviewedTextValue, stepManufacturingValue, validManufacturingValue } from './manufacturingValues.js';
+import { canonicalJson, MANUFACTURING_KINDS, MANUFACTURING_KIND_LABELS, reviewedTextValue, stepManufacturingValue, validManufacturingValue } from './manufacturingValues.js';
 
 export const requirementLabels = { tolerance: '公差', roughness: '粗糙度', dimension: '尺寸', datum: '基准', other: '其他制造要求' };
 export const manualKinds = ['tolerance', 'roughness'];
@@ -155,6 +155,40 @@ export function manufacturingRequirements(result, review, folder, jobId) {
 export function requirementScope(row, sourceContext) {
   return canonicalJson([sourceContext, row.id, row.canonicalKind, row.scopeType, idList(row.faceIds), idList(row.featureIds),
     row.enteredValue ?? null, row.evidence, row.candidates ?? []]);
+}
+
+export function pmiCandidateDisplay(kind, value) {
+  const unit = value.unit === 'um' ? 'μm' : value.unit === 'deg' ? '°' : value.unit;
+  if (kind === 'dimensional_size') {
+    const symbol = /diameter/i.test(value.dimensionType) ? '⌀' : /radius/i.test(value.dimensionType) ? 'R' : '';
+    const signed = number => number == null ? '—' : `${number >= 0 ? '+' : ''}${number}`;
+    const limits = value.lowerLimit ?? value.upperLimit;
+    const magnitude = limits != null ? `${value.lowerLimit ?? '—'}～${value.upperLimit ?? '—'}` : value.nominalValue;
+    if (magnitude == null) return '';
+    const deviations = value.lowerDeviation != null || value.upperDeviation != null
+      ? `(${signed(value.lowerDeviation)} / ${signed(value.upperDeviation)})` : null;
+    return [`${symbol}${magnitude}`, value.fitDesignation, deviations, unit].filter(Boolean).join(' ');
+  }
+  const type = value.parameter ?? MANUFACTURING_KIND_LABELS[kind];
+  return [type, value.value, unit, value.label, ...(value.datumReferences ?? []).map(ref => ref.label)].filter(item => item != null).join(' ');
+}
+
+export function stepPmiBatchPlan(requirements) {
+  const pending = requirements.filter(row => row.source === 'STEP' && row.status === 'pending');
+  const eligible = [];
+  for (const row of pending) {
+    if (!row.scopeType || row.scopeType === 'unresolved' || row.conflict || row.hadConflict || row.evidenceChanged) continue;
+    const candidates = row.candidates.filter(candidate => candidate.candidateId && candidate.adoptable !== false
+      && (candidate.recognitionMethod === 'STEP_NATIVE' || candidate.evidenceStatus === 'linked_to_job')
+      && candidate.evidenceStatus !== 'source_mismatch' && candidate.kind === row.canonicalKind
+      && validManufacturingValue(candidate.kind, candidate.normalizedValue));
+    if (new Set(candidates.map(candidate => canonicalJson(candidate.normalizedValue))).size !== 1) continue;
+    const candidate = candidates[0];
+    const displayValue = pmiCandidateDisplay(candidate.kind, candidate.normalizedValue);
+    const value = candidate.rawText?.trim() || displayValue;
+    if (value.length <= 120) eligible.push({ row, candidateId: candidate.candidateId, displayValue, value });
+  }
+  return { eligible, pendingCount: pending.length - eligible.length };
 }
 
 export const decisionScope = row => canonicalJson([row.status, row.value, row.normalizedValue, row.canonicalKind, row.target,

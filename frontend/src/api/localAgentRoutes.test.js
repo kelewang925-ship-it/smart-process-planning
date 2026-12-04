@@ -106,7 +106,7 @@ it('answers catalog questions with the bound definition and keeps personal recor
     expect(response.end).toHaveBeenCalledOnce();
 
     fetchMock.mockResolvedValueOnce(new Response(
-      'data: {"type":"TEXT_BLOCK_DELTA","delta":"{\\"title\\":\\"检验草稿\\"}"}\n\ndata: {"type":"AGENT_END"}\n\n',
+      `data: ${JSON.stringify({ type: 'TEXT_BLOCK_DELTA', delta: '草稿如下\n```json\n{"title":"检验草稿"}\n```' })}\n\ndata: {"type":"AGENT_END"}\n\n`,
       { headers: { 'Content-Type': 'text/event-stream' } },
     ));
     const intakeUrl = new URL('http://local.invalid/intake-drafts');
@@ -184,6 +184,33 @@ it('resolves the bound CAD skill against authorized job geometry and rejects unr
     expect(await ask('高亮全部已被使用的几何特征')).toMatchObject({
       operation: { name: 'highlight_used_geometry', faceIds: ['S1', 'S2'], featureCount: 1, jobId, revision: 2 },
     });
+    expect(fetchMock).not.toHaveBeenCalled();
+    const askRoughness = (question, featureId = 'M1', extra = {}) => routes.match(url.pathname, 'POST')({
+      role: 'planner', url, data: { question, featureId, expectedRevision: 2, ...extra },
+    }, new EventEmitter());
+    analysis.mockResolvedValueOnce(job).mockResolvedValueOnce({ revision: 3 });
+    expect(await askRoughness('给当前选中的外圆添加1.6的粗糙度')).toMatchObject({
+      answer: expect.stringContaining('Ra 1.6 μm'), partUpdate: { review: { revision: 3 }, requirementId: 'feature:M1:roughness' },
+    });
+    expect(analysis).toHaveBeenLastCalledWith({ role: 'planner', method: 'POST', jobId, action: 'review', data: {
+      operation: 'reviewManufacturingRequirement', expectedRevision: 2, requirementId: 'feature:M1:roughness',
+      status: 'confirmed', value: 'Ra 1.6 μm', reason: '用户在解析助手中指定当前加工特征的粗糙度。',
+    } });
+    expect(await askRoughness('把当前选中的粗糙度改为 Ra 0.8', 'G1')).toMatchObject({
+      answer: expect.stringContaining('选中一项加工特征'),
+    });
+    expect(await askRoughness('把当前选中的粗糙度改为 Ra 0.8 或 Ra 1.6')).toMatchObject({
+      answer: expect.stringContaining('一个粗糙度值'),
+    });
+    expect(await askRoughness('给所有外圆添加1.6的粗糙度')).toMatchObject({
+      answer: expect.stringContaining('选中一项加工特征'),
+    });
+    analysis.mockResolvedValueOnce(job).mockResolvedValueOnce({ revision: 3 });
+    expect(await askRoughness('把当前选中的粗糙度改为 Rz 6.3 微米')).toMatchObject({
+      answer: expect.stringContaining('Rz 6.3 μm'),
+    });
+    await expect(askRoughness('把当前选中的粗糙度改为 Rz 6.3', 'M1', { expectedRevision: 1 }))
+      .rejects.toMatchObject({ code: 'CAD_REVIEW_CONFLICT' });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(await ask('将选中定义成一个凹槽', ['S1'])).toMatchObject({ answer: expect.stringContaining('完整槽底和两侧槽壁') });
     expect(await ask('把选中的面定义成一个孔', grooveFaces)).toMatchObject({ answer: expect.stringContaining('有几何验证依据') });

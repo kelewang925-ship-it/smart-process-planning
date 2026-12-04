@@ -5,7 +5,7 @@ from shutil import copyfile
 from tempfile import TemporaryDirectory
 import unittest
 
-from cadquery import Solid, Vector, Workplane
+from cadquery import Plane, Solid, Vector, Workplane
 
 from analyze import analyze, describe_faces, shaft_profile
 
@@ -205,6 +205,42 @@ class ShaftCatalogTests(unittest.TestCase):
         self.assertEqual(rows[0]["parameters"]["sizeMm"], [10, 70])
         self.assertEqual(len(rows[0]["faceRoles"]["walls"]), 4)
         self.assertEqual(self.recognize(shaft.cut(rib), "local_boss"), [])
+
+    def test_recognizes_round_ended_boss_and_rejects_a_matching_recess(self):
+        shaft = Solid.makeCylinder(20, 150)
+        plane = Plane(origin=(0, 16, 75), xDir=(1, 0, 0), normal=(0, 1, 0))
+        tool = Workplane(plane).slot2D(40, 8, 90).extrude(9).val()
+        for shape, length, ends in (
+                (shaft.fuse(tool), 40, 2),
+                (shaft.fuse(tool.translate(Vector(0, 0, -65)).intersect(
+                    Solid.makeBox(20, 20, 150, Vector(-10, 10, 0)))).clean(), 30, 1)):
+            with self.subTest(ends=ends):
+                rows = self.recognize(shape, "local_boss", "irregular_outer_profile")
+                boss, = [row for row in rows if row["type"] == "local_boss"]
+                self.assertAlmostEqual(boss["parameters"]["heightMm"], 5)
+                self.assertAlmostEqual(boss["parameters"]["sizeMm"][0], 8)
+                self.assertAlmostEqual(boss["parameters"]["sizeMm"][1], length)
+                self.assertAlmostEqual(boss["parameters"]["endRadiusMm"], 4)
+                self.assertEqual(len(boss["faceRoles"]["cylindricalEnds"]), ends)
+                self.assertEqual(len(boss["faceRoles"]["walls"]), 2)
+                self.assertFalse(any(set(boss["faceRoles"]["walls"]) & set(row["faceIds"])
+                                     for row in rows if row["type"] == "irregular_outer_profile"))
+        self.assertEqual(self.recognize(shaft.cut(tool), "local_boss"), [])
+
+    def test_boss_reference_is_separate_and_its_cylinder_is_not_a_turning_feature(self):
+        shaft = Solid.makeCylinder(20, 150)
+        rib = Solid.makeBox(10, 7, 70, Vector(-5, 18, 50))
+        types = ("shaft_external_surface", "boss_interrupted_cylinder", "local_boss")
+        rows = self.recognize(shaft.fuse(rib), *types)
+        self.assertEqual({row["type"] for row in rows}, {"boss_interrupted_cylinder", "local_boss"})
+        boss = next(row for row in rows if row["type"] == "local_boss")
+        cylinder = next(row for row in rows if row["type"] == "boss_interrupted_cylinder")
+        self.assertEqual(boss["supportFaceIds"], cylinder["faceIds"])
+        self.assertFalse(set(boss["faceIds"]) & set(cylinder["faceIds"]))
+        self.assertNotIn("root", boss["faceRoles"])
+        self.assertEqual(cylinder["parameters"]["diameterMm"], 40)
+        self.assertEqual(self.recognize(shaft.fuse(rib), "shaft_external_surface"), [])
+        self.assertEqual([row["type"] for row in self.recognize(shaft, *types)], ["shaft_external_surface"])
 
     def test_groups_recognized_flats_with_their_shared_shaft_segment(self):
         shaft = Solid.makeCylinder(15, 100).cut(Solid.makeBox(10, 40, 30, Vector(12, -20, 25)),

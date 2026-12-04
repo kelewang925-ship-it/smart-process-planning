@@ -24,7 +24,7 @@ from shaft_bore import (conical_bore_port, independent_transitions, recessed_rad
                         rounded_terminal_faces, shoulders_with_rounds, transverse_bore_pairs)
 from shaft_catalog import (axial_conical_blind_holes, axial_stepped_bores, ball_ends, center_hole_candidates, cone_has_exterior_support,
                            counterbored_holes, eccentric_journals, external_cones, hollow_shaft,
-                           internal_annular_grooves, internal_shoulders_and_floors, local_bosses,
+                           internal_annular_grooves, internal_shoulders_and_floors, local_boss_candidates, local_bosses,
                            round_bottom_annular_grooves, shaft_with_flats, simple_shaft_holes, stepped_shaft,
                            through_axial_bores)
 
@@ -635,11 +635,18 @@ def analyze(directory, kind):
     catalog_holes = ("offset_transverse_hole", "inclined_hole")
     catalog_codes = ("external_cone", "internal_annular_groove", "counterbored_hole", "axial_conical_blind_hole", "ball_end", "eccentric_journal",
                      "hollow_shaft", "stepped_shaft", "round_bottom_annular_groove", "local_boss",
-                     "internal_shoulder_or_floor", "shaft_with_flats", "axial_through_hole", *catalog_holes)
+                     "external_cylinder", "boss_interrupted_cylinder", "internal_shoulder_or_floor",
+                     "shaft_with_flats", "axial_through_hole", *catalog_holes)
     if profile and any(definitions.get(f"SHAFT_{kind.upper()}") for kind in catalog_codes):
         catalog = geometry_context or ShaftGeometry(faces, features, owners, profile, topology=topology,
                                                    cavity_connectivity=cavities)
+        bosses = list(local_boss_candidates(catalog)) if any(definitions.get(code) for code in (
+            "SHAFT_LOCAL_BOSS", "SHAFT_EXTERNAL_CYLINDER", "SHAFT_BOSS_INTERRUPTED_CYLINDER")) else []
+        boss_supports = {face for _, _, supports in bosses for face in supports}
         recognizers.update({
+            "SHAFT_EXTERNAL_CYLINDER": partial(shaft_external_surfaces, matches, profile, boss_supports=boss_supports),
+            "SHAFT_BOSS_INTERRUPTED_CYLINDER": partial(shaft_external_surfaces, matches, profile,
+                                                      boss_supports=boss_supports, interrupted=True),
             "SHAFT_EXTERNAL_CONE": partial(external_cones, catalog),
             "SHAFT_INTERNAL_ANNULAR_GROOVE": partial(internal_annular_grooves, catalog),
             "SHAFT_COUNTERBORED_HOLE": partial(counterbored_holes, catalog),
@@ -647,7 +654,7 @@ def analyze(directory, kind):
             "SHAFT_BALL_END": partial(ball_ends, catalog, solid),
             "SHAFT_ECCENTRIC_JOURNAL": partial(eccentric_journals, catalog),
             "SHAFT_ROUND_BOTTOM_ANNULAR_GROOVE": partial(round_bottom_annular_grooves, catalog, solid),
-            "SHAFT_LOCAL_BOSS": partial(local_bosses, catalog),
+            "SHAFT_LOCAL_BOSS": partial(local_bosses, bosses),
             "SHAFT_AXIAL_THROUGH_HOLE": partial(through_axial_bores, catalog, solid, cavities, stepped=False),
             **{f"SHAFT_{kind.upper()}": partial(simple_shaft_holes, catalog, matches, kind) for kind in catalog_holes},
         })

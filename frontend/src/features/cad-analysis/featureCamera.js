@@ -1,5 +1,16 @@
 import * as THREE from 'three';
 
+export class RollableCamera extends THREE.PerspectiveCamera {
+  screenRoll = 0;
+
+  lookAt(...target) {
+    super.lookAt(...target);
+    // OrbitControls calls lookAt during orbit, pan and zoom, resetting the orientation each time.
+    this.rotateZ(this.screenRoll);
+    this.updateMatrixWorld();
+  }
+}
+
 const holeTypes = new Set(['through_hole', 'blind_hole', 'hole_candidate', 'radial_through_hole', 'radial_blind_hole', 'axial_blind_hole',
   'eye_through_hole', 'fork_coaxial_holes', 'intersecting_oil_holes', 'stepped_axial_bore', 'conical_bore_with_port',
   'transverse_coaxial_bores', 'axial_through_hole', 'axial_conical_blind_hole']);

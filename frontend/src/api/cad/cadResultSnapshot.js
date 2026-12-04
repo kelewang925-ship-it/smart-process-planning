@@ -1,6 +1,6 @@
 import { LocalApiError } from '../demoTransport.js';
 import { activeCadFeatures, isManufacturingFeature } from './manufacturingFeatures.js';
-import { decisionScope, manualKinds, manualRequirement, manufacturingRequirements, requirementTargetScope, sourceRequirementIsMandatory } from './cadRequirements.js';
+import { decisionScope, manualKinds, manualRequirement, manufacturingRequirements, requirementTargetScope, sourceRequirementIsMandatory, stepPmiBatchPlan } from './cadRequirements.js';
 import { assembleManufacturingModel } from './manufacturingModel.js';
 import { MANUFACTURING_KINDS, reviewedTextValue, validManufacturingValue } from './manufacturingValues.js';
 
@@ -23,7 +23,7 @@ function explicitTarget(input, features, geometry) {
 }
 
 export function reviewManufacturingRequirement(result, review, user, input, folder, jobId) {
-  const { requirementId, status } = input;
+  const { requirementId } = input;
   const features = activeCadFeatures(result, review).filter(row => isManufacturingFeature(row) && row.status !== 'rejected');
   let target = manufacturingRequirements(result, review, folder, jobId).find(row => row.id === requirementId);
   if (!target) {
@@ -33,6 +33,21 @@ export function reviewManufacturingRequirement(result, review, user, input, fold
       target = manufacturingRequirements(result, pending, folder, jobId).find(row => row.id === requirementId);
     }
   }
+  return applyRequirementReviews(review, [requirementReviewRecord(result, features, target, user, input)]);
+}
+
+export function confirmAllStepPmi(result, review, user, folder, jobId) {
+  const features = activeCadFeatures(result, review).filter(row => isManufacturingFeature(row) && row.status !== 'rejected');
+  const { eligible, pendingCount } = stepPmiBatchPlan(manufacturingRequirements(result, review, folder, jobId));
+  const records = eligible.map(({ row, candidateId, value }) => requirementReviewRecord(result, features, row, user, {
+    requirementId: row.id, status: 'confirmed', candidateId, value, required: row.userRequired,
+    reason: '批量确认可采用的 STEP PMI 候选',
+  }));
+  return { review: applyRequirementReviews(review, records), confirmedCount: records.length, pendingCount };
+}
+
+function requirementReviewRecord(result, features, target, user, input) {
+  const { requirementId, status } = input;
   const value = typeof input.value === 'string' ? input.value.trim().slice(0, 120) : '';
   const reason = typeof input.reason === 'string' ? input.reason.trim().slice(0, 400) : '';
   const invalid = message => new LocalApiError(422, 'CAD_INVALID_REQUIREMENT_REVIEW', message);
@@ -76,10 +91,17 @@ export function reviewManufacturingRequirement(result, review, user, input, fold
     resolveConflict: input.resolveConflict === true, reason: reason || null, reviewerId: user.person.id,
     reviewer: user.person.name, reviewedAt: new Date().toISOString(), evidenceScope: target.evidenceScope };
   record.decisionScope = decisionScope(record);
-  const prior = (review.requirementReviews ?? []).find(row => row.id === requirementId);
+  return record;
+}
+
+function applyRequirementReviews(review, records) {
+  if (!records.length) return review;
+  const changed = new Set(records.map(record => record.id));
+  const previous = review.requirementReviews ?? [];
   return { ...review, revision: review.revision + 1, snapshot: null,
-    requirementReviewHistory: [...(review.requirementReviewHistory ?? []), ...(prior ? [{ ...prior, supersededAtRevision: review.revision + 1 }] : [])],
-    requirementReviews: [...(review.requirementReviews ?? []).filter(row => row.id !== requirementId), record] };
+    requirementReviewHistory: [...(review.requirementReviewHistory ?? []),
+      ...previous.filter(row => changed.has(row.id)).map(row => ({ ...row, supersededAtRevision: review.revision + 1 }))],
+    requirementReviews: [...previous.filter(row => !changed.has(row.id)), ...records] };
 }
 
 export function buildCadSnapshot(job, result, review, folder) {
@@ -98,7 +120,7 @@ export function buildCadSnapshot(job, result, review, folder) {
   const requirements = manufacturingRequirements(result, review, folder, job.jobId);
   const manufacturingModel = assembleManufacturingModel(job, result, review, features, requirements, folder);
   return structuredClone({ schemaVersion: 2, manufacturingModel,
-    source: { ...manufacturingModel.source, partNumber: folder?.partNumber ?? null },
+    source: { ...manufacturingModel.source, partNumber: manufacturingModel.part.partNumber },
     unit: result.unit, engine: result.engine, sizeMm: result.sizeMm, volumeMm3: result.volumeMm3,
     features, geometry: result.geometry, ignored: review.ignored ?? [], shaftProfile: result.shaftProfile,
     featureDefinitions: result.featureDefinitions, stepPmi, requirements, requirementReviewHistory: review.requirementReviewHistory ?? [],

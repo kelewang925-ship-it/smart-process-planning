@@ -43,3 +43,14 @@ it('rejects committing a stale preview or a revoked capability', () => {
   expect(() => send('POST', path, payload)).toThrow('未授权');
   expect(db['knowledge-reviews']).toHaveLength(0);
 });
+
+it('rejects transcript conversion when no agent can extract draft fields', () => {
+  const { db, send } = setup();
+  db.settings.intakeAgent = { catalogs: [] };
+  db.resources = [];
+  expect(() => send('POST', '/intake-drafts', {
+    target: 'resources', description: '转为录入草稿', fromConversation: true,
+  })).toThrow('智能录入智能体不可用');
+  expect(db['intake-drafts']).toBeUndefined();
+  expect(db.resources).toEqual([]);
+});

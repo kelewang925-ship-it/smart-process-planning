@@ -17,6 +17,8 @@ function database() {
     'workflow-versions': [{ id: 'V', workflowId: 'WF', version: 'V1', status: 'PUBLISHED', nodes: [{ key: 'features', label: '特征', viewKey: 'features' }] }] };
 }
 
+const upgrade = (db, id) => cadResultsRequest(db, planner, 'POST', id, 'upgrade');
+
 test('saves a frozen version and publishes it to a single task using real CAD features', () => {
   const db = database();
   const base = { revision: 0, features: [feature], ignored: [] };
@@ -24,9 +26,17 @@ test('saves a frozen version and publishes it to a single task using real CAD fe
   expect(saveCadResult(db, planner, job, result, base).id).toBe(saved.id);
   const reviewed = reviewManufacturingRequirement(result, base, planner, { requirementId: 'feature:M-1:roughness',
     status: 'confirmed', value: 'Ra 1.6 μm', reason: '技术文件 §3' }, undefined, job.jobId);
-  const newer = saveCadResult(db, planner, job, result, reviewed);
+  const successor = upgrade(db, saved.id);
+  expect(upgrade(db, saved.id).id).toBe(successor.id);
+  const newer = saveCadResult(db, planner, job, result, reviewed, undefined, { archiveId: successor.id });
+  expect(newer.id).toBe(successor.id);
   expect(newer.version).toBe(2);
   expect(cadResultsRequest(db, planner, 'GET', saved.id).payload.requirements).toEqual([]);
+  expect(cadResultsRequest(db, planner, 'GET').map(row => row.id)).toEqual([newer.id]);
+  expect(cadResultsRequest(db, planner, 'GET', undefined, undefined, { includeVersions: true })).toMatchObject([
+    { id: newer.id, jobId: job.jobId, isLatestVersion: true }, { id: saved.id, jobId: job.jobId, isLatestVersion: false },
+  ]);
+  expect(cadResultsRequest(db, planner, 'GET', newer.id, 'versions').map(row => row.id)).toEqual([newer.id, saved.id]);
   expect(cadResultsRequest(db, planner, 'GET')[0]).not.toHaveProperty('payload');
   const form = { partTypeId: 'PT', sceneId: 'SC', workflowVersionId: 'V' };
   const task = cadResultsRequest(db, planner, 'POST', newer.id, 'publish', form);
@@ -36,6 +46,53 @@ test('saves a frozen version and publishes it to a single task using real CAD fe
   expect(node.features[0]).toMatchObject({ id: 'M-1', requirement: expect.stringContaining('Ra 1.6 μm') });
   expect(node.route).toEqual([]);
   expect(cadResultsRequest(db, { ...planner, person: { id: 'U2' } }, 'GET')).toEqual([]);
+});
+
+test('keeps the same draft ID and version when the same job is edited or saved again', () => {
+  const db = database();
+  const base = { revision: 0, features: [feature] };
+  const first = saveCadResult(db, planner, job, result, base);
+  const update = saveCadResult(db, planner, job, result, { ...base, revision: 1 });
+  expect(update).toMatchObject({ id: first.id, version: 1, reviewRevision: 1, createdAt: first.createdAt });
+  expect(update.updatedAt).toBeTruthy();
+  expect(saveCadResult(db, planner, job, result, { ...base, revision: 1 }, undefined, { archiveId: first.id })).toEqual(update);
+  expect(db['cad-results']).toHaveLength(1);
+});
+
+test('opens a new editable version without changing history even when both versions start with the same review', () => {
+  const db = database();
+  const base = { revision: 0, features: [feature] };
+  const first = saveCadResult(db, planner, job, result, base);
+  const next = upgrade(db, first.id);
+  expect(saveCadResult(db, planner, job, result, base, undefined, { archiveId: next.id }).id).toBe(next.id);
+  expect(() => saveCadResult(db, planner, job, result, { ...base, revision: 1 }, undefined, { archiveId: first.id }))
+    .toThrow(expect.objectContaining({ code: 'CAD_ARCHIVE_SUPERSEDED' }));
+  expect(cadResultsRequest(db, planner, 'GET', first.id)).toMatchObject({ reviewRevision: 0, isLatestVersion: false });
+  expect(cadResultsRequest(db, planner, 'GET', next.id)).toMatchObject({ version: 2, isLatestVersion: true });
+  expect(db['cad-results']).toHaveLength(2);
+});
+
+test('groups jobs by part number, preserves published versions, and leaves unrelated unnumbered files separate', () => {
+  const db = database();
+  const base = { revision: 0, features: [feature] };
+  const numbered = { ...job, partNumber: 'A095-01' };
+  const reuploaded = { ...numbered, jobId: 'reuploaded', partNumber: 'a095-01' };
+  const first = saveCadResult(db, planner, numbered, result, base);
+  expect(() => saveCadResult(db, planner, reuploaded, result, base))
+    .toThrow(expect.objectContaining({ code: 'CAD_ARCHIVE_UPGRADE_REQUIRED' }));
+  const task = cadResultsRequest(db, planner, 'POST', first.id, 'publish', { partTypeId: 'PT', sceneId: 'SC', workflowVersionId: 'V' });
+  expect(saveCadResult(db, planner, numbered, result, base).id).toBe(first.id);
+  expect(() => saveCadResult(db, planner, numbered, result, { ...base, revision: 1 }))
+    .toThrow(expect.objectContaining({ code: 'CAD_ARCHIVE_UPGRADE_REQUIRED' }));
+  const second = upgrade(db, first.id);
+  expect(second).toMatchObject({ version: 2, status: 'saved' });
+  expect(second.taskId).toBeUndefined();
+  expect(cadResultsRequest(db, planner, 'GET', first.id)).toMatchObject({ reviewRevision: 0, status: 'published', taskId: task.taskId });
+  const third = saveCadResult(db, planner, reuploaded, result, base);
+  expect(third).toMatchObject({ id: second.id, version: 2, jobId: 'reuploaded' });
+  const unnumbered = saveCadResult(db, planner, { ...job, jobId: 'unnumbered' }, result, base);
+  expect(new Set(cadResultsRequest(db, planner, 'GET').map(row => row.id))).toEqual(new Set([third.id, unnumbered.id]));
+  expect(cadResultsRequest(db, planner, 'GET', first.id, 'versions').map(row => row.id)).toEqual([second.id, first.id]);
 });
 
 test('blocks saving unreviewed machining features and publishing unresolved mandatory requirements', () => {
@@ -50,11 +107,27 @@ test('blocks saving unreviewed machining features and publishing unresolved mand
   expect(db.tasks).toHaveLength(0);
 });
 
+test('projects archived geometry and area coverage into the list without returning the snapshot', () => {
+  const db = database();
+  const saved = saveCadResult(db, planner, { ...job, partName: '阶梯轴', partNumber: 'A095-01' }, {
+    ...result, unit: 'mm', sizeMm: [44, 44, 158], engine: 'Open CASCADE (OCP)',
+    geometry: [{ id: 'F1', areaMm2: 90 }, { id: 'F2', areaMm2: 10 }],
+  }, { revision: 0, features: [feature] });
+  db['cad-results'].push({ id: 'legacy', ownerId: 'U1', payload: { geometry: [{ id: 'F1' }] } });
+
+  const [current, legacy] = cadResultsRequest(db, planner, 'GET');
+  expect(current).toMatchObject({ id: saved.id, partNumber: 'A095-01', preview: { partName: '阶梯轴', format: 'STEP', faceCount: 2, areaCoverage: 0.9,
+    sizeMm: [44, 44, 158], engine: 'Open CASCADE (OCP)' } });
+  expect(current).not.toHaveProperty('payload');
+  expect(legacy.preview).toMatchObject({ faceCount: 1, areaCoverage: null });
+  expect(cadResultsRequest(db, planner, 'GET', saved.id)).not.toHaveProperty('preview');
+});
+
 test('deletes only the owner’s archived version and never reuses its version number', () => {
   const db = database();
   const review = { revision: 0, features: [feature], ignored: [] };
   const older = saveCadResult(db, planner, job, result, review);
-  const saved = saveCadResult(db, planner, job, result, { ...review, revision: 1 });
+  const saved = upgrade(db, older.id);
   const readOnly = { ...planner, allowedActions: ['task.read'] };
   const otherOwner = { ...planner, person: { id: 'U2' } };
   const archiveWriter = { ...planner, allowedActions: ['task.read', 'task.cad.save'] };
@@ -65,7 +138,7 @@ test('deletes only the owner’s archived version and never reuses its version n
   expect(cadResultsRequest(db, planner, 'GET').map(row => row.id)).toEqual([older.id]);
   expect(() => cadResultsRequest(db, planner, 'GET', saved.id)).toThrow(expect.objectContaining({ status: 404 }));
   expect(db['cad-results'].find(row => row.id === saved.id)).not.toHaveProperty('payload');
-  expect(saveCadResult(db, planner, job, result, { ...review, revision: 1 })).toMatchObject({ version: 3 });
+  expect(upgrade(db, older.id)).toMatchObject({ version: 3 });
 });
 
 test('keeps a CAD archive referenced by a published task', () => {
@@ -163,8 +236,9 @@ test('keeps historical archive records readable and prevents legacy text from be
   delete current.payloadSha256;
   expect(cadResultsRequest(db, planner, 'GET', id).payload.schemaVersion).toBe(1);
   expect(() => cadResultsRequest(db, planner, 'POST', id, 'publish', {})).toThrow('复核');
-  const next = saveCadResult(db, planner, job, result, { revision: 0, features: [feature] });
-  expect(next.version).toBe(2);
+  const ready = upgrade(db, id);
+  const next = saveCadResult(db, planner, job, result, { revision: 0, features: [feature] }, undefined, { archiveId: ready.id });
+  expect(next).toMatchObject({ id: ready.id, version: 2 });
   expect(cadResultsRequest(db, planner, 'GET', id).payload.schemaVersion).toBe(1);
 });
 

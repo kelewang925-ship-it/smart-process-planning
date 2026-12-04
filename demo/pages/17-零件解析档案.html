@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>零件解析档案 · 智能工艺系统</title>
+<style>
+:root{
+  --primary:#1677ff;--primary-ink:#0958d9;--bg:#f5f7fa;--line:#e5eaf0;
+  --text:#17253a;--muted:#526178;--subtle:#6d7b90;--nav:232px;--head:56px;
+  --r:8px;--o:#c57000;--o-bg:#fff5e5;--o-bd:#f6dfb9;
+  --g:#13623c;--g-bg:#edf8f1;--g-bd:#d3eadb;
+  --red:#ad2b1d;--red-bg:#fff0ec;--red-bd:#fedcd5;
+  --b-bg:#edf5ff;--b-bd:#d3e6ff;--n-bg:#f1f4f8;--n-bd:#e1e8f0;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,h4{margin:0}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+/* 侧栏 */
+.side{position:fixed;inset:0 auto 0 0;width:var(--nav);background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:20}
+.brand{height:var(--head);display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid var(--line);font-size:16px;font-weight:650;letter-spacing:.01em;white-space:nowrap}
+.brand-mark{width:26px;height:26px;border-radius:7px;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:600;flex:0 0 auto}
+.nav{flex:1;overflow:auto;padding:9px 10px 18px}
+.nav-group{padding:13px 10px 6px;font-size:12px;color:var(--subtle);letter-spacing:.03em}
+.nav-link{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:6px;color:#35455c;font-size:13.5px;white-space:nowrap}
+.nav-link:hover{background:#f4f6f9}
+.nav-link.on{background:#eaf3ff;color:var(--primary-ink);font-weight:600}
+.nav-link svg{width:16px;height:16px;flex:0 0 auto;opacity:.9}
+.nav-link.sub{padding-left:34px;font-size:13px}
+.nav-badge{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#fff1d8;color:#824600;font-size:11px;display:grid;place-items:center;font-weight:600}
+.side-foot{border-top:1px solid var(--line);padding:11px 18px;font-size:11.5px;color:var(--subtle);line-height:1.7}
+.side-foot b{display:block;color:#4a5a70;font-weight:600;font-size:12px}
+
+/* 顶栏 */
+.top{position:sticky;top:0;height:var(--head);margin-left:var(--nav);background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 24px;z-index:15}
+.crumb{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;min-width:0}
+.crumb .sep{color:#bcc7d4}
+.crumb b{color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-end{display:flex;align-items:center;gap:14px;flex:0 0 auto}
+.demo-flag{font-size:12px;color:#824600;background:#fff8e8;border:1px solid var(--o-bd);padding:2px 8px;border-radius:4px;white-space:nowrap}
+.role{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted)}
+.role select{height:28px;border:1px solid var(--line);border-radius:5px;background:#fff;padding:0 6px;font-size:12.5px;color:var(--text)}
+.user{display:flex;align-items:center;gap:8px;font-size:13px;color:#35455c}
+.avatar{width:26px;height:26px;border-radius:50%;background:#e8f1ff;color:var(--primary-ink);display:grid;place-items:center;font-size:12px;font-weight:600}
+
+/* 主区 */
+.main{margin-left:var(--nav);padding:22px 24px 48px;max-width:1760px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.head h1{font-size:23px;font-weight:650;letter-spacing:.01em;line-height:1.35}
+.head p{margin:6px 0 0;color:var(--muted);font-size:13px;max-width:860px}
+.head .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* 按钮 */
+.btn{height:32px;padding:0 12px;border:1px solid #d9e1eb;background:#fff;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font-size:13.5px;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--primary);color:var(--primary-ink)}
+.btn.pri{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:500}
+.btn.pri:hover{background:#0958d9;border-color:#0958d9;color:#fff}
+.btn.sm{height:27px;padding:0 9px;font-size:12.5px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--primary-ink);padding:0 8px}
+.btn.ghost:hover{background:#f2f7ff}
+.btn:disabled{opacity:.5;cursor:not-allowed;border-color:#dfe5ec;color:#9aa7b6}
+.btn.pri:disabled{opacity:1;background:#eef2f8;border-color:#e2e9f2;color:#8a9bb2}
+.link{background:none;border:0;padding:0;color:var(--primary-ink);font-size:13px}
+.link:hover{text-decoration:underline}
+
+/* 面板 */
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--r);min-width:0}
+.aux{color:var(--subtle);font-size:12.5px}
+.muted{color:var(--muted)}
+.mono{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.strong{font-weight:600}
+
+/* 指标卡 */
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.metric{text-align:left;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;transition:.15s}
+.metric:hover{border-color:#98c5ff;background:#fcfdff}
+.metric.on{border-color:#98c5ff;background:#f7fbff;box-shadow:0 0 0 2px rgba(22,119,255,.07)}
+.metric-label{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}
+.metric b{display:block;font-size:25px;line-height:1.3;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.metric .hint{font-size:12px;color:var(--subtle)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--primary);display:inline-block}
+.dot.o{background:#d48806}.dot.g{background:#198149}.dot.n{background:#8296ad}.dot.r{background:#d4380d}
+
+/* 筛选栏 */
+.filters{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
+.field{display:block;margin:0;min-width:132px}
+.field > span{display:block;font-size:12.5px;font-weight:500;margin-bottom:5px;color:#3b4c63}
+.field input,.field select{width:100%;height:32px;border:1px solid #d9e1eb;border-radius:6px;background:#fff;padding:0 9px;font-size:13px}
+.field input:focus,.field select:focus{outline:0;border-color:var(--primary);box-shadow:0 0 0 3px rgba(22,119,255,.1)}
+.field.search{min-width:268px;flex:1}
+.filters .spacer{flex:1}
+
+/* 状态标签 */
+.pill{display:inline-flex;align-items:center;gap:5px;padding:1px 7px;border:1px solid transparent;border-radius:4px;font-size:12px;line-height:19px;white-space:nowrap;font-weight:500}
+.pill .pdot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.pill.b{background:var(--b-bg);color:var(--primary-ink);border-color:var(--b-bd)}
+.pill.o{background:var(--o-bg);color:#824600;border-color:var(--o-bd)}
+.pill.g{background:var(--g-bg);color:var(--g);border-color:var(--g-bd)}
+.pill.r{background:var(--red-bg);color:var(--red);border-color:var(--red-bd)}
+.pill.n{background:var(--n-bg);color:#384b63;border-color:var(--n-bd)}
+
+/* 卡片网格 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(322px,1fr));gap:14px;padding:16px}
+.acard{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;position:relative}
+.acard:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(18,38,63,.11);border-color:#c9dcf3}
+.acard:focus-within{border-color:#98c5ff}
+
+/* 查看器 */
+.viewer{position:relative;height:188px;background:
+  radial-gradient(120% 130% at 28% 8%,#2a3d54 0%,#1a2637 52%,#111a26 100%);
+  overflow:hidden;isolation:isolate}
+.viewer::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 118%,rgba(120,180,255,.16),transparent 70%);pointer-events:none}
+.viewer canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none;z-index:1}
+.viewer canvas:active{cursor:grabbing}
+.viewer.dim canvas{cursor:default}
+.vbadge{position:absolute;top:10px;right:10px;z-index:3}
+.vfmt{position:absolute;top:10px;left:10px;z-index:3;display:flex;gap:5px;align-items:center}
+.vfmt span{font:11px/1.6 ui-monospace,Consolas,monospace;color:#d5e5f7;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);padding:0 6px;border-radius:4px}
+.vstat{position:absolute;right:11px;bottom:9px;z-index:3;font:11px/1.5 ui-monospace,Consolas,monospace;color:#93a9c1;letter-spacing:.02em}
+.vhint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;font-size:11.5px;color:#cbdcf0;background:rgba(9,16,24,.62);border:1px solid rgba(255,255,255,.1);padding:1px 9px;border-radius:10px;opacity:0;transition:opacity .22s;white-space:nowrap}
+.acard:hover .vhint{opacity:1}
+.void{position:absolute;inset:0;display:grid;place-items:center;z-index:2;text-align:center;padding:0 24px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 8px,transparent 8px 16px)}
+.void .ico{width:34px;height:34px;margin:0 auto 8px;opacity:.5}
+.void b{display:block;font-size:13px;color:#dbe7f4;font-weight:600}
+.void span{display:block;font-size:11.5px;color:#8fa5bd;margin-top:3px;line-height:1.55}
+
+/* 卡片正文 */
+.cbody{padding:12px 14px 0;flex:1;display:flex;flex-direction:column;gap:8px}
+.ctitle{display:flex;align-items:baseline;gap:8px;min-width:0}
+.ctitle b{font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
+.ctitle .code{font:11.5px/1.6 ui-monospace,Consolas,monospace;color:var(--subtle);flex:0 0 auto}
+.cmeta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--muted)}
+.cmeta i{font-style:normal;color:#c3cdda}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid #eef1f6;border-radius:7px;overflow:hidden;background:#fafcfe}
+.kv div{padding:7px 9px;border-right:1px solid #eef1f6;min-width:0}
+.kv div:last-child{border-right:0}
+.kv em{display:block;font-style:normal;font-size:11px;color:var(--subtle);letter-spacing:.02em}
+.kv b{display:block;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em;margin-top:1px}
+.kv b span{font-size:11px;font-weight:400;color:var(--subtle);margin-left:1px}
+.cov{display:flex;flex-direction:column;gap:5px}
+.cov .lab{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.cov .lab b{font-variant-numeric:tabular-nums}
+.bar{height:5px;border-radius:3px;background:#eef1f6;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#5eb0ff,#1677ff)}
+.bar i.warn{background:linear-gradient(90deg,#ffc069,#d48806)}
+.bar i.bad{background:linear-gradient(90deg,#ff9c8a,#d4380d)}
+.cfoot{display:flex;align-items:center;gap:8px;padding:9px 14px;border-top:1px solid #f0f3f7;margin-top:auto;background:#fcfdfe}
+.cfoot .who{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);min-width:0}
+.cfoot .who .avatar{width:21px;height:21px;font-size:11px;background:#eef4fd}
+.cfoot .sp{flex:1}
+.cfoot .when{font-size:11.5px;color:var(--subtle);white-space:nowrap}
+
+/* 空态 */
+.empty{padding:56px 16px;text-align:center;color:var(--muted)}
+.empty b{display:block;font-size:14px;color:#3b4c63;margin-bottom:4px}
+
+/* 抽屉 */
+.mask{position:fixed;inset:0;background:rgba(15,26,40,.34);opacity:0;pointer-events:none;transition:opacity .22s;z-index:40}
+.mask.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(478px,94vw);background:#fff;border-left:1px solid var(--line);box-shadow:-18px 0 44px rgba(15,26,40,.14);transform:translateX(102%);transition:transform .26s cubic-bezier(.3,.8,.3,1);z-index:41;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.dh{display:flex;align-items:flex-start;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line)}
+.dh h2{font-size:16px;font-weight:650;line-height:1.4}
+.dh .sub{font-size:12px;color:var(--subtle);margin-top:3px;font-variant-numeric:tabular-nums}
+.dh .x{margin-left:auto;width:28px;height:28px;border:1px solid var(--line);background:#fff;border-radius:6px;color:var(--muted);display:grid;place-items:center;flex:0 0 auto}
+.dh .x:hover{border-color:#c8d4e2;color:var(--text)}
+.db{flex:1;overflow:auto;padding:16px 18px 22px}
+.dviewer{position:relative;height:236px;border-radius:9px;overflow:hidden;background:radial-gradient(120% 130% at 30% 6%,#2a3d54 0%,#1a2637 52%,#111a26 100%)}
+.dviewer canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.dcap{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px}
+.dcap span{font-size:11.5px;color:var(--muted);background:#f6f8fb;border:1px solid #e9eef5;border-radius:4px;padding:1px 7px}
+.dsec{margin-top:18px}
+.dsec h3{font-size:12.5px;color:var(--subtle);letter-spacing:.04em;font-weight:600;margin-bottom:8px}
+.props{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:13px}
+.props dt{color:var(--muted);white-space:nowrap}
+.props dd{margin:0;color:var(--text);word-break:break-all}
+.feat{display:flex;flex-wrap:wrap;gap:6px}
+.feat span{font-size:12px;background:#f6f8fb;border:1px solid #e9eef5;border-radius:5px;padding:2px 8px;color:#384b63}
+.feat span i{font-style:normal;color:var(--subtle);margin-left:4px;font-variant-numeric:tabular-nums}
+.note{font-size:12.5px;color:#3b4c63;background:#fbfcfe;border:1px solid #eef1f6;border-left:3px solid #cfe0f5;border-radius:0 6px 6px 0;padding:9px 11px;line-height:1.65}
+.df{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line);background:#fcfdfe}
+.df .btn{flex:0 0 auto}
+.df .sp{flex:1}
+
+@media(max-width:1180px){
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  :root{--nav:0px}
+  .side{display:none}
+  .cards{grid-template-columns:1fr}
+  .grid{grid-template-columns:1fr;padding:12px}
+}
+</style>
+</head>
+<body data-role="engineer">
+<aside class="side">
+  <div class="brand"><span class="brand-mark">智</span><span>智能工艺系统</span></div>
+  <nav class="nav" aria-label="主导航"><div class="nav-group">工艺编制</div><a class="nav-link" href="01-智能工艺任务.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>智能工艺任务</span><span class="nav-badge">5</span></a><a class="nav-link" href="02-工艺编制工作台.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M9 10h12"/></svg><span>工艺编制工作台</span></a><a class="nav-link" href="15-三维模型解析.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8l-9-4.5L3 8v8l9 4.5z"/><path d="M3.3 7.8L12 12.3l8.7-4.5M12 21.3v-9"/></svg><span>三维模型解析</span></a><a class="nav-link sub on" aria-current="page" href="17-零件解析档案.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16v11H4z"/><path d="M4 8l2-4h12l2 4"/><path d="M9 12.5h6"/></svg><span>零件解析档案</span><span class="nav-badge">9</span></a><a class="nav-link" href="03-工作流管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8.2 6H13a4 4 0 0 1 4 4v5.8"/></svg><span>工作流管理</span></a><a class="nav-link" href="04-工作流编排.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-6M4 11V3M12 21v-9M12 8V3M20 21v-4M20 13V3"/><path d="M1 13h6M9 8h6M17 15h6"/></svg><span>工作流编排</span></a><div class="nav-group">工艺数据</div><a class="nav-link" href="05-知识库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>知识库</span></a><a class="nav-link" href="06-知识审核.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.6 2.6 4.6-5.6"/></svg><span>知识审核</span><span class="nav-badge">3</span></a><a class="nav-link" href="07-规则库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5.5L12 2 4 5.5V12c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg><span>规则库</span></a><a class="nav-link" href="08-工艺资源库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8l-9-4.5L3 8v8l9 4.5z"/><path d="M3.3 7.8L12 12.3l8.7-4.5M12 21.3v-9"/></svg><span>资源台账</span></a><a class="nav-link" href="13-工艺实例库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5L12 3l9 4.5-9 4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/></svg><span>工艺实例库</span></a><a class="nav-link" href="14-工艺基础数据.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg><span>工艺基础数据</span></a><a class="nav-link" href="16-加工特征库.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16.5" r="2.5"/></svg><span>加工特征库</span></a><div class="nav-group">系统配置</div><a class="nav-link" href="09-工具管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l7.5-7.5"/><path d="M14 4.5a4.5 4.5 0 0 0 5.5 5.5l-2 2-3.5-3.5z"/><path d="M12.5 8L5 15.5 8.5 19 16 11.5z"/></svg><span>工具管理</span></a><a class="nav-link" href="10-技能管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21.5h4"/><path d="M12 2a6 6 0 0 0-3.5 10.9V16h7v-3.1A6 6 0 0 0 12 2z"/></svg><span>技能管理</span></a><a class="nav-link" href="11-工艺场景.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span>工艺场景</span></a><a class="nav-link" href="12-系统管理.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/></svg><span>系统管理</span></a></nav>
+  <div class="side-foot"><b>离线演示</b>数据与工艺依据均为模拟<br>刷新后重置 · v0.1</div>
+</aside>
+<header class="top">
+  <div class="crumb"><span>工艺编制</span><span class="sep">/</span><span>三维模型解析</span><span class="sep">/</span><b>零件解析档案</b></div>
+  <div class="top-end">
+    <span class="demo-flag">演示数据 · 不连接后端</span>
+    <label class="role"><span>当前身份</span>
+      <select id="role" aria-label="切换演示身份">
+        <option value="engineer">林工 · 工艺员</option>
+        <option value="maintainer">陈工 · 维护人员</option>
+      </select>
+    </label>
+    <div class="user"><span class="avatar" id="avatar">林</span><span id="userName">林工</span></div>
+  </div>
+</header>
+<main class="main">
+<div class="head">
+  <div>
+    <h1>零件解析档案</h1>
+    <p>三维模型解析保存后形成的零件档案，一份档案对应一次几何解析结果：模型、面组、加工特征与核对结论一起归档。卡片上可直接拖动查看零件外形，进入档案再处理特征与覆盖情况。</p>
+  </div>
+  <div class="actions">
+    <button class="btn" onclick="location.href='15-三维模型解析.html'">新建解析</button>
+    <button class="btn" id="btnExport">导出档案清单</button>
+    <button class="btn pri" onclick="location.href='16-加工特征库.html'">查看特征库</button>
+  </div>
+</div>
+
+<div class="cards">
+  <div class="metric" data-f="all"><div class="metric-label"><span class="dot"></span>档案总数</div><b id="mTotal">—</b><span class="hint">最近更新 <span id="mUpdated">—</span></span></div>
+  <div class="metric" data-f="published"><div class="metric-label"><span class="dot g"></span>已发布</div><b id="mPub">—</b><span class="hint">可用于工艺路线生成</span></div>
+  <div class="metric" data-f="draft"><div class="metric-label"><span class="dot o"></span>待核对</div><b id="mDraft">—</b><span class="hint">存在未收敛的面</span></div>
+  <div class="metric"><div class="metric-label"><span class="dot n"></span>平均面覆盖</div><b id="mCov">—</b><span class="hint">面积加权口径</span></div>
+</div>
+
+<section class="panel">
+  <div class="filters">
+    <label class="field search"><span>搜索</span><input id="q" type="search" placeholder="零件名称 / 编号 / 文件名" autocomplete="off"></label>
+    <label class="field"><span>状态</span>
+      <select id="fStatus">
+        <option value="all">全部状态</option>
+        <option value="published">已发布</option>
+        <option value="draft">待核对</option>
+        <option value="failed">解析失败</option>
+      </select>
+    </label>
+    <label class="field"><span>来源格式</span>
+      <select id="fFormat">
+        <option value="all">全部格式</option>
+        <option value="STEP">STEP</option>
+        <option value="CATPart">CATPart</option>
+      </select>
+    </label>
+    <label class="field"><span>排序</span>
+      <select id="fSort">
+        <option value="recent">最近保存</option>
+        <option value="coverage">面覆盖率</option>
+        <option value="faces">面数</option>
+        <option value="name">零件名称</option>
+      </select>
+    </label>
+    <button class="btn sm" id="btnReset" style="margin-bottom:1px">重置</button>
+    <span class="spacer"></span>
+    <span class="aux" id="cntBar" style="margin-bottom:8px">—</span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden><b>没有匹配的档案</b>换个关键词，或把状态筛选调回「全部状态」。</div>
+</section>
+</main>
+
+<div class="mask" id="mask"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="dh">
+    <div>
+      <h2 id="dName">—</h2>
+      <div class="sub" id="dSub">—</div>
+    </div>
+    <button class="x" id="dClose" aria-label="关闭">✕</button>
+  </div>
+  <div class="db" id="dBody"></div>
+  <div class="df">
+    <button class="btn" id="dOpen">打开完整解析</button>
+    <button class="btn" id="dExport">导出档案</button>
+    <span class="sp"></span>
+    <button class="btn pri" id="dPublish">发布档案</button>
+  </div>
+</aside>
+
+<script src="../data/loader.js"></script>
+<script>
+/* ================= 数据 ================= */
+const S = { list: [], view: [], q: '', status: 'all', format: 'all', sort: 'recent' };
+const STATUS = {
+  published: { text: '已发布', cls: 'g' },
+  draft: { text: '待核对', cls: 'o' },
+  failed: { text: '解析失败', cls: 'r' }
+};
+const money = n => Number(n).toLocaleString('zh-CN');
+const pct = v => (v * 100).toFixed(1) + '%';
+
+/* ================= 参数化轴类几何 =================
+   每个零件用 profile 描述回转体：[半径, 长度] 依次排布在 X 轴；
+   可选 sides/sidesAt 把某一段换成正多边形（六角头、花键）；
+   hollow 给端面留出内孔。生成结果统一为四边形，便于画家算法排序。 */
+const SEG = 36;
+const LIGHT = (() => { const v = [-0.42, 0.56, 0.72], L = Math.hypot(...v); return v.map(x => x / L); })();
+
+function buildMesh(item) {
+  const g = item.geometry;
+  if (!g || !g.profile || !g.profile.length) return null;
+  const quads = [], segs = [];
+  let x = 0;
+  g.profile.forEach(([r, len]) => { segs.push({ x0: x, x1: x + len, r }); x += len; });
+  const N = SEG, sides = g.sides, sidesAt = g.sidesAt;
+  const P = (px, r, t) => [px, r * Math.cos(t), r * Math.sin(t)];
+  const radiusAt = (t, r, i) => {
+    if (!sides || i !== sidesAt) return r;
+    const step = 2 * Math.PI / sides, half = step / 2;
+    /* m 是相对「边中点方向」的角偏，顶点处 m=±half、边中点处 m=0；
+       极径 = 内切半径 / cos(m)，顶点取到外接圆半径 r，正 n 边形才立得住 */
+    const m = ((t % step) + step) % step - half;
+    return r * Math.cos(half) / Math.cos(m);
+  };
+  const cap = (cx, rOut, rIn, dir) => {
+    if (rOut <= rIn + 1e-6) return;
+    for (let k = 0; k < N; k++) {
+      const a0 = 2 * Math.PI * k / N, a1 = 2 * Math.PI * (k + 1) / N;
+      quads.push({ p: [P(cx, rIn, a0), P(cx, rOut, a0), P(cx, rOut, a1), P(cx, rIn, a1)], n: [dir, 0, 0] });
+    }
+  };
+  segs.forEach((s, i) => {
+    const faceted = !!sides && i === sidesAt;
+    for (let k = 0; k < N; k++) {
+      const a0 = 2 * Math.PI * k / N, a1 = 2 * Math.PI * (k + 1) / N, am = (a0 + a1) / 2;
+      const r0 = radiusAt(a0, s.r, i), r1 = radiusAt(a1, s.r, i);
+      quads.push({ p: [P(s.x0, r0, a0), P(s.x1, r0, a0), P(s.x1, r1, a1), P(s.x0, r1, a1)],
+                   n: [0, Math.cos(am), Math.sin(am)], facet: faceted });
+    }
+  });
+  const inner = g.hollow || 0;
+  cap(segs[0].x0, segs[0].r, inner, -1);
+  cap(segs[segs.length - 1].x1, segs[segs.length - 1].r, inner, 1);
+  for (let i = 1; i < segs.length; i++) {
+    const a = segs[i - 1], b = segs[i];
+    if (Math.abs(a.r - b.r) > 1e-6) cap(a.x1, Math.max(a.r, b.r), Math.min(a.r, b.r), a.r > b.r ? 1 : -1);
+  }
+  /* 居中并归一化尺寸，让不同长度的零件在卡片里视觉比例一致 */
+  let minx = 1e9, maxx = -1e9, maxr = 0;
+  quads.forEach(q => q.p.forEach(pt => {
+    if (pt[0] < minx) minx = pt[0]; if (pt[0] > maxx) maxx = pt[0];
+    const rr = Math.hypot(pt[1], pt[2]); if (rr > maxr) maxr = rr;
+  }));
+  const cx = (minx + maxx) / 2, span = Math.max(maxx - minx, maxr * 1.15);
+  quads.forEach(q => {
+    q.p = q.p.map(pt => [(pt[0] - cx) / span, pt[1] / span, pt[2] / span]);
+  });
+  return quads;
+}
+
+/* ================= 渲染器 ================= */
+function createView(canvas, quads, opt = {}) {
+  const ctx = canvas.getContext('2d');
+  const v = {
+    canvas, ctx, quads, W: 0, H: 0, dpr: 1,
+    yaw: opt.yaw ?? -0.62, pitch: opt.pitch ?? -0.3,
+    spin: opt.spin ?? 0.17, hover: false, drag: false,
+    zoom: opt.zoom ?? 1, active: true, last: 0
+  };
+  const resize = () => {
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    v.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    v.W = Math.round(r.width); v.H = Math.round(r.height);
+    canvas.width = Math.round(v.W * v.dpr); canvas.height = Math.round(v.H * v.dpr);
+  };
+  v.resize = resize;
+  resize();
+
+  v.draw = () => {
+    if (!v.W || !v.H || !v.quads) return;
+    const cyw = Math.cos(v.yaw), syw = Math.sin(v.yaw);
+    const cp = Math.cos(v.pitch), sp = Math.sin(v.pitch);
+    const rot = p => {
+      const x = p[0] * cyw + p[2] * syw;
+      const z = -p[0] * syw + p[2] * cyw;
+      const y = p[1];
+      return [x, y * cp - z * sp, y * sp + z * cp];
+    };
+    ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
+    ctx.clearRect(0, 0, v.W, v.H);
+    const s = Math.min(v.W * 0.9, v.H * 1.08) * v.zoom;
+    const cx = v.W / 2, cy = v.H / 2 + v.H * 0.04;
+
+    /* 落影 */
+    const sh = ctx.createRadialGradient(cx, cy + v.H * 0.26, 2, cx, cy + v.H * 0.26, s * 0.46);
+    sh.addColorStop(0, 'rgba(4,10,18,.42)'); sh.addColorStop(1, 'rgba(4,10,18,0)');
+    ctx.fillStyle = sh;
+    ctx.beginPath(); ctx.ellipse(cx, cy + v.H * 0.26, s * 0.44, s * 0.115, 0, 0, Math.PI * 2); ctx.fill();
+
+    const out = [];
+    for (const q of quads) {
+      const n = rot(q.n);
+      if (n[2] <= 0.015) continue;                 // 背面剔除
+      const pts = []; let zs = 0;
+      for (const pt of q.p) {
+        const rp = rot(pt);
+        pts.push([rp[0] * s + cx, -rp[1] * s + cy]);
+        zs += rp[2];
+      }
+      out.push({ pts, n, z: zs / pts.length, facet: q.facet });
+    }
+    out.sort((a, b) => a.z - b.z);                 // 画家算法：远→近
+    for (const it of out) {
+      const lam = Math.max(0, it.n[0] * LIGHT[0] + it.n[1] * LIGHT[1] + it.n[2] * LIGHT[2]);
+      const t = Math.min(1, lam / 0.82);
+      const val = Math.round(74 + 118 * (0.10 + t * 0.9));   // 冷调钢灰
+      const col = `rgb(${val},${val + 8},${val + 22})`;
+      const p = it.pts;
+      ctx.beginPath();
+      ctx.moveTo(p[0][0], p[0][1]);
+      for (let i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = col; ctx.fill();
+      /* 多边形截面段加深棱线，六角头 / 花键在小尺寸下才立得住 */
+      ctx.strokeStyle = it.facet ? `rgb(${val - 52},${val - 44},${val - 30})` : col;
+      ctx.lineWidth = it.facet ? 1.05 : 0.7;
+      ctx.lineJoin = 'round'; ctx.stroke();
+    }
+  };
+
+  /* 拖拽旋转 */
+  let down = null, moved = false;
+  canvas.addEventListener('pointerdown', e => {
+    down = { x: e.clientX, y: e.clientY, yaw: v.yaw, pitch: v.pitch };
+    moved = false; v.drag = true;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!down) return;
+    const dx = e.clientX - down.x, dy = e.clientY - down.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+    v.yaw = down.yaw + dx * 0.011;
+    v.pitch = Math.max(-1.15, Math.min(1.15, down.pitch - dy * 0.009));
+  });
+  const end = e => {
+    if (!down) return;
+    v.drag = false;
+    if (!moved && opt.onPick) opt.onPick();
+    down = null;
+  };
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+  canvas.addEventListener('mouseenter', () => { v.hover = true; });
+  canvas.addEventListener('mouseleave', () => { v.hover = false; });
+  return v;
+}
+
+/* 单一时钟驱动所有可见查看器，30fps 节流 */
+const views = new Set();
+let rafId = 0, lastTick = 0;
+function tick(now) {
+  rafId = requestAnimationFrame(tick);
+  if (now - lastTick < 1000 / 30) return;
+  const dt = Math.min(0.06, (now - (lastTick || now)) / 1000);
+  lastTick = now;
+  for (const v of views) {
+    if (!v.active) continue;
+    if (!v.drag) v.yaw += dt * (v.hover ? 0.55 : v.spin);
+    v.draw();
+  }
+}
+function startLoop() { if (!rafId) rafId = requestAnimationFrame(tick); }
+
+/* ================= 卡片 ================= */
+const grid = document.getElementById('grid');
+const emptyBox = document.getElementById('empty');
+const cardViews = new Map();
+
+function coverageClass(c) { return c >= 0.95 ? '' : c >= 0.85 ? 'warn' : 'bad'; }
+
+function cardHtml(it) {
+  const st = STATUS[it.status] || STATUS.draft;
+  const failed = it.status === 'failed';
+  const cov = Math.round((it.coverage || 0) * 100);
+  return `
+  <article class="acard" data-id="${it.id}" tabindex="0">
+    <div class="viewer ${failed ? 'dim' : ''}">
+      ${failed ? `<div class="void">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#9fb2c8" stroke-width="1.4" stroke-linecap="round"><path d="M21 16V8l-9-4.5L3 8v8l9 4.5z"/><path d="M3.3 7.8L12 12.3l8.7-4.5M12 21.3v-9"/></svg></div>
+          <b>未生成模型</b><span>${it.note}</span></div>`
+        : `<canvas data-id="${it.id}" aria-label="${it.name} 三维预览"></canvas>
+           <div class="vhint">拖动旋转 · 双击复位</div>`}
+      <div class="vfmt"><span>${it.format}</span><span>${it.engine.split(' → ').pop()}</span></div>
+      <div class="vbadge"><span class="pill ${st.cls}"><span class="pdot"></span>${st.text}</span></div>
+      ${failed ? '' : `<div class="vstat">${it.faces} 面 · ${it.features} 特征</div>`}
+    </div>
+    <div class="cbody">
+      <div class="ctitle"><b title="${it.name}">${it.name}</b><span class="code">${it.code}</span></div>
+      <div class="cmeta"><span>${it.material}</span><i>·</i><span>${it.size}</span><i>·</i><span>毛坯 ${it.blank}</span></div>
+      <div class="kv">
+        <div><em>几何面</em><b>${failed ? '—' : it.faces}</b></div>
+        <div><em>加工特征</em><b>${failed ? '—' : it.features}</b></div>
+        <div><em>修订</em><b>${failed ? '—' : 'R' + it.revision}</b></div>
+      </div>
+      <div class="cov">
+        <div class="lab"><span>面覆盖率（面积加权）</span><b>${failed ? '—' : pct(it.coverage)}</b></div>
+        <div class="bar"><i class="${coverageClass(it.coverage)}" style="width:${failed ? 0 : cov}%"></i></div>
+      </div>
+    </div>
+    <div class="cfoot">
+      <span class="who"><span class="avatar">${it.owner.slice(0, 1)}</span>${it.owner}</span>
+      <span class="sp"></span>
+      <span class="when">${it.savedAt}</span>
+      <button class="btn sm" data-open="${it.id}">打开档案</button>
+    </div>
+  </article>`;
+}
+
+function renderGrid() {
+  const q = S.q.trim().toLowerCase();
+  let rows = S.list.filter(it => {
+    if (S.status !== 'all' && it.status !== S.status) return false;
+    if (S.format !== 'all' && it.format !== S.format) return false;
+    if (!q) return true;
+    return (it.name + it.code + it.fileName + it.material).toLowerCase().includes(q);
+  });
+  const by = {
+    recent: (a, b) => b.savedAt.localeCompare(a.savedAt),
+    coverage: (a, b) => b.coverage - a.coverage,
+    faces: (a, b) => b.faces - a.faces,
+    name: (a, b) => a.name.localeCompare(b.name, 'zh-CN')
+  };
+  rows = rows.sort(by[S.sort] || by.recent);
+  S.view = rows;
+
+  /* 释放旧查看器 */
+  for (const v of cardViews.values()) { views.delete(v); }
+  cardViews.clear();
+  grid.innerHTML = rows.map(cardHtml).join('');
+  emptyBox.hidden = rows.length > 0;
+  document.getElementById('cntBar').textContent =
+    rows.length === S.list.length ? `共 ${rows.length} 份档案` : `筛选出 ${rows.length} / ${S.list.length} 份`;
+
+  grid.querySelectorAll('canvas').forEach(cv => {
+    const it = rows.find(r => r.id === cv.dataset.id);
+    const mesh = buildMesh(it);
+    if (!mesh) return;
+    /* 每张卡片给一点起始角差，避免整墙零件同一个朝向 */
+    const seed = [...it.id].reduce((s, ch) => s + ch.charCodeAt(0), 0);
+    const view = createView(cv, mesh, {
+      yaw: -0.62 + (seed % 9 - 4) * 0.075,
+      pitch: -0.3 + (seed % 5 - 2) * 0.035,
+      onPick: () => openDrawer(it.id)
+    });
+    cv.addEventListener('dblclick', () => { view.yaw = -0.62; view.pitch = -0.3; });
+    cardViews.set(it.id, view);
+    views.add(view);
+  });
+  startLoop();
+}
+
+/* ================= 抽屉 ================= */
+const drawer = document.getElementById('drawer');
+const mask = document.getElementById('mask');
+let drawerView = null;
+let currentId = null;
+
+function openDrawer(id) {
+  if (currentId === id && drawer.classList.contains('on')) return;
+  const it = S.list.find(r => r.id === id);
+  if (!it) return;
+  currentId = id;
+  const st = STATUS[it.status] || STATUS.draft;
+  document.getElementById('dName').textContent = it.name;
+  document.getElementById('dSub').innerHTML = `${it.code} · ${it.fileName} · <span class="pill ${st.cls}"><span class="pdot"></span>${st.text}</span>`;
+  const failed = it.status === 'failed';
+  document.getElementById('dBody').innerHTML = `
+    ${failed
+      ? `<div class="dviewer" style="display:grid;place-items:center;text-align:center;padding:0 26px">
+           <div><b style="color:#dbe7f4;font-size:13.5px">未生成三维模型</b>
+           <div style="color:#8fa5bd;font-size:12px;margin-top:4px;line-height:1.6">${it.note}</div></div></div>`
+      : `<div class="dviewer"><canvas id="dCanvas" aria-label="${it.name} 三维预览"></canvas></div>`}
+    <div class="dcap"><span>${it.format}</span><span>${it.source}</span><span>${it.engine}</span><span>${it.elapsed}</span></div>
+    <div class="dsec"><h3>基本属性</h3>
+      <dl class="props">
+        <dt>档案编号</dt><dd class="mono">${it.id}</dd>
+        <dt>解析作业</dt><dd class="mono">${it.jobId}</dd>
+        <dt>材料 / 毛坯</dt><dd>${it.material} · ${it.blank}</dd>
+        <dt>外形尺寸</dt><dd>${it.size}</dd>
+        <dt>几何面 / 特征</dt><dd>${failed ? '—' : `${it.faces} 个面 · ${it.features} 个加工特征`}</dd>
+        <dt>保存 / 责任人</dt><dd>${it.savedAt} · ${it.owner}</dd>
+        <dt>修订版本</dt><dd>R${it.revision}</dd>
+      </dl>
+    </div>
+    ${failed ? '' : `
+    <div class="dsec"><h3>面覆盖情况</h3>
+      <div class="cov" style="margin-bottom:8px">
+        <div class="lab"><span>已收敛面的面积占比</span><b>${pct(it.coverage)}</b></div>
+        <div class="bar"><i class="${coverageClass(it.coverage)}" style="width:${Math.round(it.coverage * 100)}%"></i></div>
+      </div>
+      <div class="aux">未收敛 ${it.unresolvedFaces} 个面，未识别面不参与特征生成，可在完整解析页补充绑定。</div>
+    </div>`}
+    <div class="dsec"><h3>核对结论</h3><div class="note">${it.note}</div></div>
+  `;
+  drawer.classList.add('on');
+  drawer.setAttribute('aria-hidden', 'false');
+  mask.classList.add('on');
+
+  if (drawerView) { views.delete(drawerView); drawerView = null; }
+  if (!failed) {
+    const cv = document.getElementById('dCanvas');
+    const mesh = buildMesh(it);
+    if (mesh) {
+      drawerView = createView(cv, mesh, { spin: 0.14, zoom: 1.06 });
+      views.add(drawerView);
+      startLoop();
+    }
+  }
+  document.getElementById('dPublish').disabled = it.status !== 'draft';
+  document.getElementById('dPublish').textContent = it.status === 'draft' ? '发布档案' : it.status === 'published' ? '已发布' : '不可发布';
+}
+
+function closeDrawer() {
+  drawer.classList.remove('on');
+  drawer.setAttribute('aria-hidden', 'true');
+  mask.classList.remove('on');
+  if (drawerView) { views.delete(drawerView); drawerView = null; }
+  currentId = null;
+}
+
+/* ================= 事件 ================= */
+document.getElementById('q').addEventListener('input', e => { S.q = e.target.value; renderGrid(); });
+document.getElementById('fStatus').addEventListener('change', e => { S.status = e.target.value; renderGrid(); });
+document.getElementById('fFormat').addEventListener('change', e => { S.format = e.target.value; renderGrid(); });
+document.getElementById('fSort').addEventListener('change', e => { S.sort = e.target.value; renderGrid(); });
+document.getElementById('btnReset').addEventListener('click', () => {
+  S.q = ''; S.status = 'all'; S.format = 'all'; S.sort = 'recent';
+  document.getElementById('q').value = '';
+  document.getElementById('fStatus').value = 'all';
+  document.getElementById('fFormat').value = 'all';
+  document.getElementById('fSort').value = 'recent';
+  renderGrid();
+});
+grid.addEventListener('click', e => {
+  const btn = e.target.closest('[data-open]');
+  if (btn) { openDrawer(btn.dataset.open); return; }
+  /* 点卡片信息区也能进档案；画布上的点击由查看器自己处理 */
+  const card = e.target.closest('.acard');
+  if (card && !e.target.closest('canvas')) openDrawer(card.dataset.id);
+});
+grid.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const card = e.target.closest('.acard');
+  if (card) openDrawer(card.dataset.id);
+});
+document.querySelectorAll('.metric[data-f]').forEach(m => m.addEventListener('click', () => {
+  S.status = S.status === m.dataset.f ? 'all' : m.dataset.f;
+  document.getElementById('fStatus').value = S.status;
+  document.querySelectorAll('.metric').forEach(x => x.classList.toggle('on', x === m && S.status !== 'all'));
+  renderGrid();
+}));
+document.getElementById('dClose').addEventListener('click', closeDrawer);
+mask.addEventListener('click', closeDrawer);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+document.getElementById('dOpen').addEventListener('click', () => { if (currentId) location.href = '15-三维模型解析.html'; });
+document.getElementById('btnExport').addEventListener('click', () => {
+  const rows = S.view.map(it => [it.code, it.name, it.format, it.material, it.size, it.status, it.faces, it.features, pct(it.coverage), it.owner, it.savedAt].join('\t'));
+  const blob = new Blob(['\ufeff' + ['编号', '名称', '格式', '材料', '尺寸', '状态', '面数', '特征数', '覆盖率', '责任人', '保存时间'].join('\t') + '\n' + rows.join('\n')], { type: 'text/tab-separated-values;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = '零件解析档案.tsv'; a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+/* 缩放时重排画布 */
+let rzTimer = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(rzTimer);
+  rzTimer = setTimeout(() => { views.forEach(v => v.resize && v.resize()); }, 160);
+});
+
+/* ================= 启动 ================= */
+(async function boot() {
+  try {
+    const data = await loadData(['part-archives']);
+    const d = data.partArchives;
+    S.list = d.archives || [];
+    document.getElementById('mTotal').textContent = money(S.list.length);
+    document.getElementById('mPub').textContent = money(S.list.filter(x => x.status === 'published').length);
+    document.getElementById('mDraft').textContent = money(S.list.filter(x => x.status === 'draft').length);
+    const cov = S.list.filter(x => x.status !== 'failed');
+    document.getElementById('mCov').textContent = pct(cov.reduce((s, x) => s + x.coverage, 0) / Math.max(1, cov.length));
+    document.getElementById('mUpdated').textContent = d.updatedAt;
+    renderGrid();
+    /* 支持 #档案编号 深链，直接打开对应档案抽屉 */
+    const deep = decodeURIComponent(location.hash.replace(/^#/, ''));
+    if (deep && S.list.some(x => x.id === deep)) openDrawer(deep);
+  } catch (err) {
+    console.error(err);
+    if (window.showLoadError) window.showLoadError(err);
+  }
+})();
+</script>
+</body>
+</html>
