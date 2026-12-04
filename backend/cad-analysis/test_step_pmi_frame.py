@@ -46,7 +46,7 @@ class PmiFrameTest(unittest.TestCase):
                                  'sourceStrokeIds': [f'#{i}' for i in range(len(paths))],
                                  'paths': paths}, TYPE_CONTEXT, library)
         self.assertEqual(match(outer, inner)['symbolId'], 'GDT_CONCENTRIC_RINGS')
-        self.assertIsNone(match(outer))
+        self.assertEqual(match(outer)['symbolId'], 'GDT_CIRCULARITY')
         self.assertIsNone(match(outer, inner, [[.2, .2], [.8, .8]]))
         self.assertIsNone(match(outer, inner + [.06, 0]))
 
@@ -114,7 +114,8 @@ class PmiFrameTest(unittest.TestCase):
         self.assertIsNone(match(ring, [[.15, .60], [.85, .60]], [[.5, .20], [.5, .80]]))
         self.assertEqual(match([[.15, .3], [.85, .3], [.75, .42], [.62, .50], [.50, .53],
                                [.38, .50], [.25, .42], [.15, .3]])['symbolId'], 'GDT_SURFACE_PROFILE')
-        self.assertIsNone(match([[.15, .35], [.25, .48], [.5, .55], [.75, .48], [.85, .35]]))
+        self.assertEqual(match([[.15, .35], [.25, .48], [.5, .55], [.75, .48], [.85, .35]])['symbolId'],
+                         'GDT_LINE_PROFILE')
         self.assertIsNone(match([[.15, .3], [.85, .3], [.50, .53], [.15, .3]]))
 
     def test_roughness_check_rejects_a_symmetric_v_and_a_disconnected_crossbar(self):
@@ -134,6 +135,61 @@ class PmiFrameTest(unittest.TestCase):
         self.assertIsNone(datum_box([box]))
         self.assertIsNone(datum_box([box, ('external', letter[1] + [6, 0])]))
         self.assertIsNone(datum_box([('frame', box[1] * [2, 1]), ('separator', np.array([[5, 0], [5, 5]])), letter]))
+
+
+    def test_all_twenty_one_library_symbols_have_a_matching_glyph(self):
+        from step_pmi_frame import VALUE_CONTEXT
+
+        library = load_symbols()
+        enabled = {row['symbolId']: row['geometry'] for row in library['symbols'] if row['enabled']}
+        self.assertEqual(len(enabled), 21)
+
+        angles = np.linspace(0, 2 * np.pi, 33)
+
+        def ring(radius, center=(.5, .5)):
+            return np.column_stack((np.cos(angles) * radius + center[0], np.sin(angles) * radius + center[1]))
+
+        def cell(paths):
+            return {'bounds': [0, 0, 1, 1], 'sourceStrokeIds': [f'#{index}' for index in range(len(paths))],
+                    'paths': [np.asarray(path, dtype=float) for path in paths]}
+
+        figures = [
+            ('GDT_STRAIGHTNESS', TYPE_CONTEXT, [[(.15, .5), (.85, .5)]]),
+            ('GDT_CIRCULARITY', TYPE_CONTEXT, [ring(.28)]),
+            ('GDT_CYLINDRICITY', TYPE_CONTEXT, [ring(.22), [(.18, .28), (.82, .28)], [(.18, .72), (.82, .72)]]),
+            ('GDT_LINE_PROFILE', TYPE_CONTEXT, [[(.15, .55), (.30, .485), (.50, .465), (.70, .485), (.85, .55)]]),
+            ('GDT_SURFACE_PROFILE', TYPE_CONTEXT, [[(.15, .3), (.85, .3), (.75, .42), (.62, .50), (.50, .53),
+                                                   (.38, .50), (.25, .42), (.15, .3)]]),
+            ('GDT_FLATNESS', TYPE_CONTEXT, [[(.2, .3), (.7, .3), (.8, .7), (.3, .7), (.2, .3)]]),
+            ('GDT_PARALLELISM', TYPE_CONTEXT, [[(.20, .15), (.50, .85)], [(.50, .15), (.80, .85)]]),
+            ('GDT_PERPENDICULARITY', TYPE_CONTEXT, [[(.15, .15), (.50, .15), (.85, .15)], [(.50, .15), (.50, .85)]]),
+            ('GDT_ANGULARITY', TYPE_CONTEXT, [[(.15, .25), (.55, .25)], [(.55, .25), (.85, .65)]]),
+            ('GDT_POSITION', TYPE_CONTEXT, [ring(.26), [(.14, .5), (.86, .5)], [(.5, .14), (.5, .86)]]),
+            ('GDT_CONCENTRIC_RINGS', TYPE_CONTEXT, [ring(.30), ring(.15)]),
+            ('GDT_SYMMETRY', TYPE_CONTEXT, [[(.30, .30), (.70, .30)], [(.15, .50), (.85, .50)],
+                                            [(.30, .70), (.70, .70)]]),
+            ('GDT_CIRCULAR_RUNOUT', TYPE_CONTEXT, [[(.35, .15), (.475, .525), (.60, .875), (.45, .60)],
+                                                   [(.60, .875), (.55, .575)]]),
+            ('GDT_TOTAL_RUNOUT', TYPE_CONTEXT, [[(.38, .15), (.52, .85)], [(.52, .85), (.45, .68)],
+                                                [(.52, .85), (.59, .68)], [(.68, .15), (.82, .85)],
+                                                [(.82, .85), (.75, .68)], [(.82, .85), (.89, .68)]]),
+            ('DIAMETER', VALUE_CONTEXT, [ring(.12, (.3, .5)), [(.23, .36), (.37, .64)]]),
+            ('RADIUS', VALUE_CONTEXT, [[(.22, .15), (.22, .85)],
+                                       [(.22, .85), (.40, .85), (.55, .80), (.58, .70), (.55, .62), (.30, .60)],
+                                       [(.38, .50), (.66, .85)]]),
+            ('MATERIAL_MODIFIER', VALUE_CONTEXT, [ring(.35), [(.40, .62), (.40, .38), (.50, .55), (.60, .38),
+                                                              (.60, .62)]]),
+        ]
+        for symbol_id, context, paths in figures:
+            with self.subTest(symbol=symbol_id):
+                self.assertEqual(match_symbol(cell(paths), context, library)['symbolId'], symbol_id)
+
+        roughness = [('short', np.array([(0, 0), (-3.5, -2.02)])), ('long', np.array([(0, 0), (-7.5, 4.33)])),
+                     ('bar', np.array([(-3.5, -2.02), (-3.5, 2.02)])), ('circle', ring(1.2, (0, 0)))]
+        texture = {glyph for glyph, _ in surface_texture_geometry(roughness)}
+        self.assertEqual(texture, {'texture_check', 'texture_bar', 'texture_circle'})
+        covered = {enabled[item[0]] for item in figures} | texture | {'datum_frame'}
+        self.assertEqual(set(enabled.values()) - covered, set())
 
 
 if __name__ == '__main__':

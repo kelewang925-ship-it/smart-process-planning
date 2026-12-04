@@ -9,13 +9,16 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw
 
-from step_pmi_glyphs import closed_gdt_geometry
+from step_pmi_glyphs import (angular_glyph, closed_gdt_geometry, double_arrow_glyph, radius_letter_glyph, ring_glyphs,
+                             single_stroke_geometry)
 from step_pmi_vector import component_ids, fit_circle, line_segments, normalize, stroke_evidence
 
 
 EPSILON = .00025
 IMPLEMENTED = {'nested_rings', 'single_arrow', 'slashed_ring', 'perpendicular_lines', 'parallel_lines', 'three_parallel_lines',
-               'parallelogram', 'ring_cross', 'arc_with_baseline', 'datum_frame', 'texture_check', 'texture_bar'}
+               'parallelogram', 'ring_cross', 'arc_with_baseline', 'datum_frame', 'texture_check', 'texture_bar',
+               'line', 'arc', 'single_ring', 'ring_with_parallel_lines', 'angular_lines', 'double_arrow',
+               'radius_letter', 'circled_letter', 'texture_circle'}
 TYPE_CONTEXT = 'tolerance_type_cell'
 VALUE_CONTEXT = 'tolerance_value_cell'
 ANNOTATION_CONTEXTS = {'datum', 'surface_texture'}
@@ -205,10 +208,17 @@ def match_symbol(cell, context, library):
     circles = [(key, fit) for key, points in strokes if (fit := fit_circle(points, EPSILON)) and fit['closed']]
     x0, y0, x1, y1 = cell['bounds']
     cell_size = min(x1 - x0, y1 - y0)
+    tolerance = max(EPSILON, cell_size * .012)
     # The same exported near-collinear shaft must merge at any frame scale.
-    lines = line_segments(strokes, max(EPSILON, cell_size * .012))
+    lines = line_segments(strokes, tolerance)
     if context == TYPE_CONTEXT and len(lines) == len(strokes) and not circles:
         geometry = orientation_geometry(lines, cell['bounds'])
+        if not geometry and angular_glyph(lines, cell['bounds'], tolerance):
+            geometry = 'angular_lines'
+        if geometry:
+            return symbol_record(library, geometry, context, cell['sourceStrokeIds'])
+    if context == TYPE_CONTEXT and len(strokes) == 1:
+        geometry = single_stroke_geometry(strokes, cell['bounds'], tolerance)
         if geometry:
             return symbol_record(library, geometry, context, cell['sourceStrokeIds'])
     if context == TYPE_CONTEXT and len(strokes) == len(circles) == 2:
@@ -221,9 +231,17 @@ def match_symbol(cell, context, library):
                 and gap <= outer['radius'] * limits['maxCenterOffsetRatio']):
             return symbol_record(library, 'nested_rings', context, [key_a, key_b])
     if context == TYPE_CONTEXT:
-        geometry = closed_gdt_geometry(strokes, max(EPSILON, cell_size * .012))
+        geometry = closed_gdt_geometry(strokes, tolerance)
         if geometry:
             return symbol_record(library, geometry, context, cell['sourceStrokeIds'])
+        geometry = ring_glyphs(strokes, cell['bounds'], tolerance)
+        if geometry == 'circled_letter':
+            # A modifier is never a tolerance type; only the value cell carries it.
+            geometry = None
+        if geometry:
+            return symbol_record(library, geometry, context, cell['sourceStrokeIds'])
+    if context == TYPE_CONTEXT and not circles and double_arrow_glyph(lines, cell['bounds'], tolerance):
+        return symbol_record(library, 'double_arrow', context, cell['sourceStrokeIds'])
     if context == TYPE_CONTEXT and 1 <= len(strokes) <= 3 and 3 <= len(lines) <= 5 and not circles:
         limits = recognition_parameters(library, 'single_arrow', context)
         _, first, last = max(lines, key=lambda line: np.linalg.norm(line[2] - line[1]))
@@ -261,6 +279,12 @@ def match_symbol(cell, context, library):
                     if (.25 <= foot <= .75
                             and np.linalg.norm(a + foot * delta - center) <= limits['maxSlashCenterOffsetRatio'] * radius):
                         return symbol_record(library, 'slashed_ring', context, [circle_id, key])
+    if context == VALUE_CONTEXT:
+        # A radius prefix and a material modifier share the value cell without a diameter slash.
+        geometry = ring_glyphs(strokes, cell['bounds'], tolerance) if circles \
+            else ('radius_letter' if radius_letter_glyph(strokes, cell['bounds'], tolerance) else None)
+        if geometry:
+            return symbol_record(library, geometry, context, cell['sourceStrokeIds'])
     return None
 
 
@@ -279,7 +303,8 @@ def recognition_parameters(library, geometry, context):
 def symbol_record(library, geometry, context, ids):
     symbol = enabled_symbol(library, geometry, context)
     if symbol:
-        return {'symbolId': symbol['symbolId'], 'types': symbol['semanticCandidates'], 'sourceStrokeIds': ids}
+        return {'symbolId': symbol['symbolId'], 'geometry': geometry, 'types': symbol['semanticCandidates'],
+                'sourceStrokeIds': ids}
     return None
 
 
@@ -313,11 +338,13 @@ def render_cell(cell, excluded, height):
 
 def parse_cell(text, role):
     if role == 'value':
-        match = re.fullmatch(r'\s*(?:[⌀ØøΦφ]\s*)?([0-9]+(?:[.,][0-9]+)?)\s*(mm|°)?\s*', text)
+        match = re.fullmatch(r'\s*(?:([⌀ØøΦφRr])\s*)?([0-9]+(?:[.,][0-9]+)?)\s*(mm|°)?\s*', text)
         if match:
-            value = float(match[1].replace(',', '.'))
+            value = float(match[2].replace(',', '.'))
             if math.isfinite(value):
-                return {'value': value, **({'unit': 'deg' if match[2] == '°' else match[2]} if match[2] else {})}
+                prefix = {'zoneShape': 'radius'} if match[1] in ('R', 'r') else {}
+                return {'value': value, **prefix,
+                        **({'unit': 'deg' if match[3] == '°' else match[3]} if match[3] else {})}
     if role == 'datum' and re.fullmatch(r'[A-Z](?:-[A-Z])*', text.strip()):
         label = text.strip()
         return {'label': label, **({'members': label.split('-')} if '-' in label else {})}
@@ -391,8 +418,18 @@ def fuse_frame(layout, source_category):
                 labels.append(datum)
                 field_evidence[f"datumReferences[{len(labels) - 1}].label"] = [cell['cellId']]
             if role == 'value' and cell.get('symbol'):
-                value['zoneShape'] = 'diametrical'
-                field_evidence['zoneShape'] = [cell['cellId'], *cell['symbol']['sourceStrokeIds']]
+                symbol = cell['symbol']
+                evidence = [cell['cellId'], *symbol['sourceStrokeIds']]
+                if symbol.get('geometry') == 'radius_letter':
+                    value['zoneShape'] = 'radius'
+                    field_evidence['zoneShape'] = evidence
+                elif symbol.get('geometry') == 'circled_letter':
+                    value['modifiers'] = sorted({*(value.get('modifiers') or ()), *symbol['types']})
+                    field_evidence['modifiers'] = evidence
+                    issues.add('MODIFIER_LETTER_UNRESOLVED')
+                else:
+                    value['zoneShape'] = 'diametrical'
+                    field_evidence['zoneShape'] = evidence
     if labels:
         value['datumReferences'] = labels
         issues.add('DATUM_REFERENCE_UNRESOLVED')

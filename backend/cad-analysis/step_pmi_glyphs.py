@@ -4,7 +4,21 @@ from itertools import combinations
 
 import numpy as np
 
-from step_pmi_vector import line_segments
+from step_pmi_vector import fit_circle, line_segments
+
+
+def _unit(vector):
+    length = float(np.linalg.norm(vector))
+    return vector / length if length > 0 else None
+
+
+def _closed_circles(strokes, scale):
+    circles = []
+    for key, path in strokes:
+        fit = fit_circle(np.asarray(path), max(scale * .01, 1e-6))
+        if fit and fit['closed']:
+            circles.append((str(key), fit))
+    return circles
 
 
 def closed_components(strokes, epsilon):
@@ -86,11 +100,13 @@ def closed_gdt_geometry(strokes, epsilon):
     return None
 
 
-def surface_texture_geometry(strokes):
-    """Recognize the shared check form and a crossbar between its two arms."""
+def surface_texture_geometry(strokes, epsilon=.00025):
+    """Recognize the shared check form, a crossbar between its two arms and a vertex circle."""
     lines = [(key, np.asarray(path[0]), np.asarray(path[-1])) for key, path in strokes if len(path) == 2]
     if len(lines) > 32:
         return []
+    circles = [(key, fit) for key, points in strokes if len(points) > 8
+               and (fit := fit_circle(np.asarray(points), epsilon)) and fit['closed']]
     matches = []
     for (id_a, a, b), (id_b, c, d) in combinations(lines, 2):
         sa, sb = np.linalg.norm(b - a), np.linalg.norm(d - c)
@@ -121,11 +137,28 @@ def surface_texture_geometry(strokes):
             if .3 <= along <= .65 and np.linalg.norm(target - along * long) <= tolerance:
                 bar = key
                 break
-        matches.append(([id_a, id_b], bar))
+        matches.append(([id_a, id_b], bar, start, [(start, end), (other, outer)]))
     if len(matches) != 1:
         return []
-    check, bar = matches[0]
-    return [('texture_check', check)] + ([('texture_bar', [*check, bar])] if bar else [])
+    check, bar, vertex, arms = matches[0]
+    found = [('texture_check', check)] + ([('texture_bar', [*check, bar])] if bar else [])
+    size = min(np.linalg.norm(arms[0][1] - arms[0][0]), np.linalg.norm(arms[1][1] - arms[1][0]))
+    for key, fit in circles:
+        center = np.asarray(fit['center'])
+        tangent = True
+        for start, end in arms:
+            axis = end - start
+            length = np.linalg.norm(axis)
+            offset = center - start
+            distance = abs(float(axis[0] * offset[1] - axis[1] * offset[0])) / length if length > 0 else 0.0
+            if length <= 0 or abs(distance - fit['radius']) > fit['radius'] * .3:
+                tangent = False
+                break
+        if (tangent or np.linalg.norm(center - vertex) <= size * .35) \
+                and .18 <= fit['radius'] / size <= .62:
+            found.append(('texture_circle', [key]))
+            break
+    return found
 
 
 def datum_box(strokes):
@@ -149,3 +182,170 @@ def datum_box(strokes):
         if letters and np.ptp(np.concatenate([points for _, points in letters]), axis=0).max() >= extent * .24:
             boxes.append((key, letters))
     return boxes[0] if len(boxes) == 1 else None
+
+
+def _chord_deviation(points):
+    chord = points[-1] - points[0]
+    length = float(np.linalg.norm(chord))
+    if length <= 0:
+        return 0.0
+    middle = points[len(points) // 2]
+    return abs(float(chord[0] * (middle - points[0])[1] - chord[1] * (middle - points[0])[0])) / length
+
+
+def single_stroke_geometry(strokes, bounds, epsilon):
+    """Classify a lone stroke as a straightness line, a profile arc or a circularity ring."""
+    if len(strokes) != 1:
+        return None
+    _, points = strokes[0]
+    size = float(min(bounds[2] - bounds[0], bounds[3] - bounds[1]))
+    width, height = np.ptp(points, axis=0)
+    span = float(max(width, height))
+    if span <= epsilon:
+        return None
+    ring = fit_circle(points, max(epsilon, span * .01))
+    if ring and ring['closed']:
+        return 'single_ring' if min(width, height) / span >= .82 else None
+    segments = line_segments(strokes, epsilon)
+    if len(segments) == 1:
+        _, start, end = segments[0]
+        length = float(np.linalg.norm(end - start))
+        if length >= size * .55 and abs(end[1] - start[1]) <= max(epsilon, length * .045):
+            return 'line'
+    chord = float(np.linalg.norm(points[-1] - points[0]))
+    # A profile arc keeps a shallow sagitta over a chord that spans the cell.
+    if chord <= epsilon or span < size * .55 or width / max(height, epsilon) < 2.2:
+        return None
+    if .10 <= _chord_deviation(points) / chord <= .60:
+        return 'arc'
+    return None
+
+
+def angular_glyph(lines, bounds, epsilon):
+    """Two strokes meeting at one end at an angle between a parallel and a right angle."""
+    if len(lines) != 2:
+        return False
+    size = min(bounds[2] - bounds[0], bounds[3] - bounds[1])
+    _, a1, b1 = lines[0]
+    _, a2, b2 = lines[1]
+    gap, joint, end_a, end_b = min(
+        ((np.linalg.norm(start - near), start, end, far)
+         for start, end in ((a1, b1), (b1, a1))
+         for near, far in ((a2, b2), (b2, a2))),
+        key=lambda item: item[0])
+    if float(gap) > size * .07:
+        return False
+    first, second = end_a - joint, end_b - joint
+    lengths = np.linalg.norm([first, second], axis=1)
+    if float(min(lengths)) < size * .33:
+        return False
+    cosine = abs(float(np.dot(first, second) / (lengths[0] * lengths[1])))
+    angle = float(np.degrees(np.arccos(min(1.0, cosine))))
+    return 22 <= angle <= 72
+
+
+def _wing_sides(shaft, lines, size):
+    _, first, last = shaft
+    length = float(np.linalg.norm(last - first))
+    if length <= 0:
+        return set()
+    direction = (last - first) / length
+    sides = set()
+    for line in lines:
+        if line is shaft:
+            continue
+        _, start, end = line
+        for tip in (first, last):
+            at_tip, tail = (start, end) if np.linalg.norm(start - tip) <= np.linalg.norm(end - tip) else (end, start)
+            if np.linalg.norm(at_tip - tip) > length * .07:
+                continue
+            delta = tail - tip
+            ratio = float(np.linalg.norm(delta)) / length
+            if not .15 <= ratio <= .45 or np.dot(delta, direction) >= 0:
+                continue
+            lateral = direction[0] * delta[1] - direction[1] * delta[0]
+            if abs(lateral) > length * .04:
+                sides.add(1 if lateral > 0 else -1)
+    return sides
+
+
+def double_arrow_glyph(lines, bounds, epsilon):
+    """Two parallel shafts that each carry a two-sided arrowhead."""
+    size = min(bounds[2] - bounds[0], bounds[3] - bounds[1])
+    shafts = [line for line in lines if float(np.linalg.norm(line[2] - line[1])) >= size * .55]
+    if len(shafts) != 2:
+        return False
+    axes = [_unit(shaft[2] - shaft[1]) for shaft in shafts]
+    if any(axis is None for axis in axes) or abs(float(np.dot(*axes))) < .94:
+        return False
+    return all(_wing_sides(shaft, lines, size) == {1, -1} for shaft in shafts)
+
+
+def ring_glyphs(strokes, bounds, epsilon):
+    """Classify glyphs built around one closed circle: circularity, cylindricity, a modifier."""
+    circles = _closed_circles(strokes, min(bounds[2] - bounds[0], bounds[3] - bounds[1]))
+    if len(circles) != 1:
+        return None
+    key, circle = circles[0]
+    center, radius = np.asarray(circle['center']), circle['radius']
+    others = [(name, path) for name, path in strokes if str(name) != key]
+    if not others:
+        return 'single_ring'
+    lines = line_segments(others, epsilon)
+    if len(others) == 2 and len(lines) == 2:
+        # Cylindricity: one circle inscribed between two tangent parallel strokes.
+        axes, offsets = [], []
+        for _, start, end in lines:
+            chord = end - start
+            length = float(np.linalg.norm(chord))
+            if length < radius * 1.4:
+                return None
+            axis = chord / length
+            axes.append(axis)
+            offsets.append(float(np.dot(center - start, np.array([-axis[1], axis[0]]))))
+        if abs(float(np.dot(*axes))) >= .985 and offsets[0] * offsets[1] < 0 \
+                and all(radius * .72 <= abs(value) <= radius * 1.28 for value in offsets):
+            return 'ring_with_parallel_lines'
+        return None
+    # A material modifier is a short letter kept well inside an enclosing circle.
+    points = np.concatenate([np.asarray(path) for _, path in others])
+    if np.max(np.linalg.norm(points - center, axis=1)) > radius * .86:
+        return None
+    extent = float(np.ptp(points, axis=0).max())
+    return 'circled_letter' if .30 <= extent / (2 * radius) <= .80 else None
+
+
+def radius_letter_glyph(strokes, bounds, epsilon):
+    """A cap-height R: left stem, upper bowl and a diagonal leg leaving the stem."""
+    if not 2 <= len(strokes) <= 4:
+        return False
+    points = np.concatenate([np.asarray(path) for _, path in strokes])
+    low, high = points.min(axis=0), points.max(axis=0)
+    width, height = high - low
+    if min(width, height) <= epsilon or not .45 <= width / height <= 1.30:
+        return False
+    lines = line_segments(strokes, epsilon)
+    stem = next((line for line in lines
+                 if abs(line[2][0] - line[1][0]) <= width * .12
+                 and abs(line[2][1] - line[1][1]) >= height * .72
+                 and min(line[1][0], line[2][0]) <= low[0] + width * .30), None)
+    if stem is None:
+        return False
+    leg = False
+    for line in lines:
+        if line is stem:
+            continue
+        _, start, end = line
+        horizontal, vertical = abs(end[0] - start[0]), abs(end[1] - start[1])
+        if horizontal >= width * .28 and vertical >= height * .18 \
+                and .55 <= vertical / max(horizontal, epsilon) <= 2.2 \
+                and max(start[0], end[0]) >= low[0] + width * .55:
+            leg = True
+            break
+    if not leg:
+        return False
+    return any(np.ptp(np.asarray(path), axis=0)[0] >= width * .22
+               and np.asarray(path).max(axis=0)[0] >= low[0] + width * .45
+               and np.asarray(path).min(axis=0)[1] >= low[1] + height * .40
+               and np.ptp(np.asarray(path), axis=0)[1] >= height * .22
+               for _, path in strokes)

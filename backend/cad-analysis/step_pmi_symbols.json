@@ -6,16 +6,26 @@
       "symbolId": "GDT_STRAIGHTNESS",
       "name": "直线度",
       "geometry": "line",
-      "enabled": false,
-      "status": "draft",
+      "enabled": true,
+      "status": "sample_calibrated",
       "contexts": [
         "tolerance_type_cell"
       ],
-      "semanticCandidates": [],
+      "semanticCandidates": [
+        "Straightness"
+      ],
       "standardRefs": [],
-      "positiveSampleRefs": [],
-      "negativeSampleRefs": [],
-      "confusableSymbols": [],
+      "positiveSampleRefs": [
+        "synthetic: 类型格内单条水平线段，长度≥格宽 55%"
+      ],
+      "negativeSampleRefs": [
+        "synthetic: 闭合矩形框线",
+        "synthetic: 平行双斜线"
+      ],
+      "confusableSymbols": [
+        "frame border",
+        "parallel lines"
+      ],
       "shapeDescription": "公差类型格内有一条独立直线，需与框线、尺寸引线及线轮廓弧区分。"
     },
     {
@@ -49,48 +59,78 @@
       "symbolId": "GDT_CIRCULARITY",
       "name": "圆度",
       "geometry": "single_ring",
-      "enabled": false,
-      "status": "draft",
+      "enabled": true,
+      "status": "sample_calibrated",
       "contexts": [
         "tolerance_type_cell"
       ],
-      "semanticCandidates": [],
+      "semanticCandidates": [
+        "Circularity"
+      ],
       "standardRefs": [],
-      "positiveSampleRefs": [],
-      "negativeSampleRefs": [],
-      "confusableSymbols": [],
+      "positiveSampleRefs": [
+        "synthetic: 单个闭合圆，长短轴比≥0.82"
+      ],
+      "negativeSampleRefs": [
+        "synthetic: 椭圆 rx0.26 ry0.20",
+        "synthetic: 同心双圆"
+      ],
+      "confusableSymbols": [
+        "nested rings",
+        "ellipse"
+      ],
       "shapeDescription": "公差类型格内有一个近闭合圆形，需与带十字、斜线和双环的轮廓区分。"
     },
     {
       "symbolId": "GDT_CYLINDRICITY",
       "name": "圆柱度",
       "geometry": "ring_with_parallel_lines",
-      "enabled": false,
-      "status": "draft",
+      "enabled": true,
+      "status": "sample_calibrated",
       "contexts": [
         "tolerance_type_cell"
       ],
-      "semanticCandidates": [],
+      "semanticCandidates": [
+        "Cylindricity"
+      ],
       "standardRefs": [],
-      "positiveSampleRefs": [],
-      "negativeSampleRefs": [],
-      "confusableSymbols": [],
+      "positiveSampleRefs": [
+        "synthetic: 单圆夹在两条平行切线之间"
+      ],
+      "negativeSampleRefs": [
+        "synthetic: 圆加贯穿十字",
+        "synthetic: 单独一个圆"
+      ],
+      "confusableSymbols": [
+        "position cross",
+        "single ring"
+      ],
       "shapeDescription": "圆形轮廓两侧各有一条近似平行的直线，需核对直线与圆的相对位置。"
     },
     {
       "symbolId": "GDT_LINE_PROFILE",
       "name": "线轮廓度",
       "geometry": "arc",
-      "enabled": false,
-      "status": "draft",
+      "enabled": true,
+      "status": "sample_calibrated",
       "contexts": [
         "tolerance_type_cell"
       ],
-      "semanticCandidates": [],
+      "semanticCandidates": [
+        "ProfileOfLine"
+      ],
       "standardRefs": [],
-      "positiveSampleRefs": [],
-      "negativeSampleRefs": [],
-      "confusableSymbols": [],
+      "positiveSampleRefs": [
+        "synthetic: 单一开口圆弧，弦长跨格宽"
+      ],
+      "negativeSampleRefs": [
+        "synthetic: 弧加基线",
+        "synthetic: 水平直线"
+      ],
+      "confusableSymbols": [
+        "arc with baseline",
+        "straightness line"
+      ],
       "shapeDescription": "公差类型格内有一条开放弧线，需核对下方是否连接底线。"
     },
     {
@@ -182,16 +222,26 @@
       "symbolId": "GDT_ANGULARITY",
       "name": "倾斜度",
       "geometry": "angular_lines",
-      "enabled": false,
-      "status": "draft",
+      "enabled": true,
+      "status": "sample_calibrated",
       "contexts": [
         "tolerance_type_cell"
       ],
-      "semanticCandidates": [],
+      "semanticCandidates": [
+        "Angularity"
+      ],
       "standardRefs": [],
-      "positiveSampleRefs": [],
-      "negativeSampleRefs": [],
-      "confusableSymbols": [],
+      "positiveSampleRefs": [
+        "synthetic: 共端点两线夹角 45 度"
+      ],
+      "negativeSampleRefs": [
+        "synthetic: 垂直两线",
+        "synthetic: 平行双斜线"
+      ],
+      "confusableSymbols": [
+        "perpendicularity",
+        "parallelism"
+      ],
       "shapeDescription": "两条直线在端点相接形成锐角，需与垂直角线及轮廓符号区分。"
     },
     {
@@ -320,16 +370,26 @@
       "symbolId": "GDT_TOTAL_RUNOUT",
       "name": "全跳动",
       "geometry": "double_arrow",
-      "enabled": false,
-      "status": "draft",
+      "enabled": true,
+      "status": "sample_calibrated",
       "contexts": [
         "tolerance_type_cell"
       ],
-      "semanticCandidates": [],
+      "semanticCandidates": [
+        "TotalRunout"
+      ],
       "standardRefs": [],
-      "positiveSampleRefs": [],
-      "negativeSampleRefs": [],
-      "confusableSymbols": [],
+      "positiveSampleRefs": [
+        "synthetic: 两条平行箭杆，各自带双侧箭头"
+      ],
+      "negativeSampleRefs": [
+        "synthetic: 单箭杆圆跳动",
+        "synthetic: 平行双斜线"
+      ],
+      "confusableSymbols": [
+        "circular runout",
+        "parallel lines"
+      ],
       "shapeDescription": "公差类型格内为双箭头结构，需核对箭杆方向及两个可分辨的箭头。"
     },
     {
@@ -368,16 +428,26 @@
       "symbolId": "RADIUS",
       "name": "半径",
       "geometry": "radius_letter",
-      "enabled": false,
-      "status": "draft",
+      "enabled": true,
+      "status": "sample_calibrated",
       "contexts": [
-        "draft"
+        "tolerance_value_cell"
       ],
-      "semanticCandidates": [],
+      "semanticCandidates": [
+        "Radius"
+      ],
       "standardRefs": [],
-      "positiveSampleRefs": [],
-      "negativeSampleRefs": [],
-      "confusableSymbols": [],
+      "positiveSampleRefs": [
+        "synthetic: 值格内 R 字形，竖杆加向上碗加右下斜腿"
+      ],
+      "negativeSampleRefs": [
+        "synthetic: 单个圆",
+        "synthetic: 圆加斜线（直径）"
+      ],
+      "confusableSymbols": [
+        "diameter",
+        "letter A"
+      ],
       "shapeDescription": "尺寸数值前有字母 R，需结合尺寸语法及源类别区分普通文字。"
     },
     {
@@ -412,16 +482,26 @@
       "symbolId": "MATERIAL_MODIFIER",
       "name": "公差修饰符",
       "geometry": "circled_letter",
-      "enabled": false,
-      "status": "draft",
+      "enabled": true,
+      "status": "sample_calibrated",
       "contexts": [
-        "draft"
+        "tolerance_value_cell"
       ],
-      "semanticCandidates": [],
+      "semanticCandidates": [
+        "MaterialModifier"
+      ],
       "standardRefs": [],
-      "positiveSampleRefs": [],
-      "negativeSampleRefs": [],
-      "confusableSymbols": [],
+      "positiveSampleRefs": [
+        "synthetic: 圆内保留单个字母笔画，内接比例 0.3-0.8"
+      ],
+      "negativeSampleRefs": [
+        "synthetic: 同心双圆",
+        "synthetic: 圆加贯穿十字"
+      ],
+      "confusableSymbols": [
+        "nested rings",
+        "position cross"
+      ],
       "shapeDescription": "圈内有字母或其他修饰字形。需结合字母、单元格位置和适用标准解释。"
     },
     {
@@ -486,16 +566,26 @@
       "symbolId": "ROUGHNESS_NO_REMOVAL",
       "name": "禁止去除材料",
       "geometry": "texture_circle",
-      "enabled": false,
-      "status": "draft",
+      "enabled": true,
+      "status": "sample_calibrated",
       "contexts": [
-        "draft"
+        "surface_texture"
       ],
-      "semanticCandidates": [],
+      "semanticCandidates": [
+        "SurfaceTextureCircle"
+      ],
       "standardRefs": [],
-      "positiveSampleRefs": [],
-      "negativeSampleRefs": [],
-      "confusableSymbols": [],
+      "positiveSampleRefs": [
+        "synthetic: 粗糙度基本符号顶点带小圆"
+      ],
+      "negativeSampleRefs": [
+        "synthetic: 基本符号无圆",
+        "synthetic: 基本符号带横杠"
+      ],
+      "confusableSymbols": [
+        "texture check",
+        "texture bar"
+      ],
       "shapeDescription": "双斜支线的夹角处附有圆形，需核对附圈与两支及邻近数值的位置。"
     }
   ]

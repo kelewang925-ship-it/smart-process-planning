@@ -55,7 +55,9 @@ export function graphicPmiValues(audit) {
     const rawText = typeof candidate.rawText === 'string' ? candidate.rawText.trim() : '';
     const toleranceTypes = { CircularRunout: '圆跳动', Concentricity: '同心度', Coaxiality: '同轴度',
       Perpendicularity: '垂直度', Parallelism: '平行度', Symmetry: '对称度',
-      Flatness: '平面度', Position: '位置度', ProfileOfSurface: '面轮廓度' };
+      Flatness: '平面度', Position: '位置度', ProfileOfSurface: '面轮廓度',
+      Straightness: '直线度', Circularity: '圆度', Cylindricity: '圆柱度', ProfileOfLine: '线轮廓度',
+      Angularity: '倾斜度', TotalRunout: '全跳动', Radius: '半径', MaterialModifier: '公差修饰符' };
     const typeLabel = value.toleranceType ? toleranceTypes[value.toleranceType] ?? value.toleranceType
       : value.toleranceTypeCandidates?.map(type => toleranceTypes[type] ?? type).join('／');
     const text = rawText || (candidate.kind === 'geometric_tolerance' ? [
