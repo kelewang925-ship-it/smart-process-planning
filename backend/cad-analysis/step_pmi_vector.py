@@ -41,8 +41,8 @@ def line_segments(strokes, epsilon):
     return lines
 
 
-def fit_circle(points, epsilon):
-    if len(points) < 10:
+def fit_circle(points, epsilon, *, min_points=10):
+    if len(points) < min_points:
         return None
     xy = points - points.mean(axis=0)
     center_x, center_y, square = np.linalg.lstsq(

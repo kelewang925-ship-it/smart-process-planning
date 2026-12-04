@@ -1,7 +1,7 @@
 import { Alert, App, Button, Collapse, Empty, Form, Input, Modal, Progress, Segmented, Select, Space, Table, Tabs, Tag, Upload } from 'antd';
 import { BorderOutlined, DatabaseOutlined, FullscreenExitOutlined, FullscreenOutlined, InboxOutlined } from '@ant-design/icons';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useHref, useLinkClickHandler, useNavigate, useSearchParams } from 'react-router-dom';
 import { useBusiness } from '../shared/business';
 import { endpoints } from '../../api/endpoints';
 import { CAD_FEATURE_CONFIRM_ALL, canSaveCadResult } from '../../api/permissions';
@@ -498,6 +498,9 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
   const [searchParams] = useSearchParams();
   const linkedJob = searchParams.get('job');
   const linkedArchive = searchParams.get('archive');
+  const archiveReturnPath = linkedArchive ? `/cad-results/${encodeURIComponent(linkedArchive)}` : '/cad-results';
+  const archiveReturnHref = useHref(archiveReturnPath);
+  const returnToArchive = useLinkClickHandler(archiveReturnPath);
   const linkedFeature = searchParams.get('feature');
   const [config, setConfig] = useState(null);
   const [job, setJob] = useState(null);
@@ -973,8 +976,9 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
         <Button disabled={!config || isActive} onClick={() => setUpload(true)}>上传模型</Button>
         <Button disabled={!jobId || isActive || saving || (job?.intakeId && !canSave)} loading={busy && !upload} onClick={() => start()}>
           {pendingAnalysis ? '开始解析' : '重新解析'}</Button>
-        {linkedArchive ? <Link to={`/cad-results/${encodeURIComponent(linkedArchive)}`}>返回当前档案</Link>
-          : job?.intakeId && <Link to="/cad-results">返回零件解析档案</Link>}
+        {(linkedArchive || job?.intakeId) && <Button href={archiveReturnHref} onClick={returnToArchive}>
+          {linkedArchive ? '返回当前档案' : '返回零件解析档案'}
+        </Button>}
         <Button disabled={!result || saving || reparsing} onClick={() => setPlanOpen(true)}>加工特征生成预览</Button>
         <Button disabled={!result} onClick={exportJson}>导出 features.json</Button>
         <Button disabled={!result} onClick={openAssistant}>问助手</Button>

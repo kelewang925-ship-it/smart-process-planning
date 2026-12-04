@@ -213,10 +213,16 @@ def single_stroke_geometry(strokes, bounds, epsilon):
         if length >= size * .55 and abs(end[1] - start[1]) <= max(epsilon, length * .045):
             return 'line'
     chord = float(np.linalg.norm(points[-1] - points[0]))
-    # A profile arc keeps a shallow sagitta over a chord that spans the cell.
-    if chord <= epsilon or span < size * .55 or width / max(height, epsilon) < 2.2:
+    # Reject sharp corners before fitting a shallow arc or a full semicircle.
+    if chord <= epsilon or width < size * .55 or len(points) < 5:
         return None
-    if .10 <= _chord_deviation(points) / chord <= .60:
+    directions = [direction for delta in np.diff(points, axis=0)
+                  if np.linalg.norm(delta) > epsilon and (direction := _unit(delta)) is not None]
+    fit = fit_circle(points, epsilon, min_points=5)
+    if (fit and not fit['closed'] and len(directions) >= 4
+            and all(float(np.dot(a, b)) >= .55 for a, b in zip(directions, directions[1:]))
+            and abs(points[-1][1] - points[0][1]) <= chord * .12
+            and .10 <= _chord_deviation(points) / chord <= .60):
         return 'arc'
     return None
 
@@ -244,18 +250,18 @@ def angular_glyph(lines, bounds, epsilon):
     return 22 <= angle <= 72
 
 
-def _wing_sides(shaft, lines, size):
+def _has_arrowhead(shaft, lines):
     _, first, last = shaft
     length = float(np.linalg.norm(last - first))
     if length <= 0:
-        return set()
-    direction = (last - first) / length
-    sides = set()
-    for line in lines:
-        if line is shaft:
-            continue
-        _, start, end = line
-        for tip in (first, last):
+        return False
+    for tip, base in ((first, last), (last, first)):
+        direction = (tip - base) / length
+        sides = set()
+        for line in lines:
+            if line is shaft:
+                continue
+            _, start, end = line
             at_tip, tail = (start, end) if np.linalg.norm(start - tip) <= np.linalg.norm(end - tip) else (end, start)
             if np.linalg.norm(at_tip - tip) > length * .07:
                 continue
@@ -266,10 +272,12 @@ def _wing_sides(shaft, lines, size):
             lateral = direction[0] * delta[1] - direction[1] * delta[0]
             if abs(lateral) > length * .04:
                 sides.add(1 if lateral > 0 else -1)
-    return sides
+        if sides == {1, -1}:
+            return True
+    return False
 
 
-def double_arrow_glyph(lines, bounds, epsilon):
+def double_arrow_glyph(lines, bounds):
     """Two parallel shafts that each carry a two-sided arrowhead."""
     size = min(bounds[2] - bounds[0], bounds[3] - bounds[1])
     shafts = [line for line in lines if float(np.linalg.norm(line[2] - line[1])) >= size * .55]
@@ -278,7 +286,7 @@ def double_arrow_glyph(lines, bounds, epsilon):
     axes = [_unit(shaft[2] - shaft[1]) for shaft in shafts]
     if any(axis is None for axis in axes) or abs(float(np.dot(*axes))) < .94:
         return False
-    return all(_wing_sides(shaft, lines, size) == {1, -1} for shaft in shafts)
+    return all(_has_arrowhead(shaft, lines) for shaft in shafts)
 
 
 def ring_glyphs(strokes, bounds, epsilon):
@@ -299,14 +307,13 @@ def ring_glyphs(strokes, bounds, epsilon):
             chord = end - start
             length = float(np.linalg.norm(chord))
             if length < radius * 1.4:
-                return None
+                break
             axis = chord / length
             axes.append(axis)
             offsets.append(float(np.dot(center - start, np.array([-axis[1], axis[0]]))))
-        if abs(float(np.dot(*axes))) >= .985 and offsets[0] * offsets[1] < 0 \
+        if len(axes) == 2 and abs(float(np.dot(*axes))) >= .985 and offsets[0] * offsets[1] < 0 \
                 and all(radius * .72 <= abs(value) <= radius * 1.28 for value in offsets):
             return 'ring_with_parallel_lines'
-        return None
     # A material modifier is a short letter kept well inside an enclosing circle.
     points = np.concatenate([np.asarray(path) for _, path in others])
     if np.max(np.linalg.norm(points - center, axis=1)) > radius * .86:

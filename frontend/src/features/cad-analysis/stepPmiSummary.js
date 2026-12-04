@@ -60,8 +60,9 @@ export function graphicPmiValues(audit) {
       Angularity: '倾斜度', TotalRunout: '全跳动', Radius: '半径', MaterialModifier: '公差修饰符' };
     const typeLabel = value.toleranceType ? toleranceTypes[value.toleranceType] ?? value.toleranceType
       : value.toleranceTypeCandidates?.map(type => toleranceTypes[type] ?? type).join('／');
+    const zonePrefix = { diametrical: '⌀', radius: 'R' }[value.zoneShape] ?? '';
     const text = rawText || (candidate.kind === 'geometric_tolerance' ? [
-      typeLabel, Number.isFinite(value.value) ? `${value.zoneShape === 'diametrical' ? '⌀' : ''}${value.value}` : null,
+      typeLabel, Number.isFinite(value.value) ? `${zonePrefix}${value.value}` : null,
       value.unit, ...((value.datumReferences ?? []).map(datum => datum.label)),
     ].filter(item => item != null).join(' · ') : [
       value.parameter ?? value.toleranceType ?? value.label,

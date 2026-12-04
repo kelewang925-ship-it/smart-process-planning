@@ -4,6 +4,12 @@ import { readFileSync } from 'node:fs';
 import { URL } from 'node:url';
 import { catiaPmiValue, graphicPmiValues, groupStepPmi, hasStepPmiValue, linkedStepPmi, stepPmiWithinSelection } from './stepPmiSummary';
 
+test('keeps the radius prefix on a graphic tolerance value', () => {
+  const candidate = { candidateId: 'vector:radius', recognitionMethod: 'VECTOR_FRAME', kind: 'geometric_tolerance',
+    normalizedValue: { toleranceType: 'Straightness', zoneShape: 'radius', value: 1.1 }, evidenceStatus: 'linked_to_job' };
+  expect(graphicPmiValues({ status: 'pending', candidates: [candidate] })[0].text).toContain('R1.1');
+});
+
 test('shows job-linked graphic candidates as pending and ignores mismatched evidence', () => {
   const candidate = { candidateId: 'ocr:1', recognitionMethod: 'OCR', kind: 'dimensional_size',
     rawText: '4.2H12', normalizedValue: { nominalValue: 4.2, fitDesignation: 'H12' }, evidenceStatus: 'linked_to_job' };

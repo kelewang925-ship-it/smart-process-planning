@@ -1,12 +1,79 @@
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 from step_pmi_glyphs import datum_box, surface_texture_geometry
 
-from step_pmi_frame import TYPE_CONTEXT, find_frame, fuse_frame, load_symbols, match_symbol, parse_cell
+from step_pmi_frame import TYPE_CONTEXT, VALUE_CONTEXT, find_frame, fuse_frame, load_symbols, match_symbol, parse_cell, read_frame
+
+
+def glyph_cell(name, *paths):
+    return {'cellId': name, 'bounds': [0, 0, 1, 1],
+            'sourceStrokeIds': [f'{name}-{i}' for i in range(len(paths))], 'paths': paths}
 
 
 class PmiFrameTest(unittest.TestCase):
+    def test_value_symbols_leave_numeric_strokes_available_to_ocr(self):
+        angles = np.linspace(0, 2 * np.pi, 33)
+        ring = np.column_stack((.80 + .12 * np.cos(angles), .50 + .12 * np.sin(angles)))
+        kind = glyph_cell('type', [[.15, .5], [.85, .5]])
+        value = glyph_cell('value', [[.08, .29], [.08, .70]], [[.08, .70], [.26, .68], [.28, .61], [.25, .52], [.08, .51]],
+                           [[.13, .51], [.27, .29]], [[.34, .28], [.34, .70]], [[.47, .28], [.47, .70]],
+                           ring, [[.74, .55], [.74, .44], [.80, .52], [.86, .44], [.86, .55]])
+        def crop(cell, excluded, height):
+            self.assertEqual(set(cell['sourceStrokeIds']) - set(excluded), {'value-3', 'value-4'})
+            return object(), {}
+
+        with patch('step_pmi_frame.render_cell', side_effect=crop):
+            frame = read_frame({'rows': [[kind, value]], 'issues': []}, load_symbols(),
+                               lambda _: [{'rec_text': '1.1', 'rec_score': .99}])
+        candidate = fuse_frame(frame, 'straightness')
+        self.assertEqual(candidate['normalizedValue']['value'], 1.1)
+        self.assertEqual(candidate['normalizedValue']['zoneShape'], 'radius')
+        self.assertEqual(candidate['fieldEvidence']['modifiers'], ['value', 'value-5', 'value-6'])
+
+    def test_numeric_ocr_disambiguates_two_cell_frames_with_a_split_seven(self):
+        kind = glyph_cell('type', [[.15, .50], [.85, .50]])
+        value = glyph_cell('value', [[.15, .75], [.70, .75]], [[.70, .75], [.35, .15]])
+        for row in ([kind, value], [value, kind]):
+            with self.subTest(first=row[0]['cellId']), patch('step_pmi_frame.render_cell',
+                    side_effect=lambda cell, *_: (cell['cellId'], {})):
+                layout = read_frame({'rows': [row], 'issues': []}, load_symbols(), lambda cell_id: [
+                    {'rec_text': '7' if cell_id == 'value' else '-', 'rec_score': .99}])
+                self.assertEqual(fuse_frame(layout, 'straightness')['normalizedValue'],
+                                 {'toleranceType': 'Straightness', 'value': 7.0})
+
+    def test_split_modifier_letter_does_not_hide_the_numeric_stroke(self):
+        angles = np.linspace(0, 2 * np.pi, 33)
+        ring = np.column_stack((.75 + .18 * np.cos(angles), .5 + .18 * np.sin(angles)))
+        letter = [[.70, .60], [.70, .42], [.81, .42]]
+        for paths in ([letter], [letter[:2], letter[1:]]):
+            cell = glyph_cell('value', [[.25, .28], [.25, .70]], ring, *paths)
+            symbol = match_symbol(cell, VALUE_CONTEXT, load_symbols())
+            self.assertIsNotNone(symbol)
+            self.assertEqual(symbol['symbolId'], 'MATERIAL_MODIFIER')
+            self.assertNotIn('value-0', symbol['sourceStrokeIds'])
+
+    def test_total_runout_preserves_point_order_invariance(self):
+        paths = [[(.38, .15), (.52, .85)], [(.52, .85), (.45, .68)], [(.52, .85), (.59, .68)],
+                 [(.68, .15), (.82, .85)], [(.82, .85), (.75, .68)], [(.82, .85), (.89, .68)]]
+        library = load_symbols()
+        for candidate in (paths, [path[::-1] for path in paths]):
+            self.assertEqual(match_symbol(glyph_cell('type', *candidate), TYPE_CONTEXT, library)['symbolId'],
+                             'GDT_TOTAL_RUNOUT')
+
+    def test_line_profile_accepts_a_semicircle_and_rejects_a_chevron(self):
+        angles = np.linspace(0, np.pi, 25)
+        arc = np.column_stack((.5 + .35 * np.cos(angles), .3 + .35 * np.sin(angles)))
+        library = load_symbols()
+        self.assertEqual(match_symbol(glyph_cell('type', arc), TYPE_CONTEXT, library)['symbolId'], 'GDT_LINE_PROFILE')
+        chevron = [[.15, .55], [.50, .40], [.85, .55]]
+        self.assertIsNone(match_symbol(glyph_cell('type', chevron), TYPE_CONTEXT, library))
+
+    def test_new_tolerance_categories_can_flag_source_symbol_conflicts(self):
+        layout = {'rows': [[{'cellId': 'type', 'role': 'type', 'symbol': {'types': ['Straightness']}}]]}
+        self.assertIn('SOURCE_SYMBOL_CONFLICT', fuse_frame(layout, 'angularity')['issues'])
+
     def test_rotated_frame_retains_stroke_ids_and_excludes_leader(self):
         segments = [[(0, 0), (18, 0)], [(0, 5), (18, 5)],
                     *[[(x, 0), (x, 5)] for x in (0, 5, 12, 18)],

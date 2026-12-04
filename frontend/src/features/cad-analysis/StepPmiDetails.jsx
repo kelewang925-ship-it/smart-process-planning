@@ -233,7 +233,8 @@ export default function StepPmiDetails({ pmi, jobId, review, requirements = [], 
             <table><thead><tr><th>格</th><th>类型</th><th>工程符号</th><th>OCR 原文</th><th>源曲线</th></tr></thead>
               <tbody>{frame.layout.rows.flat().map(cell => <tr key={cell.cellId}>
                 <td>{cell.cellId}</td><td>{{ type: '公差类型', value: '公差数值', datum: '基准' }[cell.role] ?? '待核对'}</td>
-                <td>{cell.symbol?.symbolId ?? '—'}</td><td>{cell.readings?.map(reading => reading.text).join(' / ') || '—'}</td>
+                <td>{cell.symbols?.map(symbol => symbol.symbolId).join(' / ') || cell.symbol?.symbolId || '—'}</td>
+                <td>{cell.readings?.map(reading => reading.text).join(' / ') || '—'}</td>
                 <td>{cell.sourceStrokeIds.join('、') || '—'}</td>
               </tr>)}</tbody></table>
             <p>{frame.issues.join('、')}</p>

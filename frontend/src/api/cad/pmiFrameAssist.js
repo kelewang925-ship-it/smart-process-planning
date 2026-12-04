@@ -3,7 +3,8 @@ import { randomBytes } from 'node:crypto';
 function frameObservations(layout) {
   const observations = [];
   for (const cell of layout.rows.flat().slice(0, 24)) {
-    for (const type of cell.symbol?.types ?? []) {
+    const symbols = cell.symbols ?? (cell.symbol ? [cell.symbol] : []);
+    for (const type of symbols.flatMap(symbol => symbol.types ?? [])) {
       if (/^[A-Za-z]{1,40}$/.test(type)) observations.push({ cellId: cell.cellId, type });
     }
     for (const { fields } of cell.readings ?? []) {

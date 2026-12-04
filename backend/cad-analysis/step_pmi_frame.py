@@ -31,9 +31,10 @@ LEGACY_PARAMETERS = {
 SOURCE_TYPES = {'concentricity': 'Concentricity', 'coaxiality': 'Coaxiality', 'circular runout': 'CircularRunout',
                 'circular_runout': 'CircularRunout', 'total runout': 'TotalRunout', 'flatness': 'Flatness',
                 'circularity': 'Circularity', 'position': 'Position', 'perpendicularity': 'Perpendicularity',
-                'parallelism': 'Parallelism', 'symmetry': 'Symmetry', 'surface profile': 'ProfileOfSurface'}
-FRAME_CATEGORIES = set(SOURCE_TYPES) | {'general tolerance', 'straightness', 'cylindricity', 'line profile',
-    'surface profile', 'parallelism', 'perpendicularity', 'angularity', 'symmetry'}
+                'parallelism': 'Parallelism', 'symmetry': 'Symmetry', 'surface profile': 'ProfileOfSurface',
+                'straightness': 'Straightness', 'cylindricity': 'Cylindricity', 'line profile': 'ProfileOfLine',
+                'angularity': 'Angularity'}
+FRAME_CATEGORIES = set(SOURCE_TYPES) | {'general tolerance'}
 
 
 def load_symbols(path=None):
@@ -204,6 +205,8 @@ def orientation_geometry(lines, bounds):
 
 
 def match_symbol(cell, context, library):
+    if context == VALUE_CONTEXT:
+        return next(value_symbols(cell, library), None)
     strokes = [(key, np.asarray(path)) for key, path in zip(cell['sourceStrokeIds'], cell['paths'])]
     circles = [(key, fit) for key, points in strokes if (fit := fit_circle(points, EPSILON)) and fit['closed']]
     x0, y0, x1, y1 = cell['bounds']
@@ -240,7 +243,7 @@ def match_symbol(cell, context, library):
             geometry = None
         if geometry:
             return symbol_record(library, geometry, context, cell['sourceStrokeIds'])
-    if context == TYPE_CONTEXT and not circles and double_arrow_glyph(lines, cell['bounds'], tolerance):
+    if context == TYPE_CONTEXT and not circles and double_arrow_glyph(lines, cell['bounds']):
         return symbol_record(library, 'double_arrow', context, cell['sourceStrokeIds'])
     if context == TYPE_CONTEXT and 1 <= len(strokes) <= 3 and 3 <= len(lines) <= 5 and not circles:
         limits = recognition_parameters(library, 'single_arrow', context)
@@ -262,30 +265,64 @@ def match_symbol(cell, context, library):
                     branches.append(lateral / length)
             if any(item < -.04 for item in branches) and any(item > .04 for item in branches):
                 return symbol_record(library, 'single_arrow', context, cell['sourceStrokeIds'])
-    if context == VALUE_CONTEXT and circles and strokes:
-        limits = recognition_parameters(library, 'slashed_ring', context)
-        leftmost = min(np.min(points[:, 0]) for _, points in strokes)
-        for circle_id, circle in sorted(circles, key=lambda pair: pair[1]['center'][0]):
-            center, radius = np.asarray(circle['center']), circle['radius']
-            if center[0] - radius > leftmost + radius * .35:
-                continue
-            for key, a, b in lines:
-                delta = b - a
-                length = np.linalg.norm(delta)
-                slash_ratio = length / radius
-                if (key != circle_id and limits['minSlashRadiusRatio'] <= slash_ratio <= limits['maxSlashRadiusRatio']
-                        and abs(delta[0]) > .12 * length):
-                    foot = np.dot(center - a, delta) / length**2
-                    if (.25 <= foot <= .75
-                            and np.linalg.norm(a + foot * delta - center) <= limits['maxSlashCenterOffsetRatio'] * radius):
-                        return symbol_record(library, 'slashed_ring', context, [circle_id, key])
-    if context == VALUE_CONTEXT:
-        # A radius prefix and a material modifier share the value cell without a diameter slash.
-        geometry = ring_glyphs(strokes, cell['bounds'], tolerance) if circles \
-            else ('radius_letter' if radius_letter_glyph(strokes, cell['bounds'], tolerance) else None)
-        if geometry:
-            return symbol_record(library, geometry, context, cell['sourceStrokeIds'])
     return None
+
+
+def diameter_strokes(circles, lines, leftmost, limits):
+    for circle_id, circle in sorted(circles, key=lambda pair: pair[1]['center'][0]):
+        center, radius = np.asarray(circle['center']), circle['radius']
+        if center[0] - radius > leftmost + radius * .35:
+            continue
+        for key, a, b in lines:
+            delta = b - a
+            length = np.linalg.norm(delta)
+            if (key != circle_id and limits['minSlashRadiusRatio'] <= length / radius <= limits['maxSlashRadiusRatio']
+                    and abs(delta[0]) > .12 * length):
+                foot = np.dot(center - a, delta) / length**2
+                if (.25 <= foot <= .75
+                        and np.linalg.norm(a + foot * delta - center) <= limits['maxSlashCenterOffsetRatio'] * radius):
+                    return [circle_id, key]
+    return None
+
+
+def value_symbols(cell, library):
+    strokes = [(key, np.asarray(points)) for key, points in zip(cell['sourceStrokeIds'], cell['paths'])]
+    if not strokes:
+        return
+    x0, y0, x1, y1 = cell['bounds']
+    tolerance = max(EPSILON, min(x1 - x0, y1 - y0) * .012)
+    ordered = sorted(strokes, key=lambda item: item[1][:, 0].min())
+    circles = [(key, fit) for key, points in strokes if (fit := fit_circle(points, EPSILON)) and fit['closed']]
+    limits = recognition_parameters(library, 'slashed_ring', VALUE_CONTEXT)
+    excluded = set()
+    if ids := diameter_strokes(circles, line_segments(strokes, tolerance), ordered[0][1][:, 0].min(), limits):
+        if symbol := symbol_record(library, 'slashed_ring', VALUE_CONTEXT, ids):
+            yield symbol
+            excluded.update(ids)
+    if not excluded:
+        prefix = []
+        right = -math.inf
+        for key, points in ordered:
+            if prefix and points[:, 0].min() > right + tolerance:
+                break
+            prefix.append((key, points))
+            right = max(right, points[:, 0].max())
+        if radius_letter_glyph(prefix, cell['bounds'], tolerance):
+            ids = [key for key, _ in prefix]
+            if symbol := symbol_record(library, 'radius_letter', VALUE_CONTEXT, ids):
+                yield symbol
+                excluded.update(ids)
+    for key, circle in circles:
+        if key in excluded:
+            continue
+        center, radius = np.asarray(circle['center']), circle['radius']
+        ring = [(name, path) for name, path in strokes if name == key or (name not in excluded
+                and np.max(np.linalg.norm(path - center, axis=1)) <= radius * .86)]
+        if ring_glyphs(ring, cell['bounds'], tolerance) == 'circled_letter':
+            ids = [name for name, _ in ring]
+            if symbol := symbol_record(library, 'circled_letter', VALUE_CONTEXT, ids):
+                yield symbol
+                excluded.update(ids)
 
 
 def enabled_symbol(library, geometry, context):
@@ -351,34 +388,48 @@ def parse_cell(text, role):
     return None
 
 
+def read_row(row, type_symbol, reversed_row, library, predict):
+    cells = row[::-1] if reversed_row else row
+    result = [{**cells[0], 'role': 'type', 'symbol': type_symbol}]
+    for index, cell in enumerate(cells[1:], 1):
+        role = 'value' if index == 1 else 'datum'
+        recognition_cell = cell if not reversed_row else {
+            **cell, 'paths': [(-np.asarray(path)).tolist() for path in cell['paths']],
+        }
+        symbols = list(value_symbols(recognition_cell, library)) if role == 'value' else []
+        excluded = {key for symbol in symbols for key in symbol['sourceStrokeIds']}
+        readings = []
+        for height in (48, 76):
+            crop = render_cell(recognition_cell, excluded, height)
+            if crop is None:
+                continue
+            image, transform = crop
+            transform['reversedRow'] = reversed_row
+            for prediction in predict(image):
+                text, score = prediction['rec_text'], float(prediction['rec_score'])
+                readings.append({'text': text, 'score': score, 'transform': transform,
+                                 'fields': parse_cell(text, role) if score >= .8 else None})
+        result.append({**cell, 'role': role, 'symbol': symbols[0] if symbols else None, 'symbols': symbols,
+                       'readings': readings})
+    return result
+
+
 def read_frame(layout, library, predict):
-    for row in layout['rows']:
-        start = match_symbol(row[0], TYPE_CONTEXT, library)
-        end = match_symbol(row[-1], TYPE_CONTEXT, library)
-        if bool(start) == bool(end):
+    for index, row in enumerate(layout['rows']):
+        options = [read_row(row, symbol, reverse, library, predict)
+                   for terminal, reverse in ((row[0], False), (row[-1], True))
+                   if len(row) >= 2 and (symbol := match_symbol(terminal, TYPE_CONTEXT, library))]
+        if len(options) == 2:
+            # A numeric character can resemble a type glyph. Look for a unique
+            # direction with a consistent numeric reading before deciding the roles.
+            options = [option for option in options if len({
+                json.dumps(reading['fields'], sort_keys=True)
+                for reading in option[1]['readings'] if reading['fields']
+            }) == 1]
+        if len(options) == 1:
+            layout['rows'][index] = options[0]
+        else:
             layout['issues'].append('FRAME_DIRECTION_OR_TYPE_UNRESOLVED')
-            continue
-        reversed_row = end is not None
-        if reversed_row:
-            row.reverse()
-        row[0].update(role='type', symbol=end if reversed_row else start)
-        for index, cell in enumerate(row[1:], 1):
-            role = 'value' if index == 1 else 'datum'
-            recognition_cell = cell if not reversed_row else {
-                **cell, 'paths': [(-np.asarray(path)).tolist() for path in cell['paths']],
-            }
-            symbol = match_symbol(recognition_cell, VALUE_CONTEXT, library) if role == 'value' else None
-            cell.update(role=role, symbol=symbol, readings=[])
-            for height in (48, 76):
-                crop = render_cell(recognition_cell, symbol['sourceStrokeIds'] if symbol else [], height)
-                if crop is None:
-                    continue
-                image, transform = crop
-                transform['reversedRow'] = reversed_row
-                for result in predict(image):
-                    text, score = result['rec_text'], float(result['rec_score'])
-                    cell['readings'].append({'text': text, 'score': score, 'transform': transform,
-                                             'fields': parse_cell(text, role) if score >= .8 else None})
     return layout
 
 
@@ -417,17 +468,17 @@ def fuse_frame(layout, source_category):
                 datum = {**fields[0], 'order': index - 1}
                 labels.append(datum)
                 field_evidence[f"datumReferences[{len(labels) - 1}].label"] = [cell['cellId']]
-            if role == 'value' and cell.get('symbol'):
-                symbol = cell['symbol']
+            symbols = cell.get('symbols', [cell['symbol']] if cell.get('symbol') else [])
+            for symbol in symbols if role == 'value' else ():
                 evidence = [cell['cellId'], *symbol['sourceStrokeIds']]
                 if symbol.get('geometry') == 'radius_letter':
                     value['zoneShape'] = 'radius'
                     field_evidence['zoneShape'] = evidence
                 elif symbol.get('geometry') == 'circled_letter':
                     value['modifiers'] = sorted({*(value.get('modifiers') or ()), *symbol['types']})
-                    field_evidence['modifiers'] = evidence
+                    field_evidence['modifiers'] = list(dict.fromkeys([*field_evidence.get('modifiers', ()), *evidence]))
                     issues.add('MODIFIER_LETTER_UNRESOLVED')
-                else:
+                elif symbol.get('geometry', 'slashed_ring') == 'slashed_ring':
                     value['zoneShape'] = 'diametrical'
                     field_evidence['zoneShape'] = evidence
     if labels:
