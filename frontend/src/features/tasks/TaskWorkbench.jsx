@@ -1,11 +1,14 @@
 import { endpoints } from '../../api/endpoints';
+import { CAD_RESULT_PUBLISH } from '../../api/permissions';
+import { issueText } from '../../api/issueText';
 import { useRef, useState } from 'react';
-import { Alert, Button, Descriptions, Form, Input, Progress, Select, Space, Tag, Timeline } from 'antd';
+import { Alert, Button, Descriptions, Form, Input, Select, Space, Tag, Timeline } from 'antd';
 import Modal from '../shared/ViewportModal';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import AgentConversation from './AgentConversation';
 import CadPreview from './CadPreview';
-import { DataTable, fields, listOf, PageCard, Resource, segment, StateTag, stateLabel, useBusiness, useCommand, useResource } from '../shared/business';
+import ProcessInferencePanel from './ProcessInferencePanel';
+import { DataTable, fields, listOf, PageCard, Resource, segment, StateTag, useBusiness, useCommand, useResource } from '../shared/business';
 import './task-workbench.css';
 
 const ROUTE_COLS = fields(['工序号', 'code'], ['工序', 'name'], ['类型', 'type'], ['依据', 'basis']);
@@ -52,7 +55,8 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
   const [preview, setPreview] = useState(null);
   const [instructionOpen, setInstructionOpen] = useState(false);
   const [form] = Form.useForm();
-  const { busy, run } = useCommand();
+  const { busy, run, error, clearError } = useCommand({ inlineErrors: true });
+  const commandError = error && <Alert type="error" showIcon message="当前操作未完成" description={error} />;
   const canAct = current && editable && task.status !== 'COMPLETED';
   const route = node.route ?? node.output?.route ?? [];
   const proposedRoute = node.proposedRoute ?? node.output?.proposedRoute ?? route;
@@ -110,7 +114,7 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
         {task.planningInput && <Alert showIcon type={task.planningInput.validation.blockingIssues.length ? 'warning' : 'info'}
           message={'工艺输入 V' + task.planningInput.version}
           description={['材料 ' + (task.planningInput.material ?? '未知'), '毛坯 ' + (task.planningInput.blank ?? '未知'),
-            '生产批量 ' + (task.planningInput.batchSize ?? '未知'), ...task.planningInput.validation.assumptions].join(' · ')} />}
+            '生产批量 ' + (task.planningInput.batchSize ?? '未知'), ...task.planningInput.validation.assumptions.map(code => issueText(code))].join(' · ')} />}
         {missing.length > 0 && <section className="workbench-result-card workbench-await" tabIndex={-1} data-workbench-todo>
           <header><strong>补录生产条件</strong><Tag color="orange">待补录 · {missing.length} 项</Tag></header>
           <Form layout="vertical" className="workbench-await-form" disabled={!canAct} onFinish={values => {
@@ -209,12 +213,14 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
   }
 
   return <>
+    {!action && !edit && !instructionOpen && commandError}
     {!!node.orderWarnings?.length && <Alert type="warning" showIcon message="工序顺序校核提示"
       description={node.orderWarnings.map(item => `${item.id} ${item.title}`).join('；')} />}
     {current && task.status === 'FAILED' ? <Alert type="error" showIcon message="当前节点执行失败"
       action={canAct && <Button loading={busy} onClick={() => send(endpoints.retryNode(id, node.key), {}, '已重试')}>重试节点</Button>} /> : result}
-    <Modal title="确认工艺路线" open={action === 'route'} onCancel={() => setAction(null)} onOk={form.submit}
+    <Modal title="确认工艺路线" open={action === 'route'} onCancel={() => { clearError(); setAction(null); }} onOk={form.submit}
       okText="确认路线" confirmLoading={busy} destroyOnHidden>
+      {commandError}
       <Form form={form} layout="vertical" preserve={false} initialValues={{ operations: proposedRoute.map(item => item.name).join('\n') }} onFinish={values => send(endpoints.reviewRoute(id), {
         routeRevisionId: node.routeRevisionId,
         operations: values.operations.split('\n').map(name => name.trim()).filter(Boolean).map((name, index) => ({
@@ -227,11 +233,14 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
         <Form.Item name="reason" label="确认或调整依据" rules={[{ required: true, whitespace: true }]}><Input.TextArea /></Form.Item>
       </Form>
     </Modal>
-    <Modal title="确认并锁定工艺" open={action === 'final'} onCancel={() => setAction(null)} confirmLoading={busy}
+    <Modal title="确认并锁定工艺" open={action === 'final'} onCancel={() => { clearError(); setAction(null); }} confirmLoading={busy}
       onOk={() => send(endpoints.finalizeTask(id), {}, '工艺已确认')} okText="确认并锁定">
+      {commandError}
       工艺确认后进入只读状态，并保存用于发送的工艺快照。
     </Modal>
-    <Modal footer={null} title={preview ? '工序修改预览' : '编辑工序'} open={Boolean(edit)} onCancel={() => setEdit(null)} destroyOnHidden>
+    <Modal footer={null} title={preview ? '工序修改预览' : '编辑工序'} open={Boolean(edit)}
+      onCancel={() => { clearError(); setEdit(null); }} destroyOnHidden>
+      {commandError}
       {edit && (preview ? <Form layout="vertical" onFinish={values => run(async () => {
         await api(endpoints.applyPatch(id), { data: { expectedRevision: task.revision, previewId: preview.previewId, reason: values.reason } });
         setEdit(null);
@@ -258,7 +267,8 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
         <Button type="primary" htmlType="submit" loading={busy}>预览修改</Button>
       </Form>)}
     </Modal>
-    <Modal footer={null} title="对话修改" open={instructionOpen} onCancel={() => setInstructionOpen(false)} destroyOnHidden>
+    <Modal footer={null} title="对话修改" open={instructionOpen} onCancel={() => { clearError(); setInstructionOpen(false); }} destroyOnHidden>
+      {commandError}
       <Form layout="vertical" onFinish={values => run(async () => {
         const response = await api(endpoints.previewPatch(id), { data: { expectedRevision: task.revision, instruction: values.instruction } });
         const operation = operations.find(item => item.code === response.patch?.code);
@@ -286,6 +296,8 @@ const ARTIFACTS = {
   finalReview: '最终快照',
 };
 
+const PHASE_LABELS = { done: '已完成', current: '进行中', skipped: '已跳过', pending: '未到达' };
+
 function Workbench({ task, api, refresh, can }) {
   const [selected, setSelected] = useState(null);
   const [evidence, setEvidence] = useState(false);
@@ -301,18 +313,15 @@ function Workbench({ task, api, refresh, can }) {
   }));
   const current = nodes.find(item => item.key === currentNode);
   const cadNode = nodes.find(item => item.viewKey === 'features');
-  const completed = nodes.filter(item => item.phase === 'done').length;
-  const skipped = nodes.filter(item => item.phase === 'skipped').length;
-  const artifacts = nodes.filter(item => ARTIFACTS[item.viewKey]);
-  const finishedArtifacts = artifacts.filter(item => item.phase === 'done').length;
-  const activeStep = Math.min(completed + skipped + (current?.phase === 'current' ? 1 : 0), nodes.length);
+  const doneCount = nodes.filter(item => item.phase === 'done').length;
   const id = task.id ?? task.taskId;
   const node = useResource(currentNode ? endpoints.taskNode(id, currentNode) : null, api);
+  const inference = useResource(task.analysisResultId ? endpoints.inference(id) : null, api, { keepDataOnRefresh: true });
   const historicalNode = useResource(selected ? endpoints.taskNode(id, selected.key) : null, api);
   const history = useResource(evidence ? endpoints.taskDiagnostics(id) : null, api);
-  const taskOptions = useResource(endpoints.tasks, api);
   const allowed = task.allowedActions;
-  const canOperate = can('task.operate', 'task.write') && (!allowed || allowed.some(action => ['task.operate', 'task.write'].includes(action)));
+  const operatingPermissions = ['task.operate', 'task.write', ...(task.analysisResultId ? [CAD_RESULT_PUBLISH] : [])];
+  const canOperate = can(...operatingPermissions) && (!allowed || allowed.some(action => operatingPermissions.includes(action)));
   const canSend = can('task.send') && (!allowed || allowed.includes('task.send'));
   const focusSection = target => {
     target?.scrollIntoView({ block: 'start' });
@@ -325,66 +334,56 @@ function Workbench({ task, api, refresh, can }) {
     else setCadOpen(true);
   };
   const quickPrompts = [
+    ...(task.analysisResultId && inference.data?.run ? ['说明当前工序的选择依据与待核事项'] : []),
     ...(task.analysisResultId && ['routeProposal', 'routeReview'].includes(node.data?.viewKey) ? ['根据发布结果拟定工艺路线'] : []),
     ...(node.data?.viewKey === 'features' && node.data.missing?.length
       ? ['为什么需要补录这些信息？', ...node.data.missing.slice(0, 2).map(item => `如何核对${item.label ?? item.title}？`)] : []),
   ];
 
-  return <div className="workbench-grid">
-    <aside className="workbench-side" aria-label="任务概况和列表">
-      <PageCard>
-        <div className="workbench-task-meta"><span className="muted">{id}</span><StateTag value={task.status} /></div>
-        <div className="workbench-task-name">{task.part ?? task.partName ?? id}</div>
-        <p className="muted">{[task.code, task.scene].filter(Boolean).join(' · ')}</p>
-        <div className="workbench-task-tags">
-          {task.workflow && <Tag>{[task.workflow, task.workflowVersion].filter(Boolean).join(' ')}</Tag>}
-          {task.owner && <Tag>{task.owner}</Tag>}
+  return <div className="workbench-shell-body">
+    <header className="workbench-context" aria-label="任务上下文">
+      <div className="workbench-context-main">
+        <div className="workbench-context-title">
+          <h2>{task.part ?? task.partName ?? id}</h2>
+          <StateTag value={task.status} />
+          <span className="workbench-context-id">{id}</span>
+          {(task.todoText || task.todoCount > 0) && <Tag color="orange">{task.todoText || `待处理 ${task.todoCount} 项`}</Tag>}
+        </div>
+        <div className="workbench-context-facts">
+          <span>场景 <b>{task.scene ?? '—'}</b></span>
+          <span>工作流 <b>{[task.workflow, task.workflowVersion].filter(Boolean).join(' ') || '—'}</b></span>
+          <span>创建人 <b>{task.owner ?? '—'}</b></span>
+          {task.analysisResultId ? <span>当前 <b>{task.currentNode ?? '制造信息分析'}</b></span>
+            : <span>节点 <b>{doneCount} / {nodes.length} 已完成</b></span>}
+          {task.referenceInstanceId && <span>参考实例 <b>{task.referenceInstanceId}</b></span>}
           {task.taskMode === 'DEMO' && <Tag>演示任务</Tag>}
-          {task.referenceInstanceId && <Tag color="blue">参考实例 {task.referenceInstanceId}</Tag>}
           {task.analysisResultId && <Link to={`/cad-results/${encodeURIComponent(task.analysisResultId)}`}>
             零件解析档案 V{task.analysisResultVersion}</Link>}
         </div>
-      </PageCard>
-      <PageCard>
-        <div className="workbench-task-meta"><span className="muted">节点进度</span><strong>{activeStep}/{nodes.length}</strong></div>
-        <Progress percent={nodes.length ? Math.round(activeStep / nodes.length * 100) : 0} showInfo={false} size="small" />
-        {(task.todoText || task.todoCount > 0) && <p className="workbench-progress-label">◉ {task.todoText || `有 ${task.todoCount} 项待处理`}</p>}
-        {current?.viewKey === 'features' && task.status === 'WAITING_INPUT' && <p className="workbench-progress-label muted">{task.analysisResultId ? '补录后冻结工艺输入' : '补录后生成候选路线'}</p>}
-      </PageCard>
-      <PageCard title="任务列表" actions={<span className="muted">{listOf(taskOptions).length} 项</span>}>
-        <Resource resource={taskOptions}>{() => <ul className="workbench-list workbench-task-list">
-          {listOf(taskOptions).map(item => {
-            const itemId = item.id ?? item.taskId;
-            return <li key={itemId}>
-              <Link to={`/tasks/${segment(itemId)}`} aria-current={itemId === id ? 'page' : undefined}>
-                <strong>{item.part ?? item.partName ?? itemId}</strong>
-                <small>{itemId}</small>
-                <small className="workbench-task-list-status"><StateTag value={item.status} />{item.updatedAt && <span>{item.updatedAt}</span>}</small>
-              </Link>
-            </li>;
-          })}
-        </ul>}</Resource>
-      </PageCard>
-    </aside>
-    <section className="workbench-main" aria-label="当前推理展示">
-      <AgentConversation taskId={id} nodeKey={currentNode} nodeLabel={current?.label} api={api} quickPrompts={quickPrompts}
-        subtitle={[task.part ?? task.partName, id, task.scene].filter(Boolean).join(' · ')} actions={<>
-        <StateTag value={task.status} />
-        {task.analysisResultId ? <Link to={'/cad-results/' + segment(task.analysisResultId) + '?view=model'}>CAD 三维预览</Link>
+      </div>
+      <div className="workbench-context-actions">
+        {task.analysisResultId ? <Link className="workbench-link-button" to={'/cad-results/' + segment(task.analysisResultId) + '?view=model'}>CAD 三维预览</Link>
           : (cadNode || node.data?.viewKey === 'features') && <Button size="small" type="primary" onClick={openCad}>CAD 三维预览</Button>}
         <Button size="small" onClick={() => setEvidence(true)}>依据与诊断</Button>
-        {currentNode && task.status !== 'COMPLETED' && <Button size="small" type="link"
+        {currentNode && !['COMPLETED', 'TRIAL_CONFIRMED'].includes(task.status) && <Button size="small" type="link"
           onClick={() => focusSection(currentSection.current?.querySelector('[data-workbench-todo]') ?? currentSection.current)}>跳到待处理 ↓</Button>}
-      </>}>
-        <ul className="workbench-list workbench-history">
-          {nodes.filter(item => item.key !== currentNode && ['done', 'skipped'].includes(item.phase)).map(item => <li key={item.key}>
-            {item.phase === 'skipped' ? <div className="workbench-history-row"><span>{item.label}</span><Tag>已跳过</Tag></div>
-              : <button type="button" className="workbench-history-row" onClick={() => openNode(item)}>
-                <span>{item.label}</span><Tag color="green">已完成</Tag><span className="workbench-history-open">查看历史 ›</span>
-              </button>}
-          </li>)}
-        </ul>
-        {currentNode && <section ref={currentSection} tabIndex={-1} className="workbench-current">
+      </div>
+    </header>
+    {!task.analysisResultId && <nav className="workbench-steps" aria-label="工艺推理节点">
+      {nodes.map((item, index) => <button type="button" key={item.key} className="workbench-step" title={item.label}
+        data-phase={item.phase} aria-current={item.key === currentNode ? 'step' : undefined}
+        disabled={!['done', 'current'].includes(item.phase)} onClick={() => openNode(item)}>
+        <span className="workbench-step-mark" aria-hidden="true">{item.phase === 'done' ? '✓' : index + 1}</span>
+        <span className="workbench-step-label">{item.label}</span>
+        <span className="workbench-step-meta">{PHASE_LABELS[item.phase]}</span>
+      </button>)}
+    </nav>}
+    <div className="workbench-body">
+      <section className="workbench-stage" aria-label="当前节点成果">
+        {task.analysisResultId ? <div ref={currentSection} tabIndex={-1} className="workbench-current">
+          <Resource resource={inference}>{model => <ProcessInferencePanel model={model} task={task} api={api} editable={canOperate} canSend={canSend}
+            refresh={async () => { await inference.refresh(); refresh(); }} />}</Resource>
+        </div> : currentNode ? <div ref={currentSection} tabIndex={-1} className="workbench-current">
           <header className="workbench-current-heading">
             <span className="workbench-agent-mark" aria-hidden="true">智</span>
             <strong>工艺智能体</strong><span className="muted">· {current?.label ?? task.currentNode ?? '当前节点'}</span>
@@ -393,37 +392,13 @@ function Workbench({ task, api, refresh, can }) {
             task={{ ...task, stage: task.stage ?? currentIndex }} node={{ key: currentNode, ...result }}
             api={api} editable={canOperate} canSend={canSend} onUpdate={refresh} />}
           </Resource>
-        </section>}
-      </AgentConversation>
-    </section>
-    <aside className="workbench-side" aria-label="成果物和工作流">
-      <PageCard title="成果物列表" actions={<span className="muted">{finishedArtifacts} / {artifacts.length}</span>}>
-        {artifacts.length ? <ul className="workbench-list workbench-artifacts">
-          {artifacts.map(item => {
-            const available = item.phase === 'done' || (item.phase === 'current' && item.viewKey !== 'finalReview' && task.status !== 'FAILED');
-            const status = item.phase === 'done' ? '已生成' : item.phase === 'skipped' ? '已跳过' : available ? '当前' : '未生成';
-            const count = item.key === currentNode && item.viewKey === 'features' ? node.data?.features?.length : undefined;
-            return <li key={item.key} data-phase={item.phase}>
-              {available ? <Button type="link" onClick={() => openNode(item)}>{ARTIFACTS[item.viewKey]}</Button>
-                : <strong>{ARTIFACTS[item.viewKey]}</strong>}
-              <Tag color={status === '当前' ? 'blue' : undefined}>{status}</Tag>
-              <small className="muted">{count !== undefined ? `${count} 项特征` : item.phase === 'current' ? stateLabel(task.status) : item.label}</small>
-            </li>;
-          })}
-        </ul> : <p className="muted">暂无可查看的节点成果</p>}
-      </PageCard>
-      <PageCard title="机加工作流" actions={task.workflowVersion && <Tag color="blue">{[task.workflow, task.workflowVersion].filter(Boolean).join(' ')}</Tag>}>
-        <ol className="workbench-list workbench-flow">
-          {nodes.map((item, index) => <li key={item.key} data-phase={item.phase}>
-            <span className="workbench-flow-index" aria-hidden="true" />
-            {['done', 'current'].includes(item.phase)
-              ? <button type="button" onClick={() => openNode(item)} aria-current={item.key === currentNode ? 'step' : undefined}>{item.label}</button>
-              : <span>{item.label}</span>}
-            <small>{index + 1} · {item.phase === 'done' ? '已完成' : item.phase === 'skipped' ? '已跳过' : item.phase === 'current' ? '进行中' : '未到达'}</small>
-          </li>)}
-        </ol>
-      </PageCard>
-    </aside>
+        </div> : <Alert type="info" showIcon message="该任务当前没有可处理的节点" />}
+      </section>
+      <aside className="workbench-chat" aria-label="工艺推理对话">
+        <AgentConversation variant="sidebar" taskId={id} nodeKey={currentNode} nodeLabel={task.analysisResultId ? task.currentNode : current?.label} api={api}
+          quickPrompts={quickPrompts} subtitle={[task.part ?? task.partName, id, task.scene].filter(Boolean).join(' · ')} />
+      </aside>
+    </div>
     <Modal footer={null} title="CAD 三维预览" open={cadOpen} onCancel={() => setCadOpen(false)} width={840} destroyOnHidden>
       {cadOpen && <CadPreview api={api} taskId={id} editable={canOperate && cadNode?.phase === 'current' && task.status !== 'COMPLETED'} />}
     </Modal>

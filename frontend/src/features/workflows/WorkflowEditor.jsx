@@ -8,6 +8,11 @@ import { DataTable, fields, listOf, PageCard, Resource, StateTag, useBusiness, u
 
 const EXECUTORS = ['SYSTEM', 'AI', 'TOOL', 'HUMAN'];
 const VIEWS = ['features', 'routeProposal', 'routeReview', 'operations', 'parameters', 'parametersAndInspection', 'finalReview'];
+const CAD_GEOMETRY_POLICIES = [
+  { value: 'OPTIONAL', label: '允许选择结构化或三维试验' },
+  { value: 'REQUIRED', label: '工序级三维必需' },
+  { value: 'STRUCTURED_ONLY', label: '仅结构化试验' },
+];
 
 function Editor({ version, versionId, api, can, refresh }) {
   const nodes = version.nodes ?? [];
@@ -70,6 +75,16 @@ function Editor({ version, versionId, api, can, refresh }) {
           }, '主会话绑定已保存')} />
           : <span>{agentOptions.find(item => item.value === version.taskAgentId)?.label ?? version.taskAgentId ?? '未绑定'}</span>}
         {agents.error && <span className="muted">{agents.error.message}</span>}
+      </Space>
+      <Space wrap style={{ marginTop: 12 }}>
+        <span>CAD 工序几何</span>
+        {writable ? <Select aria-label="CAD 工序几何" style={{ minWidth: 220 }}
+          value={version.inferenceExecution?.geometryPolicy ?? 'OPTIONAL'} options={CAD_GEOMETRY_POLICIES}
+          disabled={busy} onChange={geometryPolicy => run(async () => {
+            await api(endpoints.saveWorkflowVersion(versionId), { data: { inferenceExecution: { geometryPolicy } } });
+            refresh();
+          }, 'CAD 执行配置已保存')} />
+          : <span>{CAD_GEOMETRY_POLICIES.find(row => row.value === (version.inferenceExecution?.geometryPolicy ?? 'OPTIONAL'))?.label}</span>}
       </Space>
     </PageCard>
     <PageCard title="节点顺序与配置" actions={writable && <Button type="primary" onClick={() => setEditing({

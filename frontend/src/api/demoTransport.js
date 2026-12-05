@@ -85,7 +85,7 @@ function settingsRequest(db, parts, method, data, user, agentConnection) {
   throw new Error('未找到系统配置');
 }
 
-export function demoRequest(db, url, { role, method, data, idempotencyKey, agentConnection }) {
+export function demoRequest(db, url, { role, method, data, idempotencyKey, agentConnection, releasePolicy }) {
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
   const [area] = parts;
   const user = localIdentity(db, role);
@@ -100,7 +100,7 @@ export function demoRequest(db, url, { role, method, data, idempotencyKey, agent
   if (area === 'master-data') return masterDataRequest(db, parts, method, data, user);
   if (area === 'feature-library' && parts.length <= 2) return featureLibraryRequest(db, parts, method, data, user);
   if (area === 'instances') return instanceRequest(db, parts, method, user);
-  if (area === 'tasks' || area === 'files') return taskRequest(db, parts, method, data, user, idempotencyKey);
+  if (area === 'tasks' || area === 'files') return taskRequest(db, parts, method, data, user, idempotencyKey, undefined, undefined, undefined, releasePolicy);
   if (area === 'workflows' || area === 'workflow-versions') return workflowRequest(db, parts, method, data, user, url.searchParams);
   if (area === 'admin') return settingsRequest(db, parts, method, data, user, agentConnection);
   if (area === 'agent-configs' && parts[1] === 'available' && method === 'GET') return availableAgents(db, user, url.searchParams.get('kind'));

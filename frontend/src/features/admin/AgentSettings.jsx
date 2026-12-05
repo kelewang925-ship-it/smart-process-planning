@@ -37,7 +37,7 @@ export default function AgentSettings({ api, editable }) {
     fieldDef('启用状态', 'status', { options: [{ value: 'enabled', label: '启用' }, { value: 'disabled', label: '停用' }] }),
   ];
 
-  return <>
+  return <div className="agent-settings">
     <Alert type="info" showIcon message="智能体定义由管理员配置。会话标识由后端按任务和节点管理，连接凭据由服务端管理。"
       description="本地开发模式可连接已配置的智能体平台。智能录入和三维模型解析使用下方绑定的配置。"
       className="business-filters" />
@@ -110,6 +110,6 @@ export default function AgentSettings({ api, editable }) {
           cadAssistant.refresh();
         }, '解析助手绑定已保存')} />}
     </Modal>
-  </>;
+  </div>;
 }
 

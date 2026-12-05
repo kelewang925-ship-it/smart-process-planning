@@ -1,6 +1,7 @@
-import { Button, Checkbox, Form, Input, InputNumber, Modal, Select, Space, Table, Tag } from 'antd';
-import { pmiCandidateDisplay, requirementLabels } from '../../api/cad/cadRequirements';
-import { canonicalJson, MANUFACTURING_KINDS, MANUFACTURING_KIND_LABELS, reviewedTextValue, validManufacturingValue } from '../../api/cad/manufacturingValues';
+import { Alert, Button, Checkbox, Form, Input, InputNumber, Modal, Select, Space, Table, Tag } from 'antd';
+import { useId } from 'react';
+import { pmiCandidateDisplay, pmiConfirmationCandidate, requirementLabels, stepPmiSuggestion } from '../../api/cad/cadRequirements';
+import { canonicalJson, GEOMETRIC_TOLERANCE_LABELS, MANUFACTURING_KINDS, MANUFACTURING_KIND_LABELS, recoverFrameMagnitude, reviewedTextValue, validManufacturingValue } from '../../api/cad/manufacturingValues';
 
 const scopes = { part: '零件级', face: '几何面', feature: '单特征', multi_feature: '跨特征', unresolved: '待关联' };
 const idList = value => (value ?? '').split(/[,，\s]+/).filter(Boolean);
@@ -134,96 +135,333 @@ export function RequirementTable({ rows, features = [], canReview, onReview, onV
 
 const adoptableCandidates = (row, kind) => (row.candidates ?? []).filter(candidate => candidate.kind === kind
   && candidate.evidenceStatus !== 'source_mismatch' && candidate.adoptable !== false
-  && validManufacturingValue(kind, candidate.normalizedValue));
+  && (validManufacturingValue(kind, candidate.normalizedValue) || pmiConfirmationCandidate(row, candidate)?.structured));
 
-export function RequirementEditor({ row, busy, onClose, onSave, inline = false }) {
+const lengthUnits = { mm: '毫米（mm）', deg: '度（°）' };
+const requirementFields = {
+  dimensional_size: [
+    ['dimensionType', '尺寸类型', { linear: '线性尺寸', diameter: '直径', radius: '半径', angle: '角度',
+      Size_Diameter: '直径', Size_Radius: '半径' }],
+    ['unit', '单位', lengthUnits], ['nominalValue', '公称尺寸', 'number'], ['quantity', '数量', 'number'],
+    ['upperDeviation', '上偏差', 'number'], ['lowerDeviation', '下偏差', 'number'],
+    ['lowerLimit', '最小极限尺寸', 'number'], ['upperLimit', '最大极限尺寸', 'number'], ['fitDesignation', '配合代号'],
+  ],
+  geometric_tolerance: [
+    ['toleranceType', '公差类型', GEOMETRIC_TOLERANCE_LABELS], ['value', '公差值', 'number'], ['unit', '单位', lengthUnits],
+    ['zoneShape', '公差带', { diametrical: '直径（⌀）', radius: '半径（R）' }], ['datumLabels', '基准代号'],
+  ],
+  surface_roughness: [
+    ['parameter', '粗糙度参数', { Ra: 'Ra', Rz: 'Rz', Rq: 'Rq', Rt: 'Rt', Rmax: 'Rmax' }],
+    ['value', '数值（μm）', 'number'],
+  ],
+  datum: [['label', '基准代号']],
+  thread: [
+    ['designation', '螺纹代号'], ['toleranceClass', '公差带代号'], ['diameter', '公称直径（mm）', 'number'],
+    ['pitch', '螺距（mm）', 'number'], ['length', '有效长度（mm）', 'number'],
+  ],
+};
+const fieldDefaults = {
+  dimensional_size: { dimensionType: 'linear', unit: 'mm' },
+  geometric_tolerance: { unit: 'mm', datumReferences: [] },
+  surface_roughness: { unit: 'um' },
+  datum: { datumType: 'feature', targets: [] },
+  thread: { unit: 'mm' },
+};
+
+const datumKey = ref => ref?.label ?? ref?.datumAnnotationId ?? ref?.id;
+const datumKeys = refs => Array.isArray(refs) ? refs.map(datumKey).filter(Boolean) : [];
+
+function fieldValues(kind, value) {
+  const fields = { ...fieldDefaults[kind], ...value };
+  if (kind === 'geometric_tolerance') fields.datumLabels = datumKeys(fields.datumReferences).join(', ');
+  return fields;
+}
+
+function recognizedFieldsForReview(row) {
+  if (row.source !== 'STEP' || row.conflict || row.evidenceChanged) return undefined;
+  const keys = (requirementFields[row.canonicalKind] ?? []).map(([key]) => key === 'datumLabels' ? 'datumReferences' : key);
+  const candidates = (row.candidates ?? []).filter(candidate =>
+    candidate.kind === row.canonicalKind && candidate.evidenceStatus === 'linked_to_job')
+    .map(candidate => {
+      const fields = candidate.normalizedValue ?? candidate.recognizedFields ?? {};
+      return { ...fields, value: fields.value ?? recoverFrameMagnitude(candidate) };
+    });
+  return Object.fromEntries(keys.flatMap(key => {
+    const values = candidates.map(candidate => candidate[key]).filter(value => value != null);
+    return new Set(values.map(canonicalJson)).size === 1 ? [[key, values[0]]] : [];
+  }));
+}
+
+function normalizedFields(kind, fields) {
+  const { datumLabels, ...values } = fields ?? {};
+  const normalized = { ...values };
+  for (const [key] of requirementFields[kind]) {
+    const value = values[key];
+    const cleaned = typeof value === 'string' ? value.trim() : value;
+    if (cleaned == null || cleaned === '') delete normalized[key];
+    else normalized[key] = cleaned;
+  }
+  if (kind === 'geometric_tolerance') {
+    const labels = (datumLabels ?? '').split(/[,，\s]+/).filter(Boolean).map(label => label.toUpperCase());
+    const refs = Array.isArray(values.datumReferences) ? values.datumReferences : [];
+    normalized.datumReferences = labels.map((label, index) => {
+      const previous = refs.find(ref => datumKey(ref)?.toUpperCase() === label);
+      if (!previous) return { label, order: index + 1 };
+      return previous.order == null || previous.order === index + 1 ? previous : { ...previous, order: index + 1 };
+    });
+  }
+  return normalized;
+}
+
+function fieldDisplay(kind, value) {
+  if (kind === 'thread') return [value.designation, value.length != null && `有效长度 ${value.length} mm`].filter(Boolean).join(' · ');
+  if (kind === 'geometric_tolerance') {
+    const { toleranceType, zoneShape, value: amount, unit, datumReferences } = value;
+    const symbol = { diametrical: '⌀', radius: 'R' }[zoneShape] ?? '';
+    const datums = datumKeys(datumReferences).join(', ');
+    return [GEOMETRIC_TOLERANCE_LABELS[toleranceType] ?? toleranceType, `${symbol}${amount}${unit === 'deg' ? '°' : ' mm'}`,
+      datums && `基准 ${datums}`].filter(Boolean).join(' ');
+  }
+  if (kind === 'dimensional_size') {
+    const { lowerDeviation, upperDeviation, quantity, unit } = value;
+    const size = pmiCandidateDisplay(kind, { ...value, unit: undefined, upperDeviation: undefined, lowerDeviation: undefined });
+    const signed = number => number == null ? '—' : number > 0 ? `+${number}` : String(number);
+    const deviations = upperDeviation != null || lowerDeviation != null ? `(${signed(upperDeviation)} / ${signed(lowerDeviation)})` : '';
+    return [quantity && `${quantity} 处`, size, deviations, unit === 'deg' ? '°' : unit].filter(Boolean).join(' ');
+  }
+  return pmiCandidateDisplay(kind, value);
+}
+
+function RequirementValueFields({ kind, value = {}, onChange, ...groupProps }) {
+  const prefix = useId();
+  return <div {...groupProps} className="cad-requirement-value-fields" role="group" aria-label="制造要求字段">
+    {requirementFields[kind].map(([key, label, type]) => {
+      const id = `${prefix}-${key}`;
+      const current = value[key];
+      function update(next) {
+        const nextValue = { ...value, [key]: next };
+        if (key === 'dimensionType') nextValue.unit = next === 'angle' ? 'deg' : 'mm';
+        onChange(nextValue);
+      }
+      const options = type && type !== 'number' ? Object.entries(type).map(([value, label]) => ({ value, label })) : [];
+      if (options.length && current && !Object.hasOwn(type, current)) options.push({ value: current, label: current });
+      return <div key={key}>
+        <label htmlFor={id}>{label}</label>
+        {type === 'number' ? <InputNumber id={id} value={current} onChange={update} />
+          : options.length ? <Select id={id} value={current} onChange={update} options={options} allowClear={key === 'zoneShape'} />
+            : <Input id={id} value={current ?? ''} onChange={event => update(event.target.value)}
+              placeholder={key === 'datumLabels' ? '如 A, B' : undefined} />}
+      </div>;
+    })}
+  </div>;
+}
+
+export function RequirementEditor({ row, busy, onClose, onSave, inline = false, hasOriginalGraphic = false, saveError, onClearSaveError }) {
   const [form] = Form.useForm();
   const { pmiReviewAction } = row;
   const initialStatus = pmiReviewAction ? 'confirmed' : row.status;
   const initialValue = row.value ?? row.enteredValue;
-  const readyCandidates = adoptableCandidates(row, row.canonicalKind);
-  const suggested = pmiReviewAction === 'confirm' && !row.conflict
-    ? readyCandidates.find(candidate => candidate.recognitionMethod === 'STEP_NATIVE') ?? (readyCandidates.length === 1 ? readyCandidates[0] : null)
-    : null;
-  const candidateText = suggested && (suggested.rawText || initialValue);
+  const suggestion = stepPmiSuggestion(row);
+  const canCompleteConfirmedUnit = pmiReviewAction === 'edit' && row.status === 'confirmed' && !row.normalizedValue
+    && suggestion?.defaultMillimetres && suggestion.candidateId === row.review?.candidateId;
+  const fieldReviewFirst = Boolean(pmiReviewAction && row.source === 'STEP' && !row.normalizedValue
+    && (!row.conflict || row.canonicalKind === 'datum')
+    && ['geometric_tolerance', 'surface_roughness', 'datum'].includes(row.canonicalKind)
+    && (!suggestion || hasOriginalGraphic));
+  const suggested = (pmiReviewAction === 'confirm' || canCompleteConfirmedUnit) && !(fieldReviewFirst && !suggestion?.structured)
+    ? suggestion : null;
   const canEditAsText = pmiReviewAction === 'edit' && initialValue && row.normalizedValue
     && canonicalJson(reviewedTextValue(row.canonicalKind, initialValue)) === canonicalJson(row.normalizedValue);
-  const initialMode = candidateText ? 'candidate' : row.normalizedValue && !canEditAsText ? 'structured' : 'text';
+  const editableWithFields = Boolean(requirementFields[row.canonicalKind] && !row.normalizedValue?.frames?.length
+    && row.normalizedValue?.datumType !== 'target');
+  const initialMode = suggested ? 'candidate' : fieldReviewFirst ? 'fields' : row.normalizedValue && !canEditAsText
+    ? (editableWithFields ? 'fields' : 'structured') : 'text';
   const status = Form.useWatch('status', form) ?? initialStatus;
   const kind = Form.useWatch('canonicalKind', form) ?? row.canonicalKind;
   const mode = Form.useWatch('valueMode', form) ?? initialMode;
   const scope = Form.useWatch('scopeType', form);
   const candidates = adoptableCandidates(row, kind);
+  const originalCandidate = suggestion?.structured === false && kind === row.canonicalKind ? suggestion : null;
+  const selectedCandidateId = Form.useWatch('candidateId', form) ?? suggested?.candidateId;
+  const usingOriginal = mode === 'candidate' && originalCandidate && originalCandidate.candidateId === selectedCandidateId;
+  const selectedReading = mode === 'candidate' && pmiConfirmationCandidate(row,
+    candidates.find(candidate => candidate.candidateId === selectedCandidateId));
   const roughness = kind === 'surface_roughness';
-  const formatRoughness = pmiReviewAction && mode === 'structured' && roughness;
-  const textExample = roughness ? '例如 Ra 0.8 μm' : kind === 'dimensional_size' ? '例如 15 ±0.1 mm' : '填写核对后的数值或原文';
-  const reasonField = <Form.Item name="reason" label="核对依据" rules={[{ required: status !== 'pending', whitespace: true }]}>
-    <Input.TextArea rows={inline ? 2 : 3} maxLength={400} placeholder="例如 CATIA 原始标注或图纸条款" />
+  const hasFieldEditor = Boolean(requirementFields[kind] && (kind !== row.canonicalKind || editableWithFields));
+  const reviewToleranceText = pmiReviewAction && row.source === 'STEP' && kind === 'geometric_tolerance' && mode === 'text';
+  const reviewDimensionText = pmiReviewAction && row.source === 'STEP' && kind === 'dimensional_size' && mode === 'text';
+  const reviewDatumText = kind === 'datum' && mode === 'text';
+  const toleranceTextExample = '例如 垂直度 0.03 mm，基准 B';
+  const originalReason = '人工核对 STEP 原始标注';
+  const textExample = roughness ? '例如 Ra 0.8 μm' : kind === 'dimensional_size' ? '例如 ⌀55 f7 mm 或 15 ±0.1 mm'
+    : kind === 'thread' ? '例如 MJ40×2-4H5H' : reviewDatumText ? '例如 A' : reviewToleranceText ? toleranceTextExample : '填写核对后的数值或原文';
+  const canFillOriginalReason = Boolean(pmiReviewAction && row.source === 'STEP');
+  function fillOriginalReason() {
+    if (!busy && !form.getFieldValue('reason')?.trim()) {
+      form.setFieldValue('reason', originalReason);
+      onClearSaveError?.();
+    }
+  }
+  function handleReasonShortcut(event) {
+    if (busy || event.nativeEvent.isComposing || event.key !== 'Enter' || !event.altKey
+      || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    fillOriginalReason();
+  }
+  const reasonField = <>
+    <Form.Item name="reason" label="核对依据" rules={[{ required: status !== 'pending', whitespace: true, message: '请填写核对依据。' }]}
+      style={canFillOriginalReason ? { marginBottom: 4 } : undefined}>
+      <Input.TextArea rows={inline ? 2 : 3} maxLength={400} placeholder="例如 CATIA 原始标注或图纸条款" />
+    </Form.Item>
+    {canFillOriginalReason && <Button type="link" size="small" aria-keyshortcuts="Alt+Enter" onClick={fillOriginalReason}>
+      按原图核对（Alt+Enter）
+    </Button>}
+  </>;
+  const conflictField = row.hadConflict && status !== 'pending' && <Form.Item name="resolveConflict" valuePropName="checked"
+    rules={[{ validator: (_, checked) => checked ? Promise.resolve() : Promise.reject(new Error('请核对原图后勾选此项，再保存。')) }]}>
+    <Checkbox>已核对并解决来源冲突</Checkbox>
   </Form.Item>;
+  function prefillCandidate(candidate) {
+    const values = candidate.normalizedValue ?? candidate.recognizedFields;
+    const reading = pmiConfirmationCandidate(row, candidate);
+    const reason = form.getFieldValue('reason');
+    form.setFieldsValue({
+      value: candidate.rawText,
+      valueMode: hasFieldEditor ? 'fields' : 'structured',
+      candidateId: undefined,
+      structured: JSON.stringify(values, null, 2),
+      fieldValue: fieldValues(kind, values),
+      ...(reading && (!reason || reason === suggested?.reason) && { reason: reading.reason }),
+    });
+    onClearSaveError?.();
+  }
+  function changeValueMode(next) {
+    if (next === 'fields') {
+      let value = form.getFieldValue('fieldValue');
+      if (mode === 'structured') {
+        try {
+          const parsed = JSON.parse(form.getFieldValue('structured'));
+          if (validManufacturingValue(kind, parsed)) value = parsed;
+        } catch { /* Keep the field draft. */ }
+      } else if (mode === 'candidate') {
+        value = selectedReading?.normalizedValue ?? value;
+      } else if (!form.isFieldTouched('fieldValue')) {
+        value = reviewedTextValue(kind, form.getFieldValue('value')) ?? value;
+      }
+      form.setFieldValue('fieldValue', fieldValues(kind, value));
+    } else if (next === 'structured' && mode === 'fields') {
+      const value = normalizedFields(kind, form.getFieldValue('fieldValue'));
+      form.setFieldValue('structured', JSON.stringify(value, null, 2));
+    }
+  }
   function submit(values) {
-    const { valueMode, structured, parameter, magnitude, scopeType, faceIds, featureIds, candidateId, ...audit } = values;
-    const normalizedValue = audit.status === 'confirmed' && valueMode === 'structured'
-      ? roughness ? { parameter, value: magnitude, unit: 'um' } : JSON.parse(structured) : undefined;
+    const { valueMode, structured, fieldValue, scopeType, faceIds, featureIds, candidateId, ...audit } = values;
+    const normalizedValue = audit.status === 'confirmed'
+      ? valueMode === 'fields' ? normalizedFields(kind, fieldValue) : valueMode === 'structured' ? JSON.parse(structured) : undefined
+      : undefined;
     onSave({ requirementId: row.id, ...audit, normalizedValue,
-      ...(audit.status === 'confirmed' && formatRoughness && { value: `${parameter} ${magnitude} μm` }),
+      ...(audit.status === 'confirmed' && valueMode === 'fields' && { value: fieldDisplay(kind, normalizedValue) }),
       ...(audit.status === 'confirmed' && valueMode === 'candidate' && { candidateId }),
       ...(scopeType && { target: { scopeType, faceIds: scopeType === 'part' ? [] : idList(faceIds),
         featureIds: scopeType === 'part' ? [] : idList(featureIds) } }) });
   }
   const title = pmiReviewAction ? `${pmiReviewAction === 'confirm' ? '确认' : '修改'} PMI · ${row.id}` : `${requirementLabels[row.kind]}核对`;
   const saveLabel = pmiReviewAction === 'edit' ? '保存修改' : pmiReviewAction === 'confirm' && status === 'confirmed' ? '确认并保存' : '保存核对';
+  const errorNotice = saveError && <Alert type="error" showIcon message="核对结果未保存" description={saveError}
+    closable={Boolean(onClearSaveError)} onClose={onClearSaveError} />;
   const fields = <>
     <p>{row.name} · {row.source}</p>
     {row.rawText && <p>来源原文 {row.rawText}</p>}
-    {status === 'confirmed' && (row.candidates ?? []).filter(candidate => candidate.rawText && candidate.kind === kind && !candidate.normalizedValue
+    {status === 'confirmed' && (row.candidates ?? []).filter(candidate => candidate.rawText && candidate.kind === kind
+      && !validManufacturingValue(kind, candidate.normalizedValue)
+      && !pmiConfirmationCandidate(row, candidate)?.structured
       && candidate.evidenceStatus !== 'source_mismatch').map(candidate => <Button key={candidate.candidateId} size="small" type="link"
-      onClick={() => form.setFieldsValue({ value: candidate.rawText, valueMode: 'structured',
-        structured: JSON.stringify(candidate.recognizedFields, null, 2), parameter: candidate.recognizedFields?.parameter,
-        magnitude: candidate.recognizedFields?.value })}>补全候选 {candidate.rawText}</Button>)}
+      disabled={busy} onClick={() => prefillCandidate(candidate)}>补全候选 {candidate.rawText}</Button>)}
     {row.recognition?.texts?.length > 0 && <details><summary>查看识别文字证据</summary><ul>
       {row.recognition.texts.map(({ text, source }) => <li key={`${source}:${text}`}>{text} · {source === 'ocr' ? '本地 OCR' : '源标注'}</li>)}
     </ul></details>}
     {row.sourceFeatureIds?.length > 0 && <p>源特征编号 {row.sourceFeatureIds.join('、')}</p>}
     {(row.candidates ?? []).filter(candidate => candidate.layout && candidate.evidenceStatus === 'linked_to_job').map(candidate =>
       <p key={candidate.candidateId}>矢量框格候选，待核字段见 STEP PMI 的标注详情。请核对原图后录入确认值。</p>)}
-    <Form form={form} layout="vertical" disabled={busy} scrollToFirstError={inline} initialValues={{ status: initialStatus, required: row.userRequired ?? false,
-      value: candidateText || initialValue, reason: pmiReviewAction && row.status !== 'confirmed' ? undefined : row.reason,
-      canonicalKind: row.canonicalKind, valueMode: initialMode, candidateId: candidateText ? suggested.candidateId : undefined,
+    <Form form={form} layout="vertical" disabled={busy} scrollToFirstError
+      onValuesChange={onClearSaveError} onFinishFailed={onClearSaveError}
+      onKeyDown={canFillOriginalReason ? handleReasonShortcut : undefined}
+      initialValues={{ status: initialStatus, required: row.userRequired ?? false,
+      value: suggested?.value ?? initialValue,
+      reason: suggested?.reason ?? row.reason ?? (canFillOriginalReason && hasOriginalGraphic ? originalReason : undefined),
+      canonicalKind: row.canonicalKind, valueMode: initialMode, candidateId: suggested?.candidateId,
       resolveConflict: !row.evidenceChanged && row.review?.resolveConflict,
       structured: row.normalizedValue && JSON.stringify(row.normalizedValue, null, 2),
-      parameter: row.normalizedValue?.parameter, magnitude: row.normalizedValue?.value,
+      fieldValue: fieldValues(row.canonicalKind, row.normalizedValue ?? recognizedFieldsForReview(row)),
       scopeType: row.review?.target && !row.evidenceChanged ? row.scopeType : undefined,
       faceIds: row.faceIds?.join(', '), featureIds: row.featureIds?.join(', ') }} onFinish={submit}>
       <Form.Item name="status" label="核对结果" rules={[{ required: true }]}>
         <Select options={Object.entries(states).map(([value, [label]]) => ({ value, label }))} />
       </Form.Item>
       {status === 'confirmed' && <>
-        {!formatRoughness && <Form.Item name="value" label="确认值或原文" rules={[{ required: true, whitespace: true }]}>
-          <Input maxLength={120} placeholder={textExample} />
-        </Form.Item>}
-        {inline && reasonField}
-        <Form.Item name="canonicalKind" label="制造要求类型" rules={[{ required: true }]}>
+        <Form.Item name="canonicalKind" label="制造要求类型" rules={[{ required: true, message: '请选择制造要求类型。' }]}>
           <Select options={MANUFACTURING_KINDS.map(value => ({ value, label: MANUFACTURING_KIND_LABELS[value] }))}
-            onChange={() => form.setFieldsValue({ valueMode: 'text', candidateId: undefined, structured: undefined })} />
+            onChange={next => {
+              form.setFieldsValue({ valueMode: 'text', candidateId: undefined, structured: undefined });
+              form.setFieldValue('fieldValue', fieldValues(next));
+            }} />
         </Form.Item>
         <Form.Item name="valueMode" label="结构化确认方式">
-          <Select options={[{ value: 'text', label: '按原文填写' }, { value: 'structured', label: '录入结构化值' },
-            ...(candidates.length ? [{ value: 'candidate', label: '核对后采用来源候选' }] : [])]} />
+          <Select options={[{ value: 'text', label: '按原文填写' },
+            ...(hasFieldEditor ? [{ value: 'fields', label: '按字段填写' }] : []),
+            ...(candidates.length || originalCandidate ? [{ value: 'candidate', label: '核对后采用来源候选' }] : []),
+            { value: 'structured', label: '高级录入（JSON）' }]} onChange={changeValueMode} />
         </Form.Item>
-        {mode === 'candidate' && <Form.Item name="candidateId" label="待核候选" rules={[{ required: true }]}>
-          <Select options={candidates.map(candidate => ({ value: candidate.candidateId,
-            label: [candidate.rawText, candidate.recognitionMethod, JSON.stringify(candidate.normalizedValue)].filter(Boolean).join(' · ') }))}
-            onChange={id => { const candidate = candidates.find(item => item.candidateId === id); if (candidate?.rawText) form.setFieldValue('value', candidate.rawText); }} />
+        {mode !== 'fields' && <Form.Item name="value" label="确认值或原文" rules={[
+          { required: true, whitespace: true, message: '请填写确认值或原文。' },
+          ...(reviewToleranceText || reviewDimensionText || reviewDatumText ? [{ validator: async (_, value) => {
+            if (value?.trim() && !reviewedTextValue(kind, value)) {
+              if (reviewDatumText) throw new Error('请填写基准代号，例如 A。');
+              if (reviewDimensionText) throw new Error('请填写尺寸和单位，例如「⌀59 +0.3 / 0 mm」。有数量或其他字段时可选择「按字段填写」。');
+              throw new Error('请填写公差类型、数值和单位，例如「垂直度 0.03 mm，基准 B」。同轴度和同心度请在数值前加 ⌀。也可选择「按字段填写」。');
+            }
+          } }] : []),
+        ]}
+          extra={usingOriginal ? '可保存识别原文。发布前须补齐结构化字段。'
+            : selectedReading?.defaultMillimetres ? '尺寸单位默认 mm。'
+              : kind === 'thread' && mode === 'text' ? '按原图填写螺纹代号，公称直径和螺距以 mm 记录。'
+                : kind === 'dimensional_size' && mode === 'text' ? '填写单位。上下偏差用斜线分隔，如 ⌀59 +0.3 / 0 mm。' : undefined}>
+          <Input maxLength={120} placeholder={textExample} onChange={event => {
+            if (pmiReviewAction && row.source === 'STEP' && ['dimensional_size', 'other'].includes(kind)
+              && reviewedTextValue('thread', event.target.value)) {
+              form.setFieldsValue({ canonicalKind: 'thread', valueMode: 'text', candidateId: undefined, structured: undefined });
+            } else if (mode === 'candidate') {
+              form.setFieldsValue({ valueMode: 'text', candidateId: undefined });
+            }
+          }} />
         </Form.Item>}
-        {mode === 'structured' && (roughness ? <Space wrap>
-          <Form.Item name="parameter" label="粗糙度参数" rules={[{ required: true }]}>
-            <Select style={{ minWidth: 100 }} options={['Ra', 'Rz', 'Rq', 'Rt', 'Rmax'].map(value => ({ value, label: value }))} />
-          </Form.Item>
-          <Form.Item name="magnitude" label="数值（μm）" rules={[{ required: true }]}><InputNumber min={0} /></Form.Item>
-        </Space> : <Form.Item name="structured" label="结构化值（JSON）" rules={[{ validator: async (_, value) => {
+        {mode === 'candidate' && <Form.Item name="candidateId" label="待核候选" rules={[{ required: true }]}>
+          <Select options={[
+            ...candidates.map(candidate => ({ value: candidate.candidateId,
+              label: [candidate.rawText, candidate.recognitionMethod, JSON.stringify(candidate.normalizedValue)].filter(Boolean).join(' · ') })),
+            ...(originalCandidate ? [{ value: originalCandidate.candidateId, label: originalCandidate.value }] : []),
+          ]} onChange={id => {
+            const candidate = candidates.find(item => item.candidateId === id);
+            const reading = candidate ? pmiConfirmationCandidate(row, candidate) : originalCandidate;
+            if (reading || candidate?.rawText) form.setFieldValue('value', reading?.value ?? candidate.rawText);
+            const reason = form.getFieldValue('reason');
+            if (reading && (!reason || reason === suggested?.reason)) form.setFieldValue('reason', reading.reason);
+          }} />
+        </Form.Item>}
+        {mode === 'fields' && hasFieldEditor && <Form.Item name="fieldValue" rules={[{ validator: async (_, fields) => {
+          const value = normalizedFields(kind, fields);
+          if (validManufacturingValue(kind, value)) return;
+          if (kind === 'dimensional_size') throw new Error('请填写公称尺寸或一对极限尺寸。上偏差须大于或等于下偏差，数量须为正整数。');
+          throw new Error('请检查制造要求字段并补齐数值。');
+        } }]}>
+          <RequirementValueFields kind={kind} />
+        </Form.Item>}
+        {mode === 'structured' && <Form.Item name="structured" label="结构化值（JSON）" rules={[{ validator: async (_, value) => {
           try { if (validManufacturingValue(kind, JSON.parse(value))) return; } catch { /* Report invalid JSON below. */ }
           throw new Error('请填写符合该制造要求类型的结构化值。');
-        } }]}><Input.TextArea rows={4} maxLength={12000} /></Form.Item>)}
+        } }]}><Input.TextArea rows={4} maxLength={12000} /></Form.Item>}
+        {inline && reasonField}
+        {inline && conflictField}
         <Form.Item name="scopeType" label="人工指定作用范围" extra={'当前范围 ' + (scopes[row.scopeType] ?? '待关联')}>
           <Select allowClear options={Object.entries(scopes).filter(([value]) => value !== 'unresolved')
             .map(([value, label]) => ({ value, label }))} />
@@ -233,23 +471,23 @@ export function RequirementEditor({ row, busy, onClose, onSave, inline = false }
           <Form.Item name="featureIds" label="加工特征编号" rules={[{ required: scope !== 'face' }]}><Input placeholder="以逗号分隔" /></Form.Item>
         </>}
       </>}
-      {row.hadConflict && status !== 'pending' && <Form.Item name="resolveConflict" valuePropName="checked">
-        <Checkbox>已核对并解决来源冲突</Checkbox>
-      </Form.Item>}
       {row.systemRequired && <p>此项由来源制造标注触发必核。</p>}
       {status !== 'not_applicable' && <Form.Item name="required" valuePropName="checked"><Checkbox>手动标记为必核</Checkbox></Form.Item>}
       {(!inline || status !== 'confirmed') && reasonField}
+      {(!inline || status !== 'confirmed') && conflictField}
     </Form>
   </>;
   return inline ? <section className="cad-pmi-inline-editor" aria-label={title}>
     <h4>{title}</h4>
     <div className="cad-pmi-inline-fields">{fields}</div>
+    {errorNotice}
     <Space className="cad-pmi-inline-actions" size={8}>
       <Button type="primary" onClick={form.submit} loading={busy}>{saveLabel}</Button>
       <Button onClick={onClose} disabled={busy}>取消修改</Button>
     </Space>
   </section> : <Modal title={title} open onCancel={busy ? undefined : onClose} onOk={form.submit}
-    okText={saveLabel} confirmLoading={busy}>
-    {fields}
+    okText={saveLabel} cancelText="取消" confirmLoading={busy}
+    style={{ top: 24 }} styles={{ body: { maxHeight: 'calc(100dvh - 160px)', overflowY: 'auto' } }}>
+    {errorNotice}{fields}
   </Modal>;
 }

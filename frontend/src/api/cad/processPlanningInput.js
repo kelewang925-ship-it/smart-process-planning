@@ -1,5 +1,6 @@
 import { LocalApiError } from '../demoTransport.js';
 import { jsonSha256, manufacturingPlanningFacts } from './manufacturingModel.js';
+import { inferenceConfig } from './processExecutionConfig.js';
 
 const fail = (code, message) => new LocalApiError(409, code, message);
 const cleanText = value => typeof value === 'string' ? value.trim().slice(0, 400) || null : null;
@@ -16,7 +17,7 @@ export function verifyManufacturingArchive(entry) {
   return model;
 }
 
-export function preparePlanningConditions(input = {}) {
+export function preparePlanningConditions(input = {}, catalog = {}) {
   const batchText = input.batchSize ?? null;
   const batchSize = batchText == null || batchText === '' ? null : Number(batchText);
   const materialGrade = cleanText(input.material);
@@ -53,14 +54,17 @@ export function preparePlanningConditions(input = {}) {
     throw new LocalApiError(422, 'INVALID_BLANK_ALLOWANCE', '毛坯余量须为非负数，单位 mm。');
   }
   return {
-    material: { grade: materialGrade, condition: materialGrade ? cleanText(input.materialCondition) : null, evidence: materialGrade ? materialEvidence : null },
-    blank: { type: blankType, dimensionsMm, source: blankSource, allowance: input.blankAllowance ?? null },
+    material: { grade: materialGrade, condition: materialGrade ? cleanText(input.materialCondition) : null, evidence: materialGrade ? materialEvidence : null,
+      ...(catalog.material && { masterRecord: catalog.material }) },
+    blank: { type: blankType, dimensionsMm, source: blankSource, allowance: input.blankAllowance ?? null,
+      ...(catalog.blank && { masterRecord: catalog.blank }) },
     production: { batchSize, productionType: cleanText(input.productionType), equipmentScopeIds: stringList(input.equipmentScopeIds, 'equipmentScopeIds') },
     constraints: { requiredMethodCodes, excludedMethodCodes, externalProcessingAllowed: input.externalProcessingAllowed ?? null },
   };
 }
 
-export function assemblePlanningInput({ task, entry, conditions, masterRows = null, actor = null, version = 1, createdAt = null }) {
+export function assemblePlanningInput({ task, entry, conditions, masterRows = null, catalogs = {}, workflowExecution = inferenceConfig(),
+  actor = null, version = 1, createdAt = null }) {
   const model = verifyManufacturingArchive(entry);
   const facts = model ? manufacturingPlanningFacts(model) : emptyFacts();
   const materialEvidence = facts.requirements.filter(row => row.kind === 'material' && row.scope === 'part').flatMap(row => row.evidenceIds);
@@ -68,28 +72,30 @@ export function assemblePlanningInput({ task, entry, conditions, masterRows = nu
     throw fail('TASK_MATERIAL_CONFLICT', '任务材料与档案中的确认材料不同，请核对档案。');
   }
   const material = { grade: model?.part.material ?? conditions.material.grade,
+    ...(conditions.material.masterRecord && { masterRecord: conditions.material.masterRecord }),
     condition: model?.part.material ? model.part.materialState : conditions.material.condition,
     evidenceRefs: model?.part.material ? materialEvidence : conditions.material.evidence ? [task.id + ':material-review:' + version] : [],
     review: model?.part.material || !conditions.material.evidence ? null : { reason: conditions.material.evidence, reviewerId: actor, reviewedAt: createdAt } };
   if (material.grade) facts.unresolved = facts.unresolved.filter(issue => issue.code !== 'MATERIAL_UNKNOWN');
-  const catalogVersions = { knowledge: null, rules: null, resources: null,
+  const freeze = snapshot => snapshot?.length ? { sha256: jsonSha256(snapshot), snapshot: structuredClone(snapshot) } : null;
+  const catalogVersions = { knowledge: freeze(catalogs.knowledge), rules: freeze(catalogs.rules), resources: freeze(catalogs.resources),
     masterData: masterRows ? { sha256: jsonSha256(masterRows), snapshot: masterRows } : null };
   const blockingIssues = [...new Set([
     ...(!model ? ['LEGACY_REVIEW_REQUIRED'] : model.validation.blockingIssues.map(issue => issue.code)),
     ...(!material.grade ? ['MATERIAL_UNKNOWN'] : []),
   ])];
   const finalBlockingIssues = [
-    ...blockingIssues, 'CATALOG_UNVERIFIED',
+    ...blockingIssues, ...(['knowledge', 'rules', 'resources'].some(kind => !catalogVersions[kind]) ? ['CATALOG_UNVERIFIED'] : []),
     ...(!conditions.blank.type ? ['BLANK_UNKNOWN'] : []),
     ...(!conditions.production.batchSize ? ['PRODUCTION_BATCH_UNKNOWN'] : []),
   ];
   const input = {
     schemaVersion: 1, inputId: task.id + ':planning:' + version, taskId: task.id, inputVersion: version,
     manufacturingModelRef: { archiveId: entry.id, version: entry.version, sha256: entry.modelSha256 ?? null },
-    partTypeId: task.partTypeId, sceneId: task.sceneId, workflowVersionId: task.workflowVersionId,
+    partTypeId: task.partTypeId, sceneId: task.sceneId, workflowVersionId: task.workflowVersionId, workflowExecution,
     material, blank: conditions.blank, production: conditions.production, constraints: conditions.constraints, catalogVersions,
     facts, createdAt, createdBy: actor,
-    validation: { readiness: blockingIssues.length ? 'draft' : 'ready_for_candidate_planning', blockingIssues, finalBlockingIssues,
+    validation: { readiness: blockingIssues.length ? 'draft' : finalBlockingIssues.length ? 'ready_for_candidate_planning' : 'ready_for_final_planning', blockingIssues, finalBlockingIssues,
       assumptions: [...(!conditions.blank.type ? ['BLANK_UNKNOWN'] : []), ...(!conditions.production.batchSize ? ['PRODUCTION_BATCH_UNKNOWN'] : [])] },
   };
   return { ...input, sha256: jsonSha256(input) };
@@ -109,7 +115,7 @@ export function verifiedPlanningInput(details, entry, inputId) {
 
 export function getPlanningFacts(input) {
   return { inputId: input.inputId, inputVersion: input.inputVersion, sha256: input.sha256, manufacturingModelRef: input.manufacturingModelRef,
-    partTypeId: input.partTypeId, sceneId: input.sceneId, workflowVersionId: input.workflowVersionId,
+    partTypeId: input.partTypeId, sceneId: input.sceneId, workflowVersionId: input.workflowVersionId, workflowExecution: input.workflowExecution,
     material: input.material, blank: input.blank, production: input.production, constraints: input.constraints,
     catalogVersions: Object.fromEntries(Object.entries(input.catalogVersions).map(([key, value]) => [key, value?.sha256 ?? null])),
     ...input.facts, validation: input.validation };

@@ -4,6 +4,16 @@ export const MANUFACTURING_KIND_LABELS = {
   general_tolerance: '一般公差', general_roughness: '一般粗糙度', technical_note: '技术说明', other: '其他',
 };
 export const MANUFACTURING_KINDS = Object.keys(MANUFACTURING_KIND_LABELS);
+export const GEOMETRIC_TOLERANCE_LABELS = {
+  Coaxiality: '同轴度', Concentricity: '同心度', Flatness: '平面度', Straightness: '直线度',
+  Roundness: '圆度', Cylindricity: '圆柱度', Circularity: '圆度', Parallelism: '平行度',
+  Perpendicularity: '垂直度', Angularity: '倾斜度', Position: '位置度', Symmetry: '对称度',
+  CircularRunout: '圆跳动', TotalRunout: '全跳动', ProfileOfLine: '线轮廓度', ProfileOfSurface: '面轮廓度',
+};
+const toleranceTypesByLabel = Object.fromEntries(Object.entries(GEOMETRIC_TOLERANCE_LABELS)
+  .map(([type, label]) => [label, type]));
+const tolerancesWithDatum = new Set(['Coaxiality', 'Concentricity', 'Parallelism', 'Perpendicularity',
+  'Angularity', 'Symmetry', 'CircularRunout', 'TotalRunout']);
 
 const number = Number.isFinite;
 const text = value => typeof value === 'string' && Boolean(value.trim());
@@ -45,6 +55,20 @@ export function validManufacturingValue(kind, value) {
     && Object.hasOwn(validators, kind) && validators[kind](value));
 }
 
+export function recoverFrameMagnitude(candidate) {
+  const rows = candidate.layout?.rows;
+  if (candidate.kind !== 'geometric_tolerance' || rows?.length !== 1) return undefined;
+  const readings = (rows[0].find(cell => cell.role === 'value')?.readings ?? [])
+    .filter(reading => reading.score >= 0.8);
+  if (readings.length < 2 || !readings.some(reading => /[，．０-９]/.test(reading.text))) return undefined;
+  const values = readings.map(reading => {
+    const text = reading.text?.trim().replace(/[０-９]/g, char => String(char.charCodeAt(0) - 0xff10))
+      .replace(/[，,．]/g, '.');
+    return /^\d+\.\d+$/.test(text) ? Number(text) : NaN;
+  });
+  return values.every(value => Number.isFinite(value) && value === values[0]) ? values[0] : undefined;
+}
+
 const planningValueFields = {
   dimensional_size: ['dimensionType', 'nominalValue', 'unit', 'quantity', 'lowerDeviation', 'upperDeviation', 'lowerLimit',
     'upperLimit', 'fitDesignation', 'modifiers', 'qualifier', 'angularQualifier'],
@@ -84,18 +108,63 @@ export function needsGraphicRecognition(annotation) {
 
 export function reviewedTextValue(kind, rawText) {
   if (['technical_note', 'other'].includes(kind) && text(rawText)) return { text: rawText.trim() };
+  if (kind === 'datum' && text(rawText)) {
+    const label = rawText.trim().toUpperCase();
+    if (/^[A-Z]{1,2}$/.test(label)) return { label, datumType: 'feature', targets: [] };
+  }
+  if (kind === 'geometric_tolerance' && text(rawText)) {
+    const match = /^([\u4e00-\u9fff]+)[\s,，、:：]*([⌀ØøΦφ∅R])?\s*(\d+(?:[.,]\d+)?)\s*(mm|deg|°)(?:[\s,，、:：]*基准\s*([A-Z]{1,2}(?:[\s,，、]+[A-Z]{1,2})*))?$/i.exec(rawText.trim());
+    if (match) {
+      const [, name, symbol, amount, unit, datumText] = match;
+      const toleranceType = toleranceTypesByLabel[name];
+      const zoneShape = symbol ? symbol.toUpperCase() === 'R' ? 'radius' : 'diametrical' : null;
+      if (!toleranceType || (tolerancesWithDatum.has(toleranceType) && !datumText)
+        || (['Coaxiality', 'Concentricity'].includes(toleranceType) && zoneShape !== 'diametrical')) return null;
+      const datumReferences = datumText ? datumText.toUpperCase().split(/[\s,，、]+/).map((label, index) => ({ label, order: index + 1 })) : [];
+      const value = {
+        toleranceType,
+        value: Number(amount.replace(',', '.')),
+        unit: unit === '°' ? 'deg' : unit.toLowerCase(),
+        ...(zoneShape && { zoneShape }),
+        datumReferences,
+      };
+      return validManufacturingValue(kind, value) ? value : null;
+    }
+  }
+  if (kind === 'thread' && text(rawText)) {
+    const match = /^(MJ?)\s*(\d+(?:\.\d+)?)\s*[×x]\s*(\d+(?:\.\d+)?)(?:\s*[-−–]\s*(\d{1,2}[a-z](?:\d{1,2}[a-z])?))?\s*(?:mm)?$/i.exec(rawText.trim());
+    if (match) {
+      const [, profile, diameterText, pitchText, toleranceClass] = match;
+      const designation = `${profile.toUpperCase()}${diameterText}×${pitchText}${toleranceClass ? `-${toleranceClass}` : ''}`;
+      const value = { designation, diameter: Number(diameterText), pitch: Number(pitchText), unit: 'mm',
+        ...(toleranceClass && { toleranceClass }) };
+      return validManufacturingValue(kind, value) ? value : null;
+    }
+  }
   if (kind === 'surface_roughness' || kind === 'general_roughness') {
     const match = /^(Ra|Rz|Rq|Rt|Rmax)\s*(\d+(?:\.\d+)?|\.\d+)\s*(?:μm|µm|um)$/.exec(rawText);
     if (match) return { parameter: match[1], value: Number(match[2]), unit: 'um' };
   }
   if (kind === 'dimensional_size') {
-    const match = /^(⌀|Ø|Φ|R)?\s*(-?(?:\d+(?:\.\d+)?|\.\d+))\s*(?:([A-Za-z]{1,2}\d{1,2})\s*)?(?:±\s*(\d+(?:\.\d+)?|\.\d+)\s*)?(mm|deg|°)$/.exec(rawText);
+    const match = /^(⌀|Ø|ø|Φ|φ|R)?\s*(-?(?:\d+(?:\.\d+)?|\.\d+))\s*(?:([A-Za-z]{1,2}\d{1,2})\s*)?(.*?)\s*(mm|deg|°)$/.exec(rawText?.trim());
     if (match) {
-      const [, symbol, nominal, fitDesignation, symmetricDeviation, unit] = match;
-      const deviation = Number(symmetricDeviation);
-      return { dimensionType: symbol === 'R' ? 'radius' : symbol ? 'diameter' : ['deg', '°'].includes(unit) ? 'angle' : 'linear',
-        nominalValue: Number(nominal), unit: unit === '°' ? 'deg' : unit, ...(fitDesignation && { fitDesignation }),
-        ...(symmetricDeviation != null && { lowerDeviation: 0 - deviation, upperDeviation: deviation }) };
+      const [, symbol, nominal, fitDesignation, deviationText, unit] = match;
+      const value = { dimensionType: symbol === 'R' ? 'radius' : symbol ? 'diameter' : ['deg', '°'].includes(unit) ? 'angle' : 'linear',
+        nominalValue: Number(nominal), unit: unit === '°' ? 'deg' : unit, ...(fitDesignation && { fitDesignation }) };
+      if (deviationText) {
+        const symmetric = /^±\s*(\d+(?:\.\d+)?|\.\d+)$/.exec(deviationText);
+        if (symmetric) {
+          value.upperDeviation = Number(symmetric[1]);
+          value.lowerDeviation = 0 - value.upperDeviation;
+        } else {
+          const pair = deviationText.replace(/^\((.*)\)$/, '$1').replace(/−/g, '-').trim();
+          const deviations = /^([+-]?\s*(?:\d+(?:\.\d+)?|\.\d+))\s*\/\s*([+-]?\s*(?:\d+(?:\.\d+)?|\.\d+))$/.exec(pair);
+          if (!deviations) return null;
+          value.upperDeviation = Number(deviations[1].replace(/\s/g, '')) + 0;
+          value.lowerDeviation = Number(deviations[2].replace(/\s/g, '')) + 0;
+        }
+      }
+      return validManufacturingValue(kind, value) ? value : null;
     }
   }
   return null;

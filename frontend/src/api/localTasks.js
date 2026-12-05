@@ -5,9 +5,20 @@ import { versionId } from './localWorkflows.js';
 import { releasedCadFacts } from './cad/cadResultSnapshot.js';
 import { jsonSha256 } from './cad/manufacturingModel.js';
 import { assemblePlanningInput, getPlanningFacts, preparePlanningConditions, verifiedPlanningInput, verifyManufacturingArchive } from './cad/processPlanningInput.js';
+import { changeInference, previewInference } from './cad/processInference.js';
+import { prepareReleaseDelivery, publicDelivery, releaseIssues, verifyDeliveryAuthorization } from './cad/processRelease.js';
+import { inferenceConfig } from './cad/processExecutionConfig.js';
+import { CAD_RESULT_PUBLISH, canPublishCadResult } from './permissions.js';
+import { planningCatalog, resolvePlanningCatalog } from './cad/planningCatalog.js';
+import { issueText } from './issueText.js';
 
 const ownsTask = (task, user) => task.ownerId ? task.ownerId === user.person.id : task.owner === user.person.name;
 const isCadTask = task => Boolean(task.analysisResultId || task.taskMode === 'CAD' || task.fileId && !/\.json$/i.test(task.fileName ?? ''));
+
+export function requireTaskOperation(user, task) {
+  if (task.analysisResultId && user.allowedActions.includes(CAD_RESULT_PUBLISH)) return;
+  requireAction(user, 'task.operate');
+}
 
 export function boundCadArchive(db, task) {
   const entry = (db['cad-results'] ?? []).find(row => row.id === task.analysisResultId && row.taskId === task.id
@@ -18,19 +29,58 @@ export function boundCadArchive(db, task) {
   return entry;
 }
 
-function planningSnapshot(db, task, details, entry, conditions, user) {
+function planningSnapshot(db, task, details, entry, conditions, user, forceVersion = false) {
   const masterRows = user.allowedActions.includes('master-data.read') ? {
     quotaSettings: task.quotaSettings ?? {},
     tables: Object.fromEntries(Object.keys(task.masterRows ?? {}).map(table => [table, effectiveTaskRows(db, table, task)])),
   } : null;
-  const conditionHash = jsonSha256({ conditions, masterRows });
+  const allows = action => user.allowedActions.includes(action);
+  const applicable = row => row.scope === '企业级' || (row.scope === '场景级' && row.scene === task.scene);
+  const date = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
+  const effective = row => (!row.effectiveFrom || row.effectiveFrom <= date) && (!row.effectiveTo || row.effectiveTo >= date);
+  const catalogs = {
+    knowledge: allows('knowledge.read') ? (db.knowledge ?? []).filter(row => row.status === '生效' && row.reviewStatus === 'approved'
+      && applicable(row) && effective(row) && (!row.parts || row.parts === '全部' || row.parts === task.part)) : [],
+    rules: allows('rule.read') ? (db.rules ?? []).filter(row => row.status === '生效' && row.enabled !== false
+      && row.reviewStatus === 'approved' && effective(row) && applicable(row) && ['全部', task.part].includes(row.partType)) : [],
+    resources: allows('resource.read') ? (db.resources ?? []).filter(row => row.reviewStatus === 'approved'
+      && row.availabilityStatus === 'available' && (!row.scope || applicable(row))) : [],
+  };
+  const workflow = db['workflow-versions'].find(version => versionId(version) === task.workflowVersionId);
+  const workflowExecution = inferenceConfig(workflow?.inferenceExecution);
+  const conditionHash = jsonSha256({ conditions, masterRows, catalogs, workflowExecution });
   const existing = details.planningInputs?.at(-1);
-  if (existing && details.planningConditionHash === conditionHash) return verifiedPlanningInput(details, entry);
-  const input = assemblePlanningInput({ task, entry, conditions, masterRows,
+  if (existing && !forceVersion && details.planningConditionHash === conditionHash) return verifiedPlanningInput(details, entry);
+  const input = assemblePlanningInput({ task, entry, conditions, masterRows, catalogs, workflowExecution,
     version: (existing?.inputVersion ?? 0) + 1, actor: user.person.id, createdAt: localTime() });
   (details.planningInputs ??= []).push(input);
   details.planningConditionHash = conditionHash;
   return input;
+}
+
+function formalSupersession(db, task, details, archive, input, data, user, policy) {
+  const snapshot = details.inference?.snapshot;
+  if (snapshot?.purpose !== 'FORMAL' || snapshot.id !== data.snapshotId || input.sha256 !== snapshot.inputSha256) {
+    throw new LocalApiError(409, 'FORMAL_SNAPSHOT_REQUIRED', '请选择当前已锁定的正式工艺快照。');
+  }
+  if (details.deliveries?.some(row => row.snapshotId === snapshot.id && row.status === 'SENDING' && row.leaseUntil > Date.now())) {
+    throw new LocalApiError(409, 'DELIVERY_IN_PROGRESS', '请等待当前正式下发完成后再启动新版工艺。');
+  }
+  const authorization = verifyDeliveryAuthorization(data.authorizationToken, snapshot, policy, user.person.id, new Date(), 'SUPERSEDE');
+  const conditions = { material: { grade: input.material.review ? input.material.grade : null,
+    condition: input.material.condition, evidence: input.material.review?.reason ?? null,
+    ...(input.material.masterRecord && { masterRecord: input.material.masterRecord }) }, blank: input.blank,
+    production: input.production, constraints: input.constraints };
+  const revised = planningSnapshot(db, task, details, archive, conditions, user, true);
+  (details.inferenceHistory ??= []).push(details.inference);
+  delete details.inference;
+  delete details.inferencePreview;
+  delete details.finalSnapshotId;
+  details.deliveryStatus = 'NOT_SENT';
+  (details.decisions ??= []).push({ title: '正式工艺升版', desc: authorization.authorizationId, ref: snapshot.id, at: localTime() });
+  task.revision = (task.revision ?? 1) + 1;
+  task.updatedAt = localTime();
+  return getPlanningFacts(revised);
 }
 
 const productionFields = [
@@ -98,20 +148,61 @@ function taskDetail(db, task, user) {
   const nodes = taskNodes(db, task);
   const stage = Math.max(0, nodes.findIndex(node => node.key === task.nodeKey));
   return {
-    ...publicTaskDetails(defaults), ...task, taskMode: isCadTask(task) ? 'CAD' : 'DEMO',
+    ...publicTaskDetails(defaults), ...task, ...inferenceTaskState(defaults), taskMode: isCadTask(task) ? 'CAD' : 'DEMO',
     taskId: task.id, stage, revision: task.revision ?? 1,
     currentNodeKey: task.nodeKey, nodes, deliveryStatus: defaults?.deliveryStatus ?? 'NOT_SENT',
-    deliveries: defaults?.deliveries ?? [], finalSnapshotId: defaults?.finalSnapshotId ?? (task.status === 'COMPLETED' ? `SNAP-${task.id}` : null),
+    deliveries: defaults?.deliveries?.map(publicDelivery) ?? [], finalSnapshotId: defaults?.finalSnapshotId ?? (task.status === 'COMPLETED' ? `SNAP-${task.id}` : null),
     allowedActions: ownsTask(task, user) ? user.allowedActions : [],
   };
 }
 
+function inferenceTaskState(details) {
+  const input = details?.planningInputs?.at(-1);
+  if (!input) return {};
+  const run = details.inference?.inputSha256 === input.sha256 ? details.inference : null;
+  if (!run) return input.validation.readiness === 'draft' ? { status: 'WAITING_INPUT', currentNode: '制造信息分析',
+    todoCount: input.validation.blockingIssues.length, todoText: '核对制造条件' }
+    : { status: 'WAITING_ROUTE_REVIEW', currentNode: '工艺路线生成', todoCount: 1, todoText: '生成候选路线' };
+  const stages = {
+    WAITING_ROUTE_REVIEW: ['WAITING_ROUTE_REVIEW', '工艺路线生成', '确认路线与特征分配'],
+    READY: ['RUNNING', '工序详细推理'], RUNNING: ['RUNNING', '工序与工步详细推理'],
+    BLOCKED: ['WAITING_INPUT', '工艺可视化与校验', '处理工艺校验问题'],
+    WAITING_FINAL_REVIEW: ['WAITING_FINAL_CONFIRMATION', '最终确认', '确认完整试验工艺'],
+    TRIAL_CONFIRMED: ['TRIAL_CONFIRMED', '试验快照已锁定'],
+    FORMAL_CONFIRMED: ['COMPLETED', '正式工艺已锁定'],
+  };
+  const [status, currentNode, todoText = null] = stages[run.status];
+  return { status, currentNode, todoText, todoCount: todoText ? 1 : 0 };
+}
+
 function publicTaskDetails(details) {
   if (!details) return {};
-  const { planningInputs, planningConditionHash: PLANNING_CONDITION_HASH, ...rest } = details;
+  const { planningInputs, planningConditionHash: PLANNING_CONDITION_HASH, inference, inferenceHistory: INFERENCE_HISTORY,
+    inferencePreview: INFERENCE_PREVIEW, ...rest } = details;
   const latest = planningInputs?.at(-1);
-  return { ...rest, ...(latest && { planningInput: { id: latest.inputId, version: latest.inputVersion, material: latest.material.grade,
+  return { ...rest, ...(inference?.inputSha256 === latest?.sha256 && inference && { inferenceStatus: inference.status }), ...(latest && { planningInput: { id: latest.inputId, version: latest.inputVersion, material: latest.material.grade,
     blank: latest.blank.type, batchSize: latest.production.batchSize, validation: latest.validation } }) };
+}
+
+function taskDiagnostics(details) {
+  const run = details.inference;
+  if (!run) return details.decisions ?? [];
+  return [
+    ...(details.decisions ?? []),
+    ...run.routes.map(route => ({ at: route.createdAt, title: route.confirmedBy ? '人工确认路线' : '生成路线草稿',
+      desc: `版本 ${route.sequence} · 工序 ${route.operations.length} 道`, ref: route.id })),
+    ...run.checkpoints.map(checkpoint => ({ title: '工序状态已提交',
+      desc: `${checkpoint.operationId} · ${checkpoint.geometry.lastError ? issueText(checkpoint.geometry.lastError)
+        : { READY: '工序模型已生成', PENDING: '待计算工序模型', NOT_CALCULATED: '仅完成结构化校验' }[checkpoint.geometry.status] ?? '工序状态待核对'}`,
+      ref: checkpoint.id })),
+    ...run.changes.map(change => ({ at: change.at, title: '人工修改工序', desc: change.reason, ref: change.operationId })),
+    ...(run.report ? [{ title: '完成综合校验', desc: `结构化阻断项 ${run.report.blockerCount} 条`, ref: run.report.id }] : []),
+    ...(run.snapshot ? [{ at: run.snapshot.confirmedAt, title: run.snapshot.purpose === 'FORMAL' ? '正式工艺已锁定' : '试验快照已锁定',
+      desc: run.snapshot.approval?.evidenceRef ?? '工艺人员确认', ref: run.snapshot.id }] : []),
+    ...(details.deliveries ?? []).map(attempt => ({ at: attempt.completedAt ?? attempt.at, title: '人工下发记录',
+      desc: attempt.receipt ?? (attempt.error ? issueText(attempt.error)
+        : { SENDING: '正在下发', SENT: '已下发', FAILED: '下发未完成' }[attempt.status] ?? '下发状态待核对'), ref: attempt.snapshotId })),
+  ];
 }
 
 function refreshTask(task, details, nodes, stage) {
@@ -124,7 +215,8 @@ function refreshTask(task, details, nodes, stage) {
   });
 }
 
-export function taskRequest(db, [area, id, section, child, command], method, data, user, idempotencyKey, publishedAnalysis, publishedFile) {
+export function taskRequest(db, [area, id, section, child, command], method, data, user, idempotencyKey,
+  publishedAnalysis, publishedFile, trustedGeometry, releasePolicy, prepareDelivery = false) {
   if (area === 'files') {
     if (id || method !== 'POST') throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '文件接口只支持上传');
     requireAction(user, 'task.create');
@@ -136,13 +228,15 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
   }
 
   if (id === 'options' && method === 'GET') {
-    requireAction(user, 'task.create');
+    if (!user.allowedActions.includes(CAD_RESULT_PUBLISH)) requireAction(user, 'task.create');
     return { sizeBands: [...new Set((db['time-quotas'] ?? []).map(row => row.sizeBand).filter(Boolean))] };
   }
   if (!id) {
-    requireAction(user, method === 'GET' ? 'task.read' : 'task.create');
+    if (method === 'GET') requireAction(user, 'task.read');
+    else if (!publishedAnalysis || !canPublishCadResult(user.allowedActions)) requireAction(user, 'task.create');
     if (method === 'GET') return db.tasks.filter(task => user.allowedActions.includes('task.read.all') || ownsTask(task, user))
-      .map(task => ({ ...task, taskMode: isCadTask(task) ? 'CAD' : 'DEMO', similarInstances: !isCadTask(task) && user.allowedActions.includes('instance.read') ? similarInstances(db.instances, task).length : 0 }));
+      .map(task => ({ ...task, ...inferenceTaskState(db['task-details'].find(row => row.taskId === task.id)),
+        taskMode: isCadTask(task) ? 'CAD' : 'DEMO', similarInstances: !isCadTask(task) && user.allowedActions.includes('instance.read') ? similarInstances(db.instances, task).length : 0 }));
     if (method !== 'POST') throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '该接口仅支持创建或查询任务');
     const file = publishedFile ?? requiredRow(db.files ?? [], 'fileId', data.fileId);
     if (!publishedAnalysis && (file.analysisResultId || !/\.json$/i.test(file.name) || data.taskMode !== 'DEMO')) {
@@ -209,6 +303,17 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
   const operations = details.operations ?? (analysis ? [] : db['operation-details']);
   const routeForTask = () => details.route ?? (analysis ? [] : db['route-operations']);
   if (method === 'GET') {
+    if (section === 'planning-catalog') {
+      if (!analysis) throw new LocalApiError(404, 'CAD_ARCHIVE_REQUIRED', '制造条件目录仅适用于已发布的 CAD 任务。');
+      return planningCatalog(db, analysis);
+    }
+    if (section === 'inference') {
+      if (!analysis) throw new LocalApiError(404, 'CAD_ARCHIVE_REQUIRED', '工艺推理需要已发布的 CAD 档案。');
+      const input = details.planningInputs?.length ? verifiedPlanningInput(details, analysis) : null;
+      const run = input && details.inference?.inputSha256 === input.sha256 ? details.inference : null;
+      const release = run?.report ? { targetId: releasePolicy?.targetId ?? null, issues: releaseIssues(run, input, releasePolicy, db.resources) } : null;
+      return { run, release, revision: current.revision, input: input ? getPlanningFacts(input) : null };
+    }
     if (section === 'planning-input') {
       if (!analysis) throw new LocalApiError(404, 'PLANNING_INPUT_NOT_FOUND', '此任务没有制造数据输入。');
       const input = verifiedPlanningInput(details, analysis, child);
@@ -237,22 +342,56 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
         ...(node.viewKey === 'routeReview' && !analysis && details.recheck ? { recheck: true, proposedRoute: proposeIndependentInspection(route) } : {}),
       };
     }
-    if (section === 'diagnostics') return details.decisions;
+    if (section === 'diagnostics') return taskDiagnostics(details);
     if (section === 'deliveries') return current.deliveries;
     return current;
   }
 
-  requireAction(user, section === 'deliveries' ? 'task.send' : 'task.operate');
+  if (section === 'deliveries') requireAction(user, 'task.send');
+  else requireTaskOperation(user, task);
   if (!ownsTask(task, user)) throw new LocalApiError(403, 'FORBIDDEN', '只有任务创建人可以操作');
   if ((analysis || data.expectedRevision !== undefined) && data.expectedRevision !== current.revision) {
     throw new LocalApiError(409, 'STALE_REVISION', '任务已更新，请刷新后重试');
   }
+  if (analysis && section === 'inference' && method === 'POST') {
+    if (task.status === 'COMPLETED') throw new LocalApiError(409, 'TASK_READ_ONLY', '已确认任务为只读。');
+    const input = verifiedPlanningInput(details, analysis);
+    if (child === 'supersede') return formalSupersession(db, task, details, analysis, input, data, user, releasePolicy);
+    const previous = details.inference;
+    if (child === 'preview') {
+      const preview = previewInference(previous, input, data, current.revision);
+      details.inferencePreview = preview;
+      return preview;
+    }
+    const preview = details.inferencePreview;
+    if (child === 'apply' && (!preview || preview.id !== data.previewId || preview.revision !== current.revision)) {
+      throw new LocalApiError(409, 'STALE_INFERENCE_PREVIEW', '工序修改预览已失效。');
+    }
+    const result = changeInference(previous, input, child, { ...data, preview }, user.person.id, trustedGeometry, releasePolicy, db.resources);
+    if (result !== previous) {
+      if (previous && result.id !== previous.id) (details.inferenceHistory ??= []).push(previous);
+      details.inference = result;
+      if (result.snapshot?.purpose === 'FORMAL') details.finalSnapshotId = result.snapshot.id;
+      delete details.inferencePreview;
+      task.revision = current.revision + 1;
+      task.updatedAt = localTime();
+    }
+    return result;
+  }
   if (analysis && ['finalize', 'deliveries'].includes(section)) {
+    if (section === 'deliveries' && prepareDelivery && method === 'POST' && !child) {
+      return prepareReleaseDelivery(details, verifiedPlanningInput(details, analysis), releasePolicy, db.resources,
+        data.finalSnapshotId, data.deliveryToken, user.person.id);
+    }
     throw new LocalApiError(409, 'FINAL_PLANNING_BLOCKED', '正式工艺需要经过工艺校验、三库版本确认和审批。');
   }
+  if (analysis && details.inference && ['nodes', 'route', 'process'].includes(section)) {
+    throw new LocalApiError(409, 'INFERENCE_REQUIRED', '此 CAD 任务已进入工艺推理，请使用版本化的推理操作。');
+  }
   if (analysis && section === 'planning-input' && !child && method === 'POST') {
-    if (task.status === 'COMPLETED') throw new LocalApiError(409, 'TASK_READ_ONLY', '已确认任务为只读。');
-    const input = planningSnapshot(db, task, details, analysis, preparePlanningConditions(data.conditions), user);
+    if (task.status === 'COMPLETED' || details.inference?.snapshot?.purpose === 'FORMAL') throw new LocalApiError(409, 'TASK_READ_ONLY', '已确认任务为只读。');
+    const selection = resolvePlanningCatalog(db, analysis, data.conditions);
+    const input = planningSnapshot(db, task, details, analysis, preparePlanningConditions(selection.conditions, selection), user);
     details.material = input.material.grade;
     if (!db['task-details'].includes(details)) db['task-details'].push(details);
     task.revision = current.revision + 1;
@@ -366,7 +505,8 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
         if (currentNode.viewKey === 'features') {
           if (analysis) {
             const values = Object.fromEntries((data.answers ?? []).map(({ itemKey, value }) => [itemKey, value]));
-            const conditions = preparePlanningConditions({ ...values, ...(data.conditions ?? {}) });
+            const selection = resolvePlanningCatalog(db, analysis, { ...values, ...(data.conditions ?? {}) });
+            const conditions = preparePlanningConditions(selection.conditions, selection);
             const input = planningSnapshot(db, task, details, analysis, conditions, user);
             if (input.validation.readiness === 'draft') throw new LocalApiError(409, 'PLANNING_INPUT_BLOCKED', '工艺输入仍有阻断项，请查看任务输入校验。');
             details.material = input.material.grade;

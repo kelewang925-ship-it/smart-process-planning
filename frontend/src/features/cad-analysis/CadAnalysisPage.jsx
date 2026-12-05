@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Link, useHref, useLinkClickHandler, useNavigate, useSearchParams } from 'react-router-dom';
 import { useBusiness } from '../shared/business';
 import { endpoints } from '../../api/endpoints';
+import { issueText } from '../../api/issueText';
 import { CAD_FEATURE_CONFIRM_ALL, canSaveCadResult } from '../../api/permissions';
 import { recognitionFileName, recognitionFolderFiles } from '../../api/cad/recognitionFolderFiles';
 import RecognitionFolderDetails, { display, formatTolerance } from './RecognitionFolderDetails';
@@ -462,12 +463,13 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
   </>;
 }
 
-function ReviewDialog({ operation, feature, saving, onCancel, onSave }) {
+function ReviewDialog({ operation, feature, saving, onCancel, onSave, errorNotice }) {
   const [form] = Form.useForm();
   const edit = operation === 'edit';
   const typeNeeded = edit || operation === 'add';
   const labels = { add: '人工新建特征', edit: '修改特征', reject: '驳回特征', ignore: '忽略未归属面', snapshot: '确认并生成审核快照' };
   return <Modal open title={labels[operation]} onCancel={onCancel} confirmLoading={saving} onOk={() => form.submit()} okText="确认" cancelText="取消">
+    {errorNotice}
     <Form form={form} layout="vertical" initialValues={{ type: edit ? feature?.type : 'other',
       tolerance: feature?.requirements?.tolerance, roughness: feature?.requirements?.roughness }}
       onFinish={onSave}>
@@ -506,6 +508,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
   const [job, setJob] = useState(null);
   const [reparseJob, setReparseJob] = useState(null);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [requirement, setRequirement] = useState(null);
@@ -587,7 +590,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
               setAssistantHighlight(null);
               setJob(next);
               message.success('重新解析完成');
-            } else message.error(next.error?.message ?? '重新解析失败');
+            } else setError(issueText(next.error, '重新解析未完成，请重试。'));
           }
         } else setJob(next);
         if (active(next)) timer = window.setTimeout(tick, 750);
@@ -834,6 +837,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
     if (busy || isActive) return;
     setBusy(true);
     setError('');
+    setActionError(null);
     try {
       const endpoint = !body && pendingAnalysis ? endpoints.startCadIntake(jobId)
         : jobEndpoint('POST', body ? null : jobId, body ? null : 'retry');
@@ -858,7 +862,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
       }
       setUpload(false);
     } catch (failure) {
-      message.error(failure.message);
+      setActionError({ operation: body ? 'upload' : 'reparse', text: issueText(failure) });
     } finally {
       setBusy(false);
     }
@@ -875,7 +879,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
     if (!files.length) return;
     const folderName = files[0].webkitRelativePath.split('/')[0];
     if (!folderName || !files[0].webkitRelativePath.includes('/')) {
-      message.error('请使用「选择识别文件夹」选择一个目录。');
+      setActionError({ operation: 'upload', text: '请使用「选择识别文件夹」选择一个目录。' });
       return;
     }
     const body = new window.FormData();
@@ -890,7 +894,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
     }
     const missing = recognitionFolderFiles.filter(name => !included.has(name));
     if (missing.length) {
-      message.error(`所选目录的顶层缺少：${missing.join('、')}。请选择零件对应的解包目录。`);
+      setActionError({ operation: 'upload', text: `所选目录缺少 ${missing.join('、')}。请选择该零件对应的解包目录。` });
       return;
     }
     void start(body);
@@ -908,6 +912,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
   async function saveReview(operation, values = {}) {
     if (!jobId || saving || reparsing) return false;
     setSaving(true);
+    setActionError(null);
     try {
       const response = await api(jobEndpoint('POST', jobId, operation === 'snapshot' ? 'snapshot' : 'review'), {
         data: { operation, featureId: feature?.id, faceIds: picked, expectedRevision: job.review?.revision ?? 0, ...values },
@@ -931,7 +936,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
         : success[operation] ?? '审核已保存');
       return true;
     } catch (failure) {
-      message.error(failure.message);
+      setActionError({ operation, text: issueText(failure) });
       return false;
     } finally { setSaving(false); }
   }
@@ -941,6 +946,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
   async function saveAnalysisResult() {
     if (!canSave || !result || !jobId || saving || reparsing) return;
     setSaving(true);
+    setActionError(null);
     try {
       const canPublishFeatures = manufacturing.some(row => row.status === 'confirmed')
         && manufacturing.every(row => ['confirmed', 'rejected'].includes(row.status));
@@ -950,7 +956,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
       setSaveOpen(false);
       message.success(`已保存档案 V${record.version}`);
       navigate(`/cad-results/${encodeURIComponent(record.id)}`);
-    } catch (failure) { message.error(failure.message); }
+    } catch (failure) { setActionError({ operation: 'archive', text: issueText(failure) }); }
     finally { setSaving(false); }
   }
 
@@ -968,6 +974,10 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
     { title: '所属特征', render: (_, row) => features.filter(feature => feature.faceIds.includes(row.id)).map(feature =>
       <Button key={feature.id} size="small" type="link" onClick={() => selectFeature(feature.id)}>{feature.id}</Button>) },
   ];
+  const actionNotice = actionError && <Alert showIcon type="error" message="当前操作未完成" description={actionError.text} />;
+  const clearActionError = () => setActionError(null);
+  const stepPmiError = ['reviewManufacturingRequirement', 'confirmAllStepPmi'].includes(actionError?.operation) ? actionError.text : null;
+  const hasActionDialog = upload || requirement || saveOpen || dialog || planOpen || (bottomTab === 'step-pmi' && stepPmiError);
 
   return <div className="cad-analysis">
     <header className="cad-analysis-heading">
@@ -988,7 +998,9 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
         </span>
       </Space>
     </header>
-    {error && <Alert showIcon type="error" message={error} action={<Button size="small" onClick={() => setRefresh(value => value + 1)}>重试</Button>} />}
+    {error && <Alert showIcon type="error" message="解析作业暂不可用" description={issueText(error)}
+      action={<Button size="small" onClick={() => setRefresh(value => value + 1)}>重试</Button>} />}
+    {!hasActionDialog && actionNotice}
     {job && <section className="cad-analysis-meta" aria-label="解析作业">
       <DetailGrid items={[
         { key: 'source', label: '源文件', children: job.fileName },
@@ -1011,7 +1023,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
           onClick={enterFullscreen} />
       </div>}
     </section>}
-    {job?.error && <Alert showIcon type="error" message={job.error.message} />}
+    {job?.error && <Alert showIcon type="error" message="解析作业未完成" description={issueText(job.error)} />}
     {job?.partFeatureCarry?.skipped > 0 && <Alert showIcon type="warning"
       message={`${job.partFeatureCarry.skipped} 项当前零件特征因面映射变化未沿用，请重新定位对应几何面。`} />}
     {active(job) && <Alert showIcon type="info" message={`正在处理 · ${stages[job.status]}`} />}
@@ -1118,7 +1130,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
         ...(result?.pmi ? [{ key: 'step-pmi', label: `STEP PMI · ${result.pmi.annotations.length}`,
           children: <StepPmiDetails key={jobId} jobId={jobId} pmi={result.pmi} review={job.review} requirements={requirementRows}
             loadPreviews={loadPmiPreviews} picked={picked} onLocate={locateFaces} onViewGraphic={viewGraphicPmi}
-            reviewBusy={saving || reparsing}
+            reviewBusy={saving || reparsing} reviewError={stepPmiError} clearReviewError={clearActionError}
             onSaveReview={canSave ? saveRequirementReview : undefined}
             onConfirmAll={canSave ? () => saveReview('confirmAllStepPmi') : undefined}
             onReview={canSave ? (row, pmiReviewAction) => setRequirement({ ...row, pmiReviewAction }) : undefined} /> }] : []),
@@ -1135,14 +1147,19 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
       {job.review?.snapshot && <p className="muted">已保存快照 {job.review.snapshot.id}</p>}
     </section>}
     {requirement && <RequirementEditor key={`${jobId}:${requirement.id}`} row={requirement} busy={saving}
-      onClose={() => setRequirement(null)} onSave={saveRequirementReview} />}
-    <Modal title="保存到零件解析档案" open={saveOpen} onCancel={() => setSaveOpen(false)} onOk={saveAnalysisResult}
+      saveError={actionError?.operation === 'reviewManufacturingRequirement' ? actionError.text : undefined}
+      onClearSaveError={clearActionError}
+      onClose={() => { clearActionError(); setRequirement(null); }} onSave={saveRequirementReview} />}
+    <Modal title="保存到零件解析档案" open={saveOpen} onCancel={() => { clearActionError(); setSaveOpen(false); }} onOk={saveAnalysisResult}
       okText="保存" confirmLoading={saving}>
+      {actionError?.operation === 'archive' && actionNotice}
       <p>保存会更新当前可编辑档案。需要新版本时，请从档案详情页升版。</p>
       <p>{pendingRequirements.length} 项待核制造要求将随档案保留。</p>
       <Button type="link" onClick={() => { setSaveOpen(false); showBottomTab('requirements'); }}>查看制造要求</Button>
     </Modal>
-    <Modal title="上传 CAD 模型" open={upload} footer={null} onCancel={() => setUpload(false)} destroyOnHidden>
+    <Modal title="上传 CAD 模型" open={upload} footer={null}
+      onCancel={() => { clearActionError(); setUpload(false); }} destroyOnHidden>
+      {actionError?.operation === 'upload' && actionNotice}
       <Upload.Dragger accept=".CATPart,.stp,.step" multiple={false} showUploadList={false} disabled={busy}
         beforeUpload={uploadFile}>
         <p className="ant-upload-drag-icon"><InboxOutlined /></p>
@@ -1156,13 +1173,17 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
         <span>包含 viewable.derived.stp、JSON 和校验清单的完整目录 · 总计不超过 24 MB</span>
       </div>
     </Modal>
-    {dialog === 'bindRoles' && feature ? <RoleBindingDialog feature={feature} faces={faces} busy={saving} onClose={() => setDialog('')}
+    {dialog === 'bindRoles' && feature ? <RoleBindingDialog feature={feature} faces={faces} busy={saving}
+      errorNotice={actionError?.operation === dialog && actionNotice} onClose={() => { clearActionError(); setDialog(''); }}
       onSave={values => saveReview('bindRoles', values)} /> : dialog && <ReviewDialog key={dialog} operation={dialog} feature={feature} saving={saving}
-      onCancel={() => setDialog('')} onSave={values => saveReview(dialog, values)} />}
+      errorNotice={actionError?.operation === dialog && actionNotice} onCancel={() => { clearActionError(); setDialog(''); }}
+      onSave={values => saveReview(dialog, values)} />}
     {planOpen && result && <GenerationPlan candidates={candidates} skipped={skipped} currentIds={candidates.filter(row => usedManufacturingIds.has(row.id)).map(row => row.id)}
       diagnosticsRecorded={Array.isArray(recordedSkipped)}
       definitions={jobFeatureDefinitions(result)} recognitionState={recognitionState} fileName={job.fileName} faceCount={faces.length} geometryCount={geometric.length}
-      busy={saving} canReparse={!busy && !isActive && !saving} onReparse={() => start()} onClose={() => setPlanOpen(false)}
+      busy={saving} canReparse={!busy && !isActive && !saving} onReparse={() => start()}
+      errorNotice={['generateManufacturing', 'reparse'].includes(actionError?.operation) && actionNotice}
+      onClose={() => { clearActionError(); setPlanOpen(false); }}
       onApply={manufacturingIds => saveReview('generateManufacturing', { manufacturingIds })} />}
   </div>;
 }

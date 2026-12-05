@@ -2,6 +2,8 @@ import { Alert, Button, Input, Modal, Space, Table, Tag } from 'antd';
 import { RotateLeftOutlined, RotateRightOutlined } from '@ant-design/icons';
 import { useEffect, useState } from 'react';
 import { stepPmiBatchPlan } from '../../api/cad/cadRequirements';
+import { GEOMETRIC_TOLERANCE_LABELS as toleranceNames, recoverFrameMagnitude } from '../../api/cad/manufacturingValues';
+import { issueText } from '../../api/issueText';
 import { RequirementEditor } from './RequirementReview';
 import { exactStepPmiFaceIds } from './stepPmiSummary';
 
@@ -26,18 +28,6 @@ const graphicRecognitionMessages = {
   no_supported_graphics: '本次未取得可供 OCR 的单标注图形。',
   unavailable: '本次图形 PMI OCR 未完成，仍可查看原始标注。',
 };
-const glyphIssueMessages = {
-  DATUM_REFERENCE_UNRESOLVED: '待核对基准几何引用',
-  DATUM_LABEL_CONFLICT: '不同方向的基准字母读数冲突',
-  DATUM_LABEL_UNRESOLVED: '未取得可靠的基准字母',
-  SURFACE_TEXTURE_INTERPRETATION_UNCONFIRMED: '待核对粗糙度参数、单位及适用标准',
-};
-const toleranceNames = {
-  Flatness: '平面度', Straightness: '直线度', Roundness: '圆度', Cylindricity: '圆柱度', Circularity: '圆度',
-  Parallelism: '平行度', Perpendicularity: '垂直度', Angularity: '倾斜度', Position: '位置度',
-  Concentricity: '同心度', Coaxiality: '同轴度', CircularRunout: '圆跳动', TotalRunout: '全跳动',
-  ProfileOfLine: '线轮廓度', ProfileOfSurface: '面轮廓度', Symmetry: '对称度',
-};
 const recognitionMethods = {
   OCR: 'OCR', VECTOR_MATCH: '矢量匹配', GPMI_RULE: '规则识别', AI_ASSISTED_RULE: 'AI 辅助规则',
   AI_SELECTED_TEXT: 'AI 辅助选读', ocr: 'OCR 原文', source_text: '源标注文字',
@@ -48,12 +38,13 @@ const previewIssues = {
   SOURCE_CURVES_INCOMPLETE: '原始图形不完整', PREVIEW_SIZE_LIMIT: '图形超出预览大小',
 };
 const graphicAvailable = row => Boolean(row.presentation?.polylines?.length);
+const needsFields = row => row?.status === 'confirmed' && row.review?.candidateId && !row.normalizedValue;
 
 function candidateLabel(candidate) {
   if (candidate.rawText) return candidate.rawText;
   const fields = candidate.normalizedValue ?? candidate.recognizedFields ?? {};
   const types = fields.toleranceTypeCandidates ?? (fields.toleranceType ? [fields.toleranceType] : []);
-  const value = [types.map(type => toleranceNames[type] ?? type).join(' / '), fields.parameter, fields.value ?? fields.nominalValue,
+  const value = [types.map(type => toleranceNames[type] ?? type).join(' / '), fields.parameter, fields.value ?? fields.nominalValue ?? recoverFrameMagnitude(candidate),
     fields.unit === 'um' ? 'μm' : fields.unit, fields.label, ...(fields.datumReferences ?? []).map(ref => ref.label)].filter(part => part != null && part !== '');
   return value.join(' · ') || candidate.symbols?.map(symbol => symbolLabels[symbol.symbolId] ?? symbol.symbolId).join(' / ') || '待补字段';
 }
@@ -64,7 +55,8 @@ function RecognitionEntries({ entries, requirement, compact = false }) {
   const status = requirement?.status ?? 'pending';
   const [statusLabel, statusColor] = { confirmed: ['已确认', 'green'], not_applicable: ['不适用'], pending: ['待核对'] }[status];
   return <div className="cad-pmi-recognition">
-    <div><Tag color={statusColor}>{statusLabel}</Tag>{requirement?.conflict && <Tag color="warning">有冲突</Tag>}</div>
+    <div><Tag color={statusColor}>{statusLabel}</Tag>{requirement?.conflict && <Tag color="warning">有冲突</Tag>}
+      {needsFields(requirement) && <Tag color="orange">待补字段</Tag>}</div>
     {status === 'confirmed' && <div className="cad-pmi-recognition-entry"><strong>{requirement.value}</strong><small>确认值</small></div>}
     {shown.map(({ id, label, method }) => <div className="cad-pmi-recognition-entry" key={id}>
       <strong>{label}</strong><small>{recognitionMethods[method] ?? method}</small>
@@ -95,8 +87,10 @@ export function valueLabel(row) {
 }
 
 export default function StepPmiDetails({ pmi, jobId, review, requirements = [], loadPreviews, picked, onLocate, onViewGraphic,
-  onReview, onSaveReview, onConfirmAll, reviewBusy }) {
+  onReview, onSaveReview, onConfirmAll, reviewBusy, reviewError, clearReviewError }) {
   const [search, setSearch] = useState('');
+  const [reviewFilter, setReviewFilter] = useState('all');
+  const [page, setPage] = useState(1);
   const [selectedPreview, setSelectedPreview] = useState(null);
   const [previewReviewAction, setPreviewReviewAction] = useState(null);
   const [confirmAllOpen, setConfirmAllOpen] = useState(false);
@@ -143,11 +137,15 @@ export default function StepPmiDetails({ pmi, jobId, review, requirements = [], 
   const recognition = (id, compact) => <RecognitionEntries entries={entriesById.get(id) ?? []}
     requirement={requirementsById.get(id)} compact={compact} />;
   const query = search.trim().toLowerCase();
-  const rows = query ? pmi.annotations.filter(row => [
-    categories[row.annotationType], valueLabel(row), row.presentation?.sourceCategory, row.semanticName, row.annotationId, ...exactStepPmiFaceIds(row),
-    requirementsById.get(row.annotationId)?.value,
-    ...(entriesById.get(row.annotationId) ?? []).map(entry => entry.label),
-  ].some(value => value?.toLowerCase().includes(query))) : pmi.annotations;
+  const rows = pmi.annotations.filter(row => {
+    const requirement = requirementsById.get(row.annotationId);
+    if (reviewFilter === 'pending' && (requirement?.status ?? 'pending') !== 'pending') return false;
+    if (reviewFilter === 'incomplete' && !needsFields(requirement)) return false;
+    return !query || [
+      categories[row.annotationType], valueLabel(row), row.presentation?.sourceCategory, row.semanticName, row.annotationId, ...exactStepPmiFaceIds(row),
+      requirement?.value, ...(entriesById.get(row.annotationId) ?? []).map(entry => entry.label),
+    ].some(value => value?.toLowerCase().includes(query));
+  });
   const frameCandidates = new Map(candidates.filter(candidate => candidate.layout)
     .map(candidate => [candidate.annotationId, candidate]));
   const glyphCandidates = new Map(candidates.filter(candidate => candidate.symbols?.length)
@@ -164,11 +162,16 @@ export default function StepPmiDetails({ pmi, jobId, review, requirements = [], 
   async function savePreviewReview(values) {
     if (await onSaveReview(values)) setPreviewReviewAction(null);
   }
+  function toggleReviewFilter(filter) {
+    setReviewFilter(current => current === filter ? 'all' : filter);
+    setPage(1);
+  }
   function reviewActions(annotationId, fromPreview = false) {
     const requirement = requirementsById.get(annotationId);
     if (!requirement) return '—';
     if (!onReview && !onSaveReview) return <span className="muted">仅查看</span>;
     function start(intent) {
+      clearReviewError?.();
       if (onSaveReview && (fromPreview || previews?.get(annotationId)?.src)) {
         if (!fromPreview) openPreview(annotationId);
         setPreviewReviewAction(intent);
@@ -180,7 +183,8 @@ export default function StepPmiDetails({ pmi, jobId, review, requirements = [], 
     return <Space wrap size={fromPreview ? 8 : 4}>
       {requirement.status === 'pending' && <Button size="small" type={fromPreview ? 'primary' : 'link'}
         autoInsertSpace={false} disabled={reviewBusy} onClick={() => start('confirm')}>确认</Button>}
-      <Button size="small" type={fromPreview ? 'default' : 'link'} autoInsertSpace={false} disabled={reviewBusy} onClick={() => start('edit')}>修改</Button>
+      <Button size="small" type={fromPreview ? 'default' : 'link'} autoInsertSpace={false} disabled={reviewBusy} onClick={() => start('edit')}>
+        {needsFields(requirement) ? '补全' : '修改'}</Button>
     </Space>;
   }
   const columns = [
@@ -213,10 +217,16 @@ export default function StepPmiDetails({ pmi, jobId, review, requirements = [], 
       message={messages[pmi.status]} description={issueMessages[pmi.issue] ?? graphicRecognitionMessages[pmi.graphicRecognition?.status]} />}
     {pmi.annotations.length > 0 && <div className="cad-pmi-table-controls">
       <Input allowClear aria-label="搜索 STEP PMI" placeholder="搜索标注、类型或面号"
-        value={search} onChange={event => setSearch(event.target.value)} />
-      {onConfirmAll && <Button disabled={reviewBusy || !eligible.length && !pendingCount} onClick={() => setConfirmAllOpen(true)}>全部确认</Button>}
+        value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} />
+      <Button type={reviewFilter === 'pending' ? 'primary' : 'default'} aria-pressed={reviewFilter === 'pending'}
+        onClick={() => toggleReviewFilter('pending')}>仅看未确认</Button>
+      <Button type={reviewFilter === 'incomplete' ? 'primary' : 'default'} aria-pressed={reviewFilter === 'incomplete'}
+        onClick={() => toggleReviewFilter('incomplete')}>待补字段</Button>
+      {onConfirmAll && <Button disabled={reviewBusy || !eligible.length && !pendingCount}
+        onClick={() => { clearReviewError?.(); setConfirmAllOpen(true); }}>全部确认</Button>}
     </div>}
-    <Table size="small" rowKey="annotationId" columns={columns} dataSource={rows} pagination={{ pageSize: 10 }}
+    <Table size="small" rowKey="annotationId" columns={columns} dataSource={rows}
+      pagination={{ current: page, pageSize: 10, onChange: setPage }}
       rowClassName={row => exactStepPmiFaceIds(row).some(face => picked.includes(face)) ? 'ant-table-row-selected' : ''}
       expandable={{ expandedRowRender: row => {
         const { polylines, ...presentation } = row.presentation ?? {};
@@ -237,10 +247,10 @@ export default function StepPmiDetails({ pmi, jobId, review, requirements = [], 
                 <td>{cell.readings?.map(reading => reading.text).join(' / ') || '—'}</td>
                 <td>{cell.sourceStrokeIds.join('、') || '—'}</td>
               </tr>)}</tbody></table>
-            <p>{frame.issues.join('、')}</p>
+            {!!frame.issues.length && <ul>{frame.issues.map(code => <li key={code}>{issueText(code)}</li>)}</ul>}
             <details><summary>字段与坐标证据</summary><pre className="cad-analysis-json">{JSON.stringify(frame, null, 2)}</pre></details>
           </section>}
-          {issue && <p>公差框待核对 · {issue}</p>}
+          {issue && <p>{issueText(issue, '公差框需按原图人工核对。')}</p>}
           {glyph && <section>
             <h4>矢量符号 · 待核对</h4>
             <ul>{glyph.symbols.map(symbol => <li key={symbol.symbolId}>
@@ -249,25 +259,31 @@ export default function StepPmiDetails({ pmi, jobId, review, requirements = [], 
             {glyph.readings?.some(reading => reading.text) && <p>
               OCR 原文 {glyph.readings.map(reading => reading.text).filter(Boolean).join(' / ')}
             </p>}
-            {!!glyph.issues?.length && <p>{glyph.issues.map(code => glyphIssueMessages[code] ?? code).join('、')}</p>}
+            {!!glyph.issues?.length && <ul>{glyph.issues.map(code => <li key={code}>{issueText(code)}</li>)}</ul>}
             <details><summary>字段与坐标证据</summary><pre className="cad-analysis-json">{JSON.stringify(glyph, null, 2)}</pre></details>
           </section>}
           <pre className="cad-analysis-json">{JSON.stringify(details, null, 2)}</pre>
         </>;
       } }}
-      locale={{ emptyText: query ? '没有匹配的 STEP 标注' : '本次无可列出的 STEP 标注' }} scroll={{ x: 916 }} />
+      locale={{ emptyText: query ? '没有匹配的 STEP 标注' : {
+        pending: '没有待核对的 STEP 标注', incomplete: '没有待补字段的 STEP 标注', all: '本次无可列出的 STEP 标注',
+      }[reviewFilter] }}
+      scroll={{ x: 916 }} />
     <Modal open={confirmAllOpen} title="全部确认 STEP PMI" okText="确认可采用项" cancelText="取消"
       okButtonProps={{ disabled: !eligible.length }} confirmLoading={reviewBusy}
-      onCancel={() => { if (!reviewBusy) setConfirmAllOpen(false); }}
+      onCancel={() => { if (!reviewBusy) { clearReviewError?.(); setConfirmAllOpen(false); } }}
       onOk={async () => { if (await onConfirmAll()) setConfirmAllOpen(false); }}>
+      {reviewError && <Alert type="error" showIcon message="批量确认未完成" description={reviewError} />}
       <p>当前作业共 {eligible.length} 条可确认，{pendingCount} 条需要逐条核对。批量确认涵盖全部页面。</p>
       {!!eligible.length && <ul className="cad-pmi-batch-list" aria-label="可确认的标注">
-        {eligible.map(({ row, displayValue }) => <li key={row.id}><span>{row.name} · {row.id}</span><strong>{displayValue}</strong></li>)}
+        {eligible.map(({ row, displayValue, reason, structured }) => <li key={row.id}>
+          <span>{row.name} · {row.id} · {reason}{!structured && ' · 确认原文，待补字段'}</span><strong>{displayValue}</strong>
+        </li>)}
       </ul>}
       {pendingCount > 0 && <p className="muted">候选不完整、有冲突或适用范围未核实的条目会保留待核对。</p>}
     </Modal>
     <Modal open={Boolean(selectedPreview)} title={selectedPreview ? `原始图形 · ${selectedPreview}` : '原始图形'}
-      onCancel={() => { if (!reviewBusy) setSelectedPreview(null); }} footer={null} width={editingPreview ? 980 : 860}>
+      onCancel={() => { if (!reviewBusy) { clearReviewError?.(); setSelectedPreview(null); } }} footer={null} width={editingPreview ? 980 : 860}>
       {selectedPreview && <div className="cad-pmi-compare" data-editing={editingPreview}>
         <div className="cad-pmi-compare-graphic">
           <Space size={8} role="group" aria-label="原始图形旋转">
@@ -281,7 +297,9 @@ export default function StepPmiDetails({ pmi, jobId, review, requirements = [], 
         </div>
         <section className="cad-pmi-compare-review"><h4>识别结果</h4>{recognition(selectedPreview, editingPreview)}
           {editingPreview ? <RequirementEditor key={`${selectedPreview}:${previewReviewAction}`} row={{ ...previewRequirement, pmiReviewAction: previewReviewAction }}
-            inline busy={reviewBusy} onClose={() => setPreviewReviewAction(null)} onSave={savePreviewReview} />
+            inline hasOriginalGraphic={Boolean(previews?.get(selectedPreview)?.src)}
+            busy={reviewBusy} saveError={reviewError} onClearSaveError={clearReviewError}
+            onClose={() => { clearReviewError?.(); setPreviewReviewAction(null); }} onSave={savePreviewReview} />
             : <Space className="cad-pmi-compare-actions" wrap size={8}>
               {reviewActions(selectedPreview, true)}
               <Button type="link" size="small" onClick={() => { setSelectedPreview(null); onViewGraphic(selectedPreview); }}>在三维中查看</Button>

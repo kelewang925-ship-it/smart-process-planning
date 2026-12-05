@@ -1,0 +1,6 @@
+[
+  { "id": "MAT-40CR", "grade": "40Cr", "status": "启用", "source": "现有工艺基础数据牌号" },
+  { "id": "MAT-45", "grade": "45", "status": "启用", "source": "现有工艺基础数据牌号" },
+  { "id": "MAT-2A12", "grade": "2A12", "status": "启用", "source": "现有工艺基础数据牌号" },
+  { "id": "MAT-Q235B", "grade": "Q235B", "status": "启用", "source": "现有工艺基础数据牌号" }
+]

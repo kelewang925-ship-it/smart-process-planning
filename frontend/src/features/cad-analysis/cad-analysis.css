@@ -1,3 +1,9 @@
+.content:has(> .page-region > .cad-analysis) {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-color: #a8b5c4 transparent;
+}
+
 .cad-analysis {
   --cad-line: #dce5ef;
   --cad-soft-line: #e8eef5;
@@ -396,6 +402,14 @@
 .cad-pmi-inline-fields { min-height: 0; overflow-y: auto; padding-inline: 1px 6px; }
 .cad-pmi-inline-actions { flex-shrink: 0; padding-top: 10px; border-top: 1px solid var(--cad-line, #d7e1ee); }
 .cad-pmi-inline-editor .ant-form-item { margin-bottom: 12px; }
+.cad-requirement-value-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 10px 12px;
+}
+.cad-requirement-value-fields label { display: block; margin-bottom: 4px; }
+.cad-requirement-value-fields .ant-input-number,
+.cad-requirement-value-fields .ant-select { width: 100%; }
 .cad-pmi-compare-graphic { display: grid; gap: 8px; min-width: 0; }
 .cad-pmi-compare-image {
   position: relative;

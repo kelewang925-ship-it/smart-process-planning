@@ -1,7 +1,8 @@
 import { LocalApiError, localTime, newId, requireAction, requiredRow } from '../demoTransport.js';
 import { taskRequest } from '../localTasks.js';
-import { CAD_RESULT_SAVE, canSaveCadResult } from '../permissions.js';
+import { CAD_RESULT_PUBLISH, CAD_RESULT_SAVE, canPublishCadResult, canSaveCadResult } from '../permissions.js';
 import { buildCadSnapshot } from './cadResultSnapshot.js';
+import { cadPublicationDecision, cadPublicationMetrics } from './cadPublication.js';
 import { jsonSha256 } from './manufacturingModel.js';
 import { verifyManufacturingArchive } from './processPlanningInput.js';
 import { isManufacturingFeature } from './manufacturingFeatures.js';
@@ -95,24 +96,23 @@ export function saveCadResult(db, user, job, result, review, folder, { draft = f
 }
 
 function summary(entry) {
-  const row = { ...entry };
-  delete row.payload;
-  return row;
+  const { payload, ...row } = entry;
+  return { ...row, publicationMetrics: cadPublicationMetrics(payload) };
 }
 
 function listSummary(entry) {
   const { payload } = entry;
   const model = payload?.manufacturingModel;
   const coverage = model?.coverage;
-  return { ...summary(entry), preview: {
+  const record = summary(entry);
+  return { ...record, preview: {
     partName: model?.part?.partName ?? payload?.catia?.partName ?? null,
     format: model?.source?.format ?? payload?.source?.format ?? null,
     engine: payload?.engine ?? null,
     material: model?.part?.material ?? null,
     sizeMm: model?.geometrySummary?.sizeMm ?? (payload?.unit === 'mm' ? payload.sizeMm : null),
     faceCount: coverage?.faceCount ?? payload?.geometry?.length ?? null,
-    areaCoverage: coverage?.areaMm2 > 0 && Number.isFinite(coverage.coveredAreaMm2)
-      ? coverage.coveredAreaMm2 / coverage.areaMm2 : null,
+    areaCoverage: record.publicationMetrics?.areaCoverage ?? null,
   } };
 }
 
@@ -133,7 +133,7 @@ export function cadResultsRequest(db, user, method, id, action, data) {
   if (method === 'GET' && id && !action) {
     const entry = requiredRow(rows, 'id', id);
     const [latest] = partVersions(rows, entry);
-    return { ...entry, isLatestVersion: latest.id === id };
+    return { ...entry, publicationMetrics: cadPublicationMetrics(entry.payload), isLatestVersion: latest.id === id };
   }
   if (method === 'GET' && id && action === 'versions') {
     return partVersions(rows, requiredRow(rows, 'id', id)).map(summary);
@@ -145,7 +145,7 @@ export function cadResultsRequest(db, user, method, id, action, data) {
     if (latest.previousVersionId === id) return summary(latest);
     if (latest.id !== id) throw conflict('CAD_ARCHIVE_SUPERSEDED', '请从最新版本升版。');
     verifyManufacturingArchive(entry);
-    const { taskId: _taskId, publishedAt: _publishedAt, updatedAt: _updatedAt, ...source } = entry;
+    const { taskId: _taskId, publishedAt: _publishedAt, publication: _publication, updatedAt: _updatedAt, ...source } = entry;
     const next = { ...source, payload: structuredClone(entry.payload), id: newId('CAD'), previousVersionId: id,
       owner: user.person.name, version: nextVersion(archives, entry), status: 'saved', createdAt: localTime() };
     archives.unshift(next);
@@ -165,19 +165,21 @@ export function cadResultsRequest(db, user, method, id, action, data) {
   if (method !== 'POST' || !id || action !== 'publish') {
     throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作。');
   }
-  requireAction(user, 'task.create');
-  requireAction(user, 'task.operate');
+  if (!canPublishCadResult(user.allowedActions)) requireAction(user, CAD_RESULT_PUBLISH);
   const entry = requiredRow(rows, 'id', id);
-  const model = verifyManufacturingArchive(entry);
+  verifyManufacturingArchive(entry);
   if (entry.taskId) return { taskId: entry.taskId, analysisResultId: entry.id };
-  if (entry.blockingRequirements) throw conflict('CAD_REQUIRED_REQUIREMENTS_PENDING', '此版本仍有必核制造要求。请回到解析作业完成核对后保存新版本。');
-
-  if (!model) throw conflict('CAD_LEGACY_REVIEW_REQUIRED', '历史档案需打开解析作业复核并显式保存新版后发布。');
-  if (model.validation.blockingIssues.length) throw conflict('CAD_MODEL_BLOCKED', '制造数据存在阻断项，请查看档案校验详情。');
+  const metrics = cadPublicationMetrics(entry.payload);
+  const decision = cadPublicationDecision(metrics);
+  if (decision.mode === 'blocked') throw conflict(decision.code, decision.reason);
+  if (decision.mode === 'forced' && data?.forcePublish !== true) {
+    throw conflict('CAD_FORCE_PUBLISH_REQUIRED', '必核制造要求尚未全部完成，请选择强制发布并创建任务。');
+  }
 
   const file = { fileId: newId('F'), name: entry.fileName, ownerId: user.person.id, analysisResultId: entry.id };
   const task = taskRequest(db, ['tasks'], 'POST', data, user, undefined, entry, file);
   (db.files ??= []).push(file);
-  Object.assign(entry, { status: 'published', taskId: task.taskId, publishedAt: localTime() });
+  Object.assign(entry, { status: 'published', taskId: task.taskId, publishedAt: localTime(),
+    publication: { mode: decision.mode, ...metrics, publishedBy: user.person.id } });
   return { ...task, analysisResultId: entry.id };
 }

@@ -7,8 +7,10 @@ import { createLocalAgentRoutes } from './localAgentRoutes.js';
 import { createPmiAgentGateway } from './agentGateway.js';
 import { createLocalCadPreview, maxCadBytes } from './cad/localCadPreview.js';
 import { createCatpartConverter } from './cad/catpartConverter.js';
-import { boundCadArchive } from './localTasks.js';
+import { boundCadArchive, requireTaskOperation, taskRequest } from './localTasks.js';
 import { createLocalCadAnalysis, createCadAssetVerifier } from './cad/localCadAnalysis.js';
+import { createLocalWorkpieceGeometry } from './cad/localWorkpieceGeometry.js';
+import { createReleasePublisher, finishReleaseDelivery, publicDelivery } from './cad/processRelease.js';
 import { localIdentity } from './localAccounts.js';
 import { getPmiSymbolLibrary, savePmiSymbol } from './cad/pmiSymbolLibrary.js';
 import { createAgentGateway } from './agentGateway.js';
@@ -63,7 +65,7 @@ function json(res, status, value) {
   res.end(JSON.stringify(value));
 }
 
-export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysisOptions } = {}) {
+export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysisOptions, releaseOptions } = {}) {
   function configure(server, options) {
     const store = createLocalDataStore(dataDir ?? resolve(server.config.root, 'src/api/data'));
     const convertCatpart = createCatpartConverter(cadOptions ?? {});
@@ -73,6 +75,14 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
       pmiGateway: createPmiAgentGateway(options),
       pmiAgentGateway: cadAnalysisOptions?.pmiAgentDefinitionId ? createAgentGateway(options) : undefined });
     const verifyCadAssets = createCadAssetVerifier(directory);
+    const workpiece = createLocalWorkpieceGeometry({ analysisDirectory: directory, directory: resolve(directory, '../workpiece'),
+      python: cadAnalysisOptions?.python, verifyCadAssets });
+    const publisher = createReleasePublisher(releaseOptions, releaseOptions?.send);
+    const formalArtifacts = async (ownerId, run) => Promise.all(run.checkpoints.map(async checkpoint => {
+      const [step, drawing] = await Promise.all(['step', 'drawing'].map(type => workpiece.file(ownerId, checkpoint.geometry, type)));
+      return { operationId: checkpoint.operationId, checkpointId: checkpoint.id,
+        stepBase64: step.toString('base64'), drawingSvg: drawing.toString('utf8') };
+    }));
     const agents = createLocalAgentRoutes(store, { ...options, verifyCadAssets }, analysis);
     server.middlewares.use(async (req, res, next) => {
       const path = req.url ?? '';
@@ -91,6 +101,90 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
         const analysisPath = /^\/cad-analysis\/jobs(?:\/([^/]+)(?:\/(model|pmi-previews|start|retry|review|snapshot|save-result))?)?$/.exec(url.pathname);
         const intake = method === 'POST' && url.pathname === '/cad-analysis/intakes';
         const data = writable ? await readBody(req, url, method === 'POST' && (intake || (cadPath && !cadPath[2]) || (analysisPath && !analysisPath[1]))) : undefined;
+        const deliveryPath = method === 'POST' && publisher ? /^\/tasks\/([^/]+)\/deliveries$/.exec(url.pathname) : null;
+        if (deliveryPath) {
+          const taskId = decodeURIComponent(deliveryPath[1]);
+          const delivery = await store.transaction(db => {
+            const user = localIdentity(db, req.headers['x-demo-role']);
+            const task = taskRequest(db, ['tasks', taskId], 'GET', undefined, user);
+            if (task.taskMode !== 'CAD') return null;
+            const result = taskRequest(db, ['tasks', taskId, 'deliveries'], 'POST', data, user,
+              undefined, undefined, undefined, undefined, publisher.policy, true);
+            return { ...result, archive: boundCadArchive(db, task) };
+          }, true);
+          if (delivery) {
+            if (!delivery.run) { json(res, 200, publicDelivery(delivery.attempt)); return; }
+            const { attempt, run, archive } = delivery;
+            let outcome;
+            try {
+              await verifyCadAssets(archive);
+              const artifacts = await formalArtifacts(archive.ownerId, run);
+              const receipt = await publisher.send({ snapshot: run.snapshot, route: run.route, report: run.report,
+                checkpoints: run.checkpoints, artifacts }, attempt.idempotencyKey);
+              outcome = { receipt };
+            } catch (failure) {
+              outcome = { error: failure instanceof LocalApiError ? failure.message : '正式下发目标未返回有效回执，可以使用原请求重试。' };
+            }
+            const result = await store.transaction(db => {
+              const details = db['task-details'].find(row => row.taskId === taskId);
+              return publicDelivery(finishReleaseDelivery(details, attempt.snapshotId, attempt.lease, outcome));
+            }, true);
+            json(res, 200, result);
+            return;
+          }
+        }
+        const workpiecePath = /^\/tasks\/([^/]+)\/inference\/(?:geometry|assets\/([a-f0-9-]{36})\/(before|after|removed|drawing|step))$/.exec(url.pathname);
+        if (workpiecePath) {
+          const [, rawTask, artifactId, type] = workpiecePath;
+          const taskId = decodeURIComponent(rawTask);
+          if (artifactId ? method !== 'GET' : method !== 'POST') throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '工序产物接口不支持此请求方法。');
+          const prepared = await store.transaction(db => {
+            const user = localIdentity(db, req.headers['x-demo-role']);
+            const { run, revision } = taskRequest(db, ['tasks', taskId, 'inference'], 'GET', undefined, user);
+            const task = db.tasks.find(row => row.id === taskId);
+            const details = db['task-details'].find(row => row.taskId === taskId);
+            if (artifactId) {
+              const history = [details?.inference, ...(details?.inferenceHistory ?? [])].filter(Boolean);
+              const artifact = history.flatMap(entry => [...entry.checkpoints, ...entry.checkpointHistory])
+                .find(checkpoint => checkpoint.geometry.id === artifactId)?.geometry;
+              return { task, artifact };
+            }
+            requireTaskOperation(user, task);
+            if (user.person.id !== task.ownerId) throw new LocalApiError(403, 'FORBIDDEN', '只有任务创建人可以计算工序产物。');
+            const checkpoint = run?.checkpoints.at(-1);
+            if (data.expectedRevision !== revision || !checkpoint || run.route.id !== data.routeRevisionId
+              || checkpoint.id !== data.checkpointId || checkpoint.geometry.status !== 'PENDING') {
+              throw new LocalApiError(409, 'STALE_GEOMETRY', '当前待计算的工序版本已变化。');
+            }
+            return { user, run, checkpoint, entry: boundCadArchive(db, task) };
+          });
+          if (artifactId) {
+            const bytes = await workpiece.file(prepared.task.ownerId, prepared.artifact, type);
+            if (type === 'drawing') json(res, 200, { svg: bytes.toString('utf8') });
+            else {
+              res.setHeader('Cache-Control', 'private, no-store');
+              res.setHeader('Content-Type', type === 'step' ? 'application/step' : 'model/gltf-binary');
+              if (type === 'step') res.setHeader('Content-Disposition', 'attachment; filename="workpiece.step"');
+              res.end(bytes);
+            }
+            return;
+          }
+          let artifact;
+          try { artifact = await workpiece.generate(prepared.entry, prepared.run, prepared.checkpoint); }
+          catch (failure) {
+            if (!(failure instanceof LocalApiError)) throw failure;
+            artifact = { status: 'PENDING', lastError: { code: failure.code, message: failure.message } };
+          }
+          try {
+            const result = await store.transaction(db => taskRequest(db, ['tasks', taskId, 'inference', 'attach-geometry'],
+              'POST', data, prepared.user, undefined, undefined, undefined, artifact), true);
+            json(res, 200, result);
+          } catch (failure) {
+            if (artifact.id) await workpiece.discard(prepared.entry.ownerId, artifact);
+            throw failure;
+          }
+          return;
+        }
         if (intake || method === 'GET' && url.pathname === '/cad-results') {
           const payload = await analysis({ action: intake ? 'intake' : 'archive-list', role: req.headers['x-demo-role'], method, data,
             includeVersions: url.searchParams.get('versions') === 'all' });
@@ -137,14 +231,20 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
           try {
             const result = demoRequest(db, url, {
               method, role: req.headers['x-demo-role'], data, idempotencyKey: req.headers['idempotency-key'],
-              agentConnection: agents.connection,
+              agentConnection: agents.connection, releasePolicy: publisher?.policy,
             });
             const segments = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
             if (method === 'POST' && segments[0] === 'cad-results' && segments[2] === 'publish') {
               await verifyCadAssets(db['cad-results'].find(row => row.id === result.analysisResultId));
-            } else if (segments[0] === 'tasks' && (segments[2] === 'planning-input' || method === 'POST' && segments[2] === 'nodes')) {
+            } else if (segments[0] === 'tasks' && (segments[2] === 'planning-input' || method === 'POST' && ['nodes', 'inference'].includes(segments[2]))) {
               const task = db.tasks.find(row => row.id === segments[1]);
-              if (task?.analysisResultId) await verifyCadAssets(boundCadArchive(db, task));
+              if (task?.analysisResultId) {
+                const archive = boundCadArchive(db, task);
+                await verifyCadAssets(archive);
+                if (segments[3] === 'finalize' && result.snapshot?.purpose === 'FORMAL') {
+                  await formalArtifacts(archive.ownerId, result);
+                }
+              }
             }
             return result;
           } catch (error) {

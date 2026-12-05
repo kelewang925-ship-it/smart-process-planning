@@ -10,41 +10,5 @@
     "updatedAt": "11-30 10:20",
     "maintainer": "陈工",
     "description": "非回转体活塞杆从特征分析到最终确认的标准流程"
-  },
-  {
-    "id": "WF-02",
-    "name": "活塞杆返修工艺",
-    "code": "PISTON-REWORK",
-    "partType": "非回转体活塞杆",
-    "publishedVersion": "V1.0",
-    "draftVersion": null,
-    "nodeCount": 5,
-    "updatedAt": "11-12 14:05",
-    "maintainer": "陈工",
-    "description": "返修件的复检与局部工序重编"
-  },
-  {
-    "id": "WF-03",
-    "name": "支座类标准工艺",
-    "code": "SUPPORT-STD",
-    "partType": "连接支座",
-    "publishedVersion": "V2.0",
-    "draftVersion": "V2.1",
-    "nodeCount": 7,
-    "updatedAt": "11-25 11:32",
-    "maintainer": "王工",
-    "description": "支座类零件的铣削与孔系加工"
-  },
-  {
-    "id": "WF-04",
-    "name": "试验件试制工艺",
-    "code": "TRIAL",
-    "partType": "定位轴",
-    "publishedVersion": null,
-    "draftVersion": "V0.1",
-    "nodeCount": 4,
-    "updatedAt": "11-29 16:48",
-    "maintainer": "林工",
-    "description": "试制阶段的最小流程，未发布"
   }
 ]

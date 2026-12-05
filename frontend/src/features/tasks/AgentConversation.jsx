@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Empty, Radio, Space, Tag } from 'antd';
 import { endpoints } from '../../api/endpoints';
+import { issueText } from '../../api/issueText';
 import { readSseJson } from '../../api/sse';
 import { AgentProcess, appendAgentActivity } from '../shared/AgentProcess';
 import { AgentResponse } from '../shared/AgentResponse';
@@ -8,7 +9,7 @@ import { ChatInput, LatestReplyButton } from '../shared/ChatControls';
 import { useConversationScroll } from '../shared/useConversationScroll';
 import { PageCard, Resource, useResource } from '../shared/business';
 
-function Conversation({ taskId, scope, nodeKey, nodeLabel, api, readOnly, quickPrompts, children }) {
+function Conversation({ taskId, scope, nodeKey, nodeLabel, api, readOnly, quickPrompts, children, sidebar }) {
   const history = useResource(endpoints.agentConversation(taskId, scope, nodeKey), api);
   const [message, setMessage] = useState('');
   const [recent, setRecent] = useState([]);
@@ -74,14 +75,14 @@ function Conversation({ taskId, scope, nodeKey, nodeLabel, api, readOnly, quickP
         } else if (result.type === 'final') {
           setReply(result.text);
         } else if (result.type === 'error') {
-          setError(result.message);
+          setError(issueText(result, '工艺助手未能完成回复，请重试。'));
         } else if (result.type === 'done') {
           completed = true;
         }
       }
       if (!completed && !controller.signal.aborted) setError('对话连接中断，请重新打开会话查看已保存的消息。');
     } catch (failure) {
-      if (!controller.signal.aborted) setError(failure.message);
+      if (!controller.signal.aborted) setError(issueText(failure, '工艺助手未能完成回复，请重试。'));
     } finally {
       if (request.current === controller) {
         if (controller.signal.aborted) setError('已停止生成。');
@@ -94,10 +95,12 @@ function Conversation({ taskId, scope, nodeKey, nodeLabel, api, readOnly, quickP
   }
 
   const data = history.data;
-  return <div className={children ? 'workbench-chat-body' : undefined}>
+  // Sidebar mode renders the same framed scroller as the embedded stream, without node content.
+  const framed = Boolean(children) || sidebar;
+  return <div className={framed ? 'workbench-chat-body' : undefined}>
     <div className="chat-scroll-frame">
-    <div className={children ? 'workbench-stream' : undefined} ref={children ? stream : undefined}
-      onScroll={children ? viewport.onScroll : undefined}>
+    <div className={framed ? 'workbench-stream' : undefined} ref={framed ? stream : undefined}
+      onScroll={framed ? viewport.onScroll : undefined}>
       {children}
       <Resource resource={history}>{data => {
     const messages = [...new Map([...(data.messages ?? []), ...recent].map(item => [item.id, item])).values()];
@@ -119,7 +122,7 @@ function Conversation({ taskId, scope, nodeKey, nodeLabel, api, readOnly, quickP
         <AgentProcess activity={activity} waiting={sending && !reply} />
         {reply && <article className="agent-message agent-message-assistant"><strong>智能体</strong><AgentResponse text={reply} /></article>}
       </div>
-      {error && <Alert type="error" showIcon message={error}
+      {error && <Alert type="error" showIcon message="工艺推理对话提示" description={error}
         action={failedMessage && !readOnly && <Button size="small" onClick={() => send(failedMessage)}>重试</Button>} />}
     </Space>;
   }}</Resource>
@@ -140,17 +143,20 @@ function Conversation({ taskId, scope, nodeKey, nodeLabel, api, readOnly, quickP
   </div>;
 }
 
-export default function AgentConversation({ taskId, nodeKey, nodeLabel, api, readOnly = false, actions, subtitle, quickPrompts, children }) {
+export default function AgentConversation({ taskId, nodeKey, nodeLabel, api, readOnly = false, actions, subtitle,
+  quickPrompts, children, variant }) {
   const [scope, setScope] = useState(nodeKey ? 'node' : 'task');
   const selected = scope === 'node' && nodeKey ? 'node' : 'task';
+  const sidebar = variant === 'sidebar' && !children;
   const title = children ? <div className="workbench-stream-heading"><strong>当前推理展示</strong>
-    {subtitle && <small className="muted">{subtitle}</small>}</div> : '节点会话历史';
-  return <PageCard title={title} actions={!readOnly && <>{actions}<Radio.Group aria-label="对话范围"
-    value={selected} onChange={event => setScope(event.target.value)}
-    size="small" optionType="button" options={[
-      { label: '整个任务', value: 'task' }, { label: '当前节点', value: 'node', disabled: !nodeKey },
-    ]} /></>}>
-    <Conversation taskId={taskId} scope={selected}
+    {subtitle && <small className="muted">{subtitle}</small>}</div> : sidebar ? '工艺推理对话' : '节点会话历史';
+  return <PageCard title={title}
+    actions={!readOnly && <>{!sidebar && actions}<Radio.Group aria-label="对话范围"
+      value={selected} onChange={event => setScope(event.target.value)}
+      size="small" optionType="button" options={[
+        { label: '整个任务', value: 'task' }, { label: '当前节点', value: 'node', disabled: !nodeKey },
+      ]} /></>}>
+    <Conversation taskId={taskId} scope={selected} sidebar={sidebar}
       nodeKey={selected === 'node' ? nodeKey : undefined} api={api} readOnly={readOnly} nodeLabel={nodeLabel} quickPrompts={quickPrompts}>
       {children}
     </Conversation>

@@ -9,7 +9,7 @@ import { createLocalAgentRoutes } from '../localAgentRoutes.js';
 const planner = { person: { id: 'U1', name: '工艺员' }, allowedActions: ['task.read', 'task.create', 'task.operate'] };
 const job = { jobId: 'job-1', fileName: 'A092.stp', inputKind: 'STEP' };
 const feature = { id: 'M-1', name: '环槽', type: 'groove', scope: 'part', status: 'confirmed', faceIds: ['F1'] };
-const result = { features: [feature], geometry: [{ id: 'F1' }], pmi: { annotations: [] } };
+const result = { features: [feature], geometry: [{ id: 'F1', areaMm2: 100 }], pmi: { annotations: [] } };
 
 function database() {
   return { tasks: [], 'task-details': [], 'parameter-suggestions': [], features: [{ id: 'demo' }], 'route-operations': [{ code: 'DEMO' }],
@@ -18,6 +18,45 @@ function database() {
 }
 
 const upgrade = (db, id) => cadResultsRequest(db, planner, 'POST', id, 'upgrade');
+
+test('lets the archive owner publish and operate its CAD task with scoped permission only', () => {
+  const db = database();
+  const owner = { ...planner, allowedActions: ['task.read', 'task.cad.save', 'task.cad.publish'] };
+  const archive = saveCadResult(db, owner, job, result, { revision: 0, features: [feature], ignored: [] });
+  const form = { partTypeId: 'PT', sceneId: 'SC', workflowVersionId: 'V' };
+  const publish = account => cadResultsRequest(db, account, 'POST', archive.id, 'publish', form);
+  expect(() => publish({ ...owner, person: { id: 'different-owner' } })).toThrow();
+  const published = publish(owner);
+  expect(publish(owner)).toEqual(published);
+  expect(taskRequest(db, ['tasks'], 'GET', undefined, owner)).toMatchObject([
+    { id: published.taskId, analysisResultId: archive.id, taskMode: 'CAD' },
+  ]);
+  expect(taskRequest(db, ['tasks', published.taskId, 'planning-input'], 'POST', {
+    expectedRevision: 1, conditions: { material: '45', materialEvidence: '试验材料证明' },
+  }, owner).material.grade).toBe('45');
+  expect(() => taskRequest(db, ['tasks'], 'POST', { taskMode: 'DEMO' }, owner)).toThrow('没有该操作的权限');
+});
+
+test('freezes selected material and matching stock records for a CAD task', () => {
+  const db = database();
+  db.materials = [{ id: 'MAT-40CR', grade: '40Cr', standard: '内部材料规范', status: '启用' }];
+  db.blanks = [
+    { id: 'BL-SHAFT', type: '棒料', grade: '40Cr', spec: 'φ85 × 650', status: '启用' },
+    { id: 'BL-OTHER', type: '棒料', grade: '45', spec: 'φ85 × 650', status: '启用' },
+  ];
+  const archive = saveCadResult(db, planner, job, result, { revision: 0, features: [feature] });
+  const { taskId } = cadResultsRequest(db, planner, 'POST', archive.id, 'publish', { partTypeId: 'PT', sceneId: 'SC', workflowVersionId: 'V' });
+  const options = taskRequest(db, ['tasks', taskId, 'planning-catalog'], 'GET', undefined, planner);
+  expect(options.materials[0]).toMatchObject({ id: 'MAT-40CR', grade: '40Cr' });
+  expect(options.blanks[0]).toMatchObject({ id: 'BL-SHAFT', dimensionsMm: [85, 650] });
+  const freeze = conditions => taskRequest(db, ['tasks', taskId, 'planning-input'], 'POST', { expectedRevision: 1, conditions }, planner);
+  expect(() => freeze({ materialId: 'MAT-40CR', blankId: 'BL-OTHER' })).toThrow('牌号');
+  const input = freeze({ materialId: 'MAT-40CR', blankId: 'BL-SHAFT' });
+  expect(input.material).toMatchObject({ grade: '40Cr', masterRecord: { id: 'MAT-40CR', standard: '内部材料规范' } });
+  expect(input.blank).toMatchObject({ type: '棒料', dimensionsMm: [85, 650], masterRecord: { id: 'BL-SHAFT', spec: 'φ85 × 650' } });
+  db.blanks[0].spec = 'φ90 × 700';
+  expect(taskRequest(db, ['tasks', taskId, 'planning-input', input.inputId], 'GET', undefined, planner).blank).toEqual(input.blank);
+});
 
 test('saves a frozen version and publishes it to a single task using real CAD features', () => {
   const db = database();
@@ -95,15 +134,67 @@ test('groups jobs by part number, preserves published versions, and leaves unrel
   expect(cadResultsRequest(db, planner, 'GET', first.id, 'versions').map(row => row.id)).toEqual([second.id, first.id]);
 });
 
-test('blocks saving unreviewed machining features and publishing unresolved mandatory requirements', () => {
+test('requires half of mandatory requirements and 70% area coverage for forced publication', () => {
   const db = database();
   expect(() => saveCadResult(db, planner, job, result, { revision: 0, features: [{ ...feature, status: 'pending' }] })).toThrow();
-  const review = reviewManufacturingRequirement(result, { revision: 0, features: [feature] }, planner, {
-    requirementId: 'feature:M-1:roughness', status: 'pending', required: true,
+  const save = (id, covered, completed, allReviewed = false) => {
+    const archivedJob = { ...job, jobId: id };
+    const source = { ...result, geometry: [{ id: 'F1', areaMm2: covered }, { id: 'F2', areaMm2: 100 - covered }] };
+    const roughness = reviewManufacturingRequirement(source, { revision: 0, features: [feature] }, planner, {
+      requirementId: 'feature:M-1:roughness', status: completed ? 'confirmed' : 'pending', required: true,
+      value: 'Ra 1.6 μm', reason: '工艺员已核对',
+    }, undefined, id);
+    const review = reviewManufacturingRequirement(source, roughness, planner, {
+      requirementId: 'feature:M-1:tolerance', status: allReviewed ? 'not_applicable' : 'pending',
+      required: true, reason: '原图未要求额外形位公差',
+    }, undefined, id);
+    return saveCadResult(db, planner, archivedJob, source, review);
+  };
+  const form = { partTypeId: 'PT', sceneId: 'SC', workflowVersionId: 'V' };
+  const publish = (archive, data = form) => cadResultsRequest(db, planner, 'POST', archive.id, 'publish', data);
+  const below = save('below-review', 100, false);
+  expect(() => publish(below, { ...form, forcePublish: true })).toThrow(expect.objectContaining({ code: 'CAD_PUBLISH_REVIEW_TOO_LOW' }));
+  const belowArea = save('below-area', 69.99, true);
+  expect(() => publish(belowArea, { ...form, forcePublish: true })).toThrow(expect.objectContaining({ code: 'CAD_PUBLISH_COVERAGE_TOO_LOW' }));
+  expect(db.tasks).toHaveLength(0);
+  expect(db.files).toBeUndefined();
+  for (const covered of [70, 96.8, 100]) {
+    const saved = save(`area-${covered}`, covered, true);
+    expect(saved.publicationMetrics.requirements).toEqual({ completed: 1, total: 2 });
+    expect(() => publish(saved)).toThrow(expect.objectContaining({ code: 'CAD_FORCE_PUBLISH_REQUIRED' }));
+    const published = publish(saved, { ...form, forcePublish: true });
+    expect(publish(saved)).toEqual(published);
+    const archive = cadResultsRequest(db, planner, 'GET', saved.id);
+    expect(archive.publication).toMatchObject({ mode: 'forced', areaCoverage: covered / 100, requirements: { completed: 1, total: 2 } });
+    expect(archive.payload.manufacturingModel.validation.blockingIssues.map(issue => issue.code)).toContain('REQUIREMENT_PENDING');
+    if (covered === 96.8) {
+      const input = taskRequest(db, ['tasks', published.taskId, 'planning-input'], 'POST', {
+        expectedRevision: 1, conditions: { material: '45', materialEvidence: '试验材料证明' },
+      }, planner);
+      expect(input.validation.finalBlockingIssues).toContain('REQUIREMENT_PENDING');
+    }
+  }
+  const complete = save('complete', 96.8, true, true);
+  expect(publish(complete)).toHaveProperty('taskId');
+  expect(cadResultsRequest(db, planner, 'GET', complete.id).publication).toMatchObject({
+    mode: 'normal', areaCoverage: 0.968, requirements: { completed: 2, total: 2 },
+  });
+  expect(db.tasks).toHaveLength(4);
+});
+
+test('refuses even forced publication when area coverage cannot be established', () => {
+  const db = database();
+  const source = { ...result, geometry: [...result.geometry, { id: 'F2' }] };
+  const roughness = reviewManufacturingRequirement(source, { revision: 0, features: [feature] }, planner, {
+    requirementId: 'feature:M-1:roughness', status: 'confirmed', required: true, value: 'Ra 1.6 μm', reason: '已核对',
   }, undefined, job.jobId);
-  const saved = saveCadResult(db, planner, job, result, review);
-  expect(saved.blockingRequirements).toBe(1);
-  expect(() => cadResultsRequest(db, planner, 'POST', saved.id, 'publish', {})).toThrow('必核');
+  const review = reviewManufacturingRequirement(source, roughness, planner, {
+    requirementId: 'feature:M-1:tolerance', status: 'pending', required: true,
+  }, undefined, job.jobId);
+  const saved = saveCadResult(db, planner, job, source, review);
+  expect(() => cadResultsRequest(db, planner, 'POST', saved.id, 'publish', {
+    partTypeId: 'PT', sceneId: 'SC', workflowVersionId: 'V', forcePublish: true,
+  })).toThrow(expect.objectContaining({ code: 'CAD_PUBLISH_COVERAGE_UNKNOWN' }));
   expect(db.tasks).toHaveLength(0);
 });
 

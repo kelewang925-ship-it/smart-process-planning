@@ -89,6 +89,9 @@ class PmiFrameTest(unittest.TestCase):
 
     def test_small_decimal_and_common_datum_keep_their_evidence(self):
         self.assertEqual(parse_cell('0,05', 'value'), {'value': 0.05})
+        self.assertEqual(parse_cell('0，03', 'value'), {'value': 0.03})
+        self.assertEqual(parse_cell('０．０３', 'value'), {'value': 0.03})
+        self.assertIsNone(parse_cell('⓪，03', 'value'))
         self.assertEqual(parse_cell('0', 'value'), {'value': 0.0})
         self.assertIsNone(parse_cell('1O.05', 'value'))
         self.assertEqual(parse_cell('A-B', 'datum'), {'label': 'A-B', 'members': ['A', 'B']})

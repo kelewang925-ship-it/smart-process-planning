@@ -1,8 +1,10 @@
 import { PlusOutlined } from '@ant-design/icons';
 import { localDataMode } from '../../api/business';
 import { endpoints } from '../../api/endpoints';
+import { cadPublicationDecision, publicationPercent } from '../../api/cad/cadPublication';
+import { CAD_RESULT_PUBLISH } from '../../api/permissions';
 import { useState } from 'react';
-import { Button, Card, Form, Input, Select, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Form, Input, Select, Space, Tag, Typography } from 'antd';
 import Modal from '../shared/ViewportModal';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { DataTable, fields, listOf, Resource, selectOptions, StateTag, stateLabel, useBusiness, useCommand, useResource } from '../shared/business';
@@ -12,21 +14,24 @@ export function CreateTask({ close, reference, sizeBands, analysisResult }) {
   const navigate = useNavigate();
   const [form] = Form.useForm();
   const [file, setFile] = useState(null);
+  const publication = analysisResult?.publicationMetrics;
+  const publishMode = analysisResult ? cadPublicationDecision(publication).mode : null;
+  const forcePublish = publishMode === 'forced';
   const partTypeId = Form.useWatch('partTypeId', form);
   const types = useResource(endpoints.partTypes, api);
   const scenes = useResource(endpoints.scenes, api);
   const workflows = useResource(partTypeId ? endpoints.availableWorkflows(partTypeId) : null, api);
-  const { run, busy } = useCommand();
+  const { run, busy, error } = useCommand({ inlineErrors: true });
   const versionOptions = listOf(workflows).flatMap(item => (item.versions ?? item.publishedVersions ?? []).map(version => ({
     label: `${item.name} · ${version.version}`, value: version.id,
   })));
 
   function save(values) {
-    if (!file && !analysisResult) return;
+    if ((!file && !analysisResult) || publishMode === 'blocked') return;
     run(async () => {
       let task;
       if (analysisResult) {
-        task = await api(endpoints.publishCadResult(analysisResult.id), { data: values });
+        task = await api(endpoints.publishCadResult(analysisResult.id), { data: { ...values, ...(forcePublish && { forcePublish: true }) } });
       } else {
         const body = new window.FormData();
         body.append('file', file);
@@ -42,6 +47,9 @@ export function CreateTask({ close, reference, sizeBands, analysisResult }) {
     code: analysisResult.partNumber ?? analysisResult.fileName.replace(/\.[^.]+$/, '').slice(0, 80),
   } : undefined}>
     {analysisResult && <p>{analysisResult.fileName} · V{analysisResult.version} · {analysisResult.confirmedFeatures} 项已确认加工特征</p>}
+    {error && <Alert type="error" showIcon message="创建任务未完成" description={error} />}
+    {forcePublish && <Alert showIcon type="warning" message="仍有必核制造要求待处理"
+      description={`已完成 ${publication.requirements.completed}/${publication.requirements.total} 项必核制造要求，面积加权覆盖率为 ${publicationPercent(publication.areaCoverage, 0.7)}。创建任务后，未完成项仍需在正式工艺下发前核对。`} />}
     {reference && <p>参考实例 {reference.id} · {reference.part} · {reference.route?.map(step => step.name).join(' → ')}</p>}
     <Form.Item name="code" label="零件编号" rules={[{ required: true, whitespace: true }]}><Input maxLength={80} /></Form.Item>
     <Form.Item name="partTypeId" label="零件类型" rules={[{ required: true }]}>
@@ -62,8 +70,8 @@ export function CreateTask({ close, reference, sizeBands, analysisResult }) {
     {!analysisResult && <Form.Item label="解析文件" required>
       <Input type="file" aria-label="解析文件" accept=".json,application/json" onChange={event => setFile(event.target.files[0] ?? null)} />
     </Form.Item>}
-    <Button type="primary" htmlType="submit" disabled={!file && !analysisResult} loading={busy}>
-      {analysisResult ? '发布并创建任务' : '创建任务'}</Button>
+    <Button type="primary" danger={forcePublish} htmlType="submit" disabled={(!file && !analysisResult) || publishMode === 'blocked'} loading={busy}>
+      {forcePublish ? '强制发布并创建任务' : analysisResult ? '发布并创建任务' : '创建任务'}</Button>
   </Form>;
 }
 
@@ -72,7 +80,7 @@ const TASK_METRICS = [
   { label: '全部任务', value: '', color: 'neutral' },
   { label: '待我处理', value: 'todo', color: 'orange', states: ['WAITING_INPUT', 'WAITING_ROUTE_REVIEW', 'WAITING_FINAL_CONFIRMATION'] },
   { label: '编制中', value: 'doing', color: 'blue', states: ['RUNNING', 'QUEUED'] },
-  { label: '已完成', value: 'COMPLETED', color: 'green', states: ['COMPLETED'] },
+  { label: '已完成', value: 'COMPLETED', color: 'green', states: ['COMPLETED', 'TRIAL_CONFIRMED'] },
 ];
 
 const taskId = row => row.id ?? row.taskId;
@@ -103,6 +111,7 @@ function exportTasks(rows) {
 
 export default function TaskList() {
   const { api, can } = useBusiness();
+  const navigate = useNavigate();
   const resource = useResource(endpoints.tasks, api);
   const scenes = useResource(endpoints.scenes, api);
   const [form] = Form.useForm();
@@ -155,7 +164,7 @@ export default function TaskList() {
       <Tag color="orange" className="task-status">{row.todoText || `${value} 项`}</Tag>
     </Link> : '—'], ['更新时间', 'updatedAt', value => <span className="task-cell-sub">{value ?? '—'}</span>]),
     { title: '操作', key: 'actions', width: 128, fixed: 'right', render: (_, row) => <Space>
-      <Link to={taskPath(row)}>{row.status === 'COMPLETED' ? '查看' : '打开'}</Link>
+      <Link to={taskPath(row)}>{['COMPLETED', 'TRIAL_CONFIRMED'].includes(row.status) ? '查看' : '打开'}</Link>
       {can('instance.read') && row.similarInstances > 0 && <Link to={'/instances?' + new URLSearchParams({
         part: row.part, scene: row.scene, exclude: taskId(row),
       })}>实例 {row.similarInstances}</Link>}
@@ -168,7 +177,9 @@ export default function TaskList() {
         <p>按任务编号、零件和装配场景查询。点击待办可进入对应任务节点。</p></div>
       <Space wrap>
         <Button disabled={!visible.length} onClick={() => exportTasks(visible)}>导出清单</Button>
-        {can('task.create') && <Button type="primary" icon={<PlusOutlined aria-hidden="true" />} onClick={() => setOpen(true)}>创建任务</Button>}
+        {localDataMode && (can(CAD_RESULT_PUBLISH) || can('task.create') && can('task.operate')) &&
+          <Button type="primary" onClick={() => navigate('/cad-results')}>从解析档案发布</Button>}
+        {can('task.create') && <Button type={localDataMode ? 'default' : 'primary'} icon={<PlusOutlined aria-hidden="true" />} onClick={() => setOpen(true)}>创建任务</Button>}
       </Space>
     </div>
     <Resource resource={resource}>{() => <>
@@ -182,7 +193,7 @@ export default function TaskList() {
       <Card className="task-results" styles={{ body: { padding: 0 } }}>
         <Form form={form} className="task-filters" layout="vertical" onFinish={setFilters}>
           <Form.Item label="任务搜索" name="search">
-            <Input placeholder="任务编号或零件编号，如 GY-2026-018" allowClear />
+            <Input placeholder="输入任务编号或零件编号" allowClear />
           </Form.Item>
           <Form.Item label="装配场景" name="scene">
             <Select aria-label="装配场景" placeholder="全部场景" allowClear options={selectOptions([...listOf(scenes).map(item => item.name), ...rows.map(row => row.scene)])} />

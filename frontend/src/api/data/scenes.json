@@ -6,8 +6,7 @@
     "status": "启用",
     "description": "配合精度与检验记录要求较高，需独立检验",
     "workflowIds": [
-      "WF-01",
-      "WF-02"
+      "WF-01"
     ],
     "validators": [
       {
@@ -47,8 +46,7 @@
     "status": "启用",
     "description": "通用机械装配，按企业级规则执行",
     "workflowIds": [
-      "WF-01",
-      "WF-02"
+      "WF-01"
     ],
     "validators": [
       {
@@ -87,9 +85,7 @@
     "name": "试验件试制",
     "status": "停用",
     "description": "试制阶段临时场景，规则不完整",
-    "workflowIds": [
-      "WF-04"
-    ],
+    "workflowIds": [],
     "validators": [
       {
         "key": "order",

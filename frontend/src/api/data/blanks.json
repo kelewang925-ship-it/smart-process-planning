@@ -29,14 +29,27 @@
     "id": "BL-40CR-003",
     "type": "棒料",
     "grade": "40Cr",
-    "spec": "φ42 × 110",
+    "spec": "φ80 × 650",
     "weight": 1.18,
     "radialAllowance": 2,
     "faceAllowance": 1.5,
     "supply": "外购",
     "supplier": "兴澄特钢",
-    "status": "停用",
-    "note": "旧规格，已由 BL-40CR-001 替代"
+    "status": "启用",
+    "note": "旧规格，已由 BL-40CR-001 替代",
+    "updatedAt": "2026-12-05T05:46:36.429Z",
+    "history": [
+      {
+        "at": "2026-12-05T05:34:48.457Z",
+        "by": "陈工",
+        "action": "启用"
+      },
+      {
+        "at": "2026-12-05T05:46:36.429Z",
+        "by": "陈工",
+        "action": "编辑"
+      }
+    ]
   },
   {
     "id": "BL-45-001",

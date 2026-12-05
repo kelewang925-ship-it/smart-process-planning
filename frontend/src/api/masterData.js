@@ -1,15 +1,20 @@
-const grades = ['40Cr', '45', '2A12', 'Q235B'];
 const operations = ['粗车', '精车', '钻孔', '铰孔', '铣削', '磨削', '滚齿', '检验', '钳工'];
+export const materialGradeKey = grade => typeof grade === 'string' ? grade.trim().toLowerCase() : '';
 
 export const masterTables = {
+  materials: { name: '材料库', prefix: 'MAT', fields: [
+    ['grade', '材料牌号'], ['standard', '材料标准', 'optional'], ['category', '材料类别', 'optional'],
+    ['supplyCondition', '供货状态', 'optional'], ['properties', '性能与适用说明', 'optional'],
+    ['source', '资料依据', 'optional'], ['note', '备注', 'optional'],
+  ] },
   blanks: { name: '毛坯库', prefix: 'BL', fields: [
-    ['type', '毛坯类型', ['棒料', '锻件', '铸件', '板材', '型材']], ['grade', '材料牌号', grades],
+    ['type', '毛坯类型', ['棒料', '锻件', '铸件', '板材', '型材']], ['grade', '材料牌号', 'material-grade'],
     ['spec', '规格'], ['weight', '单件重量 (kg)', 'number'], ['radialAllowance', '径向余量 (mm)', 'number'],
     ['faceAllowance', '端面余量 (mm)', 'number'], ['supply', '供应方式', ['外购', '自制', '客户提供']],
     ['supplier', '供应商', 'optional'], ['note', '备注', 'optional'],
   ] },
   'cutting-params': { name: '切削参数矩阵', prefix: 'CP', versioned: true, fields: [
-    ['grade', '材料牌号', grades], ['operation', '工序类型', operations], ['tool', '刀具材质', ['高速钢', '硬质合金', '涂层硬质合金', '陶瓷', 'CBN', '立方氮化硼', '金刚石', '高速钢麻花钻', '氧化铝砂轮', '刚玉砂轮']],
+    ['grade', '材料牌号', 'material-grade'], ['operation', '工序类型', operations], ['tool', '刀具材质', ['高速钢', '硬质合金', '涂层硬质合金', '陶瓷', 'CBN', '立方氮化硼', '金刚石', '高速钢麻花钻', '氧化铝砂轮', '刚玉砂轮']],
     ['hardness', '硬度范围'], ['vc', '切削速度 (m/min)', 'range'], ['feed', '每转进给 (mm/r)', 'range'],
     ['ap', '切削深度 (mm)', 'optional-range'], ['coolant', '冷却方式'], ['source', '数据来源'],
   ] },

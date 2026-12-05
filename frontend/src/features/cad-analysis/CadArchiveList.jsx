@@ -2,7 +2,9 @@ import { AppstoreOutlined, FileOutlined, PlusOutlined } from '@ant-design/icons'
 import { Button, Checkbox, Empty, Input, Pagination, Progress, Tag } from 'antd';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { publicationPercent, requirementCompletionText } from '../../api/cad/cadPublication';
 import CadArchiveIntake from './CadArchiveIntake';
+import { formatCadDimensions } from './formatCadDimensions';
 import './cad-archives.css';
 
 const ModelPreview = lazy(() => import('./CadArchivePreview'));
@@ -10,7 +12,6 @@ const pageSize = 6;
 const initialFilters = { query: '', status: '', format: '', sort: 'recent', latestOnly: true };
 const dateTime = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
 const percent = new Intl.NumberFormat('zh-CN', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const dimension = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
 const recent = (a, b) => (Date.parse(b.updatedAt ?? b.createdAt) || 0) - (Date.parse(a.updatedAt ?? a.createdAt) || 0);
 const comparators = {
   recent,
@@ -85,12 +86,11 @@ function ArchiveCard({ row, api, path, actions }) {
   const { preview, fileName, partNumber, confirmedFeatures, version, owner } = row;
   const savedTime = row.updatedAt ?? row.createdAt;
   const name = archiveName(row);
-  const size = preview?.sizeMm;
   const coverage = preview?.areaCoverage;
-  const coverageText = hasCoverage(coverage) ? percent.format(coverage) : '—';
+  const coverageText = publicationPercent(coverage, 0.7);
+  const requirements = row.publicationMetrics?.requirements;
   const taskHelp = row.analysisError ?? (row.status === 'ready_to_archive' ? archiveStatuses.ready_to_archive.hint : null);
-  const details = [fileName !== name && fileName, preview?.material,
-    Array.isArray(size) && size.length === 3 && size.every(Number.isFinite) && `${size.map(value => dimension.format(value)).join(' × ')} mm`].filter(Boolean);
+  const details = [fileName !== name && fileName, preview?.material, formatCadDimensions(preview?.sizeMm)].filter(Boolean);
   return <article className="cad-archive-card">
     <ArchivePreview row={row} api={api} />
     <div className="cad-archive-body">
@@ -109,9 +109,13 @@ function ArchiveCard({ row, api, path, actions }) {
           <div><span>面覆盖率（面积加权）</span><strong>{coverageText}</strong></div>
           {hasCoverage(coverage) && <Progress percent={coverage * 100} showInfo={false} size="small" aria-label="面覆盖率" />}
         </div>
+        {requirements && <div className="cad-archive-coverage">
+          <div><span>必核制造要求完成率</span>
+            <strong>{requirements.total ? `${requirementCompletionText(requirements)}（${requirements.completed}/${requirements.total}）` : '无必核项'}</strong></div>
+        </div>}
         {row.pendingRequirements > 0 && <div className="cad-archive-review">
           <span>{row.pendingRequirements} 项待核制造要求</span>
-          {row.blockingRequirements > 0 && <Tag color="warning">{row.blockingRequirements} 项发布前必核</Tag>}
+          {row.blockingRequirements > 0 && <Tag color="warning">{row.blockingRequirements} 项必核待处理</Tag>}
         </div>}
       </>}
     </div>

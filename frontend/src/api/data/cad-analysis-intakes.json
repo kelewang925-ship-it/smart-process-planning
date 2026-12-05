@@ -1,0 +1,56 @@
+[
+  {
+    "id": "8783aa54-13d5-4daf-803e-bdee54340ff8",
+    "jobId": "8783aa54-13d5-4daf-803e-bdee54340ff8",
+    "fileName": "57.stp",
+    "inputKind": "STEP",
+    "ownerId": "U-02",
+    "owner": "陈工",
+    "createdAt": "2026-12-04T07:57:28.365Z"
+  },
+  {
+    "id": "c49aa2c8-2d64-40af-b4fd-f18d3b80a5a2",
+    "jobId": "f0f4fbbb-e67b-46c0-8353-7a3e21823c65",
+    "fileName": "29.stp",
+    "inputKind": "STEP",
+    "ownerId": "U-02",
+    "owner": "陈工",
+    "createdAt": "2026-12-04T08:04:48.590Z"
+  },
+  {
+    "id": "c6ea7d26-a590-4e80-ae85-1c7c1af684a3",
+    "jobId": "c6ea7d26-a590-4e80-ae85-1c7c1af684a3",
+    "fileName": "775.stp",
+    "inputKind": "STEP",
+    "ownerId": "U-02",
+    "owner": "陈工",
+    "createdAt": "2026-12-04T08:45:59.377Z"
+  },
+  {
+    "id": "e8a46acc-6edd-4bee-80e3-314bd8708ba4",
+    "jobId": "e8a46acc-6edd-4bee-80e3-314bd8708ba4",
+    "fileName": "630.stp",
+    "inputKind": "STEP",
+    "ownerId": "U-02",
+    "owner": "陈工",
+    "createdAt": "2026-12-04T09:28:10.308Z"
+  },
+  {
+    "id": "c75b8087-f4b6-498a-a4ed-e53f668bf7f9",
+    "jobId": "c75b8087-f4b6-498a-a4ed-e53f668bf7f9",
+    "fileName": "850.stp",
+    "inputKind": "STEP",
+    "ownerId": "U-02",
+    "owner": "陈工",
+    "createdAt": "2026-12-04T09:36:26.315Z"
+  },
+  {
+    "id": "01e2a90a-fea7-40e1-84fd-d6cefb70f4d8",
+    "jobId": "01e2a90a-fea7-40e1-84fd-d6cefb70f4d8",
+    "fileName": "D002_1-3001B-HuoSaiGan.stp",
+    "inputKind": "STEP",
+    "ownerId": "U-02",
+    "owner": "陈工",
+    "createdAt": "2026-12-05T06:02:33.394Z"
+  }
+]

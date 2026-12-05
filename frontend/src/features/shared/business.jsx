@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, App, Button, Card, Space, Spin, Table, Tag } from 'antd';
 import { useOutletContext } from 'react-router-dom';
 import { businessRequest, itemsOf } from '../../api/business';
+import { issueText } from '../../api/issueText';
 
 const STATES = {
   QUEUED: ['排队中', 'default'], RUNNING: ['运行中', 'processing'],
   WAITING_INPUT: ['等待补录', 'warning'], WAITING_ROUTE_REVIEW: ['路线待复核', 'warning'],
   WAITING_FINAL_CONFIRMATION: ['待最终确认', 'processing'], FAILED: ['失败', 'error'],
-  COMPLETED: ['已完成', 'success'], PUBLISHED: ['已发布', 'success'], DRAFT: ['草稿', 'default'],
+  COMPLETED: ['已完成', 'success'], TRIAL_CONFIRMED: ['试验已确认', 'success'], PUBLISHED: ['已发布', 'success'], DRAFT: ['草稿', 'default'],
   SENT: ['已发送', 'success'], NOT_SENT: ['未发送', 'default'], SENDING: ['发送中', 'processing'],
   UNKNOWN: ['待核对', 'warning'], SUCCEEDED: ['成功', 'success'],
   PENDING: ['待审核', 'warning'], APPROVED: ['已通过', 'success'], REJECTED: ['已退回', 'error'],
@@ -56,7 +57,7 @@ export function useResource(path, api, { keepDataOnRefresh = false } = {}) {
 export function Resource({ resource, children }) {
   if (resource.loading) return <Card><Spin tip="正在加载"><div className="loading-space" /></Spin></Card>;
   if (resource.error) {
-    return <Alert showIcon type="error" message="业务数据加载失败" description={resource.error.message}
+    return <Alert showIcon type="error" message="业务数据加载失败" description={issueText(resource.error)}
       action={<Button onClick={resource.refresh}>重试</Button>} />;
   }
   return children(resource.data);
@@ -83,25 +84,30 @@ export function PageCard({ title, actions, children }) {
   return <Card title={title} extra={actions && <Space wrap>{actions}</Space>} className="business-card">{children}</Card>;
 }
 
-export function useCommand() {
+export function useCommand({ inlineErrors = false } = {}) {
   const { message } = App.useApp();
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
   const inFlight = useRef(false);
+  const clearError = () => setError(null);
   async function run(operation, success) {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
+    clearError();
     try {
       await operation();
       if (success) message.success(success);
-    } catch (error) {
-      message.error(error.message);
+    } catch (failure) {
+      const text = issueText(failure);
+      if (inlineErrors) setError(text);
+      else message.error(text);
     } finally {
       inFlight.current = false;
       setBusy(false);
     }
   }
-  return { run, busy };
+  return { run, busy, error, clearError };
 }
 
 export const segment = encodeURIComponent;

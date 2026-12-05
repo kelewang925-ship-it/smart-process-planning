@@ -99,7 +99,7 @@ export function RoundTransitionsTable({ rounds, features, onLocate, onFeature })
 }
 
 export function GenerationPlan({ candidates, skipped, diagnosticsRecorded, currentIds, definitions, recognitionState, fileName, faceCount, geometryCount, busy,
-  canReparse, onClose, onApply, onReparse }) {
+  canReparse, onClose, onApply, onReparse, errorNotice }) {
   const [ids, setIds] = useState(currentIds);
   const hasCandidates = candidates.length > 0;
   const missing = skipped.filter(row => row.decision === 'missing_roles').length;
@@ -130,6 +130,7 @@ export function GenerationPlan({ candidates, skipped, diagnosticsRecorded, curre
       {hasCandidates && <Button type="primary" loading={busy} onClick={() => onApply(ids)}>应用生成范围 · {ids.length} 项</Button>}
     </Space>}>
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+      {errorNotice}
       <Space wrap><strong>{fileName}</strong><Tag>{faceCount} 个几何面</Tag></Space>
       {recognitionState === 'enabled' && <Alert type="info" showIcon message="核对匹配结果后选择纳入范围"
         description={featureDefinitions.filter(schema => definitions?.[schema.code]).map(schema => {
@@ -159,9 +160,10 @@ export function GenerationPlan({ candidates, skipped, diagnosticsRecorded, curre
   </Drawer>;
 }
 
-export function RoleBindingDialog({ feature, faces, busy, onClose, onSave }) {
+export function RoleBindingDialog({ feature, faces, busy, onClose, onSave, errorNotice }) {
   const [form] = Form.useForm();
   return <Modal open title="编辑角色绑定" onCancel={onClose} confirmLoading={busy} okText="保存绑定" cancelText="取消" onOk={() => form.submit()}>
+    {errorNotice}
     <p>必需角色需绑面，同一个面只能用于一个角色。修改绑定后，原测量值将清空，特征回到待确认。</p>
     <Form form={form} layout="vertical" initialValues={{ faceRoles: feature.faceRoles }} onFinish={onSave}>
       {featureSchema(feature)?.roles.map(({ key: role, kind, acceptedKinds = [kind], label, optional }) => <Form.Item key={role} name={['faceRoles', role]} label={label}

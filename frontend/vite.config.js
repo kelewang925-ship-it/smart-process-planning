@@ -26,13 +26,17 @@ export default defineConfig(({ mode }) => {
     catiaEnabled: process.platform === 'win32' && env.CAD_ANALYSIS_CATIA_ENABLED === 'true',
     executable: env.CAD_CATPART_CONVERTER,
   };
+  const releaseOptions = {
+    targetId: env.PROCESS_RELEASE_TARGET_ID, url: env.PROCESS_RELEASE_URL,
+    approvalKey: env.PROCESS_RELEASE_APPROVAL_KEY, token: env.PROCESS_RELEASE_TOKEN,
+  };
 
   return {
-    plugins: [react(), ...(localData ? [localDataPlugin({ agentOptions, cadOptions, cadAnalysisOptions })] : [])],
+    plugins: [react(), ...(localData ? [localDataPlugin({ agentOptions, cadOptions, cadAnalysisOptions, releaseOptions })] : [])],
     server: {
       host: '127.0.0.1',
       proxy,
-      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/src/api/data/**', '**/target/cad-preview/**', '**/target/cad-analysis/**'] },
+      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/src/api/data/**', '**/target/cad-preview/**', '**/target/cad-analysis/**', '**/target/workpiece/**'] },
     },
     preview: { host: '127.0.0.1', proxy },
     test: { environment: 'jsdom', include: ['src/**/*.test.js'] },

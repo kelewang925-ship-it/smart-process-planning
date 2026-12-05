@@ -42,24 +42,29 @@ function ImportRecords({ api, kind, onSave }) {
   </Space>;
 }
 
-function MasterTable({ kind, api, editable, resource }) {
+function MasterTable({ kind, api, editable, resource, materials }) {
   const config = masterTables[kind];
   const rows = listOf(resource);
   const [selectedId, setSelectedId] = useState(null);
   const [filters, setFilters] = useState({});
   const [dialog, setDialog] = useState(null);
-  const { run, busy } = useCommand();
+  const { run, busy, error, clearError } = useCommand({ inlineErrors: true });
   const updateFilter = (key, value) => setFilters(previous => ({ ...previous, [key]: value }));
   const displayRows = rows.map(row => ({ ...row, effectiveStatus: effectiveMasterStatus(row) }));
   const visible = displayRows.filter(row => Object.entries(filters).every(([key, value]) => !value ||
     (key === 'search' ? [row.id, ...config.fields.map(([field]) => row[field])].join(' ').toLowerCase().includes(value.trim().toLowerCase()) : row[key] === value)));
   const selected = visible.find(row => row.id === selectedId) ?? visible[0];
-  const close = () => setDialog(null);
+  const close = () => { clearError(); setDialog(null); };
   const refresh = () => { close(); resource.refresh(); };
+  const grades = listOf(materials).filter(row => row.status !== '停用').map(row => row.grade);
   const definition = [
     ...(dialog === 'edit' ? [] : [fieldDef('记录编号', 'id', { required: false })]),
     ...masterFields(config).map(([key, label, type]) => fieldDef(label, key, {
-      options: Array.isArray(type) ? type : undefined, required: !['optional', 'optional-range'].includes(type),
+      numericType: ['number', 'integer'].includes(type) ? type : undefined,
+      options: type === 'material-grade'
+        ? [...new Set([...grades, ...(dialog === 'edit' && selected?.grade ? [selected.grade] : [])])]
+        : Array.isArray(type) ? type : undefined,
+      required: !['optional', 'optional-range'].includes(type),
       placeholder: ['range', 'optional-range'].includes(type) ? '例如 120-160' : key.startsWith('effective') ? 'YYYY-MM-DD' : undefined,
     })),
   ];
@@ -106,6 +111,7 @@ function MasterTable({ kind, api, editable, resource }) {
     </section>
     <Modal footer={null} title={{ import: '批量导入', create: '新增记录', edit: config.versioned ? '建立新版本' : '编辑记录', status: `${statusAction}记录` }[dialog]}
       open={Boolean(dialog)} onCancel={close} width={660} destroyOnHidden>
+      {error && <Alert type="error" showIcon message="记录未保存" description={error} />}
       {dialog === 'import' && <ImportRecords api={api} kind={kind} onSave={refresh} />}
       {dialog === 'status' && <>
         <p>确认{statusAction}记录 {selected?.id}？</p>
@@ -130,12 +136,13 @@ function MasterTable({ kind, api, editable, resource }) {
 
 export default function MasterData() {
   const { api, can } = useBusiness();
-  const [kind, setKind] = useState('blanks');
+  const [kind, setKind] = useState('materials');
+  const materials = useResource(endpoints.masterData('materials'), api);
   const blanks = useResource(endpoints.masterData('blanks'), api);
   const cutting = useResource(endpoints.masterData('cutting-params'), api);
   const quotas = useResource(endpoints.masterData('time-quotas'), api);
   const capabilities = useResource(endpoints.masterData('feature-capabilities'), api);
-  const resources = { blanks, 'cutting-params': cutting, 'time-quotas': quotas, 'feature-capabilities': capabilities };
+  const resources = { materials, blanks, 'cutting-params': cutting, 'time-quotas': quotas, 'feature-capabilities': capabilities };
   return <div className="process-grid">
     <nav className="process-box process-nav" aria-label="基础数据目录">
       <h3>数据表</h3>
@@ -147,6 +154,6 @@ export default function MasterData() {
         </Button>;
       })}
     </nav>
-    <MasterTable key={kind} kind={kind} api={api} editable={can('master-data.write')} resource={resources[kind]} />
+    <MasterTable key={kind} kind={kind} api={api} editable={can('master-data.write')} resource={resources[kind]} materials={materials} />
   </div>;
 }

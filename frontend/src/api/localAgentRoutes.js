@@ -19,6 +19,7 @@ import { activeCadFeatures, isManufacturingFeature } from './cad/manufacturingFe
 import { getPlanningFacts, verifiedPlanningInput } from './cad/processPlanningInput.js';
 import { runAgentTools } from './localAgentToolRun.js';
 import { cadTools, catalogTools, intakeValidationTools } from './localAgentTools.js';
+import { CAD_RESULT_PUBLISH } from './permissions.js';
 
 const conversationRoute = /^\/tasks\/([^/]+)\/agent-conversation$/;
 const catalogAssistantRoute = /^\/catalog\/(knowledge|rules|resources)\/assistant$/;
@@ -93,7 +94,7 @@ function resolveContext(db, task, selector, user, fallbackDefinitionId) {
   const current = (db['agent-conversations'] ?? []).find(item =>
     Object.entries(key).every(([field, value]) => item[field] === value)
     && (!agent || item.agentConfigId === agent.id && item.definitionId === agent.definitionId && item.configVersion === (agent.version ?? null)));
-  const canSend = task.allowedActions.includes('task.operate') && user.person.name === task.owner;
+  const canSend = task.allowedActions.includes('task.operate') || Boolean(task.analysisResultId && task.allowedActions.includes(CAD_RESULT_PUBLISH));
   return { agent, key, current, canSend, node };
 }
 
@@ -107,6 +108,15 @@ function buildTaskPrompt(db, task, context, user, message, planning) {
   const published = task.analysisResultId && (db['cad-results'] ?? []).find(row => row.id === task.analysisResultId
     && row.taskId === task.id && row.status === 'published');
   if (published) {
+    const inference = db['task-details'].find(row => row.taskId === task.id)?.inference;
+    if (planning && inference?.inputSha256 === planning.sha256) facts.inference = {
+      purpose: inference.purpose, status: inference.status, route: inference.route,
+      latestOperation: inference.checkpoints.at(-1) ? {
+        operationId: inference.checkpoints.at(-1).operationId, decisions: inference.checkpoints.at(-1).decisions,
+        steps: inference.checkpoints.at(-1).steps, resourceRefs: inference.checkpoints.at(-1).resources.refs,
+      } : null,
+      report: inference.report,
+    };
     if (!planning) {
       facts.analysis = { id: published.id, version: published.version, ...releasedCadFacts(published.payload) };
       facts.material = db['task-details'].find(row => row.taskId === task.id)?.material ?? null;

@@ -1,6 +1,6 @@
 import { LocalApiError } from '../demoTransport.js';
 import { activeCadFeatures, isManufacturingFeature } from './manufacturingFeatures.js';
-import { decisionScope, manualKinds, manualRequirement, manufacturingRequirements, requirementTargetScope, sourceRequirementIsMandatory, stepPmiBatchPlan } from './cadRequirements.js';
+import { decisionScope, manualKinds, manualRequirement, manufacturingRequirements, pmiConfirmationCandidate, requirementTargetScope, sourceRequirementIsMandatory, stepPmiBatchPlan, stepPmiSuggestion } from './cadRequirements.js';
 import { assembleManufacturingModel } from './manufacturingModel.js';
 import { MANUFACTURING_KINDS, reviewedTextValue, validManufacturingValue } from './manufacturingValues.js';
 
@@ -39,9 +39,9 @@ export function reviewManufacturingRequirement(result, review, user, input, fold
 export function confirmAllStepPmi(result, review, user, folder, jobId) {
   const features = activeCadFeatures(result, review).filter(row => isManufacturingFeature(row) && row.status !== 'rejected');
   const { eligible, pendingCount } = stepPmiBatchPlan(manufacturingRequirements(result, review, folder, jobId));
-  const records = eligible.map(({ row, candidateId, value }) => requirementReviewRecord(result, features, row, user, {
+  const records = eligible.map(({ row, candidateId, value, reason }) => requirementReviewRecord(result, features, row, user, {
     requirementId: row.id, status: 'confirmed', candidateId, value, required: row.userRequired,
-    reason: '批量确认可采用的 STEP PMI 候选',
+    reason,
   }));
   return { review: applyRequirementReviews(review, records), confirmedCount: records.length, pendingCount };
 }
@@ -49,7 +49,11 @@ export function confirmAllStepPmi(result, review, user, folder, jobId) {
 function requirementReviewRecord(result, features, target, user, input) {
   const { requirementId, status } = input;
   const value = typeof input.value === 'string' ? input.value.trim().slice(0, 120) : '';
-  const reason = typeof input.reason === 'string' ? input.reason.trim().slice(0, 400) : '';
+  const candidate = target?.candidates.find(row => row.candidateId === input.candidateId && row.evidenceStatus !== 'source_mismatch');
+  const reading = target && pmiConfirmationCandidate(target, candidate);
+  const suggestion = reading?.structured === false && status === 'confirmed' ? stepPmiSuggestion(target) : null;
+  const originalOnly = Boolean(suggestion && suggestion.candidateId === candidate.candidateId && !suggestion.structured);
+  const reason = (typeof input.reason === 'string' ? input.reason.trim().slice(0, 400) : '') || reading?.reason || '';
   const invalid = message => new LocalApiError(422, 'CAD_INVALID_REQUIREMENT_REVIEW', message);
   if (!target || !['pending', 'confirmed', 'not_applicable'].includes(status)
     || (status === 'confirmed' && (!value || !reason)) || (status === 'not_applicable' && !reason)) {
@@ -60,23 +64,24 @@ function requirementReviewRecord(result, features, target, user, input) {
   if (target.systemRequired && ['technical_note', 'other'].includes(canonicalKind) && status === 'confirmed') {
     throw invalid('必核制造标注须保留结构化类型，或依据原图说明其不适用。');
   }
-  const candidate = target.candidates.find(row => row.candidateId === input.candidateId && row.evidenceStatus !== 'source_mismatch');
-  if (input.candidateId && (!candidate || candidate.kind !== canonicalKind || candidate.adoptable === false)) {
+  if (input.candidateId && (!candidate || candidate.kind !== canonicalKind || (candidate.adoptable === false && !originalOnly))) {
     throw invalid('该候选与当前要求不匹配，或仍有必须人工核对的字段。');
   }
-  if (candidate && !validManufacturingValue(canonicalKind, candidate.normalizedValue)) throw invalid('候选存在缺失字段，请核对原始证据后录入结构化值。');
+  const candidateValue = reading?.normalizedValue ?? candidate?.normalizedValue;
+  if (candidate && !originalOnly && !validManufacturingValue(canonicalKind, candidateValue)) throw invalid('候选存在缺失字段，请核对原始证据后录入结构化值。');
   if (candidate && input.normalizedValue != null) throw invalid('请选择采用候选或录入人工核对值。');
-  const candidateText = typeof candidate?.rawText === 'string' ? candidate.rawText.trim() : '';
+  const candidateText = reading?.value ?? candidate?.rawText?.trim();
   if (status === 'confirmed' && candidateText && candidateText !== value) {
     throw invalid('采用候选时须保留候选原文。修改数值请使用人工核对值。');
   }
   if (input.normalizedValue != null && JSON.stringify(input.normalizedValue).length > 12000) throw invalid('结构化制造要求超过长度限制。');
-  const structured = status === 'confirmed' ? input.normalizedValue ?? candidate?.normalizedValue ?? reviewedTextValue(canonicalKind, value) : null;
+  const structured = status === 'confirmed' && !originalOnly
+    ? input.normalizedValue ?? candidateValue ?? reviewedTextValue(canonicalKind, value) : null;
   if (structured != null && !validManufacturingValue(canonicalKind, structured)) throw invalid('结构化制造值、单位、范围或基准引用不合法。');
   const binding = input.target ? explicitTarget(input.target, features, result.geometry ?? []) : target.review?.target && !target.evidenceChanged ? target.review.target : null;
   if (input.target && !binding) throw invalid('制造要求的适用范围、加工特征或面号无效。');
   if (status === 'confirmed' && (target.systemRequired || sourceRequirementIsMandatory(target.source, canonicalKind) || input.required === true)) {
-    if (!structured) throw invalid('确认必核制造要求前须填写完整的结构化值和适用单位。');
+    if (!structured && !originalOnly) throw invalid('确认必核制造要求前须填写完整的结构化值和适用单位。');
     if (!binding && target.scopeType === 'unresolved') throw invalid('确认必核制造要求前须核对适用范围。');
   }
   if (candidate?.evidenceStatus === 'linked_to_job' && !binding && target.scopeType === 'unresolved') {
@@ -138,8 +143,12 @@ export function releasedCadFacts(snapshot) {
   ]));
   const pending = snapshot.requirements.filter(row => row.status === 'pending').map(({ id, name, required }) => ({ id, name, required }));
   const requirements = [];
-  for (const { id, kind, name, value, reason, source, faceIds, featureIds, status, required } of snapshot.requirements) {
+  for (const { id, kind, name, value, reason, source, faceIds, featureIds, status, required, normalizedValue, review } of snapshot.requirements) {
     if (status !== 'confirmed') continue;
+    if (source === 'STEP' && review?.candidateId && !normalizedValue) {
+      pending.push({ id, name, required });
+      continue;
+    }
     const targets = new Set(featureIds.flatMap(featureId => {
       if (releasedById.has(featureId)) return [featureId];
       return (derivedLinks.get(featureId) ?? []).filter(link =>

@@ -73,6 +73,7 @@ body { margin: 0; color: #17253a; background: #f3f6f9; font-family: system-ui, '
 }
 
 .business-card + .business-card { margin-top: 16px; }
+.agent-settings { flex: none; min-width: 0; }
 .business-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
 .business-filters { margin-bottom: 16px; }
 .business-filters .ant-select { min-width: 150px; }

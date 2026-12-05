@@ -1,12 +1,231 @@
-import { createElement } from 'react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { createElement, useState } from 'react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import StepPmiDetails from './StepPmiDetails';
+import { RequirementEditor } from './RequirementReview';
+import { reviewedTextValue } from '../../api/cad/manufacturingValues';
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+test('prompts for the conflict acknowledgement and clears a previous save error when editing a datum', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addListener() {}, removeListener() {} }));
+  const onSave = vi.fn();
+  const row = {
+    id: 'PMI:#11870', name: '简单基准.1', source: 'STEP', status: 'pending', pmiReviewAction: 'confirm',
+    scopeType: 'face', canonicalKind: 'datum', systemRequired: true, conflict: true, hadConflict: true,
+  };
+  function Editor() {
+    const [saveError, setSaveError] = useState('上次的保存错误');
+    return createElement(RequirementEditor, {
+      row, inline: true, hasOriginalGraphic: true, onSave, saveError, onClearSaveError: () => setSaveError(null),
+    });
+  }
+  render(createElement(Editor));
+  expect(screen.getByText('上次的保存错误')).toBeTruthy();
+  fireEvent.change(screen.getByRole('textbox', { name: '基准代号' }), { target: { value: 'A' } });
+  expect(screen.queryByText('上次的保存错误')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '确认并保存' }));
+  expect(await screen.findByText('请核对原图后勾选此项，再保存。')).toBeTruthy();
+  expect(onSave).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('checkbox', { name: '已核对并解决来源冲突' }));
+  fireEvent.click(screen.getByRole('button', { name: '确认并保存' }));
+  await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+    requirementId: row.id, value: '基准 A', resolveConflict: true,
+    normalizedValue: { label: 'A', datumType: 'feature', targets: [] },
+  })));
+});
+
+test('reads the bare datum label as a unitless datum feature', () => {
+  expect(reviewedTextValue('datum', ' A ')).toEqual({ label: 'A', datumType: 'feature', targets: [] });
+  expect(reviewedTextValue('datum', 'A 1')).toBeNull();
+  expect(reviewedTextValue('datum', 'A mm')).toBeNull();
+});
+
+test('fills manual STEP PMI review evidence by button or shortcut without saving', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addListener() {}, removeListener() {} }));
+  const onSave = vi.fn();
+  render(createElement(RequirementEditor, { inline: true, onSave, row: {
+    id: 'PMI:#9973', name: '尺寸.1', source: 'STEP', status: 'pending', pmiReviewAction: 'confirm',
+    scopeType: 'face', canonicalKind: 'dimensional_size', candidates: [],
+  } }));
+  const evidence = screen.getByRole('textbox', { name: '核对依据' });
+  const value = screen.getByRole('textbox', { name: '确认值或原文' });
+  const shortcut = screen.getByRole('button', { name: /按原图核对/ });
+  fireEvent.click(shortcut);
+  expect(evidence.value).toBe('人工核对 STEP 原始标注');
+  fireEvent.change(evidence, { target: { value: '图纸第 3 页' } });
+  fireEvent.keyDown(value, { key: 'Enter', altKey: true });
+  expect(evidence.value).toBe('图纸第 3 页');
+  fireEvent.change(evidence, { target: { value: '' } });
+  fireEvent.keyDown(value, { key: 'Enter', altKey: true });
+  expect(evidence.value).toBe('人工核对 STEP 原始标注');
+  expect(onSave).not.toHaveBeenCalled();
+});
+
+test('switches a manually entered metric thread from dimension to thread before saving', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addListener() {}, removeListener() {} }));
+  const onSave = vi.fn();
+  render(createElement(RequirementEditor, { inline: true, onSave, row: {
+    id: 'PMI:#9973', name: '尺寸.1', source: 'STEP', status: 'pending', pmiReviewAction: 'confirm',
+    scopeType: 'face', canonicalKind: 'dimensional_size', candidates: [],
+  } }));
+  const value = 'MJ40×2-4H5Hmm';
+  fireEvent.change(screen.getByRole('textbox', { name: '确认值或原文' }), { target: { value } });
+  fireEvent.click(screen.getByRole('button', { name: /按原图核对/ }));
+  fireEvent.click(screen.getByRole('button', { name: '确认并保存' }));
+  await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+    canonicalKind: 'thread', status: 'confirmed', value, reason: '人工核对 STEP 原始标注',
+  })));
+});
+
+test('accepts complete coaxiality text and explains incomplete tolerance text', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addListener() {}, removeListener() {} }));
+  const onSave = vi.fn();
+  render(createElement(RequirementEditor, { inline: true, onSave, row: {
+    id: 'PMI:#26250', name: '同心度.2', source: 'STEP', status: 'pending', pmiReviewAction: 'confirm',
+    scopeType: 'face', canonicalKind: 'geometric_tolerance', candidates: [],
+  } }));
+  fireEvent.mouseDown(screen.getByText('按字段填写', { exact: true }));
+  fireEvent.click(await screen.findByText('按原文填写', { exact: true }, { timeout: 6000 }));
+  const input = screen.getByRole('textbox', { name: '确认值或原文' });
+  const save = screen.getByRole('button', { name: '确认并保存' });
+  fireEvent.click(screen.getByRole('button', { name: /按原图核对/ }));
+  fireEvent.change(input, { target: { value: '同轴度 ⌀0.03 mm' } });
+  fireEvent.click(save);
+  expect(await screen.findByText(/请填写公差类型、数值和单位/, {}, { timeout: 6000 })).toBeTruthy();
+  expect(onSave).not.toHaveBeenCalled();
+  const value = '同轴度 ⌀0.03 mm，基准 A';
+  fireEvent.change(input, { target: { value } });
+  fireEvent.click(save);
+  await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+    status: 'confirmed', canonicalKind: 'geometric_tolerance', value,
+  })), { timeout: 6000 });
+}, 15000);
+
+test.each([
+  ['dimensional_size', 'φ55 f7', { nominalValue: 55, fitDesignation: 'f7', dimensionType: 'diameter' },
+    '识别来源：OCR · 尺寸单位默认 mm'],
+  ['surface_roughness', '0.2', { value: 0.2 }, '识别来源：OCR'],
+])('prefills partial %s OCR for direct confirmation', async (kind, rawText, normalizedValue, reason) => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addListener() {}, removeListener() {} }));
+  const onSave = vi.fn();
+  render(createElement(RequirementEditor, { inline: true, onSave, row: {
+    id: 'PMI:#1', name: '待核标注', source: 'STEP', status: 'pending', pmiReviewAction: 'confirm',
+    scopeType: 'face', canonicalKind: kind,
+    candidates: [{ candidateId: 'ocr', kind, rawText, normalizedValue, recognitionMethod: 'OCR', evidenceStatus: 'linked_to_job' }],
+  } }));
+  expect(screen.getByRole('textbox', { name: '确认值或原文' }).value).toBe(rawText);
+  expect(screen.getByRole('textbox', { name: '核对依据' }).value).toBe(reason);
+  fireEvent.click(screen.getByRole('button', { name: '确认并保存' }));
+  await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+    candidateId: 'ocr', status: 'confirmed', value: rawText, reason,
+  })));
+  if (kind === 'dimensional_size') {
+    expect(screen.getByText('尺寸单位默认 mm。')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: `补全候选 ${rawText}` })).toBeNull();
+    return;
+  }
+  onSave.mockClear();
+  fireEvent.click(screen.getByRole('button', { name: `补全候选 ${rawText}` }));
+  expect(screen.getByRole('spinbutton', { name: '数值（μm）' }).value).toBe('0.2');
+  expect(screen.queryByText('Ra', { exact: true })).toBeNull();
+  expect(onSave).not.toHaveBeenCalled();
+});
+
+test('edits a repeated STEP dimension through labeled fields and preserves its optional metadata', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addListener() {}, removeListener() {} }));
+  const onSave = vi.fn();
+  const normalizedValue = { dimensionType: 'linear', nominalValue: 6, unit: 'mm', quantity: 6,
+    upperDeviation: 0.1, lowerDeviation: 0.05, qualifier: 'AVERAGE' };
+  render(createElement(RequirementEditor, { inline: true, onSave, row: {
+    id: 'PMI:#42019', name: '尺寸.17', source: 'STEP', status: 'confirmed', pmiReviewAction: 'edit',
+    scopeType: 'face', canonicalKind: 'dimensional_size', candidates: [], normalizedValue,
+    value: '6-6 +0.10 / +0.05 mm', reason: '按原图核对',
+  } }));
+  expect(screen.queryByLabelText('结构化值（JSON）')).toBeNull();
+  expect(screen.getByRole('spinbutton', { name: '数量' }).value).toBe('6');
+  expect(screen.getByRole('spinbutton', { name: '公称尺寸' }).value).toBe('6');
+  const upper = screen.getByRole('spinbutton', { name: '上偏差' });
+  expect(upper.value).toBe('0.1');
+  fireEvent.change(upper, { target: { value: '0.12' } });
+  fireEvent.click(screen.getByRole('button', { name: '保存修改' }));
+  await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+    normalizedValue: { ...normalizedValue, upperDeviation: 0.12 },
+  })), { timeout: 6000 });
+}, 15000);
+
+test.each([
+  [[], ''],
+  [[{ text: '0，03', score: 0.901 }, { text: '0，03', score: 0.875 }], '0.03'],
+  [[{ text: '0，03', score: 0.901 }, { text: '0，08', score: 0.875 }], ''],
+])('opens perpendicularity fields from supported source evidence (%j)', async (readings, expectedMagnitude) => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addListener() {}, removeListener() {} }));
+  const onSave = vi.fn();
+  render(createElement(RequirementEditor, { inline: true, hasOriginalGraphic: true, onSave, row: {
+    id: 'PMI:#60452', name: '垂直.1', source: 'STEP', status: 'pending', pmiReviewAction: 'confirm',
+    scopeType: 'face', canonicalKind: 'geometric_tolerance',
+    candidates: [{ candidateId: 'vector', kind: 'geometric_tolerance', evidenceStatus: 'linked_to_job',
+      normalizedValue: { toleranceType: 'Perpendicularity', datumReferences: [{ label: 'B', order: 1 }] },
+      layout: { rows: [[{ role: 'value', readings }]] },
+      issues: ['VALUE_UNRESOLVED'], adoptable: false }],
+  } }));
+  expect(screen.getByText('垂直度', { exact: true })).toBeTruthy();
+  expect(screen.getByRole('textbox', { name: '基准代号' }).value).toBe('B');
+  expect(screen.getByRole('textbox', { name: '核对依据' }).value).toContain('STEP 原始标注');
+  const magnitude = screen.getByRole('spinbutton', { name: '公差值' });
+  expect(magnitude.value).toBe(expectedMagnitude);
+  fireEvent.change(magnitude, { target: { value: '0.03' } });
+  fireEvent.click(screen.getByRole('button', { name: '确认并保存' }));
+  await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+    normalizedValue: { toleranceType: 'Perpendicularity', unit: 'mm', value: 0.03, datumReferences: [{ label: 'B', order: 1 }] },
+  })), { timeout: 6000 });
+}, 15000);
+
+test('parses a reviewed OCR diameter when its unit is supplied', () => {
+  expect(reviewedTextValue('dimensional_size', 'φ55 f7')).toBeNull();
+  expect(reviewedTextValue('dimensional_size', 'φ55 f7 mm')).toEqual({
+    dimensionType: 'diameter', nominalValue: 55, unit: 'mm', fitDesignation: 'f7',
+  });
+});
+
+test('filters STEP PMI to pending reviews and combines the filter with search', () => {
+  const computedStyle = window.getComputedStyle.bind(window);
+  vi.spyOn(window, 'getComputedStyle').mockImplementation(element => computedStyle(element));
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addListener() {}, removeListener() {} }));
+  const requirements = [
+    { id: 'PMI:#1', status: 'pending', name: '待核尺寸' },
+    { id: 'PMI:#2', status: 'confirmed', name: '已核尺寸', value: '⌀55 f7' },
+    { id: 'PMI:#3', status: 'not_applicable', name: '不适用尺寸' },
+    { id: 'PMI:#4', status: 'confirmed', name: '待补粗糙度', value: '0.2', review: { candidateId: 'ocr' } },
+  ];
+  const pmi = { annotations: requirements.map(({ id, name }) => ({
+    annotationId: id, annotationType: 'graphic', parseStatus: 'graphic_only', semanticName: name, references: [],
+  })) };
+  const view = rows => createElement(StepPmiDetails, { pmi, requirements: rows, picked: [] });
+  const { rerender } = render(view(requirements));
+  expect(screen.getByText('已核尺寸')).toBeTruthy();
+  expect(screen.getByText('不适用尺寸')).toBeTruthy();
+  const filter = screen.getByRole('button', { name: '仅看未确认' });
+  fireEvent.click(filter);
+  expect(filter.getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByText('待核尺寸')).toBeTruthy();
+  expect(screen.queryByText('已核尺寸')).toBeNull();
+  expect(screen.queryByText('不适用尺寸')).toBeNull();
+  const search = screen.getByRole('textbox', { name: '搜索 STEP PMI' });
+  fireEvent.change(search, { target: { value: 'PMI:#2' } });
+  expect(screen.getByText('没有匹配的 STEP 标注')).toBeTruthy();
+  fireEvent.change(search, { target: { value: '' } });
+  rerender(view(requirements.map(row => ({ ...row, status: 'confirmed' }))));
+  expect(screen.getByText('没有待核对的 STEP 标注')).toBeTruthy();
+  fireEvent.click(filter);
+  expect(screen.getByText('已核尺寸')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '待补字段', exact: true }));
+  expect(screen.getByText('待补粗糙度')).toBeTruthy();
+  expect(screen.queryByText('已核尺寸')).toBeNull();
 });
 
 test('shows zero upper deviation and locates faces without duplicate IDs', () => {

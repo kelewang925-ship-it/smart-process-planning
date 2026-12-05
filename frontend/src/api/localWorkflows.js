@@ -1,6 +1,7 @@
 import { localTime, requireAction, requiredRow, upsert } from './demoTransport.js';
 import { PROCESS_AGENT } from './agentConfig.js';
 import { requireAgentConfig } from './localAgentConfigs.js';
+import { inferenceConfig } from './cad/processExecutionConfig.js';
 
 export function versionId(version) {
   return version.id ?? `${version.workflowId}:${version.version}`;
@@ -36,6 +37,7 @@ export function workflowRequest(db, [area, key, action], method, data, user, que
       const version = {
         workflowId: key, version: data.version, status: 'DRAFT', nodes, nodeCount: nodes.length,
         ...(source?.taskAgentId ? { taskAgentId: source.taskAgentId } : {}),
+        ...(source?.inferenceExecution && { inferenceExecution: inferenceConfig(source.inferenceExecution) }),
         createdBy: user.person.name, createdAt: localTime(),
       };
       db['workflow-versions'].unshift(version);
@@ -60,6 +62,7 @@ export function workflowRequest(db, [area, key, action], method, data, user, que
     }
     const workflow = requiredRow(db.workflows, 'id', version.workflowId);
     requireAgentConfig(db, version.taskAgentId, PROCESS_AGENT);
+    if (version.inferenceExecution) version.inferenceExecution = inferenceConfig(version.inferenceExecution);
     for (const node of nodes) requireAgentConfig(db, node.agentConfigId, PROCESS_AGENT);
     version.status = 'PUBLISHED';
     workflow.publishedVersion = version.version;
@@ -68,6 +71,7 @@ export function workflowRequest(db, [area, key, action], method, data, user, que
     return version;
   }
   if (method === 'PATCH') {
+    if ('inferenceExecution' in data) version.inferenceExecution = inferenceConfig(data.inferenceExecution);
     if ('nodes' in data) {
       if (!Array.isArray(data.nodes)) throw new Error('节点配置必须是数组');
       for (const node of data.nodes) {

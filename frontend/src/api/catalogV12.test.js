@@ -35,25 +35,39 @@ describe('V1.2 三库维护', () => {
     expect(record.spec).toBe(db.resources[0].spec);
   });
 
-  it('厂家目录样本覆盖四类资源，并且只能用于规格筛查', () => {
+  it('厂家目录样本只能用于规格筛查', () => {
     const db = makeDb();
     const samples = request(db, 'resources').filter(row => row.name.endsWith('（测试样本）'));
-    expect(new Set(samples.map(row => row.categoryCode))).toEqual(new Set(['EQ', 'CT', 'FX', 'MG']));
+    expect(new Set(samples.map(row => row.categoryCode))).toEqual(new Set(['EQ', 'CT', 'FX']));
     for (const row of samples) {
       expect(row).toMatchObject({ recordLevel: 'model', availabilityStatus: 'unknown', reviewStatus: 'pending',
         resourceCode: null, verifiedCapabilities: [], compatibilityRefs: [] });
       expect(row.sourceRefs.some(ref => /^https:\/\//.test(ref.url))).toBe(true);
-      if (row.categoryCode === 'MG') expect(row.attributes.calibrationStatus).toBe('unknown');
     }
     expect(request(db, 'resources/EQ-CK6150-01').attributes).toMatchObject({ maxSwingDiameterMm: 500,
       maxMachiningDiameterMm: null, spindleSpeedRpm: null, ratedSpindlePowerKw: null,
       declaredMaxPowerKw: null, declaredPositionAccuracyMm: null, declaredRepeatPositionAccuracyMm: null, declaredRoughness: null });
     expect(request(db, 'resources/EQ-XK714-01').attributes.tableSizeMm).toBe('800 × 420');
-    expect(request(db, 'resources/GA-ROUGH-01').attributes.roughnessRangeUm).toBeNull();
     for (const [diameterMm, status] of [[8, 'needs_review'], [10, 'not_matched']]) {
       const result = request(db, 'resources/matches', 'POST', { resourceIds: ['TO-EM8'], specification: { diameterMm } });
       expect(result[0].status).toBe(status);
     }
+  });
+
+  it('量具台账规格保留两张工作表的来源，并将校准状态标记为待核', () => {
+    const db = makeDb();
+    const gauges = request(db, 'resources').filter(row => row.categoryCode === 'MG');
+    expect(gauges).toHaveLength(201);
+    expect(new Set(gauges.map(row => row.name)).size).toBe(30);
+    for (const row of gauges) {
+      expect(row).toMatchObject({ recordLevel: 'model', availabilityStatus: 'unknown', reviewStatus: 'pending',
+        resourceCode: null, verifiedCapabilities: [], attributes: { calibrationStatus: 'unknown' } });
+      expect(row.attributes.standardRef).toBeTruthy();
+      expect(row.sourceRefs).toEqual([expect.stringContaining('常用规格和精度'), expect.stringContaining('计量台账')]);
+    }
+    expect(gauges.find(row => row.name === '内沟槽数显卡尺')).toMatchObject({ manufacturer: 'INSIZE',
+      spec: '规格 9-150，原表精度 0.01', attributes: { standardRef: expect.stringContaining('JJG30-2012') } });
+    expect(gauges.find(row => row.name === '万能工具显微镜').spec).toContain('（200×100）mm');
   });
 
   it('限制分类维护权限，保留模板历史和停用分类的存量记录', () => {

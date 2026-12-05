@@ -169,24 +169,71 @@ export function pmiCandidateDisplay(kind, value) {
       ? `(${signed(value.lowerDeviation)} / ${signed(value.upperDeviation)})` : null;
     return [`${symbol}${magnitude}`, value.fitDesignation, deviations, unit].filter(Boolean).join(' ');
   }
-  const type = value.parameter ?? MANUFACTURING_KIND_LABELS[kind];
-  return [type, value.value, unit, value.label, ...(value.datumReferences ?? []).map(ref => ref.label)].filter(item => item != null).join(' ');
+  const type = value.parameter ?? (kind === 'surface_roughness' && value.unit == null ? null : MANUFACTURING_KIND_LABELS[kind]);
+  const references = Array.isArray(value.datumReferences) ? value.datumReferences.map(ref => ref?.label) : [];
+  return [type, value.value, unit, value.label, ...references].filter(item => item != null).join(' ');
+}
+
+const recognitionSource = {
+  STEP_NATIVE: 'STEP 原生', OCR: 'OCR', VECTOR_MATCH: 'SVG 矢量匹配', GPMI_RULE: '规则识别',
+  AI_ASSISTED_RULE: 'AI 辅助规则', AI_SELECTED_TEXT: 'AI 辅助选读',
+};
+
+function pmiRecognitionReason(row, candidate) {
+  const method = recognitionSource[candidate.recognitionMethod] ?? candidate.recognitionMethod ?? '图形识别';
+  const sources = (row.evidence ?? []).filter(item => item.source === 'GRAPHIC_PMI')
+    .flatMap(item => item.raw?.texts ?? [])
+    .filter(item => candidate.evidenceIds?.includes(item.id))
+    .map(item => ({ OCR: 'OCR', SOURCE_TEXT: '源标注文字' })[item.source?.toUpperCase()])
+    .filter(Boolean);
+  return '识别来源：' + [...new Set([...sources, method])].join(' + ');
+}
+
+export function pmiConfirmationCandidate(row, candidate) {
+  if (!candidate?.candidateId || candidate.kind !== row.canonicalKind
+    || candidate.evidenceStatus === 'source_mismatch'
+    || !(candidate.recognitionMethod === 'STEP_NATIVE' || candidate.evidenceStatus === 'linked_to_job')) return null;
+  const fields = candidate.normalizedValue ?? candidate.recognizedFields;
+  const defaultMillimetres = row.source === 'STEP' && candidate.kind === 'dimensional_size' && candidate.adoptable !== false
+    && fields?.unit == null && ['linear', 'diameter', 'radius'].includes(fields?.dimensionType)
+    && validManufacturingValue(candidate.kind, { ...fields, unit: 'mm' });
+  const normalizedValue = defaultMillimetres ? { ...fields, unit: 'mm' } : candidate.normalizedValue;
+  const complete = validManufacturingValue(candidate.kind, normalizedValue);
+  const structured = complete && candidate.adoptable !== false;
+  const rawReading = !complete && candidate.evidenceStatus === 'linked_to_job'
+    && [fields?.value, fields?.nominalValue, fields?.lowerLimit, fields?.upperLimit].some(Number.isFinite);
+  if (!structured && !rawReading) return null;
+  const displayValue = pmiCandidateDisplay(candidate.kind, structured ? normalizedValue : fields);
+  const value = candidate.rawText?.trim() || displayValue;
+  if (!value || value.length > 120) return null;
+  const reason = pmiRecognitionReason(row, candidate) + (defaultMillimetres ? ' · 尺寸单位默认 mm' : '');
+  return { candidateId: candidate.candidateId, value, displayValue: structured ? displayValue || value : value,
+    structured, normalizedValue: structured ? normalizedValue : null, defaultMillimetres, reason };
+}
+
+export function stepPmiSuggestion(row) {
+  if (row.source !== 'STEP' || row.conflict || row.hadConflict || row.evidenceChanged) return null;
+  const candidates = (row.candidates ?? []).flatMap(candidate => {
+    const reading = pmiConfirmationCandidate(row, candidate);
+    return reading ? [{ candidate, reading }] : [];
+  });
+  const structured = candidates.filter(item => item.reading.structured);
+  if (structured.length) {
+    if (new Set(structured.map(({ reading }) => canonicalJson(reading.normalizedValue))).size !== 1) return null;
+    return (structured.find(item => item.candidate.recognitionMethod === 'STEP_NATIVE')
+      ?? structured.find(item => !item.reading.defaultMillimetres) ?? structured[0]).reading;
+  }
+  if (new Set(candidates.map(item => item.reading.value)).size === 1) return candidates[0].reading;
+  return null;
 }
 
 export function stepPmiBatchPlan(requirements) {
   const pending = requirements.filter(row => row.source === 'STEP' && row.status === 'pending');
   const eligible = [];
   for (const row of pending) {
-    if (!row.scopeType || row.scopeType === 'unresolved' || row.conflict || row.hadConflict || row.evidenceChanged) continue;
-    const candidates = row.candidates.filter(candidate => candidate.candidateId && candidate.adoptable !== false
-      && (candidate.recognitionMethod === 'STEP_NATIVE' || candidate.evidenceStatus === 'linked_to_job')
-      && candidate.evidenceStatus !== 'source_mismatch' && candidate.kind === row.canonicalKind
-      && validManufacturingValue(candidate.kind, candidate.normalizedValue));
-    if (new Set(candidates.map(candidate => canonicalJson(candidate.normalizedValue))).size !== 1) continue;
-    const candidate = candidates[0];
-    const displayValue = pmiCandidateDisplay(candidate.kind, candidate.normalizedValue);
-    const value = candidate.rawText?.trim() || displayValue;
-    if (value.length <= 120) eligible.push({ row, candidateId: candidate.candidateId, displayValue, value });
+    if (!row.scopeType || row.scopeType === 'unresolved') continue;
+    const reading = stepPmiSuggestion(row);
+    if (reading) eligible.push({ row, ...reading });
   }
   return { eligible, pendingCount: pending.length - eligible.length };
 }

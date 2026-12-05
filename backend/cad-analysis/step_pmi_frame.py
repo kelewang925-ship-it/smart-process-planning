@@ -22,6 +22,7 @@ IMPLEMENTED = {'nested_rings', 'single_arrow', 'slashed_ring', 'perpendicular_li
 TYPE_CONTEXT = 'tolerance_type_cell'
 VALUE_CONTEXT = 'tolerance_value_cell'
 ANNOTATION_CONTEXTS = {'datum', 'surface_texture'}
+DECIMAL_OCR_TRANSLATION = str.maketrans('０１２３４５６７８９，．', '0123456789,.')
 # Defaults for jobs created before the symbol snapshot recorded numerical limits.
 LEGACY_PARAMETERS = {
     'nested_rings': {'minInnerRadiusRatio': .25, 'maxInnerRadiusRatio': .8, 'maxCenterOffsetRatio': .1},
@@ -375,6 +376,7 @@ def render_cell(cell, excluded, height):
 
 def parse_cell(text, role):
     if role == 'value':
+        text = text.translate(DECIMAL_OCR_TRANSLATION)
         match = re.fullmatch(r'\s*(?:([⌀ØøΦφRr])\s*)?([0-9]+(?:[.,][0-9]+)?)\s*(mm|°)?\s*', text)
         if match:
             value = float(match[2].replace(',', '.'))
