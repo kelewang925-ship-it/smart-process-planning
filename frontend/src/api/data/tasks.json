@@ -1,5 +1,93 @@
 [
   {
+    "id": "GY-E05C6895",
+    "code": "A119Z-0009",
+    "owner": "陈工",
+    "ownerId": "U-02",
+    "taskMode": "CAD",
+    "part": "非回转体活塞杆",
+    "scene": "航空装配",
+    "workflow": "活塞杆标准工艺",
+    "workflowVersion": "V1.2",
+    "workflowVersionId": "WF-01:V1.2",
+    "partTypeId": "PT-01",
+    "sceneId": "S-01",
+    "fileId": "F-B2B67CF6",
+    "fileName": "A119Z-0009.stp",
+    "revision": 14,
+    "createdAt": "2026-12-05T08:38:13.004Z",
+    "sizeBand": null,
+    "quotaSettings": {
+      "batchSize": 50,
+      "rate": 86
+    },
+    "masterRows": {
+      "cutting-params": [
+        "CP-001",
+        "CP-002",
+        "CP-003",
+        "CP-004",
+        "CP-005",
+        "CP-006",
+        "CP-007",
+        "CP-008"
+      ],
+      "time-quotas": []
+    },
+    "analysisResultId": "CAD-66F44CEC",
+    "analysisResultVersion": 4,
+    "nodeKey": "analyze_features",
+    "currentNode": "解析与特征分析",
+    "status": "WAITING_INPUT",
+    "todoCount": 5,
+    "todoText": null,
+    "updatedAt": "2026-12-05T08:40:29.979Z"
+  },
+  {
+    "id": "GY-6E391DA2",
+    "code": "A119Z-0009",
+    "owner": "陈工",
+    "ownerId": "U-02",
+    "taskMode": "CAD",
+    "part": "非回转体活塞杆",
+    "scene": "常规装配",
+    "workflow": "活塞杆标准工艺",
+    "workflowVersion": "V1.2",
+    "workflowVersionId": "WF-01:V1.2",
+    "partTypeId": "PT-01",
+    "sceneId": "S-02",
+    "fileId": "F-594CF295",
+    "fileName": "A119Z-0009.stp",
+    "revision": 2,
+    "createdAt": "2026-12-05T08:30:55.716Z",
+    "sizeBand": null,
+    "quotaSettings": {
+      "batchSize": 50,
+      "rate": 86
+    },
+    "masterRows": {
+      "cutting-params": [
+        "CP-001",
+        "CP-002",
+        "CP-003",
+        "CP-004",
+        "CP-005",
+        "CP-006",
+        "CP-007",
+        "CP-008"
+      ],
+      "time-quotas": []
+    },
+    "analysisResultId": "CAD-AC0E7F4D",
+    "analysisResultVersion": 3,
+    "nodeKey": "analyze_features",
+    "currentNode": "解析与特征分析",
+    "status": "WAITING_INPUT",
+    "todoCount": 5,
+    "todoText": null,
+    "updatedAt": "2026-12-05T08:30:55.717Z"
+  },
+  {
     "id": "GY-91F0DDF1",
     "code": "A119Z-0009",
     "owner": "陈工",
@@ -14,7 +102,7 @@
     "sceneId": "S-02",
     "fileId": "F-3ECAD1AB",
     "fileName": "A119Z-0009.stp",
-    "revision": 3,
+    "revision": 4,
     "createdAt": "2026-12-05T04:53:12.598Z",
     "sizeBand": null,
     "quotaSettings": {
