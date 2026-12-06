@@ -4,6 +4,25 @@
   "notes": "逻辑契约，不是可直接发布的动态MCP工具；inputSchema对应平台parameters，outputSchema由业务网关验证。executorRef未确认，全部默认禁用。",
   "tools": [
     {
+      "toolCode": "get_algorithm_api_schema",
+      "toolName": "读取受控几何计算 API 契约",
+      "description": "在本地解析助手会话中读取当前运行器的 API 契约及方法说明。",
+      "version": "1.0.0",
+      "operationType": "READ",
+      "allowedAgents": ["CAD_ANALYSIS"],
+      "permissionPolicy": "task.read、当前本人解析作业、master-data.read",
+      "confirmationRequired": false,
+      "riskLevel": "LOW",
+      "timeoutMs": 15000,
+      "phase": "P4",
+      "enabled": false,
+      "status": "LOCAL_IMPLEMENTED",
+      "executorRef": null,
+      "implementationMapping": "frontend/src/api/localAgentTools.js → GET /api/v1/feature-governance/schema",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+      "outputSchema": { "type": "object" }
+    },
+    {
       "toolCode": "get_current_parse_task",
       "toolName": "读取服务端绑定的解析任务及版本",
       "description": "读取服务端绑定的解析任务及版本",
@@ -2819,15 +2838,15 @@
       "allowedAgents": [
         "CAD_ANALYSIS"
       ],
-      "permissionPolicy": "解析任务真实读权限、任务归属、模型版本",
+      "permissionPolicy": "task.read、当前本人解析作业、模型版本、master-data.read",
       "confirmationRequired": false,
       "riskLevel": "LOW",
       "timeoutMs": 15000,
-      "phase": "P0",
+      "phase": "P4",
       "enabled": false,
-      "status": "DESIGN_ONLY",
+      "status": "LOCAL_IMPLEMENTED",
       "executorRef": null,
-      "implementationMapping": "frontend/src/api/cad/featureDefinitions.js / 需核实局部匹配",
+      "implementationMapping": "frontend/src/api/localAgentTools.js / frontend/src/api/cad/cadFeatureAssistant.js",
       "inputSchema": {
         "type": "object",
         "properties": {

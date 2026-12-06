@@ -70,15 +70,17 @@ export function assembleManufacturingModel(job, result, review, features, requir
   const baseFeatures = features.filter(isManufacturingFeature);
   const ids = new Set(baseFeatures.map(row => row.id));
   const sourceFeatures = new Map(result.features?.map(row => [row.id, row]));
+  const childrenOf = row => list(row.subFeatureIds ?? row.childFeatureIds ?? row.parameters?.childFeatureIds);
   const instance = row => ({ id: row.id, code: row.code ?? row.definition?.code ?? null, name: row.name ?? row.definition?.name ?? row.type ?? row.id,
     type: row.type ?? null, faceIds: row.faceIds ?? [], faceRoles: row.faceRoles ?? {}, parameters: row.parameters ?? {},
     source: row.source ?? (sourceFeatures.has(row.id) ? 'geometry_rule' : 'manual'),
-    status: row.status ?? 'pending', childFeatureIds: list(row.childFeatureIds ?? row.parameters?.childFeatureIds),
+    status: row.status ?? 'pending', childFeatureIds: childrenOf(row),
+    ...(row.recognition && { recognition: row.recognition, supportFaceIds: row.supportFaceIds ?? [] }),
     review: row.manufacturingReview ?? null,
     evidence: { jobId: job.jobId, sourceFeatureId: sourceFeatures.has(row.id) ? row.id : null, reviewRevision: review.revision },
     requirementIds: rows.filter(requirement => requirement.featureIds.includes(row.id)).map(requirement => requirement.id) });
   // Some compound definitions reference supporting geometry entries outside the selected machining features.
-  const supportIds = unique(baseFeatures.flatMap(row => list(row.childFeatureIds ?? row.parameters?.childFeatureIds))).filter(id => !ids.has(id));
+  const supportIds = unique(baseFeatures.flatMap(childrenOf)).filter(id => !ids.has(id));
   const instances = [...baseFeatures.map(instance), ...supportIds.filter(id => sourceFeatures.has(id))
     .map(id => ({ ...instance(sourceFeatures.get(id)), status: 'geometry_reference' }))];
   const areaById = new Map((result.geometry ?? []).map(row => [row.id, Number(row.areaMm2)]));

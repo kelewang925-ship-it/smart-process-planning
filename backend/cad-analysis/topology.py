@@ -261,7 +261,8 @@ def cavity_connectivity(solid, topology, features):
         floor = flat_floor(row, topology.faces, topology.ids, topology.owners)
         floor_faces = floor[0] if floor else []
         known_edges[node].update(edge_id for edge_id, others in boundaries[node] if others.intersection(floor_faces))
-        nodes.append({"id": node, "faceIds": row["faceIds"], "floorFaceIds": floor_faces})
+        nodes.append({"id": node, "faceIds": row["faceIds"], "floorFaceIds": floor_faces,
+                      **({"floorCenterMm": floor[1].toTuple()} if floor else {})})
 
     connections = [{"nodeIds": list(pair), "kind": "intersection", "edgeIds": edges}
                    for pair, edges in intersecting_edges(topology, paths, nodes_by_face, by_id).items()]

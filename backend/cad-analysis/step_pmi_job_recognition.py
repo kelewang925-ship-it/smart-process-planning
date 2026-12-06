@@ -76,7 +76,7 @@ def ocr_candidates(report, step_hash, job_id, annotation_ids):
 
 
 def recognize_job_graphics(source, pmi, job_id, on_start=None):
-    annotation_ids = {row['annotationId'] for row in pmi['annotations'] if row['parseStatus'] == 'graphic_only'}
+    annotation_ids = {row['annotationId'] for row in pmi['annotations'] if row.get('parseStatus') == 'graphic_only'}
     if not annotation_ids:
         return
     weights = os.environ.get('CAD_PMI_OCR_WEIGHTS_DIR')
@@ -89,7 +89,7 @@ def recognize_job_graphics(source, pmi, job_id, on_start=None):
     try:
         from step_pmi_projection import export_step_graphics
 
-        with TemporaryDirectory(prefix='pmi-', dir=source.parent) as working:
+        with TemporaryDirectory(prefix='pmi-', dir=source.parent, ignore_cleanup_errors=True) as working:
             evidence = Path(working) / 'evidence'
             report_path = Path(working) / 'ocr.json'
             projected = export_step_graphics(source, evidence)

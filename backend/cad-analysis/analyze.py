@@ -513,7 +513,7 @@ def export_glb(faces, geometry, destination):
     return triangle_count
 
 
-def analyze(directory, kind):
+def analyze(directory, kind, *, recognition_trial=None, published_recognition=None):
     from topology import SharedEdges, cavity_connectivity
 
     if kind == "CATPART":
@@ -554,6 +554,10 @@ def analyze(directory, kind):
     profile_features = [row for row in features
                         if row["type"] != "external_cylinder" or not rounded_cylinders.intersection(row["faceIds"])]
     profile = shaft_profile(faces, profile_features, owners, topology=topology)
+    if recognition_trial is not None or published_recognition is not None:
+        from feature_engine import GeometryContext
+
+        context = GeometryContext(geometry, features, topology, profile, cavities, rounds, pmi["annotations"])
     cylindrical_slots = list(cylindrical_slot_candidates(profile, topology)) if profile else []
     if cylindrical_slots:
         floors = {face_id for _, roles, _ in cylindrical_slots for face_id in roles["floor"]}
@@ -564,8 +568,11 @@ def analyze(directory, kind):
     definition_path = directory / "feature-definitions.json"
     saved = json.loads(definition_path.read_text(encoding="utf-8")) if definition_path.is_file() else {}
     definitions = saved.get("definitions", {"SHAFT_RING_GROOVE": saved.get("ringGroove")})
-    skipped = []
-    matches = []
+    from legacy_recognition import LegacyRecognition
+
+    legacy = LegacyRecognition(definitions, len(features), measure_time=recognition_trial is not None)
+    skipped, matches = legacy.skipped, legacy.matches
+    recognize_definition = legacy.recognize
     recognizers = {
         "SHAFT_RING_GROOVE": partial(ring_grooves, faces, profile),
         "SHAFT_RADIAL_HOLE": partial(radial_holes, features, profile),
@@ -662,18 +669,6 @@ def analyze(directory, kind):
             # The enclosing hole owns its entrance cone when the complete cavity matches.
             recognizers["SHAFT_EDGE_CHAMFER"] = recognizers.pop("SHAFT_EDGE_CHAMFER")
 
-    def recognize_definition(code, recognize):
-        if definition := definitions.get(code):
-            parameters = {field["key"]: field["value"] for field in definition.get("basicInfo", [])}
-            first_skipped = len(skipped)
-            recognized = recognize({**parameters, **definition}, skipped=skipped)
-            display = {key: definition[key] for key in ("roles", "outputs") if key in definition}
-            for row in recognized + skipped[first_skipped:]:
-                row["definition"].update(display)
-            for index, row in enumerate(recognized, start=len(features) + len(matches) + 1):
-                row["id"] = f"F{index:03}"
-            matches.extend(recognized)
-
     for code, recognize in recognizers.items():
         recognize_definition(code, recognize)
     if profile and recognize_slots:
@@ -729,6 +724,12 @@ def analyze(directory, kind):
     }
     for code, recognize in combinations.items():
         recognize_definition(code, recognize)
+    if recognition_trial is not None:
+        recognition_trial(context, pmi["stepSha256"], legacy)
+    dynamic = None
+    if published_recognition is not None:
+        dynamic = published_recognition(context, pmi["stepSha256"], legacy)
+        matches.extend(dynamic.pop("features"))
     round_transitions = round_inventory(rounds, matches)
     if profile:
         profile["arcs"] = profile_round_arcs(profile, rounds, topology)
@@ -752,18 +753,26 @@ def analyze(directory, kind):
         "topology": {"edges": topology.export()},
         "cavityConnectivity": cavities,
         "featureDefinitions": definitions,
-        "manufacturingPlan": {"skipped": skipped},
+        "manufacturingPlan": {"skipped": skipped, **({"dynamic": dynamic} if dynamic is not None else {})},
         "pmi": pmi,
         "warnings": ["基础几何识别覆盖平面、外圆、基础孔及部分倒角和圆角。相交孔和复杂面组需人工核对。"],
         "triangleCount": triangle_count, "volumeMm3": round(solid.Volume(), 6),
         "sizeMm": [round(value, 6) for value in (bounds.xlen, bounds.ylen, bounds.zlen)],
     }
+    if dynamic is not None and dynamic.get("reviewRequired"):
+        data["warnings"].append("动态加工特征识别存在异常或面归属冲突，正式保存前需要重新解析。")
     (directory / "result.json").write_text(json.dumps(data, allow_nan=False), encoding="utf-8")
 
 
 if __name__ == "__main__":
     try:
-        analyze(Path(sys.argv[1]), sys.argv[2])
+        directory = Path(sys.argv[1])
+        published = None
+        if (directory / "published-feature-plan.json").is_file():
+            from published_recognition import published_recognition
+
+            published = published_recognition(directory)
+        analyze(directory, sys.argv[2], published_recognition=published)
     except ModuleNotFoundError:
         emit("FAILED", code="ENGINE_UNAVAILABLE")
         sys.exit(1)

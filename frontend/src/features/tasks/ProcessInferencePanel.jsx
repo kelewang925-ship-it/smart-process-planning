@@ -1,9 +1,12 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { Alert, Button, Checkbox, Form, Input, InputNumber, Select, Slider, Space, Steps, Table, Tag } from 'antd';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Alert, Button, Drawer, Form, Input, InputNumber, Modal, Select, Slider, Space, Table, Tag } from 'antd';
+import { ArrowDownOutlined, ArrowUpOutlined, CheckOutlined, DeleteOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import { endpoints } from '../../api/endpoints.js';
 import { materialGradeKey } from '../../api/masterData.js';
 import { issueText } from '../../api/issueText.js';
+import { pmiCandidateDisplay } from '../../api/cad/cadRequirements.js';
+import { GEOMETRIC_TOLERANCE_LABELS, MANUFACTURING_KIND_LABELS } from '../../api/cad/manufacturingValues.js';
 import { Resource, useResource } from '../shared/business';
 import '../cad-analysis/cad-analysis.css';
 
@@ -12,20 +15,44 @@ const noFaces = [];
 const noRoles = {};
 
 const labels = {
-  WAITING_ROUTE_REVIEW: '待确认路线', READY: '待执行首道工序', RUNNING: '详细推理进行中',
+  WAITING_ROUTE_REVIEW: '待确认路线', READY: '待生成工序方案', RUNNING: '工序方案与图模计算',
   WAITING_FINAL_REVIEW: '待确认完整工艺', TRIAL_CONFIRMED: '试验快照已锁定', BLOCKED: '校验阻断',
   FORMAL_CONFIRMED: '正式工艺已锁定',
 };
 const stageNames = { FINAL_FORM: '最终成形', INTERMEDIATE: '中间加工', INSPECTION: '检验' };
 const methodNames = { FACE: '端面', TURN: '车削', BORE: '镗孔', MILL: '铣削', DRILL: '钻孔', GROOVE: '切槽',
   CHAMFER: '倒角', THREAD: '螺纹', MANUAL: '待定', HEAT: '热处理', SURFACE: '表面处理', INSPECT: '检验' };
+const targetLabels = {
+  diameterMm: ['直径', '⌀'], bottomDiameterMm: ['槽底直径', '⌀'], lengthMm: ['长度', ''],
+  widthMm: ['宽度', ''], depthMm: ['深度', ''], radialAllowanceMm: ['径向余量', ''],
+  stationMm: ['轴向位置', ''], bottomLengthMm: ['槽底长度', ''], radiusMm: ['半径', 'R'],
+  startMm: ['轴向起点', ''], endMm: ['轴向终点', ''], chamferWidthMm: ['倒角宽度', ''],
+};
+const millimetres = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 4, useGrouping: false });
 
-function PlanningIssues({ codes, unresolved = [], archiveId }) {
-  return <Alert type="warning" showIcon message="完成以下核对后才能生成候选路线"
+function requirementSummary(row) {
+  const value = row.normalizedValue ?? {};
+  if (row.kind === 'thread' && value.designation) return '螺纹 ' + value.designation;
+  if (row.kind === 'geometric_tolerance' && value.toleranceType) {
+    const symbol = value.zoneShape === 'diametrical' ? '⌀' : value.zoneShape === 'radius' ? 'R' : '';
+    const datums = value.datumReferences?.map(ref => ref.label).filter(Boolean).join('、');
+    return [GEOMETRIC_TOLERANCE_LABELS[value.toleranceType] ?? '形位公差',
+      value.value == null ? null : symbol + value.value + (value.unit === 'deg' ? '°' : ' mm'),
+      datums && '基准 ' + datums].filter(Boolean).join(' ');
+  }
+  return value.text || value.grade || pmiCandidateDisplay(row.kind, value) || MANUFACTURING_KIND_LABELS[row.kind] || '制造要求';
+}
+
+function PlanningIssues({ codes, unresolved = [], archiveId, trial = false, trialReady = false }) {
+  const title = trial
+    ? (trialReady ? '可生成试推理草案，正式确认前须完成以下核对' : '正式确认前须完成以下核对')
+    : '完成以下核对后才能生成候选路线';
+  return <Alert type="warning" showIcon message={title}
     description={<>
+      {trial && <p>草案仅使用已确认的加工特征和制造要求。下列问题标记为待核对。</p>}
       <ul className="workbench-issue-list">
         {codes.map(code => {
-          const refs = [...new Set(unresolved.filter(row => row.code === code && row.ref).map(row => row.ref))];
+          const refs = [...new Set(unresolved.filter(row => row.code === code && row.ref && row.severity !== 'warning').map(row => row.ref))];
           return <li key={code}>{issueText(code, '有一项制造校验未通过，请查看依据与诊断。')}
             {refs.length > 0 && <small>相关标注或特征（{refs.length} 项）{refs.join('、')}</small>}
           </li>;
@@ -35,70 +62,124 @@ function PlanningIssues({ codes, unresolved = [], archiveId }) {
     </>} />;
 }
 
-function RouteEditor({ run, editable, submit, archiveId }) {
+function OperationReview({ operation, items }) {
+  const related = items.filter(item => !item.featureIds.length || item.featureIds.some(id =>
+    operation.featureIds.includes(id) || operation.retainedFeatureIds.includes(id)) || operation.requirementIds.includes(item.ref));
+  if (!related.length) return null;
+  const refs = [...new Set(related.map(item => item.ref).filter(Boolean))];
+  return <span><Tag color="orange">待核对</Tag>{refs.join('、')}</span>;
+}
+
+function RouteEditor({ run, editable, submit, archiveId, busy, back }) {
   const [rows, setRows] = useState(run.route.operations);
-  const features = run.context.features.map(row => ({ value: row.id, label: `${row.id} · ${row.name}` }));
-  const requirements = run.context.requirements.map(row => ({ value: row.id, label: `${row.id} · ${row.kind}` }));
+  const [confirming, setConfirming] = useState(false);
+  const [assignment, setAssignment] = useState(null);
+  const features = run.context.features.map(row => ({ value: row.id, label: row.name }));
+  const requirements = run.context.requirements.map(row => ({ value: row.id, label: requirementSummary(row) }));
   const datums = run.context.datums.map(row => ({ value: row.id, label: row.label ?? row.id }));
+  const featureNames = new Map(features.map(row => [row.value, row.label]));
+  const requirementNames = new Map(requirements.map(row => [row.value, row.label]));
+  const assignmentFields = [
+    ['featureIds', '加工部位', features], ['requirementIds', '制造要求', requirements],
+    ['datumIds', '定位基准', datums], ['retainedFeatureIds', '前序保留部位', features],
+  ];
+  const routeBlockers = run.route.issues.filter(issue => issue.severity === 'error').length;
+  const pendingAssignments = run.context.trialReviewItems?.length ?? 0;
   const revise = (id, change) => setRows(value => value.map(row => row.id === id ? { ...row, ...change } : row));
   const move = (index, offset) => setRows(value => {
     const updated = [...value];
     [updated[index], updated[index + offset]] = [updated[index + offset], updated[index]];
     return updated;
   });
-  const append = () => setRows(value => [...value, { id: `OP-${crypto.randomUUID()}`, number: String(10 * (value.length + 1)),
+  const append = () => setRows(value => [...value, { id: 'OP-' + crypto.randomUUID(), number: String(10 * (value.length + 1)),
     name: '新增工序', method: 'MANUAL', stage: 'FINAL_FORM', featureIds: [], requirementIds: [], datumIds: [], retainedFeatureIds: [] }]);
   const columns = [
-    { title: '工序编号与名称', key: 'name', render: (_, row) => editable ? <Space.Compact>
-      <Input aria-label="工序编号" value={row.number} onChange={event => revise(row.id, { number: event.target.value })} />
-      <Input aria-label="工序名称" value={row.name} onChange={event => revise(row.id, { name: event.target.value })} />
-    </Space.Compact> : `${row.number} ${row.name}` },
-    { title: '方法与阶段', key: 'method', render: (_, row) => editable ? <Space wrap>
-      <Select aria-label="工序方法" value={row.method} options={Object.entries(methodNames).map(([value, label]) => ({ value, label }))}
-        onChange={method => revise(row.id, { method, stage: method === 'INSPECT' ? 'INSPECTION' : 'FINAL_FORM' })} />
-      {row.method !== 'INSPECT' && <Checkbox checked={row.stage === 'INTERMEDIATE'}
-        onChange={event => revise(row.id, { stage: event.target.checked ? 'INTERMEDIATE' : 'FINAL_FORM' })}>中间加工</Checkbox>}
-    </Space> : `${methodNames[row.method]} · ${stageNames[row.stage]}` },
-    { title: '特征', key: 'features', render: (_, row) => editable ? <Select mode="multiple" aria-label="加工特征" style={{ minWidth: 160 }}
-      options={features} value={row.featureIds} onChange={featureIds => revise(row.id, { featureIds })} /> : row.featureIds.join('、') || '—' },
-    { title: '制造要求', key: 'requirements', render: (_, row) => editable ? <Select mode="multiple" aria-label="制造要求" style={{ minWidth: 145 }}
-      options={requirements} value={row.requirementIds} onChange={requirementIds => revise(row.id, { requirementIds })} /> : row.requirementIds.join('、') || '—' },
-    ...(editable ? [{ title: '顺序', key: 'actions', render: (_, row, index) => <Space wrap>
-      <Button size="small" disabled={!index} onClick={() => move(index, -1)}>上移</Button>
-      <Button size="small" disabled={index === rows.length - 1} onClick={() => move(index, 1)}>下移</Button>
-      <Button size="small" onClick={() => setRows(value => value.filter(entry => entry.id !== row.id))}>删除</Button>
+    { title: '工序', width: editable ? 224 : 180, key: 'name', render: (_, row) => <div className="workbench-route-name">
+      {editable ? <>
+        <Input size="small" aria-label="工序编号" value={row.number} onChange={event => revise(row.id, { number: event.target.value })} />
+        <Input size="small" variant="borderless" aria-label="工序名称" value={row.name} onChange={event => revise(row.id, { name: event.target.value })} />
+      </> : <><span className="workbench-route-number">{row.number}</span><strong>{row.name}</strong></>}
+    </div> },
+    { title: '方法', width: 100, key: 'method', render: (_, row) => editable ? <Select size="small" aria-label="工序方法" value={row.method}
+      options={Object.entries(methodNames).map(([value, label]) => ({ value, label }))}
+      onChange={method => revise(row.id, { method, stage: method === 'INSPECT' ? 'INSPECTION' : row.stage === 'INSPECTION' ? 'FINAL_FORM' : row.stage })} />
+      : methodNames[row.method] },
+    { title: '加工阶段', width: 112, key: 'stage', render: (_, row) => editable && row.method !== 'INSPECT'
+      ? <Select size="small" aria-label="加工阶段" value={row.stage} onChange={stage => revise(row.id, { stage })}
+        options={['INTERMEDIATE', 'FINAL_FORM'].map(value => ({ value, label: stageNames[value] }))} />
+      : <Tag>{stageNames[row.stage]}</Tag> },
+    { title: '负责特征 / 要求', key: 'assignment', render: (_, row) => {
+      const count = row.featureIds.length + row.requirementIds.length;
+      const firstId = row.featureIds[0] ?? row.requirementIds[0];
+      const label = row.featureIds.length ? featureNames.get(firstId) : requirementNames.get(firstId);
+      return <div className="workbench-route-assignment">
+        {count > 0 ? <Tag title={label ?? firstId}>{label ?? firstId}</Tag> : <small>未分配</small>}
+        {count > 1 && <small>另 {count - 1} 项</small>}
+        <Button size="small" type="link" onClick={() => setAssignment(row)} aria-label={(editable ? '编辑' : '查看') + '工序 ' + row.number + ' 的分配'}>
+          {editable ? '编辑' : '明细'}
+        </Button>
+      </div>;
+    } },
+    ...(editable ? [{ title: '顺序', width: 100, key: 'actions', render: (_, row, index) => <Space size={1}>
+      <Button type="text" size="small" aria-label={'上移工序 ' + row.number} title="上移" icon={<ArrowUpOutlined />} disabled={!index} onClick={() => move(index, -1)} />
+      <Button type="text" size="small" aria-label={'下移工序 ' + row.number} title="下移" icon={<ArrowDownOutlined />} disabled={index === rows.length - 1} onClick={() => move(index, 1)} />
+      <Button type="text" size="small" aria-label={'删除工序 ' + row.number} title="删除" icon={<DeleteOutlined />} onClick={() => setRows(value => value.filter(entry => entry.id !== row.id))} />
     </Space> }] : []),
   ];
-  return <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-    <Table rowKey="id" size="small" dataSource={rows} columns={columns} pagination={false} scroll={{ x: 680 }} />
-    <details>
-      <summary>定位基准与前序保留要求</summary>
-      <Table rowKey="id" size="small" pagination={false} dataSource={rows} columns={[
-        { title: '工序', render: (_, row) => `${row.number} ${row.name}` },
-        { title: '定位基准', render: (_, row) => editable ? <Select aria-label="定位基准" mode="multiple" style={{ minWidth: 160 }}
-          options={datums} value={row.datumIds} onChange={datumIds => revise(row.id, { datumIds })} /> : row.datumIds.join('、') || '待核对' },
-        { title: '需要前序保留的特征', render: (_, row) => editable ? <Select aria-label="前序保留特征" mode="multiple" style={{ minWidth: 160 }}
-          options={features} value={row.retainedFeatureIds} onChange={retainedFeatureIds => revise(row.id, { retainedFeatureIds })} />
-          : row.retainedFeatureIds.join('、') || '—' },
-      ]} />
-    </details>
-    <details open={editable}>
+  return <div className="workbench-route">
+    <section className="workbench-route-table" aria-label="工艺路线表">
+      <header><h3>{run.route.confirmedBy ? '已确认工艺路线' : '候选工艺路线'}</h3><Space wrap size={6}>
+        {routeBlockers > 0 && <Tag color="red">生成时发现 {routeBlockers} 项阻断</Tag>}
+        {pendingAssignments > 0 && <Tag color="orange">有制造要求待核对</Tag>}
+        <span>{rows.length} 道工序</span>
+      </Space></header>
+      <Table rowKey="id" size="small" dataSource={rows} columns={columns} pagination={false} scroll={{ x: editable ? 720 : 530 }} />
+      {editable && <footer><Button size="small" disabled={busy} icon={<PlusOutlined />} onClick={append}>新增工序</Button></footer>}
+    </section>
+    <details className="workbench-route-coverage">
       <summary>特征与制造要求覆盖矩阵</summary>
       <Table rowKey="key" size="small" pagination={false} scroll={{ x: 'max-content' }}
         dataSource={[
-          ...run.context.features.map(row => ({ key: `feature:${row.id}`, id: row.id, field: 'featureIds',
-            label: <Link to={`/cad-results/${encodeURIComponent(archiveId)}?view=model&feature=${encodeURIComponent(row.id)}`}>{row.id} · {row.name}</Link> })),
-          ...run.context.requirements.map(row => ({ key: `requirement:${row.id}`, id: row.id, label: `${row.id} · ${row.kind}`, field: 'requirementIds' })),
+          ...run.context.features.map(row => ({ key: 'feature:' + row.id, id: row.id, field: 'featureIds',
+            label: <Link to={'/cad-results/' + encodeURIComponent(archiveId) + '?view=model&feature=' + encodeURIComponent(row.id)}>{row.id} · {row.name}</Link> })),
+          ...run.context.requirements.map(row => ({ key: 'requirement:' + row.id, id: row.id, label: requirementSummary(row), field: 'requirementIds' })),
         ]}
         columns={[{ title: '加工对象或要求', dataIndex: 'label' }, ...rows.map(row => ({ title: row.number, key: row.id,
           render: (_, target) => row[target.field].includes(target.id) ? stageNames[row.stage] : '—' }))]} />
     </details>
-    {editable && <Space><Button onClick={append}>新增工序</Button>
-      <Button type="primary" onClick={() => submit('review', { routeRevisionId: run.route.id, operations: rows })}>确认路线与特征分配</Button></Space>}
-  </Space>;
+    {editable && <div className="workbench-stage-actions workbench-route-confirm">
+      <Button onClick={back}>返回制造信息</Button>
+      <Button type="primary" loading={busy} disabled={!rows.length} onClick={() => setConfirming(true)}>确认路线与特征分配</Button>
+    </div>}
+    {assignment && <Modal title={'工序 ' + assignment.number + ' · ' + assignment.name} open
+      okText="应用分配" cancelText="取消" footer={editable ? undefined : null} onCancel={() => setAssignment(null)}
+      onOk={() => {
+        revise(assignment.id, Object.fromEntries(assignmentFields.map(([field]) => [field, assignment[field]])));
+        setAssignment(null);
+      }}>
+      <div className="workbench-route-assignment-form">
+        {assignmentFields.map(([field, label, options]) => <div key={field}>
+          <strong>{label}</strong>
+          {editable ? <Select mode="multiple" aria-label={label} placeholder="未分配" optionFilterProp="label"
+            options={options.map(option => ({ ...option, label: option.label + ' · ' + option.value }))}
+            value={assignment[field]} onChange={value => setAssignment(current => ({ ...current, [field]: value }))} />
+            : <div>{assignment[field].map(id => options.find(option => option.value === id)?.label ?? id).join('；') || '未分配'}</div>}
+        </div>)}
+        <OperationReview operation={assignment} items={run.context.trialReviewItems ?? []} />
+      </div>
+    </Modal>}
+    <Modal title="确认工艺路线" open={confirming} okText="确认并推理全部工序" cancelText="返回核对" confirmLoading={busy}
+      onCancel={() => !busy && setConfirming(false)} onOk={async () => {
+        setConfirming(false);
+        await submit('review', { routeRevisionId: run.route.id, operations: rows });
+      }}>
+      <p>当前路线有 {rows.length} 道工序，已分配 {new Set(rows.flatMap(row => row.featureIds)).size} 个加工部位。</p>
+      <p>请核对工序顺序、加工阶段和特征分配。确认后将按路线生成全部工序方案。图模试验会继续按工序顺序生成工序图。</p>
+    </Modal>
+  </div>;
 }
 
-function Amendment({ run, send }) {
+function Amendment({ run, send, busy }) {
   const [preview, setPreview] = useState(null);
   const [operationId, setOperation] = useState(null);
   const [form] = Form.useForm();
@@ -106,7 +187,7 @@ function Amendment({ run, send }) {
   const resourceOptions = run.checkpoints.find(row => row.operationId === operationId)?.resources.refs ?? [];
   return <details>
     <summary>修改工序并预览影响</summary>
-    <Form form={form} layout="vertical" onFinish={async ({ operationId: id, featureId, field, value, note, reason, resourceIds }) => {
+    <Form form={form} layout="vertical" disabled={busy} onFinish={async ({ operationId: id, featureId, field, value, note, reason, resourceIds }) => {
       if (preview) {
         if (await send('apply', { previewId: preview.id, routeRevisionId: run.route.id, reason })) setPreview(null);
         return;
@@ -148,8 +229,84 @@ function DrawingImage({ svg }) {
   return url && <img src={url} alt="当前工序工程投影与计划尺寸" style={{ width: '100%' }} />;
 }
 
+function drawingError(failure) {
+  if (failure?.message?.startsWith('当前几何算子不覆盖')) {
+    return '当前几何引擎暂不支持这个加工部位和方法的组合，无法计算本工序的图纸和加工后模型。';
+  }
+  return issueText(failure, '工序图计算未完成，请查看工序条件后重试。');
+}
+
+function OperationCards({ run, operationId, selectOperation, openDrawing, showSteps }) {
+  const features = new Map(run.context.features.map(row => [row.id, row.name]));
+  const requirements = new Map(run.context.requirements.map(row => [row.id, row]));
+  const datums = new Map(run.context.datums.map(row => [row.id, row.label]));
+  const checkpoints = new Map(run.checkpoints.map(row => [row.operationId, row]));
+  return <section aria-label="工序卡" className="workbench-operation-workspace">
+    <nav className="workbench-operation-list" aria-label="按工序查看">
+      <h3>工序清单</h3>
+      {run.route.operations.map(operation => {
+        const checkpoint = checkpoints.get(operation.id);
+        const status = checkpoint?.geometry.lastError ? '图纸待处理' : checkpoint?.geometry.hashes?.drawing ? '已出图'
+          : checkpoint?.geometry.status === 'PENDING' ? '待出图' : checkpoint ? '已推理' : '待推理';
+        return <button key={operation.id} type="button" aria-pressed={operation.id === operationId}
+          onClick={() => selectOperation(operation.id)}>
+          <span>{operation.number}</span><strong>{operation.name}</strong><small>{status}</small>
+        </button>;
+      })}
+    </nav>
+    {run.route.operations.filter(operation => operation.id === operationId).map(operation => {
+      const checkpoint = checkpoints.get(operation.id);
+      const hasDrawing = checkpoint?.geometry.status === 'READY' && checkpoint.geometry.hashes?.drawing;
+      const finishedLabel = checkpoint?.geometry.lastError ? '图纸计算未完成'
+        : checkpoint?.geometry.status === 'PENDING' ? '等待计算工序图' : checkpoint ? '已推理' : '待推理';
+      const assignedRequirements = operation.requirementIds.map(id => requirements.get(id)).filter(Boolean);
+      const datumLabels = operation.datumIds.map(id => datums.get(id)).filter(Boolean);
+      const selectedResources = checkpoint?.resources?.selectedRefs ?? [];
+      const candidates = checkpoint?.resources?.refs ?? [];
+      return <article className="workbench-operation-card" key={operation.id}>
+        <header><h4>{operation.number} {operation.name}</h4><Space wrap>
+          <Tag color={hasDrawing ? 'green' : undefined}>{hasDrawing ? '工序图已生成' : finishedLabel}</Tag>
+          {hasDrawing && <Button size="small" onClick={() => openDrawing(operation.id)}>查看工序图</Button>}
+        </Space></header>
+        <p>{methodNames[operation.method]} · {stageNames[operation.stage]}</p>
+        {showSteps && checkpoint?.steps.length ? <ul className="workbench-operation-steps" aria-label="工步与计划尺寸">
+          {checkpoint.steps.map(step => {
+            const targets = Object.entries(step.target).flatMap(([key, value]) => {
+              const label = targetLabels[key];
+              return label && Number.isFinite(value) ? [`${label[0]} ${label[1]}${millimetres.format(value)} mm`] : [];
+            });
+            return <li key={step.id}><strong>{features.get(step.featureId) ?? '整件'}</strong>
+              {targets.length > 0 && <span>{targets.join(' · ')}</span>}
+              {step.status === 'PENDING_METHOD' && <Tag color="orange">加工方法待核对</Tag>}
+            </li>;
+          })}
+        </ul> : <p>加工部位 · {operation.featureIds.map(id => features.get(id)).filter(Boolean).join('、') || '整件'}</p>}
+        <dl>
+          <dt>制造要求</dt><dd>{assignedRequirements.length ? assignedRequirements.map(requirementSummary).join('；') : '本工序未单独分配'}</dd>
+          <dt>定位基准</dt><dd>{datumLabels.join('、') || '待核对'}</dd>
+          <dt>设备与工装</dt><dd>{selectedResources.length ? selectedResources.map(row => row.name).join('、')
+            : candidates.length ? '候选 · ' + candidates.map(row => row.name).join('、') : '待选'}</dd>
+          {!showSteps && <><dt>前序保留部位</dt>
+            <dd>{operation.retainedFeatureIds.map(id => features.get(id)).filter(Boolean).join('、') || '未指定'}</dd></>}
+        </dl>
+        {checkpoint?.note && <p>{checkpoint.note}</p>}
+        {showSteps && checkpoint?.parameterCandidates?.length > 0 && <details>
+          <summary>切削参数参考（{checkpoint.parameterCandidates.length} 条）</summary>
+          {checkpoint.parameterCandidates.map(row => <p key={row.id}>{[
+            row.type, row.tool && '刀具 ' + row.tool, row.vc && `切削速度 ${row.vc} m/min`,
+            row.feed && `每转进给 ${row.feed} mm/r`, row.ap && `背吃刀量 ${row.ap} mm`,
+            row.hardness && '硬度 ' + row.hardness, row.coolant && '冷却 ' + row.coolant,
+            row.source && '依据 ' + row.source,
+          ].filter(Boolean).join(' · ')}</p>)}
+        </details>}
+        <OperationReview operation={operation} items={run.context.trialReviewItems ?? []} />
+      </article>;
+    })}
+  </section>;
+}
+
 function WorkpieceTimeline({ run, api, taskId, operationId, selectOperation }) {
-  const [view, selectView] = useState('after');
+  const [view, selectView] = useState('drawing');
   const [playing, play] = useState(false);
   const [selectedFeature, setSelectedFeature] = useState(null);
   const [pickedFace, setPickedFace] = useState(null);
@@ -195,7 +352,8 @@ function WorkpieceTimeline({ run, api, taskId, operationId, selectOperation }) {
       placeholder="突出显示加工特征" value={matching ?? undefined} onChange={id => {
         setSelectedFeature({ artifact: geometry.id, id });
         setPickedFace(null);
-      }} options={operation.featureIds.map(id => ({ value: id, label: id, disabled: !faces.some(face => face.featureIds?.includes(id)) }))} />}
+      }} options={operation.featureIds.map(id => ({ value: id, label: run.context.features.find(row => row.id === id)?.name ?? id,
+        disabled: !faces.some(face => face.featureIds?.includes(id)) }))} />}
     {activeView === 'drawing' ? <Resource resource={drawing}>{data => <>
       <DrawingImage svg={data.svg} />
       <Space wrap aria-label="工序图尺寸联动">{(geometry.annotations ?? []).filter(item => item.featureId).map(item => {
@@ -263,7 +421,7 @@ function ManufacturingInputForm({ input, catalog, busy, onSubmit }) {
   return <Form form={form} disabled={busy} layout="vertical" initialValues={{
     materialId: previousMaterial?.id, material: input?.material.review ? input.material.grade : undefined,
     materialEvidence: input?.material.review?.reason, blankId: previousBlank?.id, blank: input?.blank.type,
-    blankSource: input?.blank.source, batchSize: input?.production.batchSize,
+    blankSource: input?.blank.source,
     diameter: input?.blank.dimensionsMm?.[0], length: input?.blank.dimensionsMm?.[1],
   }} onFinish={({ diameter, length, ...conditions }) => onSubmit({ ...conditions,
     diameter: isRound ? diameter : null, length: isRound ? length : null,
@@ -290,7 +448,6 @@ function ManufacturingInputForm({ input, catalog, busy, onSubmit }) {
       </Form.Item>
       <Form.Item name="blank" label="毛坯类型"><Input placeholder="如棒料" readOnly={Boolean(blankId)} /></Form.Item>
       <Form.Item name="blankSource" label="毛坯依据"><Input /></Form.Item>
-      <Form.Item name="batchSize" label="生产批量"><InputNumber min={1} precision={0} /></Form.Item>
     </Space>
     {isRound && <Space wrap>
       <Form.Item name="diameter" label="棒料直径（mm）" preserve={false}><InputNumber min={0.001} /></Form.Item>
@@ -300,27 +457,90 @@ function ManufacturingInputForm({ input, catalog, busy, onSubmit }) {
   </Form>;
 }
 
+const workbenchStages = [
+  ['制造信息', '制造信息与毛坯条件'],
+  ['工艺路线', '工艺路线与特征分配'],
+  ['工序推理', '装夹与加工方案'],
+  ['工步与图模', '工步、参数与图模'],
+  ['综合校验', '综合校验'],
+  ['最终确认', '最终确认'],
+];
+
+function ManufacturingFacts({ input }) {
+  if (!input) return null;
+  const dimensions = input.blank.dimensionsMm;
+  const spec = dimensions?.length && dimensions.every(Number.isFinite)
+    ? `${dimensions.length === 2 && /棒料|bar|round.?stock/i.test(input.blank.type ?? '') ? '⌀' : ''}${dimensions.map(value => millimetres.format(value)).join(' × ')} mm`
+    : null;
+  const stock = [input.blank.type, spec].filter(Boolean).join(' ');
+  return <dl className="workbench-input-facts">
+    <div><dt>制造输入</dt><dd>V{input.inputVersion}</dd></div>
+    <div><dt>材料牌号</dt><dd>{input.material.grade ?? '待补录'}</dd></div>
+    <div><dt>毛坯</dt><dd>{stock || '待补录'}</dd></div>
+  </dl>;
+}
+
+function ResultOverview({ run, drawings }) {
+  return <dl className="workbench-input-facts">
+    <div><dt>已推理工序</dt><dd>{run.checkpoints.length} / {run.route.operations.length}</dd></div>
+    <div><dt>工步</dt><dd>{run.checkpoints.reduce((total, checkpoint) => total + checkpoint.steps.length, 0)} 项</dd></div>
+    <div><dt>已生成工序图</dt><dd>{drawings.length} 张</dd></div>
+    <div><dt>综合校验</dt><dd>{run.report ? `${run.report.blockerCount} 项阻断 · ${run.report.issues.filter(issue => issue.severity === 'warning').length} 项警告` : '待完成'}</dd></div>
+  </dl>;
+}
+
 export default function ProcessInferencePanel({ model, task, api, editable, canSend, refresh }) {
-  const [busy, setBusy] = useState(false);
+  const [busyCommand, setBusyCommand] = useState(null);
+  const busy = Boolean(busyCommand);
   const [error, setError] = useState(null);
   const [geometryMode, setGeometryMode] = useState('STRUCTURED');
   const [editingInput, editInput] = useState(false);
   const [viewedOperation, setViewedOperation] = useState(null);
+  const [selectedOperation, setSelectedOperation] = useState(null);
+  const [stageChoice, setStageChoice] = useState(null);
+  const [progressOpen, setProgressOpen] = useState(false);
+  const [locking, setLocking] = useState(false);
+  const heading = useRef(null);
   const { input, run, release } = model;
+  const trialReviewItems = input?.validation.trialReviewItems ?? [];
   async function send(command, data = {}) {
     if (busy) return;
-    setBusy(true);
+    setBusyCommand(command);
     setError(null);
+    let refreshNeeded = false;
     try {
       const endpoint = command === 'input' ? endpoints.freezePlanningInput(task.id) : command === 'delivery' ? endpoints.sendTask(task.id)
         : endpoints.inferenceAction(task.id, command);
-      const result = await api(endpoint, { data: { expectedRevision: model.revision, ...data } });
-      if (command !== 'preview') await refresh();
+      let result = await api(endpoint, { data: { expectedRevision: model.revision, ...data } });
+      refreshNeeded = command !== 'preview';
+      if (['review', 'execute-all', 'geometry'].includes(command)) {
+        const routeRevisionId = result.route.id;
+        let expectedRevision = model.revision + 1;
+        if (command === 'review' && result.checkpoints.length < result.route.operations.length) {
+          result = await api(endpoints.inferenceAction(task.id, 'execute-all'), { data: { routeRevisionId, expectedRevision } });
+          expectedRevision += 1;
+        }
+        const failedGeometry = command === 'geometry' && result.checkpoints.some(row => row.id === data.checkpointId
+          && row.geometry.status === 'PENDING');
+        if (!failedGeometry && result.geometryMode === 'L2') {
+          if (command !== 'geometry') refresh();
+          // The next drawing must start from the preceding operation's verified workpiece.
+          for (const checkpoint of result.checkpoints.filter(row => row.geometry.status === 'PENDING')) {
+            if (checkpoint.geometry.lastError) break;
+            result = await api(endpoints.inferenceAction(task.id, 'geometry'), {
+              data: { routeRevisionId, expectedRevision, checkpointId: checkpoint.id },
+            });
+            if (result.checkpoints.find(row => row.id === checkpoint.id)?.geometry.status !== 'READY') break;
+            expectedRevision += 1;
+          }
+        }
+      }
       return result;
     } catch (failure) {
       setError(issueText(failure));
     } finally {
-      setBusy(false);
+      if (refreshNeeded) refresh();
+      setBusyCommand(null);
     }
   }
 
@@ -329,77 +549,169 @@ export default function ProcessInferencePanel({ model, task, api, editable, canS
   const selectedMode = geometryModes.includes(geometryMode) ? geometryMode : geometryModes[0];
   const next = run?.route.operations[run.checkpoints.length];
   const needsRoute = !run || run.status === 'WAITING_ROUTE_REVIEW';
-  const active = editable && !busy && !run?.snapshot;
-  const pendingGeometry = run?.checkpoints.at(-1)?.geometry.status === 'PENDING' ? run.checkpoints.at(-1) : null;
-  const stepIndex = !input ? 0 : needsRoute ? 1 : run?.snapshot ? 5 : run?.report ? 4 : pendingGeometry ? 3 : 2;
+  const active = editable && !run?.snapshot;
+  const pendingGeometry = run?.checkpoints.find(row => row.geometry.status === 'PENDING');
+  const geometryBlock = run?.route.operations.find(row => row.id === pendingGeometry?.operationId);
+  const geometryFailure = pendingGeometry?.geometry.lastError;
+  const geometryAttempts = pendingGeometry?.geometry.attempts;
+  const unsupportedFeatureCode = geometryFailure?.message?.match(/^当前几何算子不覆盖 \w+ \/ (\w+)$/)?.[1];
+  const unsupportedFeature = unsupportedFeatureCode && geometryBlock && run.context.features.find(row =>
+    row.code === unsupportedFeatureCode && geometryBlock.featureIds.includes(row.id));
+  const drawings = run?.checkpoints.filter(row => row.geometry.status === 'READY' && row.geometry.hashes?.drawing) ?? [];
+  const structuredTrial = run?.geometryMode === 'STRUCTURED';
+  const canStartDrawingTrial = editable && structuredTrial && run.snapshot?.purpose === 'TRIAL'
+    && geometryModes.includes('L2') && input?.validation.readiness !== 'draft';
+  const stepIndex = !input || (!run && input.validation.readiness === 'draft') ? 0
+    : needsRoute ? 1 : run?.snapshot ? 5 : run?.report ? 4 : pendingGeometry ? 3 : 2;
+  const furthestStage = run?.status === 'WAITING_FINAL_REVIEW' ? 5 : !needsRoute && run.checkpoints.length ? Math.max(3, stepIndex) : stepIndex;
+  const progressKey = [task.id, input?.inputVersion, run?.id, run?.route.sequence, stepIndex, run?.snapshot?.id].join('/');
+  const stage = stageChoice?.key === progressKey ? Math.min(stageChoice.stage, furthestStage) : stepIndex;
+  const goTo = index => {
+    setStageChoice({ key: progressKey, stage: index });
+    heading.current?.scrollIntoView?.({ block: 'nearest' });
+  };
+  const pendingOperation = pendingGeometry ?? (next ? { operationId: next.id } : run?.checkpoints.at(-1));
+  const shownOperationId = selectedOperation?.runId === run?.id && run?.route.operations.some(row => row.id === selectedOperation?.id)
+    ? selectedOperation.id : pendingOperation?.operationId ?? run?.route.operations[0]?.id;
+  const selectOperation = id => setSelectedOperation({ runId: run.id, id });
+  const status = labels[run?.status] ?? (input ? '待生成路线' : '待冻结制造输入');
+  const stageInfo = [input ? `已冻结 V${input.inputVersion}` : '待补录', run?.route.confirmedBy ? `已确认 V${run.route.sequence}` : run ? '候选待确认' : '待生成',
+    run && !needsRoute ? `${run.checkpoints.length} / ${run.route.operations.length} 道` : '待开始',
+    structuredTrial ? '无图方案' : run ? `${drawings.length} 张工序图` : '待开始',
+    run?.report ? (run.report.blockerCount ? `${run.report.blockerCount} 项阻断` : '已校验') : '待校验',
+    run?.snapshot ? '已锁定' : '待确认'];
+  const guidance = [
+    input ? '核对冻结的制造条件，供工艺路线使用。' : '先核对档案来源，再补录材料及已知的毛坯条件。',
+    run?.route.confirmedBy ? '查看已确认的工序顺序及特征分配。' : run ? '逐项核对候选路线、工序顺序及负责的加工部位。' : '选择推理范围后，生成候选工艺路线。',
+    '从工序清单选择一道工序，查看加工部位、定位基准、设备与前序保留要求。',
+    '查看本序工步、目标尺寸和参数依据。已生成的图纸可与加工前后模型一起查看。',
+    '核对本次试验的成果和校验项，处理阻断后再确认。',
+    run?.snapshot ? '查看快照绑定的制造条件、路线和校验成果。' : '核对试验成果后锁定当前版本。正式确认和下发按实际审批条件执行。',
+  ];
   const currentDelivery = task.deliveries?.find(row => row.snapshotId === run?.snapshot?.id);
-  return <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-    <Steps size="small" current={stepIndex} status={run?.snapshot ? 'finish' : 'process'}
-      items={['制造信息', '工艺路线', '工序推理', '工步与模型', '综合校验', '最终确认'].map(title => ({ title }))} />
-    <Space wrap><Tag color="blue">{labels[run?.status] ?? (input ? '待生成路线' : '待冻结制造输入')}</Tag>{input && <span>制造输入 V{input.inputVersion}</span>}
-      {run && <span>路线 V{run.route.sequence}</span>}</Space>
+  return <div className="workbench-guided">
+    <nav className="workbench-steps workbench-guided-steps" aria-label="工艺推理步骤">
+      {workbenchStages.map(([label], index) => <button type="button" key={label} className="workbench-step"
+        aria-current={stage === index ? 'step' : undefined} disabled={index > furthestStage}
+        data-phase={stage === index ? 'current' : index < stepIndex || run?.snapshot ? 'done' : 'upcoming'} onClick={() => goTo(index)}>
+        <span className="workbench-step-mark" aria-hidden="true">{index < stepIndex || run?.snapshot ? <CheckOutlined /> : index + 1}</span>
+        <span className="workbench-step-label">{label}</span><span className="workbench-step-meta">{stageInfo[index]}</span>
+      </button>)}
+    </nav>
+    <header className="workbench-guided-heading" ref={heading} data-workbench-todo tabIndex={-1}>
+      <div><h2>{workbenchStages[stage][1]}</h2><p>{guidance[stage]}</p></div>
+      <Space wrap><Button size="small" onClick={() => setProgressOpen(true)}>进展与成果</Button>
+        {stage !== stepIndex && <Button size="small" type="link" data-workbench-current-step onClick={() => goTo(stepIndex)}>回到当前步骤</Button>}
+      </Space>
+    </header>
     {error && <Alert showIcon type="error" message="当前操作未完成" description={error} />}
-    {input?.validation.blockingIssues.length > 0 && <PlanningIssues codes={input.validation.blockingIssues}
+    {geometryBlock && geometryFailure && [2, 3].includes(stage) && <Alert type="warning" showIcon
+      message={`工序 ${geometryBlock.number} · ${geometryBlock.name} 的图模计算失败`}
+      description={<Space direction="vertical" size={4}>
+        <span>{unsupportedFeature ? `${unsupportedFeature.name}：` : ''}{drawingError(geometryFailure)}</span>
+        {geometryAttempts > 0 && <span>已尝试 {geometryAttempts} 次</span>}
+        <span>已生成的工序方案可继续核对，后续图模需等待本序完成。</span>
+      </Space>} />}
+    {run && [3, 5].includes(stage) && <Alert type="info" showIcon
+      message={structuredTrial ? '本次试验未生成工序图' : `工序图已生成 ${drawings.length} / ${run.route.operations.length} 张`}
+      description={structuredTrial
+        ? (geometryModes.includes('L2')
+          ? '本次仅编制工艺方案。沿用路线开启图模试验并确认路线后，系统将按顺序生成工序图。'
+          : '当前工作流设置为仅编制工艺方案。')
+        : '每道工序计算完成后，可打开工序图和加工前后的三维模型。'} />}
+    {[0, 1, 4].includes(stage) && input?.validation.blockingIssues.length > 0 && <PlanningIssues codes={input.validation.blockingIssues}
       unresolved={input.unresolved} archiveId={task.analysisResultId} />}
-    {active && run && <Button size="small" onClick={() => editInput(!editingInput)}>{editingInput ? '收起制造信息' : '重新核对制造信息'}</Button>}
-    {editable && (!run || editingInput && !run.snapshot) && <details open={editingInput || !input || input.validation.readiness === 'draft'}>
-      <summary>制造信息与毛坯条件</summary>
+    {(stage === 4 || stage === 1 && !run) && trialReviewItems.length > 0 && <PlanningIssues trial trialReady={input.validation.readiness !== 'draft'}
+      codes={[...new Set(trialReviewItems.map(item => item.code))]} unresolved={trialReviewItems} archiveId={task.analysisResultId} />}
+    {stage === 5 && run?.snapshot?.purpose === 'TRIAL' && <Alert type="success" showIcon
+      message={structuredTrial ? '无图试验方案已保存' : '图模试验已保存'}
+      description={`路线 V${run.route.sequence} · 试验快照 ${run.snapshot.id}`}
+      action={canStartDrawingTrial && <Button loading={busy} onClick={() => send('draft', { geometryMode: 'L2' })}>沿用路线生成工序图</Button>} />}
+    {[0, 1, 5].includes(stage) && <ManufacturingFacts input={input} />}
+    {stage === 0 && input && active && <Button onClick={() => editInput(!editingInput)}>
+      {editingInput ? '收起补录表单' : '重新核对制造信息'}
+    </Button>}
+    {editable && !run?.snapshot && (!input || editingInput || input.validation.readiness === 'draft') && <section hidden={stage !== 0}>
       <ManufacturingInputForm key={input?.inputId ?? 'new'} input={input} catalog={catalog} busy={busy}
         onSubmit={async ({ diameter, length, ...conditions }) => {
           if ((diameter == null) !== (length == null)) { setError('请同时填写棒料直径和长度。'); return; }
           const sameMaterial = (conditions.materialId ?? null) === (input?.material.masterRecord?.id ?? null)
             && (conditions.materialId || materialGradeKey(conditions.material) === materialGradeKey(input?.material.grade));
           if (await send('input', { conditions: {
-            ...input?.constraints, productionType: input?.production.productionType, equipmentScopeIds: input?.production.equipmentScopeIds,
+            ...input?.constraints, batchSize: input?.production.batchSize,
+            productionType: input?.production.productionType, equipmentScopeIds: input?.production.equipmentScopeIds,
             materialCondition: sameMaterial ? input?.material.condition : undefined,
             blankAllowance: (conditions.blankId ?? null) === (input?.blank.masterRecord?.id ?? null) ? input?.blank.allowance : undefined,
             ...conditions,
             blankDimensionsMm: diameter == null ? null : [diameter, length],
           } })) editInput(false);
         }} />
-    </details>}
-    {!run && input && <Space wrap>
+    </section>}
+    {stage === 0 && input && !run && input.validation.readiness !== 'draft' && <div className="workbench-stage-actions">
+      <Button type="primary" onClick={() => goTo(1)}>进入工艺路线 <RightOutlined /></Button>
+    </div>}
+    {stage === 1 && !run && input && <div className="workbench-stage-actions">
       <Select aria-label="选择推理范围" value={selectedMode} onChange={setGeometryMode} options={[
-        { value: 'STRUCTURED', label: '结构化试验' }, { value: 'L2', label: '工序级三维试验' },
+        { value: 'STRUCTURED', label: '仅编制工艺方案（无图）' }, { value: 'L2', label: '编制工艺方案并生成工序图' },
       ].filter(option => geometryModes.includes(option.value))} />
       <Button type="primary" loading={busy} disabled={!editable || input.validation.readiness === 'draft'}
-        onClick={() => send('draft', { geometryMode: selectedMode })}>生成候选路线</Button>
-    </Space>}
+        onClick={() => send('draft', { geometryMode: selectedMode })}>{trialReviewItems.length ? '生成试推理草案' : '生成候选路线'}</Button>
+    </div>}
     {run && <>
-      {needsRoute && run.route.issues.map((entry, index) => <Alert key={`${entry.code}-${index}`} type={entry.severity === 'error' ? 'error' : 'warning'}
-        showIcon message="工艺路线校验" description={issueText(entry)} />)}
-      <RouteEditor key={run.route.id} editable={active && needsRoute} run={run} submit={send} archiveId={task.analysisResultId} />
-      {!needsRoute && <><Table rowKey="id" size="small" pagination={false} dataSource={run.checkpoints} columns={[
-        { title: '工序', render: (_, row) => run.route.operations.find(operation => operation.id === row.operationId)?.name },
-        { title: '工步及制造目标', render: (_, row) => row.steps.map(step => `${step.featureId ?? '整件'} · ${methodNames[step.method]}${step.target.diameterMm ? ` Φ${step.target.diameterMm} mm` : ''}`).join('；') },
-        { title: '资源候选', render: (_, row) => row.resources.refs.map(resource => `${resource.id} · ${resource.name}`).join('、')
-          || (row.resources.requiredEquipment ? `${row.resources.requiredEquipment} · 实体待核对` : '待核对') },
-        { title: '已选资源', render: (_, row) => row.resources.selectedRefs?.map(resource => resource.name).join('、') || '—' },
-        { title: '参数依据', render: (_, row) => row.parameterCandidates?.length ? <details>
-          <summary>{row.parameterCandidates.length} 项待选参数</summary>
-          {row.parameterCandidates.map(item => <p key={item.id}>{item.id} · {item.type} · {item.tool} · {item.source}</p>)}
-        </details> : '待补充' },
-        { title: '工序说明', render: (_, row) => run.amendments[row.operationId]?.note ?? row.note ?? '—' },
-        { title: '工序模型', render: (_, row) => row.geometry.status === 'READY' ? <Button type="link" onClick={() => setViewedOperation(row.operationId)}>
-          查看模型与图样</Button> : ({ NOT_CALCULATED: '仅结构化状态', PENDING: '待计算' }[row.geometry.status]) },
-      ]} />
-        {pendingGeometry?.geometry.lastError && <Alert type="error" showIcon message="当前工序几何待重试"
-          description={issueText(pendingGeometry.geometry.lastError, '工序模型计算未完成，请重试。')} />}
-        {active && <Space wrap>
-          {pendingGeometry ? <Button type="primary" onClick={() => send('geometry', { routeRevisionId: run.route.id, checkpointId: pendingGeometry.id })}>
-            {pendingGeometry.geometry.lastError ? '重试几何计算' : '计算工序模型与工序图'}</Button>
-            : next && <Button type="primary" onClick={() => send('execute', { routeRevisionId: run.route.id, operationId: next.id })}>执行工序 {next.number} · {next.name}</Button>}
-          <Button onClick={() => send('reopen', { routeRevisionId: run.route.id })}>发起路线变更</Button>
-        </Space>}
-        {busy && <span role="status">正在执行当前任务…</span>}
-        <WorkpieceTimeline run={run} api={api} taskId={task.id} operationId={viewedOperation} selectOperation={setViewedOperation} />
-        {active && <Amendment run={run} send={send} />}
+      {(needsRoute || stage === 1) && <section hidden={stage !== 1}>
+        <RouteEditor key={run.route.id} editable={editable && !run.snapshot && needsRoute} busy={busy}
+          run={run} submit={send} archiveId={task.analysisResultId} back={() => goTo(0)} />
+      </section>}
+      {stage === 1 && (run.route.issues.length > 0 || trialReviewItems.length > 0) && <details className="workbench-route-coverage">
+        <summary>路线校验与待核对事项{run.route.issues.length > 0 && ' · ' + run.route.issues.length + ' 项路线提示'}</summary>
+        {run.route.issues.length > 0 && <ul className="workbench-issue-list">{run.route.issues.map((entry, index) =>
+          <li key={entry.code + '-' + index}><Tag color={entry.severity === 'error' ? 'red' : 'orange'}>
+            {entry.severity === 'error' ? '阻断' : '提示'}
+          </Tag>{issueText(entry)}</li>)}</ul>}
+        {trialReviewItems.length > 0 && <PlanningIssues trial trialReady={input.validation.readiness !== 'draft'}
+          codes={[...new Set(trialReviewItems.map(item => item.code))]} unresolved={trialReviewItems} archiveId={task.analysisResultId} />}
+      </details>}
+      {!needsRoute && [2, 3].includes(stage) && <>
+        <div className="workbench-stage-actions">
+          {active && <Button disabled={busy} onClick={() => send('reopen', { routeRevisionId: run.route.id })}>发起路线变更</Button>}
+          {stage === 2 && furthestStage >= 3 && <Button onClick={() => goTo(3)}>查看本序工步</Button>}
+          {stage === 3 && <Button onClick={() => goTo(2)}>返回装夹与加工方案</Button>}
+          {active && next && <Button type="primary" disabled={busy}
+            onClick={() => send('execute-all', { routeRevisionId: run.route.id })}>推理剩余工序</Button>}
+          {active && !next && pendingGeometry && <Button type="primary" disabled={busy} loading={busyCommand === 'geometry'}
+            onClick={() => send('geometry', { routeRevisionId: run.route.id, checkpointId: pendingGeometry.id })}>
+            {busyCommand === 'geometry' ? '正在计算工序图模' : geometryFailure ? '重试剩余工序图模' : '继续生成工序图模'}
+          </Button>}
+          {run.report && <Button onClick={() => goTo(4)}>查看综合校验 <RightOutlined /></Button>}
+          {busy && <span role="status">正在处理工序方案与图模…</span>}
+        </div>
+        <OperationCards run={run} operationId={shownOperationId} selectOperation={selectOperation}
+          openDrawing={setViewedOperation} showSteps={stage === 3} />
+        {active && (stage === 3 || next) && <Amendment run={run} send={send} busy={busy} />}
       </>}
-      {run.report && <Alert showIcon type={run.report.blockerCount ? 'error' : 'info'} message={`综合校验 · ${run.report.verifiedScope === 'L2_TRIAL' ? '工序级三维试验' : '结构化试验'}`}
-        description={<><p>阻断项 {run.report.blockerCount} 条。</p>
+      {[4, 5].includes(stage) && <ResultOverview run={run} drawings={drawings} />}
+      {stage === 5 && <section className="workbench-confirmation">
+        <h3>工艺汇总</h3>
+        <ul>{run.route.operations.map(operation => {
+          const checkpoint = run.checkpoints.find(row => row.operationId === operation.id);
+          const hasDrawing = drawings.some(row => row.operationId === operation.id);
+          return <li key={operation.id}>
+            <Button type="link" onClick={() => { selectOperation(operation.id); goTo(3); }}>
+              {operation.number} {operation.name}
+            </Button>
+            <span>{checkpoint?.steps.length ?? 0} 项工步 · {hasDrawing ? '已出图' : structuredTrial ? '无图方案' : '未出图'}</span>
+          </li>;
+        })}</ul>
+      </section>}
+      {stage === 4 && run.report && <Alert showIcon type={run.report.blockerCount ? 'error' : 'info'} message={`综合校验 · ${run.report.verifiedScope === 'L2_TRIAL' ? '工序图模试验' : '仅工艺方案'}`}
+        description={<><p>{run.report.blockerCount ? `有 ${run.report.blockerCount} 条问题需要处理。` : '本次试验范围内的校验已通过。'}</p>
           {!!run.report.issues.length && <ul className="workbench-issue-list">{run.report.issues.map((entry, index) =>
             <li key={`${entry.code}-${index}`}>{issueText(entry)}</li>)}</ul>}</>} />}
-      {active && run.status === 'WAITING_FINAL_REVIEW' && <>
+      {stage === 4 && <div className="workbench-stage-actions">
+        {active && run.report?.blockerCount > 0 && <Button disabled={busy} onClick={() => send('reopen', { routeRevisionId: run.route.id })}>发起路线变更</Button>}
+        {furthestStage >= 5 && <Button type="primary" onClick={() => goTo(5)}>进入最终确认 <RightOutlined /></Button>}
+      </div>}
+      {stage === 5 && active && run.status === 'WAITING_FINAL_REVIEW' && <>
         {release?.issues.length > 0 && <Alert type="warning" showIcon message="正式确认待办"
           description={<ul className="workbench-issue-list">{release.issues.map(issue => <li key={issue.code}>{issueText(issue)}</li>)}</ul>} />}
         {release && !release.issues.length && <details>
@@ -410,13 +722,14 @@ export default function ProcessInferencePanel({ model, task, api, editable, canS
             <Form.Item name="approvalToken" label="审批系统签发的凭据" rules={[{ required: true, whitespace: true }]}>
               <Input.Password autoComplete="off" />
             </Form.Item>
-            <Button htmlType="submit" type="primary">锁定正式工艺</Button>
+            <Button htmlType="submit" type="primary" loading={busy}>锁定正式工艺</Button>
           </Form>
         </details>}
-        <Button onClick={() => send('finalize', { reportId: run.report.id })}>确认并保存试验快照</Button>
+        <div className="workbench-stage-actions"><Button type="primary" disabled={busy} onClick={() => setLocking(true)}>
+          {structuredTrial ? '确认并保存无图试验方案' : '确认并保存图模试验'}
+        </Button></div>
       </>}
-      {run.snapshot?.purpose === 'TRIAL' && <Tag color="green">试验快照 {run.snapshot.id}</Tag>}
-      {run.snapshot?.purpose === 'FORMAL' && <Space wrap>
+      {stage === 5 && run.snapshot?.purpose === 'FORMAL' && <Space wrap>
         <Tag color="green">正式快照 {run.snapshot.id}</Tag>
         {currentDelivery?.receipt && <span>下发回执 {currentDelivery.receipt}</span>}
         {currentDelivery?.error && <Alert showIcon type="error" message="正式工艺下发未完成" description={issueText(currentDelivery.error)} />}
@@ -439,5 +752,29 @@ export default function ProcessInferencePanel({ model, task, api, editable, canS
         </details>}
       </Space>}
     </>}
-  </Space>;
+    <Modal title="工序图与三维模型" open={Boolean(viewedOperation)} footer={null} width={1000} onCancel={() => setViewedOperation(null)}>
+      {viewedOperation && run && <WorkpieceTimeline key={run.id} run={run} api={api} taskId={task.id}
+        operationId={viewedOperation} selectOperation={setViewedOperation} />}
+    </Modal>
+    <Modal title="锁定试验方案" open={locking} okText="确认锁定" cancelText="返回核对" confirmLoading={busy}
+      onCancel={() => !busy && setLocking(false)} onOk={async () => {
+        setLocking(false);
+        if (stage === 5 && active && !busy && run?.status === 'WAITING_FINAL_REVIEW') await send('finalize', { reportId: run.report.id });
+      }}>
+      {run && <><p>将制造输入 V{input?.inputVersion}、路线 V{run.route.sequence} 和当前校验报告绑定到试验快照。</p>
+        <ResultOverview run={run} drawings={drawings} /></>}
+    </Modal>
+    <Drawer title="进展与成果" open={progressOpen} width={420} onClose={() => setProgressOpen(false)}>
+      {progressOpen && <>
+        <p><Tag color="blue">{status}</Tag>{trialReviewItems.length > 0 && <Tag color="orange">有制造要求待核对</Tag>}</p>
+        <ol className="workbench-drawer-steps">{workbenchStages.map(([label], index) => <li key={label}>
+          <Button type="link" disabled={index > furthestStage} onClick={() => { goTo(index); setProgressOpen(false); }}>{label}</Button>
+          <span>{stageInfo[index]}</span>
+        </li>)}</ol>
+        <ManufacturingFacts input={input} />
+        {run && <ResultOverview run={run} drawings={drawings} />}
+        {currentDelivery?.receipt && <p>下发回执 {currentDelivery.receipt}</p>}
+      </>}
+    </Drawer>
+  </div>;
 }

@@ -32,7 +32,7 @@ function actionStatus(operation) {
 }
 
 export default function CadAssistantPanel({ active, reparsing, api, job, context, turns, setTurns, canReadLibrary,
-  onApply, onPartUpdate, onShowMapping, onViewPmi, onReviewPmi }) {
+  onApply, onPartUpdate, onShowMapping, onViewPmi, onReviewPmi, onFeatureAlgorithm }) {
   const status = useResource(active ? endpoints.cadAssistantStatus : null, api);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -126,6 +126,7 @@ export default function CadAssistantPanel({ active, reparsing, api, job, context
     <AssistantConversation contextLabel="当前解析上下文" context={[
       ['模型', job.fileName], ['视图', context.view === 'geometry' ? '几何特征' : '加工特征'], ['当前', context.selection], ['阶段', context.stage],
     ]} label="解析助手对话" transcript={log} viewport={viewport} footer={<>
+      {onFeatureAlgorithm && <Button size="small" onClick={onFeatureAlgorithm}>用所选面生成或修订识别算法</Button>}
       <form onSubmit={event => { event.preventDefault(); void send(draft); }}>
         <ChatInput aria-label="向解析助手提问" placeholder="问加工面、参数来源，或让助手高亮…" rows={2} value={draft}
           disabled={!available || busy} onChange={event => setDraft(event.target.value)}

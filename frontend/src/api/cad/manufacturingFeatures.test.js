@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { activeCadFeatures, bindFeatureRoles, recognitionStateOf } from './manufacturingFeatures.js';
+import { activeCadFeatures, bindFeatureRoles, manufacturingTreeGroups, recognitionStateOf } from './manufacturingFeatures.js';
+import { featureSchema } from './featureDefinitions.js';
 import { addCustomPartFeature, addPartGrooves, customFeatureInput, partFaceEvidence, partGrooveGroups, reattachPartFeatures } from './partGrooves.js';
 
 test('the generation scope hides excluded automatic candidates and retains manual and geometric features', () => {
@@ -30,6 +31,21 @@ test('manual ring roles require distinct known faces of the expected surface typ
   expect(bindFeatureRoles({ type: 'ring_groove' }, geometry, { ...binding, rightWall: ['P1'] })).toBeNull();
   expect(bindFeatureRoles({ type: 'ring_groove' }, geometry, { ...binding, bottom: ['P1'] })).toBeNull();
   expect(bindFeatureRoles({ type: 'ring_groove' }, geometry, { ...binding, rightWall: [] })).toBeNull();
+});
+
+test('unregistered manufacturing codes use the versioned job definition for grouping and role validation', () => {
+  const feature = { id: 'F1', type: 'sample_lug', featureKind: 'MANUFACTURING',
+    definition: { code: 'TEST_LUG', name: '凸耳样例', version: 2,
+      roles: [{ key: 'lug', label: '凸耳平面', acceptedKinds: ['plane'], minCount: 1, maxCount: 1, ownership: 'PRIMARY' }],
+      outputs: [{ key: 'area', label: '面积', type: 'number', unit: 'mm²' }] } };
+  expect(featureSchema(feature)).toMatchObject({ code: 'TEST_LUG', version: 2, type: 'sample_lug' });
+  expect(manufacturingTreeGroups([feature]).at(-1)).toEqual(['TEST_LUG', '凸耳样例', [feature]]);
+  const geometry = [{ id: 'A1', kind: 'plane' }, { id: 'A2', kind: 'plane' }];
+  expect(bindFeatureRoles(feature, geometry, { lug: ['A1'] })).toEqual({ faceRoles: { lug: ['A1'] }, faceIds: ['A1'] });
+  expect(bindFeatureRoles(feature, geometry, { lug: ['A1', 'A2'] })).toBeNull();
+  const optional = { ...feature, definition: { ...feature.definition,
+    roles: feature.definition.roles.map(role => ({ ...role, minCount: 0 })) } };
+  expect(bindFeatureRoles(optional, geometry, {})).toBeNull();
 });
 
 test('missing legacy rule data is different from an explicitly disabled or enabled rule', () => {

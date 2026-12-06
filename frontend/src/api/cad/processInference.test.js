@@ -25,6 +25,22 @@ function publishedTask() {
   return { task, db, run: (action, body) => post('inference', action, body), post };
 }
 
+test('does not require batch size for new or previously frozen CAD planning inputs', () => {
+  const { db, post } = publishedTask();
+  const input = post('planning-input', undefined, { conditions: { blank: '棒料', blankSource: '毛坯证明' } });
+  expect(input.validation.finalBlockingIssues).not.toContain('PRODUCTION_BATCH_UNKNOWN');
+  const frozen = db['task-details'][0].planningInputs.at(-1);
+  frozen.validation.finalBlockingIssues.push('PRODUCTION_BATCH_UNKNOWN');
+  frozen.validation.assumptions.push('PRODUCTION_BATCH_UNKNOWN');
+  const { sha256: _previous, ...payload } = frozen;
+  frozen.sha256 = jsonSha256(payload);
+  const read = taskRequest(db, ['tasks', 'P', 'inference'], 'GET', undefined, user).input;
+  expect(read.sha256).toBe(frozen.sha256);
+  expect(read.validation.finalBlockingIssues).toEqual(['CATALOG_UNVERIFIED']);
+  expect(read.validation.assumptions).toEqual([]);
+  expect(frozen.validation.finalBlockingIssues).toContain('PRODUCTION_BATCH_UNKNOWN');
+});
+
 test('freezes feature assignments before stepping through versioned workpiece checkpoints and confirming a trial', () => {
   const { run, post, db } = publishedTask();
   const draft = run('draft');
@@ -47,6 +63,10 @@ test('freezes feature assignments before stepping through versioned workpiece ch
     .toThrow(expect.objectContaining({ code: 'FINAL_PLANNING_BLOCKED' }));
   expect(taskRequest(db, ['tasks'], 'GET', undefined, user)[0]).toMatchObject({ status: 'TRIAL_CONFIRMED', todoCount: 0 });
   expect(taskRequest(db, ['tasks', 'P'], 'GET', undefined, user)).toMatchObject({ status: 'TRIAL_CONFIRMED', finalSnapshotId: null });
+  const drawingTrial = run('draft', { geometryMode: 'L2' });
+  expect(drawingTrial).toMatchObject({ geometryMode: 'L2', status: 'WAITING_ROUTE_REVIEW', snapshot: null });
+  expect(drawingTrial.route.operations).toEqual(locked.route.operations);
+  expect(db['task-details'][0].inferenceHistory).toContainEqual(locked);
 });
 
 test('orders a route by the applicable frozen force rule and blocks a manual violation', () => {
@@ -96,6 +116,27 @@ test('requires trusted geometry before an L2 run can advance', () => {
     .toThrow(expect.objectContaining({ code: 'WORKPIECE_GEOMETRY_REQUIRED' }));
   expect(() => run('attach-geometry', { routeRevisionId: route.id, checkpointId: first.checkpoints[0].id, artifact: { id: 'fake' } }))
     .toThrow(expect.objectContaining({ code: 'GEOMETRY_RESULT_REQUIRED' }));
+});
+
+test('infers the rest of a confirmed L2 route when an existing checkpoint is still waiting for geometry', () => {
+  const { run, task, db } = publishedTask();
+  const draft = run('draft', { geometryMode: 'L2' });
+  const { route } = run('review', { routeRevisionId: draft.route.id });
+  const first = run('execute', { routeRevisionId: route.id, operationId: route.operations[0].id });
+  const data = { expectedRevision: task.revision, routeRevisionId: route.id, checkpointId: first.checkpoints[0].id };
+  const failed = taskRequest(db, ['tasks', 'P', 'inference', 'attach-geometry'], 'POST', data, user,
+    undefined, undefined, undefined, { status: 'PENDING', lastError: { code: 'WORKPIECE_CALCULATION_FAILED' } });
+
+  const complete = run('execute-all', { routeRevisionId: route.id });
+  expect(complete.checkpoints.map(row => row.operationId)).toEqual(['OP-TURN', 'OP-DRILL', 'OP-INSPECT']);
+  expect(complete.checkpoints[0]).toEqual(failed.checkpoints[0]);
+  expect(complete.checkpoints[1].inputStateId).toBe(first.checkpoints[0].state.id);
+  expect(complete.report).toBeNull();
+
+  const attached = taskRequest(db, ['tasks', 'P', 'inference', 'attach-geometry'], 'POST',
+    { ...data, expectedRevision: task.revision }, user, undefined, undefined, undefined, { id: 'first-artifact' });
+  expect(attached.checkpoints.map(row => row.geometry.status)).toEqual(['READY', 'PENDING', 'PENDING']);
+  expect(attached.checkpoints[0].geometry).toMatchObject({ id: 'first-artifact', attempts: 2 });
 });
 
 test('rejects intermediate processing without explicit dimensional targets', () => {

@@ -515,8 +515,14 @@ export const referenceFeatureDefinitions = [
 ];
 
 export function featureSchema(feature) {
-  const registered = featureDefinitions.find(definition => definition.type === feature?.type || definition.code === feature?.definition?.code);
   const saved = feature?.definition;
+  if (feature?.featureKind === 'MANUFACTURING' && typeof saved?.code === 'string'
+      && typeof saved.name === 'string' && Array.isArray(saved.roles) && Array.isArray(saved.outputs)) {
+    return { ...saved, type: feature.type,
+      roles: saved.roles.map(role => ({ ...role, label: role.label ?? role.key, optional: role.minCount === 0 })),
+      outputs: saved.outputs.map(output => ({ ...output, label: output.label ?? output.key })) };
+  }
+  const registered = featureDefinitions.find(definition => definition.type === feature?.type || definition.code === saved?.code);
   return registered && {
     ...registered,
     roles: Array.isArray(saved?.roles) ? saved.roles : registered.roles,

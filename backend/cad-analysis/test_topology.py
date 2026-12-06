@@ -50,6 +50,7 @@ class TopologyTests(unittest.TestCase):
         self.assertEqual(graph["components"][0]["state"], "blind")
         self.assertEqual(len(graph["components"][0]["openingIds"]), 1)
         self.assertTrue(graph["nodes"][0]["floorFaceIds"])
+        self.assertAlmostEqual(graph["nodes"][0]["floorCenterMm"][2], 25)
 
     def test_crossing_requires_a_shared_wall_boundary_and_open_volume(self):
         shaft = Solid.makeCylinder(15, 80)

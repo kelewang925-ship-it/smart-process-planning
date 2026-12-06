@@ -20,6 +20,9 @@ import { getPlanningFacts, verifiedPlanningInput } from './cad/processPlanningIn
 import { runAgentTools } from './localAgentToolRun.js';
 import { cadTools, catalogTools, intakeValidationTools } from './localAgentTools.js';
 import { CAD_RESULT_PUBLISH } from './permissions.js';
+import { confirmFeatureIntent, featureAssistantRoute, generationPrompt, inspectFeatureSelection,
+  readGeneratedFeature } from './cad/cadFeatureAssistant.js';
+import { validateFeatureProposal } from './featureGovernance.js';
 
 const conversationRoute = /^\/tasks\/([^/]+)\/agent-conversation$/;
 const catalogAssistantRoute = /^\/catalog\/(knowledge|rules|resources)\/assistant$/;
@@ -211,9 +214,11 @@ function catalogQuestionHistory(value) {
 const catalogIntakeGuidance = '此前用户消息用于理解当前追问及同一项录入意图。生成草稿可使用用户已经提供的名称、类别和规格。库内检索结果只用于核对，空结果不妨碍整理用户提供的字段。未知字段留空，勿声称已保存。';
 const draftFormatCorrection = '上一轮回复无法填入表单。请仅返回一个 JSON 对象，键使用表单字段名，值使用字符串。';
 
-export function createLocalAgentRoutes(store, options = {}, analysis) {
+export function createLocalAgentRoutes(store, options = {}, analysis, governance) {
   const gateway = createAgentGateway(options);
   const active = new Set();
+  const proposals = new Map();
+  const featureGenerations = new Set();
 
   function toolIdentity(db, role, agent, kind, area) {
     const user = localIdentity(db, role);
@@ -278,6 +283,93 @@ export function createLocalAgentRoutes(store, options = {}, analysis) {
         : !agent || !gateway.ready ? '解析助手已绑定，智能体配置或平台连接当前不可用。' : null };
   }
 
+  async function featureAssistant({ role, data, url }, res) {
+    if (!role) throw new LocalApiError(403, 'FORBIDDEN', '请先选择有权处理当前作业的账号。');
+    const [, jobId, action] = featureAssistantRoute.exec(url.pathname);
+    const authorize = () => store.transaction(db => {
+      const user = localIdentity(db, role);
+      for (const permission of ['task.read', 'task.operate', 'master-data.read']) requireAction(user, permission);
+      return user.person.id;
+    });
+    const ownerId = await authorize();
+    const job = await analysis({ method: 'GET', role, jobId, action: 'feature-evidence' });
+    const catalog = await governance({ method: 'GET', role, path: '/feature-governance' });
+    const evidence = inspectFeatureSelection(job, data, catalog);
+    if (action === 'inspect') return evidence;
+    const confirmed = confirmFeatureIntent(evidence, data, catalog);
+    const request = JSON.stringify([ownerId, evidence.origin, confirmed]);
+    for (const [id, proposal] of proposals) {
+      if (proposal.expiresAt <= Date.now()) proposals.delete(id);
+    }
+    if (action === 'draft') {
+      const proposal = proposals.get(data.proposalId);
+      if (!proposal || proposal.request !== request) {
+        throw new LocalApiError(409, 'FEATURE_PROPOSAL_EXPIRED', '算法建议已失效，请重新核对并生成。');
+      }
+      const draft = await governance({ method: 'POST', path: '/feature-governance/drafts', role,
+        data: { definition: proposal.definition, baseVersion: confirmed.baseVersion },
+        assistantOrigin: { ...evidence.origin, ownerId, faceRoles: confirmed.faceRoles,
+          targetCode: evidence.target?.code ?? null, baseVersion: confirmed.baseVersion,
+          intent: confirmed.intent, explanation: proposal.explanation, faces: evidence.faces, pmiKinds: evidence.pmiKinds,
+          topology: evidence.topology,
+          candidates: evidence.candidates.map(({ code, featureId, exact, recognized }) => ({ code, featureId, exact, recognized })),
+          agent: proposal.agent } });
+      proposals.delete(data.proposalId);
+      return draft;
+    }
+    const { agent } = await cadAgent(role);
+    if (!agent || !gateway.ready) throw new LocalApiError(503, 'CAD_ASSISTANT_UNAVAILABLE', '请先绑定解析助手并配置智能体平台连接。');
+    if (featureGenerations.size >= 4 || featureGenerations.has(ownerId)) {
+      throw new LocalApiError(429, 'FEATURE_ASSISTANT_BUSY', '已有算法生成请求正在处理，请稍后再试。');
+    }
+    featureGenerations.add(ownerId);
+    const controller = new AbortController();
+    const disconnect = () => controller.abort();
+    const limit = AbortSignal.timeout(120_000);
+    res.once('close', disconnect);
+    try {
+      if (res.destroyed) return;
+      const schema = await governance({ method: 'GET', role, path: '/feature-governance/schema' });
+      const prompt = generationPrompt(evidence, confirmed, schema);
+      let correction = '';
+      let output;
+      const signal = AbortSignal.any([controller.signal, limit]);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await store.transaction(db => toolIdentity(db, role, agent, CAD_ANALYSIS_AGENT));
+        if (await authorize() !== ownerId) throw new LocalApiError(403, 'FORBIDDEN', '解析助手身份已变化。');
+        let answer = '';
+        for await (const event of gateway.execute({ ...agent, sessionId: runId(), prompt: prompt + correction, signal })) {
+          if (event.type === 'delta') answer += event.text;
+          if (event.type === 'final') answer = event.text;
+          if (answer.length > 64_000) throw new LocalApiError(502, 'FEATURE_PROPOSAL_SIZE', '智能体算法建议过长。');
+        }
+        if (controller.signal.aborted) return;
+        try {
+          const generated = readGeneratedFeature(answer, confirmed);
+          output = { ...generated, definition: validateFeatureProposal(generated.definition) };
+          break;
+        } catch (failure) {
+          if (attempt || !(failure instanceof LocalApiError)) throw failure;
+          correction = `\n上一份建议未通过服务端校验：${failure.message}。请严格按所给字段和类型重写完整 JSON。`;
+        }
+      }
+      await store.transaction(db => toolIdentity(db, role, agent, CAD_ANALYSIS_AGENT));
+      if (await authorize() !== ownerId) throw new LocalApiError(403, 'FORBIDDEN', '解析助手身份已变化。');
+      inspectFeatureSelection(await analysis({ method: 'GET', role, jobId, action: 'feature-evidence' }), data, catalog);
+      const proposalId = randomUUID();
+      if (proposals.size >= 64) proposals.delete(proposals.keys().next().value);
+      proposals.set(proposalId, { ...output, request, expiresAt: Date.now() + 15 * 60_000,
+        agent: { id: agent.id, version: agent.version } });
+      return { proposalId, ...output };
+    } catch (error) {
+      if (limit.aborted && !controller.signal.aborted) throw new LocalApiError(504, 'FEATURE_ASSISTANT_TIMEOUT', '算法生成已超时，请重试。');
+      throw error;
+    } finally {
+      featureGenerations.delete(ownerId);
+      res.off('close', disconnect);
+    }
+  }
+
   async function askCad({ role, data, url, stream }, res) {
     const question = typeof data.question === 'string' ? data.question.trim() : '';
     if (!question || question.length > 4000) throw new LocalApiError(422, 'INVALID_CAD_QUESTION', '问题长度须为 1 至 4000 字符');
@@ -321,7 +413,16 @@ export function createLocalAgentRoutes(store, options = {}, analysis) {
         return job;
       };
       const selection = { faceIds: Array.isArray(data.faceIds) ? data.faceIds.slice(0, 30) : [], featureId: data.featureId };
-      const all = cadTools({ read: async query => query(await readJob()), selection });
+      const all = cadTools({ read: async query => query(await readJob()), selection, ...(governance && {
+        selectionMatch: async job => {
+          const catalog = await governance({ method: 'GET', role, path: '/feature-governance' });
+          const { classification, match, candidates, faces, pmiKinds } = inspectFeatureSelection(job, {
+            expectedRevision: revision, resultHash: job.artifactHashes?.result, faceIds: selection.faceIds,
+          }, catalog);
+          return { classification, match, candidates, faces, pmiKinds };
+        },
+        algorithmSchema: () => governance({ method: 'GET', role, path: '/feature-governance/schema' }),
+      }) });
       const tools = initial.result ? all : { get_current_parse_task: all.get_current_parse_task, get_parse_errors: all.get_parse_errors };
       return toolResponse({ res, stream, userId: user.person.id, agent, context: { jobId, revision }, kind: CAD_ANALYSIS_AGENT,
         question, tools, authorize: readJob, complete: result => ({ ...result, jobId, revision }), cad: true });
@@ -783,6 +884,7 @@ export function createLocalAgentRoutes(store, options = {}, analysis) {
     match(path, method) {
       if (analysis && method === 'GET' && path === '/cad-analysis/assistant') return cadStatus;
       if (analysis && method === 'POST' && cadAssistantRoute.test(path)) return askCad;
+      if (analysis && governance && method === 'POST' && featureAssistantRoute.test(path)) return featureAssistant;
       if (conversationRoute.test(path)) return taskConversation;
       if (method === 'POST' && catalogAssistantRoute.test(path)) return catalogAssistant;
       if (method === 'POST' && masterIntakeRoute.test(path) && gateway.ready) return masterIntake;

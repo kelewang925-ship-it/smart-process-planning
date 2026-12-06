@@ -1,5 +1,5 @@
 openapi: 3.0.3
-info: {title: '智能工艺 DEV-01 API', version: '0.1.0', description: '演示接口仅在 dev/test profile 可用，不是正式业务契约。'}
+info: {title: '智能工艺 API', version: '0.2.0', description: '演示接口仅在 dev/test profile 可用。加工特征治理使用已验证的正式身份及权限。'}
 servers: [{url: /api/v1}]
 paths:
   /auth/me:
@@ -26,8 +26,130 @@ paths:
       parameters: [{in: header, name: X-Demo-Role, required: true, schema: {type: string, enum: [planner, maintainer]}}]
       requestBody: {$ref: '#/components/requestBodies/Note'}
       responses: {'200': {description: 标明模拟来源的确定性结果}, '502': {$ref: '#/components/responses/Error'}}
+  /feature-governance:
+    get:
+      summary: 查询获授权的特征草稿、不可变版本、审核、样件和测试记录
+      responses: {'200': {description: 返回草稿、版本、审核、样件、测试数组和 releases 版本指针}, '401': {$ref: '#/components/responses/Error'}, '403': {$ref: '#/components/responses/Error'}}
+  /feature-governance/schema:
+    get:
+      summary: 查询正式运行器提供的几何 API 契约
+      responses: {'200': {description: 几何 API 契约}, '503': {$ref: '#/components/responses/Error'}}
+  /feature-governance/scripts/{code}:
+    parameters: [{$ref: '#/components/parameters/FeatureCode'}]
+    get:
+      summary: 按特征编码读取当前识别脚本及个人在办草稿
+      responses: {'200': {description: 返回脚本文本、状态及当前内容摘要}, '403': {$ref: '#/components/responses/Error'}}
+    post:
+      summary: 基于当前内容摘要为已有特征保存脚本草稿
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [definition, currentHash]
+              properties:
+                definition: {type: object}
+                currentHash: {type: string}
+      responses: {'201': {description: 草稿已保存}, '403': {$ref: '#/components/responses/Error'}, '409': {$ref: '#/components/responses/Error'}}
+  /feature-governance/recognition-plan:
+    get:
+      summary: 由拥有专项权限的 CAD 服务读取已启用的自动规则快照和计划哈希
+      responses: {'200': {description: 已发布算法定义与计划哈希}, '403': {$ref: '#/components/responses/Error'}, '503': {$ref: '#/components/responses/Error'}}
+  /feature-governance/drafts:
+    post:
+      summary: 由定义和可选基准版本创建草稿
+      requestBody: {$ref: '#/components/requestBodies/FeatureDefinition'}
+      responses: {'201': {description: 草稿已创建}, '409': {$ref: '#/components/responses/Error'}, '422': {$ref: '#/components/responses/Error'}}
+  /feature-governance/drafts/{id}:
+    parameters: [{$ref: '#/components/parameters/FeatureRecordId'}]
+    patch:
+      summary: 保存预期修订的草稿并使旧测试失效
+      requestBody: {$ref: '#/components/requestBodies/FeatureDefinition'}
+      responses: {'200': {description: 返回新草稿修订}, '409': {$ref: '#/components/responses/Error'}}
+  /feature-governance/drafts/{id}/validate:
+    parameters: [{$ref: '#/components/parameters/FeatureRecordId'}]
+    post:
+      summary: 校验规则、依赖及实际运行器可用性
+      requestBody: {$ref: '#/components/requestBodies/FeatureRevision'}
+      responses: {'200': {description: 校验通过}, '409': {$ref: '#/components/responses/Error'}, '503': {$ref: '#/components/responses/Error'}}
+  /feature-governance/drafts/{id}/tests:
+    parameters: [{$ref: '#/components/parameters/FeatureRecordId'}]
+    post:
+      summary: 将指定修订与确认样件提交至隔离测试队列
+      requestBody: {$ref: '#/components/requestBodies/FeatureRevision'}
+      responses: {'202': {description: 测试已入队}, '429': {$ref: '#/components/responses/Error'}, '503': {$ref: '#/components/responses/Error'}}
+  /feature-governance/tests/{id}:
+    parameters: [{$ref: '#/components/parameters/FeatureRecordId'}]
+    get:
+      summary: 查询测试状态和可信执行报告
+      responses: {'200': {description: 测试记录}, '404': {$ref: '#/components/responses/Error'}}
+  /feature-governance/samples:
+    post:
+      summary: 保存已人工确认的正例或反例及服务器固定的模型版本
+      description: 使用独立的 feature.samples.confirm 权限。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [code, jobId, polarity, expected], properties: {code: {type: string}, jobId: {type: string}, polarity: {type: string, enum: [POSITIVE, NEGATIVE]}, expected: {type: array, items: {type: object}}}}
+      responses: {'201': {description: 样件已保存}, '503': {$ref: '#/components/responses/Error'}}
+  /feature-governance/drafts/{id}/submit:
+    parameters: [{$ref: '#/components/parameters/FeatureRecordId'}]
+    post:
+      summary: 提交已校验或通过独立正反例测试的固定修订
+      requestBody: {$ref: '#/components/requestBodies/FeatureRevision'}
+      responses: {'200': {description: 返回待审核记录}, '409': {$ref: '#/components/responses/Error'}}
+  /feature-governance/reviews/{id}/approve:
+    parameters: [{$ref: '#/components/parameters/FeatureRecordId'}]
+    post:
+      summary: 由独立审核人员事务性批准并发布不可变版本
+      requestBody: {$ref: '#/components/requestBodies/FeatureRevision'}
+      responses: {'200': {description: 已发布}, '403': {$ref: '#/components/responses/Error'}, '409': {$ref: '#/components/responses/Error'}}
+  /feature-governance/reviews/{id}/reject:
+    parameters: [{$ref: '#/components/parameters/FeatureRecordId'}]
+    post:
+      summary: 记录审核驳回原因并要求重新修订
+      requestBody: {$ref: '#/components/requestBodies/FeatureRevision'}
+      responses: {'200': {description: 已驳回}, '403': {$ref: '#/components/responses/Error'}, '409': {$ref: '#/components/responses/Error'}}
+  /feature-governance/versions/{code}:
+    parameters: [{$ref: '#/components/parameters/FeatureCode'}]
+    get:
+      summary: 查询正式版本历史和活动指针
+      description: 停用后从总览 releases 读取版本指针作为回滚的 expectedVersion。活动版本仅在启用时标记 active。
+      responses: {'200': {description: 不可变版本列表}}
+  /feature-governance/versions/{code}/disable:
+    parameters: [{$ref: '#/components/parameters/FeatureCode'}]
+    post:
+      summary: 在版本和依赖校验后停用活动定义
+      requestBody: {$ref: '#/components/requestBodies/FeatureVersionChange'}
+      responses: {'200': {description: 已停用}, '409': {$ref: '#/components/responses/Error'}}
+  /feature-governance/versions/{code}/rollback:
+    parameters: [{$ref: '#/components/parameters/FeatureCode'}]
+    post:
+      summary: 在版本、依赖和运行器校验后切换回已发布版本
+      requestBody: {$ref: '#/components/requestBodies/FeatureVersionChange'}
+      responses: {'200': {description: 活动指针已切换}, '409': {$ref: '#/components/responses/Error'}, '503': {$ref: '#/components/responses/Error'}}
 components:
+  parameters:
+    FeatureRecordId: {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+    FeatureCode: {in: path, name: code, required: true, schema: {type: string, pattern: '^[A-Z][A-Z0-9_]{0,79}$'}}
   requestBodies:
     Note: {required: true, content: {application/json: {schema: {type: object, required: [note], properties: {note: {type: string, minLength: 1, maxLength: 120}}}}}}
+    FeatureDefinition:
+      required: true
+      content:
+        application/json:
+          schema: {type: object, required: [definition], properties: {expectedRevision: {type: integer, minimum: 1}, baseVersion: {type: integer, nullable: true, minimum: 1}, definition: {type: object, required: [code, name, type, recognitionMode, roles, outputs]}}}
+    FeatureRevision:
+      required: true
+      content:
+        application/json:
+          schema: {type: object, required: [expectedRevision], properties: {expectedRevision: {type: integer, minimum: 1}, note: {type: string, maxLength: 1000}, sampleIds: {type: array, maxItems: 20, items: {type: string, format: uuid}}}}
+    FeatureVersionChange:
+      required: true
+      content:
+        application/json:
+          schema: {type: object, required: [expectedVersion, note], properties: {expectedVersion: {type: integer, minimum: 1}, version: {type: integer, minimum: 1}, note: {type: string, minLength: 1, maxLength: 1000}}}
   responses:
     Error: {description: 错误, content: {application/json: {schema: {type: object, required: [error, requestId], properties: {requestId: {type: string}, error: {type: object, required: [code, message], properties: {code: {type: string}, message: {type: string}, fields: {type: array, items: {type: object}}}}}}}}}

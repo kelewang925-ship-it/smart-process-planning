@@ -111,7 +111,7 @@ export function intakeValidationTools({ area, read }) {
   };
 }
 
-export function cadTools({ read, selection }) {
+export function cadTools({ read, selection, selectionMatch, algorithmSchema }) {
   const cad = (skill, description, fields, query) => tool(skill, description, fields,
     args => read(job => query(job, args)));
   const model = (...args) => cad('model-analysis', ...args);
@@ -127,6 +127,12 @@ export function cadTools({ read, selection }) {
   const metadata = job => ({ jobId: job.jobId, fileName: job.fileName, status: job.status,
     reviewRevision: job.review?.revision ?? 0, inputKind: job.inputKind, modelHash: job.artifactHashes?.original ?? null });
   return {
+    ...(selectionMatch && {
+      match_feature_definition: cad('unknown-feature-discovery', '核对当前选面的已识别实例、交叠候选和几何证据', {}, selectionMatch),
+    }),
+    ...(algorithmSchema && {
+      get_algorithm_api_schema: cad('machining-feature-algorithm-generation', '读取受控几何计算 API 契约', {}, algorithmSchema),
+    }),
     get_current_parse_task: model('获取当前作业及版本', {}, metadata),
     get_model_metadata: model('读取模型文件属性及解析引擎', {}, job =>
       ({ ...metadata(job), fileSize: job.fileSize, engine: job.result.engine, unit: job.result.unit })),

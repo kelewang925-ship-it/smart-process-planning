@@ -104,11 +104,17 @@ try {
   assert.equal(input.validation.readiness, 'ready_for_final_planning');
   const draft = await action('draft', { geometryMode: 'L2' });
   const { route } = await action('review', { routeRevisionId: draft.route.id });
-  let run;
-  for (const operation of route.operations) {
-    const staged = await action('execute', { routeRevisionId: route.id, operationId: operation.id });
-    run = await action('geometry', { routeRevisionId: route.id, checkpointId: staged.checkpoints.at(-1).id });
-    generated.add(run.checkpoints.at(-1).geometry.id);
+  let run = await action('execute-all', { routeRevisionId: route.id });
+  assert.deepEqual(run.checkpoints.map(row => row.operationId), route.operations.map(row => row.id));
+  assert.ok(run.checkpoints.every(row => row.geometry.status === 'PENDING'));
+  const outOfOrder = await request('/inference/geometry', { routeRevisionId: route.id,
+    checkpointId: run.checkpoints[1].id, expectedRevision: (await json('/inference')).revision });
+  assert.equal(outOfOrder.status, 409);
+  for (const checkpoint of run.checkpoints) {
+    run = await action('geometry', { routeRevisionId: route.id, checkpointId: checkpoint.id });
+    const { geometry } = run.checkpoints.find(row => row.id === checkpoint.id);
+    assert.equal(geometry.status, 'READY', JSON.stringify(geometry.lastError));
+    generated.add(geometry.id);
   }
   assert.deepEqual((await json('/inference')).release.issues, []);
   assert.equal(run.report.verifiedScope, 'L2_TRIAL');

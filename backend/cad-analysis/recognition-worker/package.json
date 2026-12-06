@@ -1,0 +1,1 @@
+{"name":"cad-recognition-worker","private":true,"type":"module","dependencies":{"acorn":"8.15.0","quickjs-emscripten":"0.32.0"}}

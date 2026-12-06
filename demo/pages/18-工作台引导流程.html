@@ -1,0 +1,2292 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>工艺编制工作台 · 引导流程 Demo · 智能工艺系统</title>
+<style>
+:root{
+  --primary:#1677ff;--primary-ink:#0958d9;--bg:#f5f7fa;--line:#e5eaf0;
+  --text:#17253a;--muted:#526178;--subtle:#6d7b90;--nav:232px;--head:56px;--r:8px;
+  --o:#c57000;--o-bg:#fff5e5;--o-bd:#f6dfb9;
+  --g:#13623c;--g-bg:#edf8f1;--g-bd:#d3eadb;
+  --red:#ad2b1d;--red-bg:#fff0ec;--red-bd:#fedcd5;
+  --b-bg:#edf5ff;--b-bd:#d3e6ff;--n-bg:#f1f4f8;--n-bd:#e1e8f0;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,h4{margin:0}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+/* 侧栏 */
+.side{position:fixed;inset:0 auto 0 0;width:var(--nav);background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:20}
+.brand{height:var(--head);display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid var(--line);font-size:16px;font-weight:650;letter-spacing:.01em;white-space:nowrap}
+.brand-mark{width:26px;height:26px;border-radius:7px;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:600;flex:0 0 auto}
+.nav{flex:1;overflow:auto;padding:9px 10px 18px}
+.nav-group{padding:13px 10px 6px;font-size:12px;color:var(--subtle);letter-spacing:.03em}
+.nav-link{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:6px;color:#35455c;font-size:13.5px;white-space:nowrap}
+.nav-link:hover{background:#f4f6f9}
+.nav-link.on{background:#eaf3ff;color:var(--primary-ink);font-weight:600}
+.nav-link.sub{padding-left:32px}
+.nav-link svg{width:16px;height:16px;flex:0 0 auto;opacity:.9}
+.nav-badge{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#fff1d8;color:#824600;font-size:11px;display:grid;place-items:center;font-weight:600}
+.side-foot{border-top:1px solid var(--line);padding:11px 18px;font-size:11.5px;color:var(--subtle);line-height:1.7}
+.side-foot b{display:block;color:#4a5a70;font-weight:600;font-size:12px}
+
+/* 顶栏 */
+.top{position:sticky;top:0;height:var(--head);margin-left:var(--nav);background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 24px;z-index:15}
+.crumb{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;min-width:0}
+.crumb .sep{color:#bcc7d4}
+.crumb b{color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-end{display:flex;align-items:center;gap:14px;flex:0 0 auto}
+.demo-flag{font-size:12px;color:#824600;background:#fff8e8;border:1px solid var(--o-bd);padding:2px 8px;border-radius:4px;white-space:nowrap}
+.user{display:flex;align-items:center;gap:8px;font-size:13px;color:#35455c}
+.avatar{width:26px;height:26px;border-radius:50%;background:#e8f1ff;color:var(--primary-ink);display:grid;place-items:center;font-size:12px;font-weight:600}
+
+/* 主区 */
+.main{margin-left:var(--nav);padding:14px 24px 14px;max-width:1660px;height:calc(100vh - var(--head));display:flex;flex-direction:column;min-height:0}
+.head{flex:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:11px;flex-wrap:wrap}
+.head h1{font-size:20px;font-weight:650;letter-spacing:.01em;line-height:1.3;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.head .meta{margin:4px 0 0;color:var(--muted);font-size:13px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.head .meta b{color:#35455c;font-weight:600}
+.head .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.head .actions [aria-pressed="true"]{border-color:var(--b-bd);background:#f3f8ff;color:var(--primary-ink);font-weight:600}
+.head .actions .cnt{min-width:34px;height:18px;padding:0 5px;border-radius:9px;background:#eef2f7;color:#5b6b80;font-size:11px;font-weight:600;display:inline-grid;place-items:center}
+
+.head h1 .btn.ghost{width:28px;height:28px;padding:0;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:15px;flex:0 0 auto}
+.head h1 .btn.ghost:hover{border-color:var(--primary);color:var(--primary-ink);background:#f7fbff}
+/* 按钮 */
+.btn{height:32px;padding:0 12px;border:1px solid #d9e1eb;background:#fff;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font-size:13.5px;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--primary);color:var(--primary-ink)}
+.btn.pri{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:500}
+.btn.pri:hover{background:#0958d9;border-color:#0958d9;color:#fff}
+.btn.pri:disabled,.btn:disabled{opacity:.45;cursor:not-allowed;border-color:#dfe5ec;color:#9aa7b6;background:#fff}
+.btn.pri:disabled{background:#c9dcf8;border-color:#c9dcf8;color:#fff}
+.btn.sm{height:27px;padding:0 9px;font-size:12.5px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--primary-ink);padding:0 8px}
+.btn.ghost:hover{background:#f2f7ff}
+.link{background:none;border:0;padding:0;color:var(--primary-ink);font-size:13px}
+.link:hover{text-decoration:underline}
+
+/* 面板 */
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--r);min-width:0}
+.panel + .panel{margin-top:12px}
+.p-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.p-h h2{font-size:15px;font-weight:600}
+.p-h .sub{color:var(--subtle);font-size:12.5px;font-weight:400}
+.p-h-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.p-h-r .link{font-size:12.5px}
+.note-in{display:flex;gap:8px;align-items:flex-start;background:#f2f8ff;border-radius:8px;padding:8px 11px;margin-bottom:13px;font-size:12.5px;line-height:1.55;color:#28405f}
+.note-in .ni{width:18px;height:18px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700;flex:0 0 auto;margin-top:1px}
+.note-in.ok{background:var(--g-bg);color:var(--g)}
+.note-in.ok .ni{background:var(--g)}
+.arch-m{display:grid;grid-template-columns:240px minmax(0,1fr);gap:22px;align-items:start}
+.arch-m h4{font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.arch-m .ck li{padding:6px 0;font-size:13px}
+.arch-m .ck li small{font-size:11.5px}
+.arch-m .tbl tr:last-child td{border-bottom:0}
+.p-b{padding:13px 14px}
+.p-f{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.aux{color:var(--subtle);font-size:12.5px}
+.muted{color:var(--muted)}
+.mono{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.strong{font-weight:600}
+hr.sep{border:0;border-top:1px solid var(--line);margin:14px 0}
+
+/* 标签 */
+.tag{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:4px;font-size:12px;border:1px solid var(--n-bd);background:var(--n-bg);color:#4a5a70;font-weight:500;white-space:nowrap}
+.tag.b{background:var(--b-bg);border-color:var(--b-bd);color:var(--primary-ink)}
+.tag.g{background:var(--g-bg);border-color:var(--g-bd);color:var(--g)}
+.tag.o{background:var(--o-bg);border-color:var(--o-bd);color:var(--o)}
+.tag.r{background:var(--red-bg);border-color:var(--red-bd);color:var(--red)}
+.tag.plain{background:#fff;border-color:var(--line);color:var(--muted)}
+
+/* 步骤条 */
+.stepper{flex:0 0 auto;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:6px 10px;position:relative;margin-bottom:9px}
+.stepper:before{display:none}
+.steps{display:grid;grid-template-columns:repeat(6,1fr);position:relative;z-index:1}
+.step{background:none;border:0;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 8px;height:30px;border-radius:6px;color:var(--muted);text-align:left}
+.step:disabled{cursor:not-allowed}
+.st-dot{width:20px;height:20px;border-radius:50%;border:1.5px solid #d7dfe9;background:#fff;display:grid;place-items:center;font-size:12.5px;font-weight:600;color:#8a97a8;transition:.2s}
+.step.done .st-dot{border-color:var(--primary);background:var(--primary);color:#fff}
+.step.on .st-dot{border-color:var(--primary);color:var(--primary-ink);box-shadow:0 0 0 3px rgba(22,119,255,.14);background:#fff}
+.step.on .st-label{color:var(--primary-ink);font-weight:600}
+.step.on{background:#eaf3ff}
+.st-label{font-size:12.5px;white-space:nowrap}
+.step.done .st-label{color:#35455c}
+.st-meta{display:none}
+.step.done .st-meta{color:var(--g)}
+.step.on .st-meta{color:var(--primary-ink)}
+
+/* 布局 */
+.layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:12px;align-items:stretch}
+.col-main{min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;padding:0 4px 0 0;scrollbar-width:thin}
+.stage{min-width:0;display:flex;flex-direction:column;flex:1}
+.rail{min-width:0;min-height:0;display:flex}
+.rail > .chat-card{flex:1;min-width:0;height:auto;min-height:0}
+.rail-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.rail-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.rail-h h3{font-size:13.5px;font-weight:600}
+.rail-h .aux{font-size:11.5px}
+
+/* 工艺推理对话 */
+.chat-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;height:clamp(336px,44vh,404px);overflow:hidden}
+.chat-h{display:flex;align-items:center;gap:7px;padding:9px 11px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.chat-h h3{font-size:13.5px;font-weight:600;white-space:nowrap}
+.chat-h .live{width:6px;height:6px;border-radius:50%;background:#2ea36a;box-shadow:0 0 0 3px #e8f7ef;flex:0 0 auto}
+.chat-scope{margin-left:auto;display:flex;background:#f1f4f8;border-radius:5px;padding:2px;gap:2px;flex:0 0 auto}
+.chat-scope button{height:21px;padding:0 6px;border:0;background:transparent;border-radius:4px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.chat-scope button[aria-pressed="true"]{background:#fff;color:var(--primary-ink);font-weight:600;box-shadow:0 1px 2px rgba(23,37,58,.09)}
+.chat-scroll{flex:1;min-height:0;overflow:auto;padding:12px 11px 8px;display:flex;flex-direction:column;gap:11px;background:#fbfcfe;scrollbar-width:thin}
+.chat-msg{display:flex;gap:7px;align-items:flex-start;min-width:0}
+.chat-msg.user{flex-direction:row-reverse}
+.chat-av{width:22px;height:22px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-size:11px;font-weight:600;background:#eaf3ff;color:var(--primary-ink);margin-top:1px}
+.chat-msg.user .chat-av{background:#e9eef5;color:#4d5f76}
+.chat-bub{min-width:0;max-width:calc(100% - 29px)}
+.chat-msg:not(.user) .chat-bub{flex:1 1 auto}
+.chat-msg.user .chat-bub{max-width:84%}
+.chat-who{display:block;font-size:11px;color:var(--subtle);margin-bottom:3px}
+.chat-msg.user .chat-who{text-align:right}
+.chat-txt{font-size:12.5px;line-height:1.72;color:#28374d;background:#fff;border:1px solid var(--line);border-radius:3px 8px 8px 8px;padding:8px 10px;overflow-wrap:anywhere}
+.chat-msg.user .chat-txt{background:#eaf3ff;border-color:var(--b-bd);color:#1c3a5e;border-radius:8px 3px 8px 8px}
+.chat-txt b{color:var(--primary-ink);font-weight:600}
+.chat-sys{font-size:11.5px;color:var(--subtle);text-align:center;line-height:1.6;padding:0 4px}
+.chat-sys b{color:#40566f;font-weight:600}
+.chat-typing{display:inline-flex;gap:3px;align-items:center;height:15px}
+.chat-typing i{width:4px;height:4px;border-radius:50%;background:#9aabc0;animation:tdot 1s infinite}
+.chat-typing i:nth-child(2){animation-delay:.15s}
+.chat-typing i:nth-child(3){animation-delay:.3s}
+@keyframes tdot{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
+.chat-act{font-size:10.5px;color:var(--subtle);padding:0 2px 1px}
+.caret{display:inline-block;width:4px;height:11px;background:var(--primary);vertical-align:-1px;margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.chat-qs{flex:0 0 auto;display:flex;gap:5px;flex-wrap:wrap;max-height:68px;overflow:auto;padding:8px 10px 5px;border-top:1px dashed var(--line);scrollbar-width:none}
+.chat-qs::-webkit-scrollbar{display:none}
+.chat-q{flex:0 0 auto;height:24px;padding:0 9px;border:1px solid var(--b-bd);background:#f5faff;color:var(--primary-ink);border-radius:12px;font-size:11.5px;white-space:nowrap}
+.chat-q:hover{background:#eaf3ff}
+.chat-q:disabled{opacity:.5;cursor:not-allowed}
+.chat-in{flex:0 0 auto;display:flex;gap:6px;align-items:flex-end;padding:7px 10px 9px;border-top:1px solid var(--line);background:#fff}
+.chat-in textarea{flex:1;min-width:0;height:42px;max-height:72px;resize:none;border:1px solid #d9e1eb;border-radius:6px;padding:6px 8px;font-size:12.5px;line-height:1.5}
+.chat-in textarea:focus{outline:0;border-color:var(--primary);box-shadow:0 0 0 3px rgba(22,119,255,.1)}
+.chat-in textarea:disabled{background:#f7f9fc;color:#8a97a8}
+.chat-in .send{height:29px;padding:0 11px;font-size:12.5px;flex:0 0 auto;margin-bottom:1px}
+
+/* 提示条 */
+.tip{display:flex;gap:8px;align-items:flex-start;background:#f3f8ff;border:1px solid var(--b-bd);border-radius:var(--r);padding:7px 12px;margin-bottom:9px;font-size:12.5px;color:#28405f}
+.tip .tip-i{width:20px;height:20px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:0 0 auto;margin-top:1px}
+.tip b{color:var(--primary-ink)}
+.notice{display:flex;gap:9px;align-items:center;background:var(--g-bg);border:1px solid var(--g-bd);color:var(--g);border-radius:var(--r);padding:9px 13px;font-size:12.5px;margin-bottom:12px}
+.notice.warn{background:var(--o-bg);border-color:var(--o-bd);color:var(--o)}
+.notice.err{background:var(--red-bg);border-color:var(--red-bd);color:var(--red)}
+
+/* 表单 */
+.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px}
+.two-col{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:10px;align-items:start}
+.two-col .panel + .panel{margin-top:12px}
+.field{display:flex;flex-direction:column;gap:4px;padding:2px 0 5px;min-width:0}
+.field.full{grid-column:1/-1}
+.field.span2{grid-column:span 2}
+.field > label{font-size:13px;font-weight:600;color:#35455c;display:flex;gap:4px;align-items:center}
+.req{color:#d4380d;font-weight:700}
+.ctl{height:32px;border:1px solid #d9e1eb;border-radius:6px;padding:0 10px;background:#fff;font-size:13.5px;width:100%;min-width:0}
+textarea.ctl{height:auto;padding:8px 10px;line-height:1.6;resize:vertical}
+.ctl:hover{border-color:#b8c7da}
+.ctl:focus{outline:0;border-color:var(--primary);box-shadow:0 0 0 3px rgba(22,119,255,.12)}
+.ctl:disabled{background:#f5f7fa;color:#8a97a8;cursor:not-allowed}
+.field.bad .ctl{border-color:#f0b4ab;background:#fffbfa}
+.err{color:#b42318;font-size:12px;min-height:0;margin:0}
+.hint{color:var(--subtle);font-size:11.5px;line-height:1.45}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{height:30px;padding:0 11px;font-size:12.5px;border:1px solid #d9e1eb;border-radius:16px;background:#fff;font-size:13px;display:inline-flex;gap:6px;align-items:center;color:#35455c}
+.chip:hover{border-color:var(--primary)}
+.chip[aria-pressed="true"]{border-color:var(--primary);background:#eaf3ff;color:var(--primary-ink);font-weight:600}
+.chip .ck{font-size:11px;opacity:.9}
+.form-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:10px;margin-top:6px}
+.form-foot .sp{flex:1 1 auto}
+.note-in{padding:9px 12px;margin-bottom:14px}
+.field{padding:5px 0 12px}
+.arch-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#6b7b8f;padding:2px 0 10px}
+.arch-line b{color:#35455c;font-weight:600}
+.arch-line .ftag{margin-right:2px}
+.panel.grow{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+.panel.grow > .p-b{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+.panel.grow > .p-b > .arch-line{margin-top:auto;padding-bottom:6px}
+.panel.grow > .p-b > .form-foot{margin-top:0;padding-bottom:2px}
+.form-foot .btn.pri{min-width:196px;justify-content:center}
+
+/* 核对清单 */
+.ck{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.ck li{display:flex;gap:8px;align-items:flex-start;padding:4px 0;border-bottom:1px dashed #eef2f7;font-size:13px}
+.ck li:last-child{border-bottom:0}
+.ck .ic{width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;flex:0 0 auto;margin-top:1px;background:#eef2f7;color:#8a97a8;font-weight:700}
+.ck li.ok .ic{background:var(--g-bg);color:var(--g);border:1px solid var(--g-bd)}
+.ck li.bad .ic{background:var(--o-bg);color:var(--o);border:1px solid var(--o-bd)}
+.ck li.error .ic{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bd)}
+.ck .tx{flex:1;min-width:0}
+.ck .tx b{display:block;font-weight:500;color:var(--text)}
+.ck .tx small{display:block;color:var(--subtle);font-size:12px}
+
+/* 事实条 */
+.strip{display:flex;gap:0;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:3px 4px;margin-bottom:12px}
+.strip .fact{padding:7px 14px;border-right:1px solid #eef2f7;font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.strip .fact:last-child{border-right:0}
+.strip .fact b{color:#35455c;font-weight:600}
+
+/* 表格 */
+.tw{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f7f9fc;color:#35455c;font-weight:600;text-align:left;padding:7px 12px;white-space:nowrap;border-bottom:1px solid var(--line);font-size:12.5px}
+td{padding:6px 12px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#fafcff}
+tbody tr.on td{background:#f2f8ff}
+.tbl .opno{display:inline-grid;place-items:center;min-width:30px;height:22px;padding:0 6px;border-radius:4px;background:var(--n-bg);color:#35455c;font-weight:600;font-size:12px;margin-right:8px}
+.cell{height:28px;border:1px solid transparent;border-radius:5px;background:transparent;padding:0 7px;font-size:13px;width:100%}
+.cell:hover{border-color:#d9e1eb;background:#fff}
+.cell:focus{outline:0;border-color:var(--primary);background:#fff;box-shadow:0 0 0 3px rgba(22,119,255,.1)}
+.cell-sel{height:28px;border:1px solid #e9eef5;border-radius:5px;background:transparent;font-size:13px;padding:0 4px;max-width:130px}
+.cell-sel:hover{border-color:#d9e1eb;background:#fff}
+.row-acts{display:flex;gap:2px}
+.ib{width:26px;height:26px;border:1px solid transparent;border-radius:5px;background:none;color:#7b8899;display:grid;place-items:center;font-size:12px}
+.ib:hover{border-color:#d9e1eb;background:#fff;color:var(--primary-ink)}
+.ib:disabled{opacity:.3;cursor:not-allowed}
+.ftags{display:flex;gap:4px;flex-wrap:nowrap;align-items:center;white-space:nowrap}
+.ftag{font-size:11.5px;background:#f4f7fb;border:1px solid #e6ebf2;color:#4a5a70;border-radius:3px;padding:1px 5px}
+.ftag.edit{border-style:dashed;color:var(--primary-ink);background:#fff;cursor:pointer;border-color:#bcd7f9}
+
+/* 覆盖矩阵 */
+.matrix td,.matrix th{text-align:center;padding:6px 8px;font-size:12.5px}
+.matrix td:first-child,.matrix th:first-child{text-align:left;min-width:196px}
+.matrix td.hit{cursor:pointer}
+.matrix td.hit:hover{background:#eaf3ff}
+.matrix .miss{color:#b42318;background:#fff7f5;font-weight:600}
+.matrix .col-on,.matrix .row-on{background:#f2f8ff}
+.matrix .x-on{outline:2px solid #bcd7f9;outline-offset:-2px;background:#eaf3ff}
+.mcell{display:inline-block;min-width:46px;padding:2px 6px;border-radius:3px;font-size:11.5px;border:1px solid var(--n-bd);background:var(--n-bg);color:#5a6a80}
+.mcell.final{background:var(--b-bg);border-color:var(--b-bd);color:var(--primary-ink)}
+.mcell.inter{background:var(--o-bg);border-color:var(--o-bd);color:var(--o)}
+.mcell.insp{background:var(--g-bg);border-color:var(--g-bd);color:var(--g)}
+.mcell.none{background:#fff7f5;border-color:var(--red-bd);color:var(--red)}
+
+/* 工序工作区 */
+.op-wrap{display:grid;grid-template-columns:198px minmax(0,1fr);background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.op-list{border-right:1px solid var(--line);padding:12px 10px;background:#fcfdfe}
+.op-list-h{font-size:11.5px;color:var(--subtle);padding:2px 6px 9px;display:flex;justify-content:space-between;letter-spacing:.02em}
+.op-list-h b{color:#35455c;font-weight:600}
+.op-i{display:flex;gap:8px;width:100%;text-align:left;border:1px solid transparent;background:none;padding:7px 6px;border-radius:6px;align-items:flex-start;color:#4a5a70}
+.op-i:hover{background:#f4f7fb}
+.op-i.on{background:#eaf3ff;border-color:var(--b-bd)}
+.op-i.past{opacity:.92}
+.op-dot{width:20px;height:20px;border-radius:50%;border:1px solid #d7dfe9;background:#fff;color:#8a97a8;display:grid;place-items:center;font-size:10.5px;font-weight:600;flex:0 0 auto;margin-top:1px}
+.op-i.done .op-dot{background:var(--g-bg);border-color:var(--g-bd);color:var(--g)}
+.op-i.on .op-dot{border-color:var(--primary);color:var(--primary-ink);background:#fff}
+.op-i.on .op-dot:after{content:"";width:6px;height:6px;border-radius:50%;background:var(--primary)}
+.op-tx{min-width:0}
+.op-tx b{display:block;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.op-tx small{display:block;font-size:11.5px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.op-main{padding:16px;min-width:0}
+.op-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:13px}
+.op-head h2{font-size:17px;font-weight:650;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.op-head .aux{margin-top:3px}
+.phases{display:flex;gap:6px;background:#f3f6fa;border:1px solid var(--line);border-radius:7px;padding:3px}
+.phases button{border:0;background:none;height:26px;padding:0 11px;border-radius:5px;font-size:12.5px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+.phases button.on{background:#fff;color:var(--primary-ink);font-weight:600;box-shadow:0 1px 2px rgba(20,40,70,.08)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2 .panel + .panel{margin-top:0}
+
+/* 键值 */
+.kv{display:grid;grid-template-columns:84px 1fr;gap:7px 12px;font-size:13px}
+.kv dt{color:var(--subtle);font-size:12.5px}
+.kv dd{margin:0;color:var(--text)}
+.kv dd b{font-weight:600}
+
+/* 工步与参数 */
+.step-tbl td{font-size:12.5px}
+.param{border:1px solid var(--line);border-radius:7px;padding:11px 13px;margin-bottom:9px;background:#fcfdfe}
+.param .param-i{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.param .param-i b{font-size:13px;font-weight:600}
+.param-v{font-size:13px;color:var(--primary-ink);background:#eef5ff;border:1px solid var(--b-bd);border-radius:4px;padding:1px 7px;font-weight:600}
+.param .param-b{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+.seg{display:inline-flex;border:1px solid #d9e1eb;border-radius:6px;overflow:hidden;background:#fff}
+.seg-b{border:0;background:none;height:28px;padding:0 10px;font-size:12.5px;color:var(--muted)}
+.seg-b + .seg-b{border-left:1px solid #d9e1eb}
+.seg-b.on{background:#eaf3ff;color:var(--primary-ink);font-weight:600}
+.param-in{margin-top:9px;height:32px}
+.warnline{color:var(--o);font-size:12px;margin:8px 0 0;display:flex;gap:6px;align-items:flex-start}
+.draw-box{background:#fff;border:1px solid #eef2f7;border-radius:6px;padding:2px 4px 0}
+.draw-box svg{display:block;width:100%;height:auto}
+.draw-legend{display:flex;gap:14px;flex-wrap:wrap;padding:6px 8px 8px;font-size:11.5px;color:var(--subtle)}
+.seg-line{display:flex;gap:6px;flex-wrap:wrap}
+
+/* 运行中 */
+.run{border:1px dashed var(--b-bd);background:#fbfdff;border-radius:var(--r);padding:22px 24px}
+.run-h{display:flex;align-items:center;gap:10px;font-size:14px;margin-bottom:14px;flex-wrap:wrap}
+.run-h .aux{margin-left:auto}
+.spin{width:16px;height:16px;border:2px solid #cfe3ff;border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite;flex:0 0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.run-lines{list-style:none;margin:0;padding:0}
+.run-lines li{display:flex;gap:10px;align-items:center;color:#8a97a8;padding:7px 0;font-size:13px}
+.run-lines li .dot{width:7px;height:7px;border-radius:50%;background:#d7dfe9;flex:0 0 auto;transition:.2s}
+.run-lines li em{margin-left:auto;font-style:normal;font-size:11.5px;color:#a9b5c3}
+.run-lines li.on .dot{background:var(--primary);box-shadow:0 0 0 3px rgba(22,119,255,.16)}
+.run-lines li.on{color:var(--text)}
+.run-lines li.on em{color:var(--primary-ink)}
+.run-lines li.ok .dot{background:var(--g);box-shadow:none}
+.run-lines li.ok{color:#35455c}
+.run-lines li.ok em{color:var(--g)}
+
+/* 校验表 */
+.check-tbl td .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:7px}
+
+/* 阶段页脚 */
+.stage-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:11px 14px;margin-top:auto;position:sticky;bottom:12px;z-index:6;box-shadow:0 8px 22px rgba(16,32,56,.09)}
+.stage-foot .aux{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stage-foot .acts{display:flex;gap:8px;align-items:center}
+
+/* 右栏 */
+.todo{list-style:none;margin:0;padding:8px 14px 12px}
+.todo li{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed #eef2f7;align-items:flex-start}
+.todo li:last-child{border-bottom:0}
+.todo .tdot{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;background:#eef2f7;color:#8a97a8;flex:0 0 auto;margin-top:1px}
+.todo li.done .tdot{background:var(--g-bg);color:var(--g);border:1px solid var(--g-bd)}
+.todo li.on .tdot{background:var(--primary);color:#fff}
+.todo li.on .tdot::after{content:"";width:7px;height:7px;border-radius:50%;background:#fff}
+.todo .td b{display:block;font-size:12.5px;font-weight:500;color:#35455c}
+.todo li.on .td b{color:var(--primary-ink);font-weight:600}
+.todo .td small{display:block;font-size:11.5px;color:var(--subtle);margin-top:1px;line-height:1.5}
+.arts{list-style:none;margin:0;padding:8px 14px 12px}
+.arts li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed #eef2f7;font-size:12.5px}
+.arts li:last-child{border-bottom:0}
+.arts .an{flex:1;min-width:0;color:#35455c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arts .tag{height:20px;font-size:11.5px;padding:0 6px}
+.loglist{list-style:none;margin:0;padding:8px 14px 12px;max-height:210px;overflow:auto;scrollbar-width:thin}
+.loglist li{display:flex;gap:8px;padding:5px 0;font-size:11.5px;color:var(--muted);line-height:1.5}
+.loglist time{color:#a3afbf;font-variant-numeric:tabular-nums;flex:0 0 auto}
+.loglist .warn{color:var(--o)}
+.loglist .ok{color:var(--g)}
+.loglist li.new{animation:slideIn .3s ease}
+.panel3{display:grid;grid-template-columns:1fr 1fr;gap:4px 20px}
+.panel3 section{min-width:0}
+.panel3 .span2{grid-column:1/-1;margin-top:10px}
+.panel3 h4{font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px 6px;border-bottom:1px solid var(--line);margin-bottom:2px}
+.panel3 .aux{font-size:11.5px;color:var(--subtle);font-weight:400}
+.panel3 .todo,.panel3 .arts{padding:6px 2px 12px}
+.panel3 .loglist{padding:6px 2px 0;max-height:240px}
+@keyframes slideIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+
+/* 弹窗 */
+.mask{position:fixed;inset:0;background:rgba(14,28,48,.42);display:grid;place-items:center;z-index:60;padding:24px;animation:fade .14s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal.wide{width:min(880px,100%)}
+.modal{background:#fff;border-radius:10px;width:min(580px,100%);max-height:88vh;display:flex;flex-direction:column;box-shadow:0 20px 56px rgba(12,28,52,.24);animation:pop .16s ease}
+@keyframes pop{from{transform:translateY(6px) scale(.99);opacity:.7}to{transform:none;opacity:1}}
+.modal h3{font-size:16px;font-weight:650}
+.modal .m-h{display:flex;align-items:center;justify-content:space-between;padding:15px 20px;border-bottom:1px solid var(--line)}
+.modal .m-b{padding:16px 20px;overflow:auto}
+.modal .m-f{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--line)}
+.x{width:28px;height:28px;border:0;background:none;border-radius:6px;color:#7b8899;font-size:18px;line-height:1}
+.x:hover{background:#f4f6f9;color:var(--text)}
+.pick-group{margin-top:12px}
+.pick-group > b{display:block;font-size:12.5px;color:#35455c;margin-bottom:6px}
+.pick{display:flex;gap:8px;align-items:center;padding:7px 9px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px;font-size:13px;cursor:pointer}
+.pick:hover{background:#f8fbff;border-color:#c9dcf8}
+.pick input{margin:0}
+.pick small{margin-left:auto;color:var(--subtle);font-size:11.5px}
+
+/* 完成态 */
+.done-card{background:linear-gradient(180deg,#f6fcf8,#fff);border:1px solid var(--g-bd);border-radius:var(--r);padding:20px;text-align:center}
+.done-card .big{width:46px;height:46px;border-radius:50%;background:var(--g-bg);color:var(--g);display:grid;place-items:center;font-size:22px;margin:0 auto 10px;border:1px solid var(--g-bd)}
+.done-card h3{font-size:17px;margin-bottom:6px}
+.done-card p{color:var(--muted);margin:0 0 4px;font-size:13px}
+.done-card .snap{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:#35455c;background:#fff;border:1px solid var(--line);border-radius:4px;padding:2px 8px;display:inline-block;margin-top:8px}
+
+/* toast */
+.toasts{position:absolute;left:10px;right:10px;top:46px;display:flex;flex-direction:column;gap:8px;z-index:5;pointer-events:none}
+.toast{pointer-events:auto;background:rgba(255,255,255,.97);backdrop-filter:blur(6px);border:1px solid var(--line);border-left:3px solid var(--primary);border-radius:7px;padding:10px 13px;font-size:13px;box-shadow:0 8px 24px rgba(16,32,56,.14);animation:slideIn .2s ease;color:#35455c}
+.toast.ok{border-left-color:var(--g)}
+.toast.warn{border-left-color:var(--o)}
+.toast.err{border-left-color:var(--red)}
+
+@media(max-width:1439px){
+  .form-grid{grid-template-columns:1fr 1fr}
+  .grid2{grid-template-columns:1fr}
+}
+@media(max-width:1279px){
+  .layout{grid-template-columns:minmax(0,1fr) 320px}
+  .stage .two-col,[class*="two-col"]{grid-template-columns:1fr}
+  .grid2{grid-template-columns:1fr}
+}
+@media(max-width:1023px){
+  .form-grid{grid-template-columns:1fr}
+  .side{width:64px}
+  .side .brand span,.nav-link span:not(.nav-badge),.nav-group,.side-foot{display:none}
+  .nav-link{justify-content:center;padding:0}
+  .main,.top{margin-left:64px}
+  .main{height:auto;display:block;padding:20px 20px 46px}
+  .layout{display:grid;grid-template-columns:1fr}
+  .col-main{overflow:visible;padding:0}
+  .panel.grow{flex:0 0 auto}
+
+  .rail{height:auto;margin-top:14px}
+  .rail > .chat-card{height:440px}
+  .op-wrap{grid-template-columns:1fr}
+  .op-list{border-right:0;border-bottom:1px solid var(--line);display:flex;gap:6px;overflow:auto;padding:8px}
+  .op-list-h{display:none}
+  .op-i{width:auto;flex:0 0 auto}
+}
+</style>
+</head>
+<body>
+
+<aside class="side">
+  <div class="brand"><span class="brand-mark">智</span><span>智能工艺系统</span></div>
+  <nav class="nav" aria-label="主导航"><!--NAV--></nav>
+  <div class="side-foot"><b>演示环境 v0.2</b>数据与执行结果均为本地模拟，刷新后恢复初始状态。</div>
+</aside>
+
+<header class="top">
+  <div class="crumb"><span>工艺编制</span><span class="sep">/</span><span>工艺编制工作台</span><span class="sep">/</span><b>GY-2026-015</b></div>
+  <div class="top-end">
+    <span class="demo-flag">演示数据 · 不连接后端</span>
+    <span class="user"><span class="avatar">林</span>林工 · 工艺员</span>
+  </div>
+</header>
+
+<main class="main">
+  <div class="head">
+    <div>
+      <h1>
+        <button class="btn ghost sm" data-act="back-list" title="返回任务列表" aria-label="返回任务列表"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+        非回转体活塞杆
+        <span class="tag o" id="head-status">待补录</span>
+        <span class="tag plain mono">GY-2026-015</span>
+      </h1>
+      <div class="meta">
+        <span>场景 <b>常规装配</b></span>
+        <span>工作流 <b>活塞杆标准工艺 V1.2</b></span>
+        <span>解析档案 <b>V3</b></span>
+        <span>创建人 <b>林工</b></span>
+        <span id="head-progress">当前 <b>01 制造信息分析</b></span>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn sm" data-act="cad">CAD 三维预览</button>
+      <button class="btn sm" data-act="panel">进展与成果 <span class="cnt" id="panel-count">0 / 6</span></button>
+      <button class="btn sm" data-act="evidence">依据与诊断</button>
+      <button class="btn sm" data-act="restart">重新演示</button>
+    </div>
+  </div>
+
+  <div class="stepper">
+    <div class="steps" id="stepper" role="tablist" aria-label="工艺推理节点"></div>
+  </div>
+  <div class="layout">
+    <div class="col-main">
+      <div class="stage" id="stage" aria-live="polite"></div>
+    </div>
+  <aside class="rail" id="rail" aria-label="工艺推理对话">
+        <section class="chat-card" aria-label="工艺推理对话">
+          <div class="chat-h">
+            <span class="live" aria-hidden="true"></span>
+            <h3>工艺推理对话</h3>
+            <div class="chat-scope" role="group" aria-label="对话范围">
+              <button type="button" data-act="chat-scope" data-scope="task" aria-pressed="true">整个任务</button>
+              <button type="button" data-act="chat-scope" data-scope="op" aria-pressed="false">当前工序</button>
+            </div>
+            </div>
+          <div class="toasts" id="toasts" aria-live="polite"></div>
+          <div class="chat-scroll" id="chat-scroll" role="log" aria-label="对话消息" aria-live="polite"></div>
+          <div class="chat-qs" id="chat-qs"></div>
+          <form class="chat-in" id="chat-form" onsubmit="return false">
+            <textarea id="chat-in" data-in="chat-draft" placeholder="问工艺问题，Enter 发送" aria-label="对话输入"></textarea>
+            <button type="button" class="btn pri send" data-act="chat-send">发送</button>
+          </form>
+        </section>
+      </aside>
+  </div>
+</main>
+
+<div id="modal-root"></div>
+
+<script>
+"use strict";
+/* ============ 基础数据 ============ */
+const FEATURES = [
+  { id: 'F001', name: '主外圆', spec: 'Φ40 h6 × 205', req: 'Ra 1.6 · 圆度 0.008' },
+  { id: 'F002', name: '右端面', spec: '轴向基准面', req: '垂直度 0.02' },
+  { id: 'F006', name: '扁方', spec: '24 h11 × 60', req: '对称度 0.05' },
+  { id: 'F007', name: '径向孔', spec: 'Φ8 H8 通孔', req: '位置度 Φ0.1' },
+];
+const REQUIREMENTS = [
+  { id: 'R01', name: '外圆表面粗糙度', spec: 'Ra 1.6' },
+  { id: 'R02', name: '轴颈同轴度', spec: 'Φ0.02' },
+];
+const MATERIALS = [
+  { id: 'M-0042', grade: '40Cr', standard: 'GB/T 3077', lib: '材料库 M-0042' },
+  { id: 'M-0011', grade: '45', standard: 'GB/T 699', lib: '材料库 M-0011' },
+  { id: 'M-0027', grade: '42CrMo', standard: 'GB/T 3077', lib: '材料库 M-0027' },
+];
+const BLANKS = [
+  { id: 'B-0117', type: '棒料', spec: 'Φ50 × 320', grade: '40Cr' },
+  { id: 'B-0121', type: '棒料', spec: 'Φ55 × 330', grade: '40Cr' },
+  { id: 'B-0204', type: '锻件', spec: '活塞杆毛坯 300', grade: '42CrMo' },
+];
+const MACHINES = [
+  { id: 'CK6150', name: 'CK6150 数控车床' },
+  { id: 'VMC850', name: 'VMC850 加工中心' },
+  { id: 'M1432', name: 'M1432 外圆磨床' },
+];
+const METHODS = ['车削', '铣削', '钻孔', '磨削', '检验', '热处理'];
+const STAGES = { INTERMEDIATE: '中间加工', FINAL: '最终成形', INSPECTION: '检验' };
+const STAGE_SHORT = { INTERMEDIATE: '中', FINAL: '终', INSPECTION: '检' };
+const STEP_LABELS = [
+  { no: '01', label: '制造信息', meta: '补录与冻结' },
+  { no: '02', label: '工艺路线', meta: '确认与分配' },
+  { no: '03', label: '工序推理', meta: '装夹与方案' },
+  { no: '04', label: '工步与状态', meta: '参数与模型' },
+  { no: '05', label: '综合校验', meta: '问题与报告' },
+  { no: '06', label: '最终确认', meta: '快照与下发' },
+];
+const ROUTE_TEMPLATE = [
+  { id: 'OP20', no: '20', name: '车右端面', method: '车削', stage: 'FINAL', features: ['F002'], reqs: [] },
+  { id: 'OP30', no: '30', name: '粗车外圆', method: '车削', stage: 'INTERMEDIATE', features: ['F001'], reqs: [] },
+  { id: 'OP50', no: '50', name: '半精车外圆', method: '车削', stage: 'INTERMEDIATE', features: ['F001'], reqs: [] },
+  { id: 'OP60', no: '60', name: '铣扁方', method: '铣削', stage: 'FINAL', features: ['F006'], reqs: [] },
+  { id: 'OP70', no: '70', name: '钻径向孔', method: '钻孔', stage: 'FINAL', features: ['F007'], reqs: [] },
+  { id: 'OP90', no: '90', name: '精车外圆', method: '车削', stage: 'FINAL', features: ['F001'], reqs: ['R01', 'R02'] },
+  { id: 'OP100', no: '100', name: '终检', method: '检验', stage: 'INSPECTION', features: [], reqs: ['R01', 'R02'] },
+];
+const OP_DATA = {
+  OP20: {
+    setup: { a: '毛坯外圆 Φ50（未加工）', b: '—（首序建立基准）', clamp: '三爪卡盘 · 卡爪 120°', machine: 'CK6150 数控车床', dir: '−Z 进给', reach: '通过 · 刀具可完全到达', cap: '装夹长度 260 mm，满足 320 mm 毛坯' },
+    checks: ['毛坯实体 W-00 可用（Φ50 × 320）', '端面为工序 30 提供轴向基准 A', '首序不依赖上一工序输出'],
+    keep: '保留中心孔，供后续工序 60 / 70 定位',
+    note: '先车右端面建立轴向基准 A，为工序 30 的装夹和总长尺寸提供唯一基准，避免后续累计误差。',
+    steps: [{ n: '车右端面', target: '总长 300 −0.2', param: 'vc 120 m/min · f 0.20 mm/r · ap 1.0 mm', state: 'W-01' }],
+    params: [
+      { id: 'vc', name: '切削速度 vc', value: '120 m/min', basis: '知识 K-0207 · 40Cr 端面车削', status: 'pass' },
+      { id: 'f', name: '进给量 f', value: '0.20 mm/r', basis: '知识 K-0188 · 粗加工进给区间', status: 'pass' },
+    ],
+  },
+  OP30: {
+    setup: { a: '右端面 A（工序 20 已加工）', b: 'Φ50 外圆 · 三爪自定心', clamp: '三爪卡盘 + 尾座顶尖', machine: 'CK6150 数控车床', dir: '−Z → +Z 双向车削', reach: '通过 · 长径比 4.2 加顶尖', cap: '满足 Φ50 × 300 装夹与刚性要求' },
+    checks: ['上序实体 W-01 可用，基准 A 已形成', '三爪 + 顶尖装夹可约束 5 个自由度', '后续 50 / 90 单边余量 ≥ 1.0 mm，可保留'],
+    keep: '保留中心孔与 φ50 夹持段；扁方加工前保留 1.0 mm 单边余量',
+    note: '选择三爪卡盘 + 尾座顶尖，长径比 4.2 时刚性足够；不以扁方作定位面，避免工序 60 之前的二次找正。',
+    steps: [
+      { n: '粗车外圆 Φ50 → Φ42', target: 'Φ42 ±0.15', param: 'vc 120 · f 0.25 · ap 1.5', state: 'W-02' },
+      { n: '粗车右端 Φ48 台阶', target: 'Φ48 × 55', param: 'vc 120 · f 0.2 · ap 1.0', state: 'W-02' },
+    ],
+    params: [
+      { id: 'vc', name: '切削速度 vc', value: '120 m/min', basis: '知识 K-0231 · 40Cr 粗车外圆', status: 'pass' },
+      { id: 'f', name: '进给量 f', value: '0.25 mm/r', basis: '知识 K-0188 · 粗加工进给区间', status: 'pass' },
+      { id: 'ap', name: '背吃刀量 ap', value: '1.5 mm', basis: '规则 R-014 · 单边余量 4 mm 分两次走刀', status: 'warn', advice: '当前建议 1.5 mm 超出规则推荐上限 1.2 mm，建议改为 1.2 mm 并分两次走刀，或人工确认刚性条件。' },
+    ],
+  },
+  OP50: {
+    setup: { a: '右端面 A', b: 'Φ42 外圆（工序 30 输出）', clamp: '三爪卡盘 + 尾座顶尖', machine: 'CK6150 数控车床', dir: '−Z → +Z', reach: '通过', cap: '沿用工序 30 装夹方案' },
+    checks: ['上序实体 W-02 可用，Φ42 已成型', '装夹与工序 30 一致，无需重新找正', '为工序 90 保留 0.5 mm 单边余量'],
+    keep: '单边保留 0.5 mm 精加工余量，径向余量 0.25 mm 到最终尺寸',
+    note: '半精车将 Φ42 加工至 Φ40.5，径向余量 0.25 mm，保证工序 90 精车时切削均匀、Ra 1.6 可达。',
+    steps: [{ n: '半精车外圆 Φ42 → Φ40.5', target: 'Φ40.5 ±0.05', param: 'vc 150 · f 0.15 · ap 0.75', state: 'W-03' }],
+    params: [
+      { id: 'vc', name: '切削速度 vc', value: '150 m/min', basis: '知识 K-0234 · 40Cr 半精车', status: 'pass' },
+      { id: 'f', name: '进给量 f', value: '0.15 mm/r', basis: '知识 K-0189 · 半精加工进给', status: 'pass' },
+    ],
+  },
+  OP60: {
+    setup: { a: '两端中心孔（工序 20 保留）', b: 'Φ40.5 外圆', clamp: '平口钳 + 压板 · V 型块', machine: 'VMC850 加工中心', dir: '+Y 铣削', reach: '通过 · 立铣刀 Φ12', cap: '工作台行程满足 300 mm 装夹' },
+    checks: ['上序实体 W-03 可用', '扁方两侧对称去除，单边 9 mm', '夹紧力低于 8 kN，避免薄壁变形'],
+    keep: '保留中心孔；扁方与径向孔共用同一装夹基准',
+    note: '铣扁方采用 V 型块 + 压板，保证 24 h11 对称度 0.05；与工序 70 共用装夹，减少一次找正。',
+    steps: [{ n: '铣扁方 24 h11 × 60', target: '24 −0.05 / 对称度 0.05', param: 'vc 90 · f 0.10 · ap 1.0', state: 'W-04' }],
+    params: [
+      { id: 'vc', name: '切削速度 vc', value: '90 m/min', basis: '知识 K-0312 · 40Cr 立铣', status: 'pass' },
+      { id: 'f', name: '每齿进给 fz', value: '0.08 mm/z', basis: '知识 K-0316 · Φ12 立铣刀', status: 'pass' },
+    ],
+  },
+  OP70: {
+    setup: { a: '扁方平面（工序 60 已加工）', b: 'Φ40.5 外圆', clamp: '台虎钳 + 平行垫铁', machine: 'VMC850 加工中心', dir: '−Z 钻削', reach: '通过 · 钻头 Φ8', cap: '满足径向钻通孔空间' },
+    checks: ['上序实体 W-04 可用，扁方已成型', '钻孔入口位于扁方平面，无偏斜', '孔轴线距端面 45 mm 可测量'],
+    keep: '保留扁方平面作为钻孔入口基准；孔口去毛刺',
+    note: '径向孔 Φ8 H8 从扁方平面钻入，钻后铰孔保证 H8；孔口去毛刺安排在工序 100 前人工处理。',
+    steps: [{ n: '钻 Φ7.8 通孔', target: 'Φ7.8 × 通', param: 'n 900 r/min · f 0.10', state: 'W-05' }],
+    params: [
+      { id: 'n', name: '主轴转速 n', value: '900 r/min', basis: '知识 K-0402 · Φ8 高速钢钻头', status: 'pass' },
+      { id: 'f', name: '进给量 f', value: '0.10 mm/r', basis: '知识 K-0405 · 钻削进给', status: 'pass' },
+    ],
+  },
+  OP90: {
+    setup: { a: '右端面 A', b: 'Φ40.5 外圆', clamp: '三爪卡盘 + 尾座顶尖 · 软爪', machine: 'CK6150 数控车床', dir: '−Z → +Z', reach: '通过', cap: '精车参数满足 Ra 1.6' },
+    checks: ['上序实体 W-05 可用，扁方与孔已成型', '软爪夹持避免夹伤已加工外圆', '同轴度 Φ0.02 由同一次装夹保证'],
+    keep: '最终尺寸 Φ40 h6；不再保留余量',
+    note: '精车采用软爪 + 顶尖，一次装夹完成外圆与台阶，直接保证 Φ0.02 同轴度与 Ra 1.6。',
+    steps: [{ n: '精车外圆 Φ40.5 → Φ40 h6', target: 'Φ40 h6 · Ra 1.6', param: 'vc 180 · f 0.08 · ap 0.25', state: 'W-06' }],
+    params: [
+      { id: 'vc', name: '切削速度 vc', value: '180 m/min', basis: '知识 K-0241 · 40Cr 精车', status: 'pass' },
+      { id: 'f', name: '进给量 f', value: '0.08 mm/r', basis: '知识 K-0192 · Ra1.6 进给上限', status: 'pass' },
+    ],
+  },
+  OP100: {
+    setup: { a: '平台 + V 型块', b: '—', clamp: '自由状态（检验）', machine: '检验台 · 恒温室', dir: '—', reach: '—', cap: '量具量程满足 Φ40 / 300 mm' },
+    checks: ['全部加工工序已完成', '工序图与实体版本一致', '量具 0-150 游标卡尺、千分尺在有效期内'],
+    keep: '—',
+    note: '按图纸要求检验 Φ40 h6、Ra 1.6 与同轴度 Φ0.02；扁方对称度与孔位置度按抽检执行。',
+    steps: [
+      { n: '检验外圆尺寸与同轴度', target: 'Φ40 h6 / Φ0.02', param: '千分尺 · 偏摆仪', state: 'W-07' },
+      { n: '检验表面粗糙度与扁方', target: 'Ra 1.6 / 0.05', param: '粗糙度仪 · 平台', state: 'W-07' },
+    ],
+    params: [
+      { id: 'gauge', name: '量具组合', value: '千分尺 + 偏摆仪', basis: '规则 R-021 · 检验量具匹配', status: 'pass' },
+      { id: 'sample', name: '抽检比例', value: '首件 + 10%', basis: '工艺场景 · 常规装配批量 60', status: 'pass' },
+    ],
+  },
+};
+
+/* ============ 状态 ============ */
+const initialState = () => ({
+  step: 1, maxStep: 1, busy: false,
+  errors: {},
+  input: { material: '', blank: '', batch: '', machines: [], evidence: '' },
+  inputFrozen: false, inputVersion: '',
+  route: ROUTE_TEMPLATE.map(r => ({ ...r, features: [...r.features], reqs: [...r.reqs] })),
+  matrixFocus: null,
+  routeConfirmed: false, routeVersion: '',
+  execOps: [], opIndex: 0, opDone: {}, viewOp: null, allInferred: false,
+  params: {}, paramErr: [],
+  drawMode: 'after',
+  checks: null, ack: false, locked: false, snapshot: null, delivery: null,
+  logs: [],
+});
+let state = initialState();
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = t => esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const now = () => new Date().toLocaleTimeString('zh-CN', { hour12: false });
+
+function log(text, kind = '') {
+  state.logs.push({ t: now(), text, kind });
+}
+
+function toast(text, kind = '') {
+  const box = $('#toasts');
+  const el = document.createElement('div');
+  el.className = 'toast ' + kind;
+  el.textContent = text;
+  box.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; }, 2400);
+  setTimeout(() => el.remove(), 2750);
+}
+
+/* ============ 选择器 ============ */
+const material = () => MATERIALS.find(m => m.id === state.input.material);
+const blank = () => BLANKS.find(b => b.id === state.input.blank);
+const currentOp = () => state.execOps[state.opIndex];
+const findOp = id => state.route.find(o => o.id === id);
+const opData = id => OP_DATA[id] || {
+  setup: { a: '待核对', b: '待核对', clamp: '待核对', machine: '待核对', dir: '待核对', reach: '待核对', cap: '待核对' },
+  checks: ['该工序为人工新增，需补充装夹与基准信息'],
+  keep: '待核对', note: '该工序尚未生成智能体建议，可先按模板推理或人工补录。',
+  steps: [{ n: '待补充工步', target: '待定', param: '—', state: '—' }],
+  params: [{ id: 'manual', name: '人工参数', value: '待填写', basis: '人工新增工序', status: 'pass' }],
+};
+const opIndexById = id => state.execOps.findIndex(o => o.id === id);
+
+/* ============ 导航 ============ */
+function renderNav() {
+  const groups = [
+    ['工艺编制', [
+      ['01-智能工艺任务.html', '智能工艺任务', 'list', '5', false],
+      ['18-工作台引导流程.html', '工艺编制工作台', 'work', '', true],
+      ['15-三维模型解析.html', '三维模型解析', 'cube', '', false],
+      ['17-零件解析档案.html', '零件解析档案', 'archive', '', false, true],
+      ['03-工作流管理.html', '工作流管理', 'flow', '', false],
+      ['04-工作流编排.html', '工作流编排', 'sliders', '', false],
+    ]],
+    ['工艺数据', [
+      ['05-知识库.html', '知识库', 'book', '', false],
+      ['06-知识审核.html', '知识审核', 'check', '3', false],
+      ['07-规则库.html', '规则库', 'shield', '', false],
+      ['08-工艺资源库.html', '资源台账', 'cube', '', false],
+      ['13-工艺实例库.html', '工艺实例库', 'layers', '', false],
+      ['14-工艺基础数据.html', '工艺基础数据', 'grid', '', false],
+      ['16-加工特征库.html', '加工特征库', 'grid', '', false],
+    ]],
+    ['系统配置', [
+      ['09-工具管理.html', '工具管理', 'tool', '', false],
+      ['10-技能管理.html', '技能管理', 'bulb', '', false],
+      ['11-工艺场景.html', '工艺场景', 'grid', '', false],
+      ['12-系统管理.html', '系统管理', 'gear', '', false],
+    ]],
+  ];
+  const icons = {
+    list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    work: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M9 10h12"/>',
+    cube: '<path d="M21 16V8l-9-4.5L3 8v8l9 4.5z"/><path d="M3.3 7.8L12 12.3l8.7-4.5M12 21.3v-9"/>',
+    archive: '<path d="M4 8h16v11H4z"/><path d="M4 8l2-4h12l2 4"/><path d="M9 12.5h6"/>',
+    flow: '<circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8.2 6H13a4 4 0 0 1 4 4v5.8"/>',
+    sliders: '<path d="M4 21v-6M4 11V3M12 21v-9M12 8V3M20 21v-4M20 13V3"/><path d="M1 13h6M9 8h6M17 15h6"/>',
+    book: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.6 2.6 4.6-5.6"/>',
+    shield: '<path d="M12 22s8-4 8-10V5.5L12 2 4 5.5V12c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
+    layers: '<path d="M3 7.5L12 3l9 4.5-9 4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/>',
+    grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/>',
+    tool: '<path d="M4 20l7.5-7.5"/><path d="M14 4.5a4.5 4.5 0 0 0 5.5 5.5l-2 2-3.5-3.5z"/><path d="M12.5 8L5 15.5 8.5 19 16 11.5z"/>',
+    bulb: '<path d="M9 18h6M10 21.5h4"/><path d="M12 2a6 6 0 0 0-3.5 10.9V16h7v-3.1A6 6 0 0 0 12 2z"/>',
+    gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/>',
+  };
+  // 直接复用首页导航的视觉结构：若页面已注入静态导航则不再覆盖
+  const nav = $('.nav');
+  if (nav.dataset.ready) return;
+  nav.innerHTML = groups.map(([group, links]) => `<div class="nav-group">${group}</div>` + links.map(([href, label, icon, badge, on, sub]) =>
+    `<a class="nav-link${sub ? ' sub' : ''}${on ? ' on' : ''}" href="${href}"${on ? ' aria-current="page"' : ''}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[icon] || ''}</svg>
+      <span>${label}</span>${badge ? `<span class="nav-badge">${badge}</span>` : ''}
+    </a>`).join('')).join('');
+  nav.dataset.ready = '1';
+}
+
+/* ============ 渲染：顶部与步骤条 ============ */
+function statusOf() {
+  if (state.locked) return { text: '已锁定 · 试验快照', cls: 'g' };
+  if (state.checks) return { text: '待最终确认', cls: 'o' };
+  if (state.routeConfirmed) return { text: '逐工序推理中', cls: 'b' };
+  if (state.inputFrozen) return { text: '待确认路线', cls: 'o' };
+  return { text: '待补录', cls: 'o' };
+}
+
+function renderHead() {
+  const s = statusOf();
+  const el = $('#head-status');
+  el.textContent = s.text;
+  el.className = 'tag ' + s.cls;
+  const labels = ['01 制造信息分析', '02 工艺路线生成', '03 工序详细推理', '04 工步详细推理', '05 工艺可视化与校验', '06 最终确认'];
+  const cur = state.step;
+  let extra = '';
+  if ((cur === 3 || cur === 4) && currentOp()) extra = ` · 工序 ${currentOp().no}`;
+  $('#head-progress').innerHTML = `当前 <b>${labels[cur - 1]}${extra}</b>`;
+}
+
+function stepMeta(i) {
+  if (i === 1) return state.inputFrozen ? '已冻结 V1' : (state.step === 1 ? '进行中' : '未开始');
+  if (i === 2) return state.routeConfirmed ? '已确认 V1' : (state.step === 2 ? '进行中' : '未开始');
+  if (i === 3 || i === 4) {
+    if (!state.routeConfirmed) return '未开始';
+    if (state.step === 5 || state.step === 6) return '已完成';
+    if (state.step === i) return '进行中';
+    return state.step > i ? '已完成' : '未开始';
+  }
+  if (i === 5) return state.checks ? '已校验' : (state.step === 5 ? '进行中' : '未开始');
+  if (i === 6) return state.locked ? '已锁定' : (state.step === 6 ? '进行中' : '未开始');
+  return '';
+}
+
+function renderStepper() {
+  $('.stepper').style.setProperty('--p', `${((state.step - 1) / 5) * 82}%`);
+  $('#stepper').innerHTML = STEP_LABELS.map((s, idx) => {
+    const i = idx + 1;
+    const done = i < state.step || (i === 1 && state.inputFrozen && state.step > 1) ||
+      (i === 2 && state.routeConfirmed) || (i === 5 && !!state.checks) || (i === 6 && state.locked);
+    const on = i === state.step;
+    const allowed = i <= state.maxStep;
+    return `<button class="step${on ? ' on' : ''}${done && !on ? ' done' : ''}" role="tab" aria-selected="${on}"
+      data-act="goto" data-step="${i}" ${allowed ? '' : 'disabled'} aria-label="第 ${i} 步 ${s.label}">
+      <span class="st-dot">${done && !on ? '✓' : s.no}</span>
+      <span class="st-label">${s.label}</span>
+      <span class="st-meta">${stepMeta(i)}</span>
+    </button>`;
+  }).join('');
+}
+
+/* ============ 步骤 1：制造信息 ============ */
+function blankOptionsHTML() {
+  const list = BLANKS.filter(b => !material() || b.grade === material().grade);
+  return '<option value="">请选择毛坯</option>' + list.map(b =>
+    `<option value="${b.id}"${state.input.blank === b.id ? ' selected' : ''}>${b.type} ${b.spec} · ${b.id}</option>`).join('');
+}
+
+function archCheckHTML() {
+  const m = material(), b = blank();
+  const rows = [
+    ['材料牌号', m ? `${m.grade} · ${m.standard}` : '待补录', !!m],
+    ['毛坯', b ? `${b.type} ${b.spec}` : '待补录', !!b],
+    ['生产批量', state.input.batch ? `${state.input.batch} 件` : '待补录', !!state.input.batch],
+    ['设备范围', state.input.machines.length ? `${state.input.machines.length} 类设备已选` : '待选择', state.input.machines.length > 0],
+  ];
+  return rows.map(([k, v, ok]) =>
+    `<li class="${ok ? 'ok' : 'bad'}"><span class="ic">${ok ? '✓' : '!'}</span><span class="tx"><b>${k}</b><small>${esc(v)}</small></span></li>`).join('');
+}
+
+function step1HTML() {
+  const ro = state.inputFrozen;
+  const e = state.errors;
+  const m = material();
+  const b = blank();
+  return `
+  <section class="panel grow">
+    <div class="p-h">
+      <h2>制造信息与毛坯条件</h2>
+      <div class="p-h-r">
+        <span class="tag b">解析档案 V3</span>
+        <span class="sub">${FEATURES.length} 特征 · 5 PMI · 2 基准</span>
+        <button type="button" class="link" data-act="arch">查看档案内容</button>
+      </div>
+    </div>
+    <div class="p-b">
+      ${ro
+        ? `<div class="note-in ok"><span class="ni">✓</span><div><b>制造输入已冻结为 V1</b> · ${esc(m ? m.grade : '')} / ${esc(b ? b.type + ' ' + b.spec : '')} / 批量 ${esc(state.input.batch)} 件。修改需创建新版输入并重新生成路线。</div></div>`
+        : `<div class="note-in"><span class="ni">!</span><div><b>补录 3 项制造条件</b>：材料牌号、毛坯规格、生产批量。档案已带入 ${FEATURES.length} 项特征与 5 项 PMI，补齐后即可冻结输入并生成候选路线。</div></div>`}
+      <div class="form-grid">
+        <div class="field ${e.material ? 'bad' : ''}" data-field="material">
+          <label for="f-material">材料牌号 <span class="req">*</span></label>
+          <select class="ctl" id="f-material" data-in="material" ${ro ? 'disabled' : ''}>
+            <option value="">从材料库选择</option>
+            ${MATERIALS.map(x => `<option value="${x.id}"${state.input.material === x.id ? ' selected' : ''}>${x.grade} · ${x.lib}</option>`).join('')}
+          </select>
+          ${e.material ? `<p class="err">${e.material}</p>` : `<p class="hint">来源：材料库 · GB/T 3077</p>`}
+        </div>
+        <div class="field ${e.blank ? 'bad' : ''}" data-field="blank">
+          <label for="f-blank">毛坯规格 <span class="req">*</span></label>
+          <select class="ctl" id="f-blank" data-in="blank" ${ro || !m ? 'disabled' : ''}>
+            ${blankOptionsHTML()}
+          </select>
+          ${e.blank ? `<p class="err">${e.blank}</p>` : `<p class="hint">${m ? '已按牌号筛选毛坯库' : '请先确定材料牌号'}</p>`}
+        </div>
+        <div class="field ${e.batch ? 'bad' : ''}" data-field="batch">
+          <label for="f-batch">生产批量（件） <span class="req">*</span></label>
+          <input class="ctl" id="f-batch" data-in="batch" inputmode="numeric" value="${esc(state.input.batch)}" placeholder="如 60" ${ro ? 'disabled' : ''}>
+          ${e.batch ? `<p class="err">${e.batch}</p>` : `<p class="hint">影响准终工时摊销与抽检比例</p>`}
+        </div>
+        <div class="field">
+          <label for="f-evidence">材料依据</label>
+          <input class="ctl" id="f-evidence" data-in="evidence" value="${esc(state.input.evidence)}" placeholder="可选，记录来源" ${ro ? 'disabled' : ''}>
+          <p class="hint">留空时由材料库记录自动带出</p>
+        </div>
+        <div class="field span2 ${e.machines ? 'bad' : ''}" data-field="machines">
+          <label>可用设备范围 <span class="req">*</span></label>
+          <div class="chips" id="machine-chips">${MACHINES.map(x => `<button type="button" class="chip" data-act="machine" data-id="${x.id}"
+            aria-pressed="${state.input.machines.includes(x.id)}" ${ro ? 'disabled' : ''}><span class="ck">${state.input.machines.includes(x.id) ? '✓' : '+'}</span>${x.name}</button>`).join('')}</div>
+          ${e.machines ? `<p class="err">${e.machines}</p>` : `<p class="hint">仅勾选本轮可调度的设备，路线推理与资源匹配受此限制</p>`}
+        </div>
+      </div>
+      <div class="arch-line">
+        <span>档案带入</span>
+        ${FEATURES.map(f => `<span class="ftag" title="${esc(f.name)} ${esc(f.spec)}">${f.id}</span>`).join('<span>·</span>')}
+        <span>· PMI 5 项 · 基准 A/B</span>
+        <button type="button" class="link" data-act="arch">明细</button>
+      </div>
+      <div class="form-foot">
+        ${ro ? '' : `<button class="btn" data-act="fill">填入示例数据</button>
+        <span class="hint">示例：40Cr · 棒料 Φ50×320 · 批量 60</span>`}
+        <span class="sp"></span>
+        ${ro ? '<span class="hint">输入已冻结 · 修改需创建新版输入</span>' : ''}
+        <button class="btn pri" data-act="${ro ? 'next' : 'freeze'}">${ro ? '进入工艺路线 →' : '冻结输入并生成候选路线 →'}</button>
+      </div>
+    </div>
+  </section>`;
+}
+
+function openArch() {
+  const body = `<div class="arch-m">
+    <div>
+      <h4>档案核对 <span class="tag b">V3</span></h4>
+      <ul class="ck">${archCheckHTML()}</ul>
+    </div>
+    <div>
+      <h4>解析出的特征与要求 <span class="aux">只读 · 来自 CAD 解析</span></h4>
+      <table class="tbl"><tbody>${FEATURES.map(f => `<tr><td style="padding:7px 10px">
+        <div style="display:flex;gap:8px;align-items:center"><span class="ftag">${f.id}</span><b style="font-weight:600">${f.name}</b></div>
+        <div class="hint" style="margin-top:2px">${f.spec} · ${f.req}</div></td></tr>`).join('')}</tbody></table>
+      <div class="kv" style="grid-template-columns:52px 1fr;margin-top:10px">
+        <dt>图纸</dt><dd>非回转体活塞杆 · 图号 GY-2026-015</dd>
+        <dt>PMI</dt><dd><b>5</b> 项 · 已核对 5 项</dd>
+        <dt>基准</dt><dd><b>2</b> 个 · A（左端面） / B（主外圆）</dd>
+      </div>
+    </div>
+  </div>`;
+  openModal({ title: '解析档案 V3', body, okText: '知道了', single: true, wide: true, onOk: () => true });
+}
+
+/* ============ 步骤 2：路线 ============ */
+function routeIssues() {
+  const issues = [];
+  FEATURES.forEach(f => {
+    if (!state.route.some(o => o.features.includes(f.id))) issues.push({ level: 'error', text: `${f.id} ${f.name} 尚未分配责任工序` });
+  });
+  REQUIREMENTS.forEach(r => {
+    if (!state.route.some(o => o.reqs.includes(r.id))) issues.push({ level: 'error', text: `${r.name}（${r.spec}）未落实到工序` });
+  });
+  if (!state.route.length || state.route[0].id !== 'OP20') issues.push({ level: 'warn', text: '端面基准工序建议排在首位，以免后续基准不成立' });
+  if (!state.route.some(o => o.stage === 'INSPECTION')) issues.push({ level: 'error', text: '路线缺少检验工序，Ra 1.6 与同轴度无法落实' });
+  const r = state.route.findIndex(o => o.id === 'OP30');
+  const f = state.route.findIndex(o => o.id === 'OP90');
+  if (r >= 0 && f >= 0 && r > f) issues.push({ level: 'error', text: '粗加工不得排在精加工之后（规则 R-003）' });
+  if (state.route.some(o => o.method === '检验' && o.stage !== 'INSPECTION')) issues.push({ level: 'warn', text: '检验方法工序的加工阶段应为「检验」' });
+  return issues;
+}
+
+function matrixHTML() {
+  const focus = state.matrixFocus;
+  const head = `<tr><th>加工对象 / 要求</th><th>规格</th>${state.route.map(o =>
+    `<th class="${focus && focus.opId === o.id ? 'col-on' : ''}">${esc(o.no)}</th>`).join('')}</tr>`;
+  const rows = [
+    ...FEATURES.map(f => ({ key: 'F:' + f.id, id: f.id, name: `${f.id} · ${f.name}`, spec: f.spec, field: 'features' })),
+    ...REQUIREMENTS.map(r => ({ key: 'R:' + r.id, id: r.id, name: `${r.id} · ${r.name}`, spec: r.spec, field: 'reqs' })),
+  ];
+  const body = rows.map(row => {
+    const any = state.route.some(o => o[row.field].includes(row.id));
+    return `<tr class="${focus && focus.rowKey === row.key ? 'row-on' : ''}">
+      <td>${esc(row.name)}${row.key.startsWith('R:') ? ' <span class="tag plain" style="height:18px;font-size:11px">零件级</span>' : ''}</td>
+      <td class="hint">${esc(row.spec)}</td>
+      ${state.route.map(o => {
+        const has = o[row.field].includes(row.id);
+        const xon = focus && focus.rowKey === row.key && focus.opId === o.id;
+        if (!has) return any
+          ? `<td class="hit" data-act="matrix" data-row="${row.key}" data-op="${o.id}" title="点击定位工序">—</td>`
+          : `<td class="hit miss ${xon ? 'x-on' : ''}" data-act="matrix" data-row="${row.key}" data-op="${o.id}" title="点击定位缺项">缺项</td>`;
+        return `<td class="hit ${xon ? 'x-on' : ''} ${focus && focus.opId === o.id ? 'col-on' : ''}" data-act="matrix" data-row="${row.key}" data-op="${o.id}">
+          <span class="mcell ${o.stage === 'INSPECTION' ? 'insp' : o.stage === 'INTERMEDIATE' ? 'inter' : 'final'}">${STAGE_SHORT[o.stage]}</span></td>`;
+      }).join('')}
+    </tr>`;
+  }).join('');
+  return `<table class="tbl matrix"><thead>${head}</thead><tbody>${body}</tbody></table>
+    ${anyMissing() ? '<p class="hint" style="padding:8px 12px 0">红色「缺项」表示该特征或要求还没有责任工序，点击可定位到对应工序行。</p>' : ''}`;
+}
+function anyMissing() {
+  return FEATURES.some(f => !state.route.some(o => o.features.includes(f.id))) ||
+    REQUIREMENTS.some(r => !state.route.some(o => o.reqs.includes(r.id)));
+}
+
+function step2HTML() {
+  const ro = state.routeConfirmed;
+  const issues = routeIssues();
+  const errors = issues.filter(i => i.level === 'error');
+  const b = blank(), m = material();
+  return `
+  ${ro ? `<div class="notice">✓ 路线 V1 已由林工确认并冻结 · ${state.execOps.length} 道工序 · 特征分配不可再修改；调整需发起路线变更。</div>`
+    : `<div class="tip"><span class="tip-i">!</span><div><b>当前需要你做的事：</b>核对候选路线与特征分配。工序名称、顺序、加工阶段和负责特征都可以修改，确认后冻结为路线 V1，随后逐道推理。</div></div>`}
+  <div class="strip">
+    <div class="fact">制造输入 <b>V1</b></div>
+    <div class="fact">材料 <b>${esc(m ? m.grade : '—')}</b></div>
+    <div class="fact">毛坯 <b>${esc(b ? b.type + ' ' + b.spec : '—')}</b></div>
+    <div class="fact">批量 <b>${esc(state.input.batch || '—')} 件</b></div>
+    <div class="fact">路线 <b>${state.route.length} 道工序</b></div>
+  </div>
+  <section class="panel">
+    <div class="p-h"><h2>候选工艺路线</h2><span class="sub">由活塞杆标准模板 V1.2 生成 · 可人工调整</span></div>
+    <div class="tw">
+      <table class="tbl">
+        <thead><tr><th style="width:31%">工序</th><th style="width:15%">方法</th><th style="width:17%">加工阶段</th><th>负责特征 / 要求</th>${ro ? '' : '<th style="width:104px">顺序</th>'}</tr></thead>
+        <tbody>${state.route.map((o, i) => `<tr data-row-op="${o.id}">
+          <td>
+            ${ro ? `<span class="opno">${esc(o.no)}</span><b style="font-weight:600">${esc(o.name)}</b>`
+              : `<div style="display:flex;gap:4px;align-items:center"><span class="opno">${esc(o.no)}</span>
+                <input class="cell" data-in="op-name" data-id="${o.id}" value="${esc(o.name)}" aria-label="工序名称"></div>`}
+          </td>
+          <td>${ro ? esc(o.method) : `<select class="cell-sel" data-in="op-method" data-id="${o.id}" aria-label="加工方法">${METHODS.map(x => `<option${x === o.method ? ' selected' : ''}>${x}</option>`).join('')}</select>`}</td>
+          <td>${ro ? `<span class="tag ${o.stage === 'INSPECTION' ? 'g' : o.stage === 'INTERMEDIATE' ? 'o' : 'b'}">${STAGES[o.stage]}</span>`
+            : `<select class="cell-sel" data-in="op-stage" data-id="${o.id}" aria-label="加工阶段">${Object.entries(STAGES).map(([k, v]) => `<option value="${k}"${k === o.stage ? ' selected' : ''}>${v}</option>`).join('')}</select>`}</td>
+          <td><div class="ftags">
+            ${o.features.map(f => `<span class="ftag">${f}</span>`).join('')}
+            ${o.reqs.map(r => `<span class="ftag">${r}</span>`).join('')}
+            ${!o.features.length && !o.reqs.length ? '<span class="hint">不分配特征</span>' : ''}
+            ${ro ? '' : `<button class="ftag edit" data-act="edit-features" data-id="${o.id}">编辑</button>`}
+          </div></td>
+          ${ro ? '' : `<td><div class="row-acts">
+            <button class="ib" data-act="route-up" data-id="${o.id}" ${i === 0 ? 'disabled' : ''} title="上移" aria-label="上移">↑</button>
+            <button class="ib" data-act="route-down" data-id="${o.id}" ${i === state.route.length - 1 ? 'disabled' : ''} title="下移" aria-label="下移">↓</button>
+            <button class="ib" data-act="route-del" data-id="${o.id}" title="删除" aria-label="删除">✕</button>
+          </div></td>`}
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>
+    ${ro ? '' : `<div class="p-f"><button class="btn sm" data-act="route-add">+ 新增工序</button><span class="aux">调整依据会在确认时记录</span></div>`}
+  </section>
+  <section class="panel">
+    <div class="p-h"><h2>特征与制造要求覆盖矩阵</h2><span class="aux">中间 / 最终 / 检验 · 点击单元格联动工序</span></div>
+    <div class="tw" id="matrix">${matrixHTML()}</div>
+  </section>
+  <section class="panel">
+    <div class="p-h"><h2>确认前检查</h2><span class="tag ${errors.length ? 'r' : issues.length ? 'o' : 'g'}">${errors.length ? errors.length + ' 项阻断' : issues.length ? issues.length + ' 项提示' : '全部通过'}</span></div>
+    <div class="p-b" style="padding:6px 16px">
+      <ul class="ck">
+        ${issues.length ? issues.map(i => `<li class="${i.level === 'error' ? 'error' : 'bad'}"><span class="ic">${i.level === 'error' ? '✕' : '!'}</span><span class="tx"><b>${esc(i.text)}</b></span></li>`).join('')
+          : `<li class="ok"><span class="ic">✓</span><span class="tx"><b>每项特征与制造要求均有责任工序</b><small>覆盖 4 项特征 · 2 项零件级要求</small></span></li>
+             <li class="ok"><span class="ic">✓</span><span class="tx"><b>顺序满足基准先行与粗精分开</b><small>端面 → 粗车 → 半精车 → 精车 → 检验</small></span></li>
+             <li class="ok"><span class="ic">✓</span><span class="tx"><b>检验工序已安排，量具可匹配</b><small>工序 100 · 千分尺 / 偏摆仪 / 粗糙度仪</small></span></li>`}
+      </ul>
+    </div>
+  </section>`;
+}
+
+/* ============ 步骤 3：装夹与方案 ============ */
+function opListHTML() {
+  const ops = state.execOps;
+  const doneCount = state.opIndex + Object.keys(state.opDone).filter(id => opIndexById(id) < 0).length;
+  return `<aside class="op-list">
+    <div class="op-list-h"><span>工序进度</span><b>${Math.min(state.opIndex + 1, ops.length)} / ${ops.length}</b></div>
+    ${ops.map((o, i) => {
+      const done = state.allInferred || !!state.opDone[o.id] || i < state.opIndex;
+      const cur = i === state.opIndex;
+      const view = state.viewOp === o.id;
+      return `<button class="op-i${cur ? ' on' : ''}${done ? ' done' : ''}${view && !cur ? ' on' : ''}" data-act="view-op" data-id="${o.id}" ${done ? '' : 'disabled'}>
+        <span class="op-dot">${done ? '✓' : ''}</span>
+        <span class="op-tx"><b>${esc(o.no)} ${esc(o.name)}</b><small>${cur ? (state.step === 3 ? '装夹方案' : '工步与参数') : done ? '已生成' : '未开始'}</small></span>
+      </button>`;
+    }).join('')}
+  </aside>`;
+}
+
+function opHeaderHTML(op, viewing, i) {
+  return `<div class="op-head">
+    <div>
+      <h2>工序 ${esc(op.no)} · ${esc(op.name)}
+        ${viewing ? '<span class="tag plain">历史 · 只读</span>' : state.opDone[op.id] ? '<span class="tag g">已完成</span>' : '<span class="tag b">推理中</span>'}
+      </h2>
+      <div class="aux">${esc(STAGES[op.stage])} · ${esc(op.method)} · 负责 ${op.features.join('、') || '无特征'}${op.reqs.length ? ' · ' + op.reqs.join('、') : ''}</div>
+    </div>
+    <div class="phases" role="tablist" aria-label="工序推理阶段">
+      <button role="tab" class="${state.step === 3 ? 'on' : ''}" data-act="goto" data-step="3">① 装夹与方案</button>
+      <button role="tab" class="${state.step === 4 ? 'on' : ''}" data-act="goto" data-step="4" ${viewing ? 'disabled' : ''}>② 工步与参数</button>
+    </div>
+  </div>`;
+}
+
+function step3HTML() {
+  const viewId = state.viewOp;
+  const op = state.execOps.find(o => o.id === viewId) || currentOp();
+  if (!op) return '';
+  const d = opData(op.id);
+  const viewing = state.viewOp && state.viewOp !== currentOp()?.id;
+  const i = state.execOps.findIndex(o => o.id === op.id);
+  return opWrap(opListHTML(), `<div class="op-main">${opHeaderHTML(op, viewing, i)}
+    <div class="grid2">
+      <section class="panel">
+        <div class="p-h"><h2>装夹与定位</h2><span class="tag ${d.setup.reach.startsWith('通过') ? 'g' : 'o'}">可达性${esc(d.setup.reach.split('·')[0])}</span></div>
+        <div class="p-b">
+          <dl class="kv">
+            <dt>基准 A</dt><dd><b>${esc(d.setup.a)}</b></dd>
+            <dt>基准 B</dt><dd>${esc(d.setup.b)}</dd>
+            <dt>夹紧方式</dt><dd>${esc(d.setup.clamp)}</dd>
+            <dt>设备</dt><dd>${esc(d.setup.machine)}</dd>
+            <dt>加工方向</dt><dd>${esc(d.setup.dir)}</dd>
+            <dt>能力核对</dt><dd>${esc(d.setup.cap)}</dd>
+          </dl>
+        </div>
+        <div class="p-f"><span class="hint">装夹方案来自装配场景与设备能力匹配</span></div>
+      </section>
+      <section class="panel">
+        <div class="p-h"><h2>承接条件与后续保留</h2><span class="aux">按工序顺序校验</span></div>
+        <div class="p-b" style="padding-top:6px">
+          <ul class="ck">
+            ${d.checks.map((c, idx) => `<li class="ok"><span class="ic">✓</span><span class="tx"><b>${esc(c)}</b></span></li>`).join('')}
+          </ul>
+          <hr class="sep">
+          <div class="kv" style="grid-template-columns:70px 1fr">
+            <dt>后续保留</dt><dd>${esc(d.keep)}</dd>
+            <dt>单一职责</dt><dd>本序只完成 ${op.stage === 'INSPECTION' ? '检验' : esc(STAGES[op.stage])}，不提前成形后续特征</dd>
+          </div>
+        </div>
+      </section>
+    </div>
+    <section class="panel">
+      <div class="p-h"><h2>智能体说明</h2><span class="tag b">工艺推理助手</span></div>
+      <div class="p-b">
+        <p style="margin:0 0 10px">${esc(d.note)}</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <button class="btn sm" data-act="basis">查看决策依据</button>
+          <span class="hint">引用：知识 K-0231 · 规则 R-003/R-014 · 资源台账 CK6150</span>
+        </div>
+      </div>
+    </section>
+    ${state.allInferred ? `<section class="panel">
+      <div class="p-b" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+        <p style="margin:0;max-width:580px" class="muted">全路线 ${state.execOps.length} 道工序的装夹、工步、参数与状态链已按确认路线一次推理完成；左侧可切换查看任意工序，参数改动后自动重算。</p>
+        <button class="btn" data-act="goto" data-step="5">直接进入综合校验</button>
+      </div>
+    </section>` : ''}
+  </div>`);
+}
+
+function opWrap(list, main) {
+  return `<div class="op-wrap">${list}${main}</div>`;
+}
+
+/* ============ 步骤 4：工步与参数 ============ */
+function paramState(opId, itemId) {
+  if (!state.params[opId]) state.params[opId] = {};
+  if (!state.params[opId][itemId]) state.params[opId][itemId] = { choice: 'adopt', value: '' };
+  return state.params[opId][itemId];
+}
+
+function paramsHTML(op, d, viewing) {
+  return d.params.map((item, idx) => {
+    const p = paramState(op.id, item.id);
+    const err = state.paramErr.includes(item.id);
+    return `<div class="param" data-param="${item.id}">
+      <div class="param-i"><b>${esc(item.name)}</b><span class="param-v">${esc(item.value)}</span>
+        ${item.status === 'warn' ? '<span class="tag o">超限</span>' : '<span class="tag g">校验通过</span>'}</div>
+      <div class="param-b">
+        <span class="hint">${esc(item.basis)}</span>
+        <div class="seg" role="group" aria-label="${esc(item.name)}处理方式">
+          <button class="seg-b ${p.choice === 'adopt' ? 'on' : ''}" data-act="param-choice" data-op="${op.id}" data-id="${item.id}" data-choice="adopt" ${viewing ? 'disabled' : ''}>采纳建议</button>
+          <button class="seg-b ${p.choice === 'manual' ? 'on' : ''}" data-act="param-choice" data-op="${op.id}" data-id="${item.id}" data-choice="manual" ${viewing ? 'disabled' : ''}>人工填写</button>
+        </div>
+      </div>
+      ${p.choice === 'manual' ? `<input class="ctl param-in ${err ? 'bad' : ''}" data-in="param-value" data-op="${op.id}" data-id="${item.id}" value="${esc(p.value)}" placeholder="填写采用值，如 1.2 mm" ${viewing ? 'disabled' : ''}>
+        ${err ? '<p class="err" style="margin-top:6px">请填写人工采用值</p>' : ''}` : ''}
+      ${item.status === 'warn' ? `<p class="warnline"><span>⚠</span><span>${esc(item.advice)}</span></p>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function step4HTML() {
+  const viewId = state.viewOp;
+  const op = state.execOps.find(o => o.id === viewId) || currentOp();
+  if (!op) return '';
+  const d = opData(op.id);
+  const viewing = state.viewOp && state.viewOp !== currentOp()?.id;
+  const i = state.execOps.findIndex(o => o.id === op.id);
+  const dia = DIAMETER[op.id] ?? 42;
+  const isLast = state.opIndex >= state.execOps.length - 1;
+  return opWrap(opListHTML(), `<div class="op-main">${opHeaderHTML(op, viewing, i)}
+    <section class="panel">
+      <div class="p-h"><h2>有序工步</h2><span class="aux">本序输出状态 ${esc(d.steps.at(-1)?.state || '—')}</span></div>
+      <div class="tw"><table class="tbl step-tbl">
+        <thead><tr><th style="width:44px">#</th><th>工步内容</th><th>目标尺寸</th><th>切削参数</th><th style="width:76px">输出状态</th></tr></thead>
+        <tbody>${d.steps.map((s, idx) => `<tr><td class="aux">${idx + 1}</td><td><b style="font-weight:600">${esc(s.n)}</b></td>
+          <td class="mono">${esc(s.target)}</td><td class="hint">${esc(s.param)}</td><td><span class="tag plain">${esc(s.state)}</span></td></tr>`).join('')}</tbody>
+      </table></div>
+    </section>
+    <section class="panel">
+      <div class="p-h"><h2>参数建议与校对</h2><span class="aux">${d.params.filter(p => p.status === 'warn').length ? '<span style="color:var(--o)">1 项需复核</span>' : '全部通过能力校核'}</span></div>
+      <div class="p-b" style="padding:12px 16px">${paramsHTML(op, d, viewing)}</div>
+    </section>
+    <section class="panel">
+      <div class="p-h"><h2>工序图与工序状态</h2>
+        <div class="seg-line">
+          ${[['before', '加工前'], ['after', '加工后'], ['removed', '去除区域']].map(([k, v]) =>
+            `<button class="btn sm ${state.drawMode === k ? 'pri' : ''}" data-act="draw" data-mode="${k}">${v}</button>`).join('')}
+        </div>
+      </div>
+      <div class="p-b">
+        <div class="draw-box">${shaftSVG(op.id, state.drawMode)}</div>
+        <div class="draw-legend">
+          <span>工序 ${esc(op.no)} · ${esc(op.name)}</span>
+          <span>比例 1:2 · 单位 mm</span>
+          <span>${state.drawMode === 'removed' ? '橙色斜线为本序材料去除区域' : state.drawMode === 'before' ? '上一有效工序输出状态' : '本序目标状态 · 用于下道工序承接'}</span>
+        </div>
+        <hr class="sep">
+        <div class="kv" style="grid-template-columns:96px 1fr">
+          <dt>输入状态</dt><dd>${esc(i === 0 ? '毛坯 W-00 · Φ50 × 320' : '上一有效工序输出 ' + (d.steps.at(-1)?.state || '—'))}</dd>
+          <dt>本序目标</dt><dd>${esc(d.steps.map(s => s.target).join('；'))}</dd>
+          <dt>工序尺寸</dt><dd class="mono">Φ${dia}${state.drawMode === 'removed' ? ' · 去除量按上序差值计算' : ''}</dd>
+          <dt>状态移交</dt><dd>${esc(d.steps.at(-1)?.state || '—')} 可作为工序 ${esc(state.execOps[i + 1]?.no || '—')} 的输入</dd>
+        </div>
+      </div>
+    </section>
+    ${!viewing && !isLast ? `<section class="panel">
+      <div class="p-h"><h2>余下工序</h2><span class="tag o">可批量执行</span></div>
+      <div class="p-b" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+        <p style="margin:0;max-width:560px" class="muted">工序 ${esc(state.execOps.slice(state.opIndex + 1).map(o => o.no).join('、'))} 已按同一条路线生成，可直接切换查看，或进入综合校验。</p>
+        <button class="btn" data-act="goto" data-step="5">进入综合校验</button>
+      </div>
+    </section>` : ''}
+  </div>`);
+}
+
+/* ============ 工序图 SVG ============ */
+const DIAMETER = { OP20: 50, OP30: 42, OP50: 40.5, OP60: 40.5, OP70: 40.5, OP90: 40, OP100: 40 };
+const DIAMETER_BEFORE = { OP20: 50, OP30: 50, OP50: 42, OP60: 40.5, OP70: 40.5, OP90: 40.5, OP100: 40 };
+
+function shaftSVG(opId, mode) {
+  const d = mode === 'before' ? (DIAMETER_BEFORE[opId] ?? 42) : (DIAMETER[opId] ?? 42);
+  const before = DIAMETER_BEFORE[opId] ?? d;
+  const sd = 2.0, sx = 1.66, cy = 152;
+  const r = d * sd / 2, rb = before * sd / 2;
+  const x0 = 72, l1 = 45 * sx, l2 = 205 * sx, l3 = 55 * sx;
+  const x1 = x0 + l1, x2 = x1 + l2, x3 = x2 + l3;
+  const rEnd = 48 * sd / 2, rCollar = 50 * sd / 2;
+  const flatIndex = opIndexById('OP60'), holeIndex = opIndexById('OP70'), thisIndex = opIndexById(opId);
+  const flat = flatIndex >= 0 && thisIndex >= flatIndex && mode !== 'before';
+  const hole = holeIndex >= 0 && thisIndex >= holeIndex && mode !== 'before';
+  const bodyR = flat ? r : r;
+  const flatTop = cy - 12 * sd / 2;
+  const flatX0 = x1 + 72, flatX1 = flatX0 + 60 * sx;
+  const holeX = x1 + 232;
+  const color = '#17253a', mut = '#7b8899';
+  const stroke = 'stroke="#17253a" stroke-width="1.5" fill="none" stroke-linejoin="round"';
+  let removed = '';
+  if (mode === 'removed') {
+    if (opId === 'OP30' || opId === 'OP50' || opId === 'OP90') {
+      const topY = cy - Math.max(r, rb), botY = cy + Math.max(r, rb);
+      const inTop = cy - r, inBot = cy + r;
+      removed = `<rect x="${x1}" y="${topY}" width="${l2}" height="${inTop - topY}" fill="url(#hatch)" stroke="#c57000" stroke-width=".8"/>
+        <rect x="${x1}" y="${inBot}" width="${l2}" height="${botY - inBot}" fill="url(#hatch)" stroke="#c57000" stroke-width=".8"/>`;
+    } else if (opId === 'OP60') {
+      removed = `<rect x="${flatX0}" y="${cy - r}" width="${flatX1 - flatX0}" height="${r - 12 * sd / 2}" fill="url(#hatch)" stroke="#c57000" stroke-width=".8"/>`;
+    } else if (opId === 'OP70') {
+      removed = `<rect x="${holeX - 4 * sx}" y="${cy - r}" width="${8 * sx}" height="${2 * r}" fill="url(#hatch)" stroke="#c57000" stroke-width=".8"/>`;
+    } else if (opId === 'OP20') {
+      removed = `<rect x="${x3 - 2}" y="${cy - rCollar}" width="6" height="${2 * rCollar}" fill="url(#hatch)" stroke="#c57000" stroke-width=".8"/>`;
+    }
+  }
+  return `<svg viewBox="0 0 720 300" role="img" aria-label="工序 ${opId} 工序图示意">
+    <defs>
+      <pattern id="hatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="#d98b3d" stroke-width="2.4"/>
+      </pattern>
+    </defs>
+    <line x1="28" y1="${cy}" x2="596" y2="${cy}" stroke="#9aa7b6" stroke-width="1" stroke-dasharray="16 3 3 3"/>
+    <g ${mode === 'removed' ? 'opacity=".55"' : ''}>
+      <path d="M${x0},${cy - rCollar} L${x1},${cy - rCollar} L${x1},${cy - r} L${x2},${cy - r} L${x2},${cy - rEnd} L${x3},${cy - rEnd}
+        L${x3},${cy + rEnd} L${x2},${cy + rEnd} L${x2},${cy + r} L${x1},${cy + r} L${x1},${cy + rCollar} L${x0},${cy + rCollar} Z"
+        fill="#fbfcfe" stroke="${color}" stroke-width="1.5" stroke-linejoin="round"/>
+    </g>
+    ${flat ? `<rect x="${flatX0}" y="${cy - r - 2}" width="${flatX1 - flatX0}" height="${r - 12 * sd / 2 + 2}" fill="#fbfcfe" stroke="none"/>
+      <line x1="${flatX0}" y1="${flatTop}" x2="${flatX1}" y2="${flatTop}" stroke="${color}" stroke-width="1.6"/>
+      <line x1="${flatX0}" y1="${flatTop}" x2="${flatX0}" y2="${cy - r + 10}" stroke="${color}" stroke-width="1.2"/>
+      <line x1="${flatX1}" y1="${flatTop}" x2="${flatX1}" y2="${cy - r + 10}" stroke="${color}" stroke-width="1.2"/>` : ''}
+    ${hole ? `<rect x="${holeX - 4 * sx}" y="${cy - r}" width="${8 * sx}" height="${2 * r}" fill="none" stroke="${mut}" stroke-width="1.1" stroke-dasharray="5 3"/>
+      <line x1="${holeX}" y1="${cy - r - 22}" x2="${holeX}" y2="${cy + r + 22}" stroke="${mut}" stroke-width=".9" stroke-dasharray="14 3 3 3"/>` : ''}
+    ${mode === 'removed' ? `<g opacity=".9">${removed}</g>` : ''}
+    <g stroke="${mut}" stroke-width="1">
+      <line x1="${x0}" y1="${cy - rCollar}" x2="${x0}" y2="${cy - rCollar - 26}"/>
+      <line x1="${x1}" y1="${cy - r}" x2="${x1}" y2="${cy - rCollar - 26}"/>
+      <line x1="${x0}" y1="${cy - rCollar - 20}" x2="${x1}" y2="${cy - rCollar - 20}" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    </g>
+    <text x="${(x0 + x1) / 2}" y="${cy - rCollar - 26}" text-anchor="middle" font-size="12" fill="#17253a">45</text>
+    <g stroke="${mut}" stroke-width="1">
+      <line x1="${x1}" y1="${cy + Math.max(r, rb)}" x2="${x1}" y2="${cy + 96}"/>
+      <line x1="${x3}" y1="${cy + rEnd}" x2="${x3}" y2="${cy + 96}"/>
+      <line x1="${x1}" y1="${cy + 90}" x2="${x3}" y2="${cy + 90}" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    </g>
+    <text x="${(x1 + x3) / 2}" y="${cy + 108}" text-anchor="middle" font-size="12" fill="#17253a">300</text>
+    <g stroke="${color}" stroke-width="1">
+      <line x1="${x2 + 4}" y1="${cy - r}" x2="${x2 + 34}" y2="${cy - r - 46}"/>
+      <line x1="${x2 + 34}" y1="${cy - r - 46}" x2="${x2 + 46}" y2="${cy - r - 46}"/>
+    </g>
+    <text x="${x2 + 50}" y="${cy - r - 42}" font-size="13" fill="#17253a">Φ${d}</text>
+    <text x="${x2 + 50}" y="${cy - r - 26}" font-size="11" fill="#7b8899">${opId === 'OP20' ? '端面基准' : ['OP30', 'OP50', 'OP90'].includes(opId) ? '本序目标' : '沿用上序尺寸'}</text>
+    ${opId !== 'OP20' ? `<text x="${x1 + 18}" y="${cy + r + 30}" font-size="11" fill="#7b8899">Ra 3.2 → 1.6</text>` : ''}
+    ${flat ? `<text x="${flatX1 + 8}" y="${cy - r - 10}" font-size="11" fill="#7b8899">F006 扁方 24</text>` : ''}
+    ${hole ? `<text x="${holeX + 12}" y="${cy - r - 26}" font-size="11" fill="#7b8899">F007 Φ8 通孔</text>` : ''}
+    <text x="596" y="284" text-anchor="end" font-size="10.5" fill="#a3afbf">工序图示意 · 投影与标注由工程图模块生成</text>
+    <defs>
+      <marker id="arrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#7b8899"/></marker>
+    </defs>
+  </svg>`;
+}
+
+/* ============ 步骤 5：校验 ============ */
+const CHECK_ITEMS = [
+  ['输入引用与数据完整性', '制造输入 V1 · 档案 V3 · 三库快照已冻结', 'pass'],
+  ['特征与 PMI 覆盖', '4 项特征 · 5 项 PMI 均有工序负责', 'pass'],
+  ['强制顺序与基准依赖', '端面 → 粗车 → 半精车 → 精车 → 检验', 'pass'],
+  ['尺寸、公差与余量流', 'Φ50 → Φ42 → Φ40.5 → Φ40，径向余量 1 / 0.25 / 0', 'pass'],
+  ['装夹、可达性与方向', '7 道工序装夹方案均通过能力核对', 'pass'],
+  ['资源能力与台账版本', '设备 / 刀具 / 夹具 / 量具均来自台账', 'pass'],
+  ['参数依据与规则冲突', '规则 R-014 背吃刀量超限已在工序 30 人工确认', 'warn'],
+  ['工序实体与工序图版本', '5 道几何工序实体与图样版本一致', 'pass'],
+  ['检验任务落实', '工序 100 检验项已覆盖，量具 1 项待补检定日期', 'warn'],
+];
+
+function step5HTML() {
+  const checked = state.checks;
+  return `
+  ${checked ? `<div class="notice">✓ 综合校验已完成 · 阻断项 0 · 警告 2。警告不影响试验快照锁定，正式发布前需复核量具检定日期。</div>`
+    : `<div class="tip"><span class="tip-i">!</span><div><b>当前需要你做的事：</b>运行综合校验。系统会独立核对覆盖、顺序、余量、资源、检验与产物版本，并生成绑定方案版本的报告。</div></div>`}
+  <div class="strip">
+    <div class="fact">工序 <b>${state.execOps.length}</b></div>
+    <div class="fact">工步 <b>18</b></div>
+    <div class="fact">工序模型 <b>5</b></div>
+    <div class="fact">阻断项 <b style="color:${checked ? 'var(--g)' : 'inherit'}">${checked ? 0 : '—'}</b></div>
+    <div class="fact">警告 <b style="color:${checked ? 'var(--o)' : 'inherit'}">${checked ? 2 : '—'}</b></div>
+  </div>
+  <section class="panel">
+    <div class="p-h"><h2>校验结果</h2><span class="tag ${checked ? 'o' : 'plain'}">${checked ? '已完成 · 0 阻断' : '待运行'}</span></div>
+    <div class="tw"><table class="tbl check-tbl">
+      <thead><tr><th style="width:24px">#</th><th style="width:210px">校验类别</th><th>结论</th><th style="width:80px">状态</th></tr></thead>
+      <tbody>${CHECK_ITEMS.map(([name, desc, st], i) => `<tr>
+        <td class="aux">${i + 1}</td><td><b style="font-weight:600">${name}</b></td>
+        <td class="${checked ? '' : 'hint'}">${checked ? esc(desc) : '等待运行校验'}</td>
+        <td>${checked ? `<span class="tag ${st === 'pass' ? 'g' : 'o'}">${st === 'pass' ? '通过' : '警告'}</span>` : '<span class="tag plain">待校验</span>'}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>
+  </section>
+  ${checked ? `<section class="panel">
+    <div class="p-h"><h2>待处理项</h2><span class="aux">已关联到具体工序与证据</span></div>
+    <div class="p-b" style="padding:8px 16px">
+      <ul class="ck">
+        <li class="bad"><span class="ic">!</span><span class="tx"><b>工序 30 · 背吃刀量 1.5 mm 超过规则 R-014 推荐上限 1.2 mm</b><small>已由工艺员人工确认并记录原因；正式发布前需复核刚性条件。</small></span></li>
+        <li class="bad"><span class="ic">!</span><span class="tx"><b>量具 Q-0087 检定日期缺失</b><small>影响工序 100 检验任务；取用前由计量室补录，不阻断试验快照。</small></span></li>
+      </ul>
+    </div>
+  </section>` : ''}`;
+}
+
+/* ============ 步骤 6：最终确认 ============ */
+function step6HTML() {
+  if (state.locked) {
+    return `<div class="done-card">
+      <div class="big">✓</div>
+      <h3>试验快照已锁定</h3>
+      <p>完整工艺、资源与校验报告已绑定到同一版本，方案进入只读状态。</p>
+      <div class="snap">S-2026-015-T1</div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+        <button class="btn" data-act="restart">再演示一次</button>
+        <button class="btn pri" data-act="deliver" ${state.delivery ? 'disabled' : ''}>${state.delivery ? '已下发' : '人工下发试验工艺'}</button>
+      </div>
+      ${state.delivery ? `<p class="hint" style="margin-top:12px">下发回执 ${esc(state.delivery)} · 已将试验快照发送至工艺系统</p>` : ''}
+    </div>
+    <section class="panel" style="margin-top:12px">
+      <div class="p-h"><h2>快照内容</h2><span class="tag plain">只读</span></div>
+      <div class="p-b"><dl class="kv" style="grid-template-columns:100px 1fr">
+        <dt>冻结输入</dt><dd>制造输入 V1 · sha 4c9e…a71f</dd>
+        <dt>路线版本</dt><dd>路线 V1 · ${state.execOps.length} 道工序 · 特征分配已冻结</dd>
+        <dt>校验报告</dt><dd>综合校验 V1 · 0 阻断 · 2 警告</dd>
+        <dt>三库快照</dt><dd>知识 K-2026.12 · 规则 R-2026.11 · 资源 T-2026.12</dd>
+        <dt>产物</dt><dd>工序模型 5 个 · 工序图 5 张 · 状态链 W-00 → W-07</dd>
+        <dt>用途</dt><dd>试验（L2）· 正式发布前需补齐量具检定与审批凭据</dd>
+      </dl></div>
+    </section>`;
+  }
+  return `
+  <div class="tip"><span class="tip-i">!</span><div><b>当前需要你做的事：</b>核对完整工艺与校验报告。确认后锁定方案并生成不可变快照；正式下发是独立的人工操作。</div></div>
+  <div class="strip">
+    <div class="fact">方案版本 <b>路线 V1</b></div>
+    <div class="fact">工序 <b>${state.execOps.length}</b></div>
+    <div class="fact">校验 <b>0 阻断 · 2 警告</b></div>
+    <div class="fact">用途 <b>试验（L2）</b></div>
+  </div>
+  <section class="panel">
+    <div class="p-h"><h2>工艺汇总</h2><span class="aux">与方案版本绑定</span></div>
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>工序</th><th>装夹与设备</th><th>主要工步</th><th>状态</th></tr></thead>
+      <tbody>${state.execOps.map(o => {
+        const d = opData(o.id);
+        return `<tr><td><span class="opno">${esc(o.no)}</span><b style="font-weight:600">${esc(o.name)}</b></td>
+          <td class="hint">${esc(d.setup.clamp)}<br>${esc(d.setup.machine)}</td>
+          <td class="hint">${d.steps.map(s => esc(s.n)).join('；')}</td>
+          <td><span class="tag g">已完成</span></td></tr>`;
+      }).join('')}</tbody>
+    </table></div>
+  </section>
+  <section class="panel">
+    <div class="p-h"><h2>确认前检查</h2><span class="tag g">全部就绪</span></div>
+    <div class="p-b" style="padding:6px 16px">
+      <ul class="ck">
+        <li class="ok"><span class="ic">✓</span><span class="tx"><b>全部工序、工步与状态链已完成</b><small>W-00 → ${state.execOps.length} 个计划状态 · 无待计算几何</small></span></li>
+        <li class="ok"><span class="ic">✓</span><span class="tx"><b>校验报告与当前方案为同一版本</b><small>报告 V1 · 0 阻断 · 2 项警告可记录后放行</small></span></li>
+        <li class="ok"><span class="ic">✓</span><span class="tx"><b>资源、知识与规则版本已冻结</b><small>三库快照随快照一并保存，可追溯</small></span></li>
+      </ul>
+      <hr class="sep">
+      <label class="pick" style="cursor:pointer">
+        <input type="checkbox" data-in="ack" ${state.ack ? 'checked' : ''}>
+        <span>我已核对完整工艺、资源与校验结果，同意锁定当前版本</span>
+      </label>
+    </div>
+  </section>`;
+}
+
+/* ============ 页脚 ============ */
+function footerHTML() {
+  const back = (label, step) => `<button class="btn" data-act="goto" data-step="${step}">← ${label}</button>`;
+  if (state.step === 1) return '';
+  if (state.step === 2) {
+    const errors = routeIssues().filter(i => i.level === 'error').length;
+    return `<div class="stage-foot">
+      <div class="aux">${back('制造信息', 1)}</div>
+      <div class="acts"><span class="hint">${state.routeConfirmed ? '路线 V1 已冻结' : errors ? `处理 ${errors} 项阻断后可确认` : '路线检查已通过'}</span>
+        ${state.routeConfirmed ? '<button class="btn pri" data-act="next">进入工序推理 →</button>'
+          : `<button class="btn pri" data-act="confirm-route" ${errors ? 'disabled' : ''}>确认路线与特征分配</button>`}
+      </div>
+    </div>`;
+  }
+  if (state.step === 3) {
+    const i = state.opIndex;
+    const n = state.execOps.length;
+    return `<div class="stage-foot">
+      <div class="aux">${back('工艺路线', 2)}</div>
+      <div class="acts">
+        ${i > 0 ? '<button class="btn" data-act="prev-op">← 上一道</button>' : ''}
+        <span class="hint">${state.busy ? `正在推理全路线 · 工序 ${n ? state.execOps[i]?.no : ''}…` : `第 ${i + 1} / ${n} 道 · 全路线 ${n} 道工序已一次推理完成`}</span>
+        <button class="btn pri" data-act="goto" data-step="4" ${state.busy ? 'disabled' : ''}>本序工步与参数 →</button>
+      </div>
+    </div>`;
+  }
+  if (state.step === 4) {
+    const i = state.opIndex;
+    const n = state.execOps.length;
+    const nextOp = state.execOps[i + 1];
+    return `<div class="stage-foot">
+      <div class="aux">${back('装夹与方案', 3)}</div>
+      <div class="acts">
+        <span class="hint">第 ${i + 1} / ${n} 道 · ${state.paramErr.length ? '有参数待填写' : i === n - 1 ? '已是最后一道' : '全部工序已生成，可继续查看下一道'}</span>
+        ${nextOp ? `<button class="btn pri" data-act="next-op">下一道工序 ${esc(nextOp.no)} →</button>`
+          : '<button class="btn pri" data-act="goto" data-step="5">进入综合校验 →</button>'}
+      </div>
+    </div>`;
+  }
+  if (state.step === 5) {
+    return `<div class="stage-foot">
+      <div class="aux">${back('工步与状态', 4)}</div>
+      <div class="acts"><span class="hint">${state.checks ? '报告已生成，可进入最终确认' : '校验不修改任何工艺数据'}</span>
+        ${state.checks ? '<button class="btn pri" data-act="next">进入最终确认 →</button>'
+          : '<button class="btn pri" data-act="run-check">运行综合校验</button>'}</div>
+    </div>`;
+  }
+  return `<div class="stage-foot">
+    <div class="aux">${state.locked ? '' : back('综合校验', 5)}</div>
+    <div class="acts">${state.locked ? '<span class="hint">方案已锁定 · 后续修改需新版</span>'
+      : `<span class="hint">确认后生成不可变试验快照</span>
+         <button class="btn pri" data-act="lock" ${state.ack ? '' : 'disabled'}>锁定试验快照</button>`}</div>
+  </div>`;
+}
+
+/* ============ 右栏 ============ */
+function todoItems() {
+  const op = currentOp();
+  const allDone = state.allInferred || (state.opIndex >= state.execOps.length && state.execOps.length > 0);
+  const items = [
+    { t: '补录制造条件', d: state.inputFrozen ? `${material()?.grade || ''} · ${blank() ? blank().type + ' ' + blank().spec : ''} · 批量 ${state.input.batch}` : '材料、毛坯、批量与设备范围', done: state.inputFrozen, on: state.step === 1 },
+    { t: '确认候选路线', d: state.routeConfirmed ? `${state.execOps.length} 道工序 · 特征分配已冻结` : '核对顺序、阶段与特征分配', done: state.routeConfirmed, on: state.step === 2 },
+    { t: '工序装夹与方案', d: allDone ? '全部工序装夹方案已确认' : op ? `当前 ${op.no} ${op.name}` : '选择工序', done: allDone || state.step > 4, on: state.step === 3 },
+    { t: '工步、参数与状态', d: allDone ? '工步与参数已全部生成' : op ? `当前 ${op.no} · ${opData(op.id).steps.length} 个工步` : '', done: allDone, on: state.step === 4 },
+    { t: '综合校验', d: state.checks ? '0 阻断 · 2 警告' : '覆盖、顺序、余量、资源与检验', done: !!state.checks, on: state.step === 5 },
+    { t: '最终确认与快照', d: state.locked ? '已锁定试验快照' : '锁定后进入只读', done: state.locked, on: state.step === 6 },
+  ];
+  return items;
+}
+
+function renderRail() {
+  const todos = todoItems();
+  const doneCount = todos.filter(t => t.done).length;
+  const badge = $('#panel-count');
+  if (badge) badge.textContent = `${doneCount} / 6`;
+  const todoBox = $('#todo');
+  if (todoBox) todoBox.innerHTML = todos.map(t => `<li class="${t.done ? 'done' : t.on ? 'on' : ''}">
+    <span class="tdot">${t.done ? '✓' : ''}</span>
+    <span class="td"><b>${t.t}</b><small>${esc(t.d)}</small></span></li>`).join('');
+  const todoCount = $('#todo-count');
+  if (todoCount) todoCount.textContent = `${doneCount} / 6`;
+
+  const ops = state.execOps.length || state.route.length;
+  const doneOps = state.allInferred ? ops : Math.min(state.opIndex, ops);
+  const arts = [
+    ['制造输入 V1', state.inputFrozen ? '已冻结' : '待生成', state.inputFrozen, state.step === 1],
+    ['候选路线 V1', state.routeConfirmed ? '已确认' : '待确认', state.routeConfirmed, state.step === 2],
+    ['特征覆盖矩阵', state.routeConfirmed ? '已生成' : '待生成', state.routeConfirmed, state.step === 2],
+    [`工序方案 ${doneOps}/${ops}`, doneOps ? (doneOps === ops ? '已完成' : '进行中') : '待生成', doneOps === ops && ops > 0, state.step === 3],
+    ['工步与参数', doneOps === ops && ops > 0 ? '已生成' : doneOps ? '进行中' : '待生成', doneOps === ops && ops > 0, state.step === 4],
+    ['工序模型与图样', doneOps === ops && ops > 0 ? '5 个' : '待生成', doneOps === ops && ops > 0, state.step === 4],
+    ['校验报告', state.checks ? '0 阻断' : '待生成', !!state.checks, state.step === 5],
+    ['试验快照', state.locked ? '已锁定' : '待锁定', state.locked, state.step === 6],
+  ];
+  const artCount = $('#art-count');
+  if (artCount) artCount.textContent = `${arts.filter(a => a[2]).length} / ${arts.length}`;
+  const artBox = $('#arts');
+  if (artBox) artBox.innerHTML = arts.map(([n, s, done, cur]) =>
+    `<li><span class="an">${n}</span><span class="tag ${done ? 'g' : cur ? 'b' : 'plain'}">${s}</span></li>`).join('');
+
+  const box = $('#log');
+  if (!box) return;
+  const prev = box.children.length;
+  box.innerHTML = state.logs.slice(-40).map((l, i) => `<li class="${l.kind}${i >= prev ? ' new' : ''}"><time>${l.t}</time><span>${esc(l.text)}</span></li>`).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+function panelHTML() {
+  return `<div class="panel3">
+    <section><h4>本轮待办 <span class="aux" id="todo-count">0 / 6</span></h4><ol class="todo" id="todo"></ol></section>
+    <section><h4>本轮成果 <span class="aux" id="art-count">0 / 8</span></h4><ul class="arts" id="arts"></ul></section>
+    <section class="span2"><h4>执行日志 <button class="link" data-act="evidence" style="font-size:12px">依据与诊断</button></h4>
+      <ul class="loglist" id="log"></ul></section>
+  </div>`;
+}
+
+function openPanel() {
+  openModal({ title: '任务进展与成果', body: panelHTML(), okText: '关闭', single: true, wide: true, onOk: () => true });
+  renderRail();
+}
+
+/* ============ 工艺推理对话 ============ */
+const CHAT_STEPS = {
+  1: '先把材料、毛坯、批量与设备补齐。',
+  2: '候选路线已生成，可以讨论顺序、阶段与特征分配。',
+  3: '核对定位基准与夹紧方式，确认后进入工步。',
+  4: '参数建议可以逐项采纳，也可以人工填写。',
+  5: '校验结论已出：0 阻断 / 2 警告。',
+  6: '核对汇总后勾选声明，再锁定试验快照。',
+};
+const CHAT_QUICK = {
+  1: ['为什么需要补录这些信息？', '毛坯规格怎么选？', '设备范围会影响什么？'],
+  2: ['这版路线和模板差在哪？', '为什么检验工序不能删？', '特征覆盖怎么核对？'],
+  3: ['说明当前工序的选择依据', '装夹方案有什么风险？', '为什么要先粗后精？'],
+  4: ['这些参数是怎么算出来的？', '背吃刀量超限会怎样？', 'Ra 1.6 怎么保证？'],
+  5: ['两条警告分别影响什么？', '为什么阻断是 0？', '试验时要重点看什么？'],
+  6: ['锁定和下发有什么区别？', '下发后还能改吗？', '这次试验要验证什么？'],
+};
+let chatStream = 0;
+
+function missingText() {
+  const miss = [];
+  if (!state.input.material) miss.push('材料');
+  if (!state.input.blank) miss.push('毛坯');
+  if (!state.input.batch) miss.push('批量');
+  if (!state.input.machines.length) miss.push('设备');
+  return miss.length ? miss.join('、') : '无（已可冻结）';
+}
+
+function seedChat() {
+  chatStream++;
+  state.chat = { scope: 'task', msgs: [], step: state.step, draft: '', busy: false, typing: false, run: 0 };
+  pushChat('agent', '我是这道任务的工艺推理智能体，已读取解析档案 V3 与特征 F001 / F002 / F006 / F007。\n当前停在 **01 制造信息**：缺材料、毛坯、批量与设备四项。补齐后点『冻结输入并生成候选路线』，我会给出候选路线。');
+}
+
+function pushChat(role, text, kind) {
+  const c = state.chat;
+  if (kind) c.msgs = c.msgs.filter(m => m.kind !== kind);
+  c.msgs.push({ role, text, kind });
+  const sys = c.msgs.map((m, i) => (m.role === 'sys' ? i : -1)).filter(i => i >= 0);
+  if (sys.length > 4) c.msgs.splice(sys[0], 1);
+  c.msgs = c.msgs.slice(-30);
+}
+
+function chatQuick() {
+  const list = [...(CHAT_QUICK[state.step] || [])];
+  const op = currentOp();
+  if (state.chat.scope === 'op' && op) list[0] = `${op.no} 序的依据是什么？`;
+  return list;
+}
+
+function chatAnswer(q) {
+  const s = state.step;
+  const op = currentOp();
+  const opn = op ? `${op.no} ${op.name}` : '当前工序';
+  const has = (...kw) => kw.some(k => q.includes(k));
+  const head = state.chat.scope === 'op' && op ? `（范围：当前工序 ${opn}）\n` : '';
+
+  if (has('补录', '为什么需要', '缺项', '必填', '为什么必须先')) return head +
+    '这一步只补四类信息，它们决定后面能推什么：\n' +
+    '· 材料牌号 → 切削参数与热处理\n' +
+    '· 毛坯规格 → 单边余量与走刀次数\n' +
+    '· 批量 → 工序合并还是分散\n' +
+    '· 设备范围 → 能力校核能否通过\n' +
+    `现在缺的是 ${missingText()}。冻结后会固化成 **制造输入 V1**，之后的改动都走新版本。`;
+  if (has('毛坯', '余量')) return head +
+    '目标外圆 Φ40 h6，毛坯 **B-0117 Φ50×320** 单边余量 5 mm，够粗车、半精车、精车三次走刀，长度余量 20 mm 留给两端面。\n' +
+    '换成 Φ55 余量偏大，车削工时约多 18%，不合算。';
+  if (has('设备', '机床', '能力')) return head +
+    'CK6150 承担全部车削，VMC850 铣扁方与钻径向孔，M1432 磨削。\n' +
+    '如果去掉磨床，OP90 精车就到不了 Ra 1.6，综合校验会直接阻断。';
+  if (has('检验', '删')) return head +
+    '检验是覆盖矩阵里 F001 尺寸与 R01 粗糙度的**唯一验证节点**。删掉后矩阵出现缺项，确认按钮被阻断（规则 R-ROUTE-07）。\n' +
+    '它不是流程装饰，是验收依据。';
+  if (has('矩阵', '覆盖', '特征')) return head +
+    '矩阵的行是零件级要求，列是工序；点任一单元格会在左侧定位到对应工序。\n' +
+    '判断标准：每个特征至少被一道工序覆盖，关键要求还要有独立检验节点。';
+  if (has('路线', '顺序', '模板', '为什么这么排')) return head +
+    '模板是「基准先行、先粗后精」。这版只动了一处：把铣扁方提到精车之前。\n' +
+    '原因：扁方会打断外圆连续性，精车后再铣会把已到位的 Ra 1.6 破坏掉。';
+  if (has('装夹', '基准', '夹紧', '依据', '风险')) {
+    if (!op) return head + '现在还没有进入工序推理，装夹方案会在选定工序后给出。';
+    const d = opData(op.id);
+    const lead = state.chat.scope === 'op' ? '' : `${opn}：`;
+    return head + lead + `定位 ${d.setup.a}；夹紧 ${d.setup.clamp}；设备 ${d.setup.machine}。\n` +
+      `${d.note}\n` +
+      `待核：${d.checks[0]}；${d.checks[1]}。`;
+  }
+  if (has('先粗', '粗车', '半精')) return head +
+    '粗车去余量、半精车修形、精车保表面。\n' +
+    '粗车单边 1.5 mm 时切削力大、工件让刀明显；直接精车的话，尺寸和 Ra 都稳不住。';
+  if (has('超限', '超过', '规则')) return head +
+    '背吃刀量超限先看两点：机床功率是否够、工件是否让刀。\n' +
+    '规则只提示不拦截，但需要人工填写依据；校验阶段这两处会进警告清单。';
+  if (has('参数', '背吃刀量', '进给', '转速', '切削')) return head +
+    '按余量分配：粗车 1.5 mm / 0.2 mm·r⁻¹，半精车 0.4 / 0.12，精车 0.15 / 0.08，转速 900 / 1200 / 1600 r·min⁻¹。\n' +
+    '超过规则 **R-PARAM-03**（背吃刀量 > 2 mm）时，机床功率与让刀都不够，界面会标红。';
+  if (has('粗糙度', 'Ra', '1.6')) return head +
+    'Ra 1.6 靠三件事：精车背吃刀量 ≤ 0.15 mm、进给 ≤ 0.08 mm·r⁻¹、刀尖圆弧 R0.4 且刃口无磨损。\n' +
+    'OP50 半精车只剩 0.32 mm 余量，精车可能切在硬化层上，这是校验里那条警告的来源。';
+  if (has('警告', '校验', '问题')) return head +
+    '0 阻断、2 警告：\n' +
+    '① **OP50 半精车余量 0.32 mm 偏小**，精车可能切到硬化层，Ra 会波动；\n' +
+    '② **OP70 钻头悬伸接近极限**，建议改加长钻或先铣平台。\n' +
+    '两条都不阻断锁定，但试验时建议重点测这两处。';
+  if (has('阻断', '为什么没有')) return head +
+    '所有零件级要求都被工序覆盖，资源与量具也齐，所以没有阻断项。\n' +
+    '阻断只针对「无法执行」的问题，例如特征没人做、设备能力不够、检验缺失。';
+  if (has('量具', '检具', '测量')) return head +
+    '需要三样：外径千分尺（0–50，分辨 0.001）、Ra 对比样块或便携粗糙度仪、Φ8 H8 塞规。\n' +
+    '这三样决定校验结论能不能被复现。';
+  if (has('锁定', '快照', '下发', '改')) return head +
+    '锁定 = 把路线、工序、参数与校验结论固化成 **快照 S-2026-015-T1**，之后只读；下发 = 生成执行包给车间并回执。\n' +
+    '锁定是内部冻结，下发才产生外部影响；下发后再改只能基于快照新建 V2。';
+  if (has('试验', '验证', '重点')) return head +
+    '建议重点验证三件事：\n' +
+    '① 扁方与径向孔的位置度是否稳定（工序 60 / 70）；\n' +
+    '② 精车后 Ra 能否稳定在 1.6；\n' +
+    '③ 半精车余量偏小是否带来硬化层切削。';
+  const label = STEP_LABELS[s - 1];
+  return head + `当前在 ${label.no} ${label.label}。\n我能解释这一步的判断依据、参数来源和校验结论，也可以问：${chatQuick()[0]}。`;
+}
+
+function chatMsgHTML(m) {
+  if (m.role === 'sys') return `<div class="chat-sys">${fmt(m.text)}</div>`;
+  const inner = m.text ? fmt(m.text) : '<span class="chat-typing"><i></i><i></i><i></i></span>';
+  return `<div class="chat-msg ${m.role}">
+    <span class="chat-av" aria-hidden="true">${m.role === 'user' ? '林' : '智'}</span>
+    <div class="chat-bub"><span class="chat-who">${m.role === 'user' ? '林工' : '工艺推理智能体'}</span>
+      <div class="chat-txt">${inner}${m.typing ? '<i class="caret" aria-hidden="true"></i>' : ''}</div></div>
+  </div>`;
+}
+
+function chatActText() {
+  const op = currentOp();
+  if (state.step === 5) return '正在读取校验报告与量具清单';
+  if (state.step === 3 || state.step === 4) return `正在读取 ${op ? op.no + ' ' + op.name : '工序'} 的装夹方案与参数`;
+  if (state.step === 2) return '正在读取候选路线与覆盖矩阵';
+  if (state.step === 6) return '正在读取快照信息与下发记录';
+  return '正在读取解析档案 V3 与缺项清单';
+}
+
+function renderChat() {
+  const c = state.chat;
+  if (!c) return;
+  if (c.step !== state.step) {
+    c.step = state.step;
+    if (c.busy) { c.run = (c.run || 0) + 1; c.busy = false; c.typing = false; }
+    if (c.msgs.length) {
+      const label = STEP_LABELS[state.step - 1];
+      pushChat('sys', `已进入 **${label.no} ${label.label}** · ${CHAT_STEPS[state.step]}`, 'step');
+    }
+  }
+  const opNow = currentOp();
+  if (opNow && c.opId !== opNow.id) {
+    if (c.opId) pushChat('sys', `当前工序切换为 **${opNow.no} ${opNow.name}**`, 'op');
+    c.opId = opNow.id;
+  }
+  const box = $('#chat-scroll');
+  if (!box) return;
+  const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
+  const last = c.msgs[c.msgs.length - 1];
+  if (last && last.role !== 'sys') last.typing = Boolean(c.busy && c.typing);
+  const waiting = c.busy && !c.typing;
+  box.innerHTML = c.msgs.map(chatMsgHTML).join('') + (waiting
+    ? `<div class="chat-act">${chatActText()}…</div>
+       <div class="chat-msg"><span class="chat-av" aria-hidden="true">智</span><div class="chat-bub">
+       <span class="chat-who">工艺推理智能体</span><div class="chat-txt"><span class="chat-typing"><i></i><i></i><i></i></span></div></div></div>`
+    : '');
+  const chips = chatQuick();
+  $('#chat-qs').innerHTML = chips.map(q => `<button type="button" class="chat-q" data-act="chat-q" data-q="${esc(q)}" ${c.busy ? 'disabled' : ''}>${esc(q)}</button>`).join('');
+  $$('.chat-scope button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.scope === c.scope)));
+  const ta = $('#chat-in');
+  if (ta) ta.disabled = c.busy;
+  const send = $('[data-act="chat-send"]');
+  if (send) send.disabled = c.busy;
+  if (stick) box.scrollTop = box.scrollHeight;
+}
+
+async function sendChat(text) {
+  const c = state.chat;
+  if (!c || c.busy) return;
+  text = String(text ?? c.draft ?? '').trim();
+  if (!text) return;
+  c.draft = '';
+  const ta = $('#chat-in');
+  if (ta) ta.value = '';
+  pushChat('user', text);
+  c.busy = true;
+  c.typing = false;
+  c.run = (c.run || 0) + 1;
+  const run = c.run;
+  renderChat();
+  await sleep(460);
+  if (run !== c.run || state.chat !== c) return;
+  c.typing = true;
+  const msg = { role: 'agent', text: '', typing: true };
+  c.msgs.push(msg);
+  const parts = chatAnswer(text).split('\n').filter(x => x.trim());
+  for (const part of parts) {
+    if (run !== c.run || state.chat !== c) return;
+    msg.text = msg.text ? msg.text + '\n' + part.trim() : part.trim();
+    renderChat();
+    await sleep(parts.length > 4 ? 130 : 190);
+  }
+  if (run !== c.run || state.chat !== c) return;
+  c.busy = false;
+  c.typing = false;
+  renderChat();
+}
+
+let lastRenderedStep = 0;
+function render() {
+  const stepChanged = lastRenderedStep !== state.step;
+  lastRenderedStep = state.step;
+  renderHead();
+  renderStepper();
+  $('#stage').innerHTML = stageHTML() + footerHTML();
+  renderRail();
+  renderChat();
+  if (stepChanged) {
+    const cm = $('.col-main');
+    if (cm) cm.scrollTop = 0;
+  }
+}
+
+function stageHTML() {
+  if (state.busy) return '';
+  if (state.step === 1) return step1HTML();
+  if (state.step === 2) return step2HTML();
+  if (state.step === 3) return step3HTML();
+  if (state.step === 4) return step4HTML();
+  if (state.step === 5) return step5HTML();
+  return step6HTML();
+}
+
+/* ============ 输入依赖刷新 ============ */
+function refreshInputDeps() {
+  const m = material();
+  const fBlank = $('#f-blank');
+  if (fBlank) {
+    fBlank.disabled = !m;
+    fBlank.innerHTML = blankOptionsHTML();
+  }
+  const ac = $('#arch-check');
+  if (ac) ac.innerHTML = archCheckHTML();
+  const counts = state.input.machines.length;
+  const chips = $('#machine-chips');
+  if (chips) $$('.chip', chips).forEach(c => {
+    const on = state.input.machines.includes(c.dataset.id);
+    c.setAttribute('aria-pressed', on);
+    c.querySelector('.ck').textContent = on ? '✓' : '+';
+  });
+  const todoFirst = $('#todo li:first-child small');
+  if (todoFirst && !state.inputFrozen) {
+    const left = 3 - [m, blank(), state.input.batch].filter(Boolean).length;
+    todoFirst.textContent = left > 0 ? `材料、毛坯、批量（剩余 ${left} 项）` : '条件已齐，可冻结输入';
+  }
+  // 清空对应错误
+  ['material', 'blank', 'batch', 'machines'].forEach(k => {
+    const f = $(`.field[data-field="${k}"]`);
+    if (!f) return;
+    const err = $('.err', f);
+    if (err) err.remove();
+    f.classList.remove('bad');
+  });
+}
+
+/* ============ 运行态 ============ */
+async function playRun(title, lines, sub = '执行中，请稍候') {
+  state.busy = true;
+  const stage = $('#stage');
+  stage.innerHTML = `<div class="run">
+    <div class="run-h"><span class="spin"></span><b>${esc(title)}</b><span class="aux">${esc(sub)}</span></div>
+    <ol class="run-lines" id="run-lines"></ol>
+  </div>`;
+  $('#stage').parentElement.querySelector('.stage-foot')?.remove();
+  $('#stage').innerHTML += footerHTML();
+  const list = $('#run-lines');
+  for (let i = 0; i < lines.length; i += 1) {
+    const li = document.createElement('li');
+    li.className = 'on';
+    li.innerHTML = `<span class="dot"></span><span>${esc(lines[i])}</span><em>进行中</em>`;
+    list.appendChild(li);
+    await sleep(330);
+    li.classList.remove('on');
+    li.classList.add('ok');
+    li.querySelector('em').textContent = '完成';
+  }
+  await sleep(280);
+}
+
+/* ============ 行为 ============ */
+function validateInput() {
+  const e = {};
+  if (!state.input.material) e.material = '请从材料库选择材料牌号';
+  if (!state.input.blank) e.blank = '请选择与牌号匹配的毛坯';
+  if (!state.input.batch || Number(state.input.batch) <= 0) e.batch = '请填写大于 0 的生产批量';
+  if (!state.input.machines.length) e.machines = '请至少选择一类可用设备';
+  return e;
+}
+
+async function freezeInput() {
+  const errors = validateInput();
+  state.errors = errors;
+  if (Object.keys(errors).length) {
+    render();
+    toast(`还有 ${Object.keys(errors).length} 项信息需要补全`, 'warn');
+    const first = $('.field.bad .ctl') || $('.field.bad .chip');
+    first?.focus();
+    return;
+  }
+  await playRun('正在执行 · 01 制造信息分析', [
+    '读取发布档案 GY-2026-015 · 解析档案 V3',
+    '核对 PMI、基准与特征关系 · 5 项 / 2 基准',
+    '匹配材料库与毛坯库 · ' + (material()?.grade || '') + ' / ' + (blank()?.type + ' ' + blank()?.spec),
+    '校验生产条件与设备范围 · ' + state.input.machines.length + ' 类设备',
+    '冻结制造输入 · 生成输入哈希 4c9e…a71f',
+    '制造需求清单就绪 · 4 特征 / 2 零件级要求',
+  ]);
+  state.busy = false;
+  state.inputFrozen = true;
+  state.inputVersion = 'V1';
+  state.step = 2;
+  state.maxStep = 2;
+  log('制造输入已冻结为 V1 · 生成哈希 4c9e…a71f', 'ok');
+  log('候选路线已生成 · 活塞杆标准模板 V1.2 · 7 道工序', 'ok');
+  toast('制造输入已冻结，候选路线已生成', 'ok');
+  render();
+}
+
+function routeConfirmModal() {
+  const errors = routeIssues().filter(i => i.level === 'error');
+  openModal({
+    title: '确认并冻结工艺路线',
+    body: `<div class="strip" style="margin-bottom:12px">
+        <div class="fact">工序 <b>${state.route.length}</b></div>
+        <div class="fact">特征覆盖 <b>${FEATURES.length}</b></div>
+        <div class="fact">零件级要求 <b>${REQUIREMENTS.length}</b></div>
+        <div class="fact">阻断项 <b>0</b></div>
+      </div>
+      <p class="muted" style="margin:0 0 12px">确认后冻结 <b>路线 V1</b> 与特征分配；详细推理将引用该版本。后续调整需发起路线变更并重新确认。</p>
+      <div class="field">
+        <label for="confirm-reason">确认依据 <span class="req">*</span></label>
+        <textarea class="ctl" id="confirm-reason" rows="3">按活塞杆标准路线模板 V1.2，核对 7 道工序、特征分配与覆盖矩阵后确认。</textarea>
+        <p class="err" id="confirm-err"></p>
+      </div>
+      ${errors.length ? `<div class="notice err" style="margin:0">仍有 ${errors.length} 项阻断，请先处理</div>` : ''}`,
+    okText: '确认并冻结 V1',
+    onOk: () => {
+      const v = $('#confirm-reason').value.trim();
+      if (!v) { $('#confirm-err').textContent = '请填写确认依据'; return false; }
+      state.routeConfirmed = true;
+      state.routeVersion = 'V1';
+      state.execOps = state.route.map(o => ({ ...o, features: [...o.features], reqs: [...o.reqs] }));
+      state.opIndex = 0;
+      state.viewOp = null;
+      log('路线 V1 已由林工确认 · ' + state.execOps.length + ' 道工序 · 特征分配冻结', 'ok');
+      toast('路线 V1 已冻结，开始推理全路线工序', 'ok');
+      inferAllOps();
+      return true;
+    },
+  });
+}
+
+function featureModal(op) {
+  openModal({
+    title: `分配特征与要求 · 工序 ${op.no}`,
+    body: `<p class="muted" style="margin:0">同一特征可分配到多道工序（中间加工 / 最终成形 / 检验）。</p>
+      <div class="pick-group"><b>加工特征</b>
+        ${FEATURES.map(f => `<label class="pick"><input type="checkbox" data-feat="${f.id}"${op.features.includes(f.id) ? ' checked' : ''}>
+          <span>${f.id} · ${f.name}</span><small>${f.spec}</small></label>`).join('')}
+      </div>
+      <div class="pick-group"><b>零件级制造要求</b>
+        ${REQUIREMENTS.map(r => `<label class="pick"><input type="checkbox" data-req="${r.id}"${op.reqs.includes(r.id) ? ' checked' : ''}>
+          <span>${r.id} · ${r.name}</span><small>${r.spec}</small></label>`).join('')}
+      </div>`,
+    okText: '保存分配',
+    onOk: () => {
+      op.features = $$('#modal-root [data-feat]:checked').map(x => x.dataset.feat);
+      op.reqs = $$('#modal-root [data-req]:checked').map(x => x.dataset.req);
+      render();
+      toast(`工序 ${op.no} 的分配已更新`, 'ok');
+      return true;
+    },
+  });
+}
+
+async function inferAllOps() {
+  const ops = state.execOps;
+  state.step = 3;
+  state.maxStep = Math.max(state.maxStep, 3);
+  state.opIndex = 0;
+  state.viewOp = null;
+  render();
+  await playRun('正在执行 · 03 全路线工序推理',
+    ops.map(o => `工序 ${o.no} ${o.name} · 装夹、工步、参数与状态`).concat(`生成 ${ops.length} 张工序图与状态链 W-01 → W-${String(ops.length).padStart(2, '0')}`),
+    `${ops.length} 道工序一次推理`);
+  state.busy = false;
+  ops.forEach(o => { state.opDone[o.id] = true; });
+  state.allInferred = true;
+  state.maxStep = Math.max(state.maxStep, 5);
+  log(`全路线推理完成 · ${ops.length} 道工序的装夹、工步、参数与状态链已生成`, 'ok');
+  toast(`${ops.length} 道工序已一次生成，可逐道查看`, 'ok');
+  render();
+}
+
+async function runCheck() {
+  await playRun('正在执行 · 05 工艺可视化与综合校验', [
+    '核对输入引用与三库快照版本',
+    '校验特征与 PMI 覆盖 · 4 项 / 5 项',
+    '校验强制顺序、基准依赖与余量流',
+    '校验资源能力、参数依据与检验任务',
+    '生成校验报告 · 绑定路线 V1',
+  ]);
+  state.busy = false;
+  state.checks = { blockers: 0, warnings: 2 };
+  log('综合校验完成 · 0 阻断 · 2 警告 · 报告 V1', 'ok');
+  toast('综合校验完成：0 阻断，2 项警告', 'ok');
+  render();
+}
+
+function lockSnapshot() {
+  if (!state.ack) { toast('请先勾选确认声明', 'warn'); return; }
+  openModal({
+    title: '锁定试验快照',
+    body: `<p class="muted" style="margin:0 0 10px">锁定后方案进入只读状态，系统将保存制造输入、路线、工序状态、图样与校验报告的快照。</p>
+      <dl class="kv" style="grid-template-columns:88px 1fr">
+        <dt>方案</dt><dd>路线 V1 · ${state.execOps.length} 道工序</dd>
+        <dt>校验</dt><dd>0 阻断 · 2 警告</dd>
+        <dt>用途</dt><dd>试验（L2）</dd>
+      </dl>`,
+    okText: '确认锁定',
+    onOk: () => {
+      state.locked = true;
+      state.snapshot = 'S-2026-015-T1';
+      log('试验快照 S-2026-015-T1 已锁定 · 方案只读', 'ok');
+      toast('试验快照已锁定', 'ok');
+      render();
+      return true;
+    },
+  });
+}
+
+function deliver() {
+  if (state.delivery) return;
+  state.delivery = 'RC-20261205-0117';
+  log('人工下发试验快照 · 回执 RC-20261205-0117', 'ok');
+  toast('已下发，回执 RC-20261205-0117', 'ok');
+  render();
+}
+
+function restart(force = false) {
+  const go = () => {
+    const logs = state.logs;
+    state = initialState();
+    seedChat();
+    log('重新开始演示 · 任务 GY-2026-015');
+    log('检测到 3 项制造条件缺项，等待补录', 'warn');
+    closeModal();
+    render();
+    toast('演示已重置', 'ok');
+  };
+  if (!force && (state.inputFrozen || state.locked)) {
+    openModal({
+      title: '重新开始演示？',
+      body: '<p class="muted" style="margin:0">本次填写的数据、路线修改与执行结果都会清空，回到「制造信息补录」。</p>',
+      okText: '重新开始',
+      onOk: () => { go(); return true; },
+    });
+    return;
+  }
+  go();
+}
+
+/* ============ 弹窗 ============ */
+let modalOnOk = null;
+function openModal({ title, body, okText = '确定', cancelText = '取消', onOk, wide = false, single = false }) {
+  modalOnOk = onOk;
+  const footer = single
+    ? `<button class="btn pri" data-act="modal-ok">${esc(okText)}</button>`
+    : `<button class="btn" data-act="modal-cancel">${esc(cancelText)}</button>
+        <button class="btn pri" data-act="modal-ok">${esc(okText)}</button>`;
+  $('#modal-root').innerHTML = `<div class="mask" data-act="modal-mask">
+    <div class="modal${wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <div class="m-h"><h3>${esc(title)}</h3><button class="x" data-act="modal-cancel" aria-label="关闭">×</button></div>
+      <div class="m-b">${body}</div>
+      <div class="m-f">${footer}</div>
+    </div>
+  </div>`;
+  setTimeout(() => $('#modal-root .modal .m-b input, #modal-root .modal .m-b textarea, #modal-root .modal .m-b select')?.focus(), 30);
+}
+function closeModal() {
+  $('#modal-root').innerHTML = '';
+  modalOnOk = null;
+}
+
+/* ============ 事件 ============ */
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act;
+  if (el.disabled) return;
+  if (act === 'modal-mask') {
+    if (e.target === el) closeModal();
+    return;
+  }
+  if (act === 'modal-cancel') { closeModal(); return; }
+  if (act === 'modal-ok') {
+    const ok = modalOnOk;
+    const res = ok ? ok() : true;
+    if (res !== false) closeModal();
+    return;
+  }
+  if (state.busy && !['evidence', 'cad', 'restart', 'panel', 'arch', 'chat-send', 'chat-q', 'chat-scope'].includes(act)) return;
+
+  switch (act) {
+    case 'panel': openPanel(); break;
+    case 'arch': openArch(); break;
+    case 'chat-send': await sendChat(); break;
+    case 'chat-q': await sendChat(el.dataset.q); break;
+    case 'chat-scope': {
+      const c = state.chat;
+      if (!c || c.busy || c.scope === el.dataset.scope) return;
+      if (el.dataset.scope === 'op' && !currentOp()) {
+        toast('当前还没有进入工序推理，先按整个任务对话', 'warn');
+        return;
+      }
+      c.scope = el.dataset.scope;
+      pushChat('sys', c.scope === 'op'
+        ? `对话范围切换为 **当前工序 ${currentOp().no} ${currentOp().name}**`
+        : '对话范围切换为 **整个任务**', 'scope');
+      renderChat();
+      break;
+    }
+    case 'goto': {
+      const n = Number(el.dataset.step);
+      if (n > state.maxStep) return;
+      state.step = n;
+      state.viewOp = null;
+      render();
+      break;
+    }
+    case 'next': {
+      state.step = Math.min(6, state.step + 1);
+      state.maxStep = Math.max(state.maxStep, state.step);
+      state.viewOp = null;
+      render();
+      break;
+    }
+    case 'fill': {
+      state.input = { material: 'M-0042', blank: 'B-0117', batch: '60', machines: ['CK6150', 'VMC850'], evidence: '材料库 M-0042 · GB/T 3077；毛坯库 B-0117' };
+      state.errors = {};
+      render();
+      toast('已填入示例数据，可逐项修改', 'ok');
+      break;
+    }
+    case 'machine': {
+      const id = el.dataset.id;
+      const idx = state.input.machines.indexOf(id);
+      if (idx >= 0) state.input.machines.splice(idx, 1);
+      else state.input.machines.push(id);
+      refreshInputDeps();
+      break;
+    }
+    case 'freeze': await freezeInput(); break;
+    case 'confirm-route': routeConfirmModal(); break;
+    case 'route-up':
+    case 'route-down': {
+      const id = el.dataset.id;
+      const i = state.route.findIndex(o => o.id === id);
+      const j = act === 'route-up' ? i - 1 : i + 1;
+      if (j < 0 || j >= state.route.length) return;
+      const arr = state.route;
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+      render();
+      toast('工序顺序已调整，请重新核对矩阵', 'warn');
+      break;
+    }
+    case 'route-del': {
+      const id = el.dataset.id;
+      const op = state.route.find(o => o.id === id);
+      state.route = state.route.filter(o => o.id !== id);
+      render();
+      toast(`已删除工序 ${op?.no || ''}，请检查覆盖矩阵`, 'warn');
+      break;
+    }
+    case 'route-add': {
+      const maxNo = state.route.reduce((m, o) => Math.max(m, Number(o.no) || 0), 0);
+      state.route.push({ id: 'OP-' + Math.random().toString(36).slice(2, 7), no: String(maxNo + 10), name: '新增工序', method: '车削', stage: 'FINAL', features: [], reqs: [] });
+      render();
+      toast('已新增工序，点击「编辑」分配特征', 'ok');
+      break;
+    }
+    case 'edit-features': {
+      const op = findOp(el.dataset.id);
+      if (op) featureModal(op);
+      break;
+    }
+    case 'matrix': {
+      const row = el.dataset.row, opId = el.dataset.op;
+      if (state.matrixFocus && state.matrixFocus.rowKey === row && state.matrixFocus.opId === opId) state.matrixFocus = null;
+      else state.matrixFocus = { rowKey: row, opId };
+      $('#matrix').innerHTML = matrixHTML();
+      const target = document.querySelector(`tr[data-row-op="${opId}"]`);
+      if (state.matrixFocus && target) {
+        $$('tr[data-row-op]').forEach(tr => tr.classList.remove('on'));
+        target.classList.add('on');
+        target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+      break;
+    }
+    case 'view-op': {
+      const id = el.dataset.id;
+      if (state.allInferred) {
+        const i = state.execOps.findIndex(o => o.id === id);
+        if (i >= 0) { state.opIndex = i; state.viewOp = null; state.paramErr = []; render(); }
+        break;
+      }
+      if (id === currentOp()?.id) state.viewOp = null;
+      else state.viewOp = id;
+      render();
+      break;
+    }
+    case 'prev-op': {
+      if (state.opIndex > 0) { state.opIndex -= 1; state.viewOp = null; state.paramErr = []; render(); }
+      break;
+    }
+    case 'next-op': {
+      const op = currentOp();
+      const missing = op ? opData(op.id).params.filter(x => {
+        const st = paramState(op.id, x.id);
+        return st.choice === 'manual' && !st.value.trim();
+      }) : [];
+      if (missing.length) {
+        state.paramErr = missing.map(m => m.id);
+        render();
+        toast('还有参数需要填写采用值', 'warn');
+        break;
+      }
+      state.paramErr = [];
+      if (state.opIndex < state.execOps.length - 1) {
+        state.opIndex += 1;
+        state.viewOp = null;
+        render();
+      }
+      break;
+    }
+    case 'resume': state.viewOp = null; render(); break;
+    case 'param-choice': {
+      const op = el.dataset.op, id = el.dataset.id, choice = el.dataset.choice;
+      const p = paramState(op, id);
+      p.choice = choice;
+      state.paramErr = state.paramErr.filter(x => x !== id);
+      render();
+      break;
+    }
+    case 'draw': state.drawMode = el.dataset.mode; render(); break;
+    case 'run-check': await runCheck(); break;
+    case 'lock': lockSnapshot(); break;
+    case 'deliver': deliver(); break;
+    case 'basis': openModal({
+      title: '决策依据与引用',
+      body: `<dl class="kv" style="grid-template-columns:92px 1fr">
+          <dt>输入</dt><dd>制造输入 V1 · 4c9e…a71f</dd>
+          <dt>知识</dt><dd>K-0231 40Cr 粗车外圆 · K-0188 粗加工进给区间</dd>
+          <dt>规则</dt><dd>R-003 基准先行 · R-014 单边余量分配 · R-021 检验量具匹配</dd>
+          <dt>资源</dt><dd>CK6150（设备台账 2026.12）· 三爪卡盘 · 尾座顶尖</dd>
+          <dt>推理</dt><dd>装夹候选 3 个，选中「三爪 + 顶尖」，淘汰「两顶尖」因扁方前需二次找正</dd>
+        </dl>`,
+      okText: '关闭', cancelText: '知道了',
+      onOk: () => true,
+    }); break;
+    case 'cad': openModal({
+      title: 'CAD 三维预览 · 工序 30 目标状态',
+      body: `<div class="draw-box">${shaftSVG('OP30', 'after')}</div>
+        <p class="hint" style="margin:10px 0 0">演示中以工序图代替三维查看器；正式页面复用 AnalysisViewer，支持按面拾取与特征高亮。</p>`,
+      okText: '关闭', cancelText: '取消',
+      onOk: () => true,
+    }); break;
+    case 'evidence': openModal({
+      title: '依据与运行记录',
+      body: `<ul class="loglist" style="max-height:50vh">${state.logs.map(l => `<li class="${l.kind}"><time>${l.t}</time><span>${esc(l.text)}</span></li>`).join('')}</ul>`,
+      okText: '关闭', cancelText: '取消',
+      onOk: () => true,
+    }); break;
+    case 'restart': restart(); break;
+    case 'back-list': openModal({
+      title: '返回任务列表',
+      body: '<p class="muted" style="margin:0">演示页不离开当前流程；正式页面返回 <b>/tasks</b>，当前填写会保存在任务草稿中。</p>',
+      okText: '知道了', cancelText: '取消',
+      onOk: () => true,
+    }); break;
+    default: break;
+  }
+});
+
+document.addEventListener('input', e => {
+  const el = e.target.closest('[data-in]');
+  if (!el) return;
+  const key = el.dataset.in;
+  if (key === 'material') {
+    state.input.material = el.value;
+    state.input.blank = '';
+    state.input.evidence = material() ? `${material().lib} · ${material().standard}` : '';
+    refreshInputDeps();
+    const ev = $('#f-evidence');
+    if (ev) ev.value = state.input.evidence;
+  } else if (key === 'blank') {
+    state.input.blank = el.value;
+    refreshInputDeps();
+  } else if (key === 'batch') {
+    state.input.batch = el.value.replace(/[^\d]/g, '');
+    if (el.value !== state.input.batch) el.value = state.input.batch;
+    refreshInputDeps();
+  } else if (key === 'evidence') {
+    state.input.evidence = el.value;
+  } else if (key === 'op-name') {
+    const op = findOp(el.dataset.id);
+    if (op) op.name = el.value;
+  } else if (key === 'param-value') {
+    paramState(el.dataset.op, el.dataset.id).value = el.value;
+    state.paramErr = state.paramErr.filter(x => x !== el.dataset.id);
+    el.classList.remove('bad');
+    const err = el.parentElement?.querySelector('.err');
+    if (err && !el.value.trim()) return;
+    err?.remove();
+  } else if (key === 'ack') {
+    state.ack = el.checked;
+    const btn = $('[data-act="lock"]');
+    if (btn) btn.disabled = !state.ack;
+  } else if (key === 'chat-draft') {
+    if (state.chat) state.chat.draft = el.value;
+  }
+});
+
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-in]');
+  if (!el) return;
+  if (el.dataset.in === 'op-method') {
+    const op = findOp(el.dataset.id);
+    if (op) {
+      op.method = el.value;
+      if (el.value === '检验') op.stage = 'INSPECTION';
+      render();
+    }
+  } else if (el.dataset.in === 'op-stage') {
+    const op = findOp(el.dataset.id);
+    if (op) { op.stage = el.value; render(); }
+  } else if (el.dataset.in === 'ack') {
+    state.ack = el.checked;
+    const btn = $('[data-act="lock"]');
+    if (btn) btn.disabled = !state.ack;
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if (e.target.id === 'chat-in' && e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendChat();
+  }
+});
+
+/* ============ 启动 ============ */
+renderNav();
+seedChat();
+log('进入工作台 · 任务 GY-2026-015（非回转体活塞杆）');
+log('检测到 3 项制造条件缺项，已停在 01 制造信息分析', 'warn');
+render();
+</script>
+</body>
+</html>

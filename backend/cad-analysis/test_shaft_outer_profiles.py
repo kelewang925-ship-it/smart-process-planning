@@ -4,6 +4,7 @@ import unittest
 from cadquery import Solid, Vector, Workplane
 
 import test_shaft_catalog
+from shaft_outer_profiles import _extent
 
 
 def hex_prism(across_flats, length):
@@ -12,6 +13,9 @@ def hex_prism(across_flats, length):
 
 
 class ShaftOuterProfileTests(unittest.TestCase):
+    def test_extent_handles_a_single_periodic_seam_vertex(self):
+        self.assertEqual(_extent(None, [Vector(0, 0, 0)]), 0.0)
+
     def test_recognizes_hexagonal_wrench_seat(self):
         shaft = Solid.makeCylinder(12, 60)
         seat = hex_prism(18, 20).translate(Vector(0, 0, 60))

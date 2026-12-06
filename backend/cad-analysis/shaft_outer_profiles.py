@@ -22,9 +22,7 @@ def _offset(g, face_id):
 
 
 def _extent(g, points):
-    if not points:
-        return 0.0
-    return max((a - b).Length for a, b in combinations(points, 2))
+    return max(((a - b).Length for a, b in combinations(points, 2)), default=0.0)
 
 
 def _outward_radius(g, face_id):

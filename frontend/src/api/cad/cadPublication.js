@@ -3,6 +3,7 @@ const reviewIssueCodes = new Set([
   'REQUIREMENT_UNSTRUCTURED', 'DATUM_REFERENCE_UNRESOLVED',
 ]);
 const minimumForcedArea = 0.7;
+export const canDeferForForcedTrial = code => reviewIssueCodes.has(code) || code === 'LOW_FACE_COVERAGE';
 
 export function cadPublicationMetrics(payload) {
   const model = payload?.manufacturingModel;
@@ -22,7 +23,7 @@ export function cadPublicationMetrics(payload) {
     requirements: { completed, total: required.length },
     areaCoverage,
     blockingIssueCount: issues.length,
-    otherBlockingIssueCount: issues.filter(issue => !reviewIssueCodes.has(issue.code) && issue.code !== 'LOW_FACE_COVERAGE').length,
+    otherBlockingIssueCount: issues.filter(issue => !canDeferForForcedTrial(issue.code)).length,
   };
 }
 

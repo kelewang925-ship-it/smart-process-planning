@@ -14,6 +14,8 @@ import { createReleasePublisher, finishReleaseDelivery, publicDelivery } from '.
 import { localIdentity } from './localAccounts.js';
 import { getPmiSymbolLibrary, savePmiSymbol } from './cad/pmiSymbolLibrary.js';
 import { createAgentGateway } from './agentGateway.js';
+import { createFeatureGovernance } from './featureGovernance.js';
+import { createLocalFeatureRuntime } from './cad/localFeatureRuntime.js';
 
 const prefix = '/api/v1';
 const maxBytes = 8 * 1024 * 1024;
@@ -71,6 +73,7 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
     const convertCatpart = createCatpartConverter(cadOptions ?? {});
     const cad = createLocalCadPreview({ directory: resolve(server.config.root, '../backend/target/cad-preview'), store, convertCatpart });
     const directory = resolve(server.config.root, '../backend/target/cad-analysis');
+    const governance = createFeatureGovernance({ store, ...createLocalFeatureRuntime(directory, cadAnalysisOptions) });
     const analysis = createLocalCadAnalysis({ directory, store, ...cadAnalysisOptions,
       pmiGateway: createPmiAgentGateway(options),
       pmiAgentGateway: cadAnalysisOptions?.pmiAgentDefinitionId ? createAgentGateway(options) : undefined });
@@ -83,7 +86,7 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
       return { operationId: checkpoint.operationId, checkpointId: checkpoint.id,
         stepBase64: step.toString('base64'), drawingSvg: drawing.toString('utf8') };
     }));
-    const agents = createLocalAgentRoutes(store, { ...options, verifyCadAssets }, analysis);
+    const agents = createLocalAgentRoutes(store, { ...options, verifyCadAssets }, analysis, governance);
     server.middlewares.use(async (req, res, next) => {
       const path = req.url ?? '';
       if (path !== prefix && !path.startsWith(`${prefix}/`)) return next();
@@ -101,6 +104,15 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
         const analysisPath = /^\/cad-analysis\/jobs(?:\/([^/]+)(?:\/(model|pmi-previews|start|retry|review|snapshot|save-result))?)?$/.exec(url.pathname);
         const intake = method === 'POST' && url.pathname === '/cad-analysis/intakes';
         const data = writable ? await readBody(req, url, method === 'POST' && (intake || (cadPath && !cadPath[2]) || (analysisPath && !analysisPath[1]))) : undefined;
+        const governancePath = url.pathname === '/feature-governance' || url.pathname.startsWith('/feature-governance/');
+        if (governancePath) {
+          if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) {
+            throw new LocalApiError(403, 'LOCAL_FEATURE_ONLY', '本地样例治理接口只接收本机请求。');
+          }
+          const payload = await governance({ method, path: url.pathname, data, role: req.headers['x-demo-role'] });
+          json(res, method === 'POST' && /\/(?:tests|selection-test)$/.test(url.pathname) ? 202 : 200, payload);
+          return;
+        }
         const deliveryPath = method === 'POST' && publisher ? /^\/tasks\/([^/]+)\/deliveries$/.exec(url.pathname) : null;
         if (deliveryPath) {
           const taskId = decodeURIComponent(deliveryPath[1]);
@@ -151,9 +163,9 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
             }
             requireTaskOperation(user, task);
             if (user.person.id !== task.ownerId) throw new LocalApiError(403, 'FORBIDDEN', '只有任务创建人可以计算工序产物。');
-            const checkpoint = run?.checkpoints.at(-1);
+            const checkpoint = run?.checkpoints.find(row => row.geometry.status === 'PENDING');
             if (data.expectedRevision !== revision || !checkpoint || run.route.id !== data.routeRevisionId
-              || checkpoint.id !== data.checkpointId || checkpoint.geometry.status !== 'PENDING') {
+              || checkpoint.id !== data.checkpointId) {
               throw new LocalApiError(409, 'STALE_GEOMETRY', '当前待计算的工序版本已变化。');
             }
             return { user, run, checkpoint, entry: boundCadArchive(db, task) };
@@ -177,7 +189,7 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
           }
           try {
             const result = await store.transaction(db => taskRequest(db, ['tasks', taskId, 'inference', 'attach-geometry'],
-              'POST', data, prepared.user, undefined, undefined, undefined, artifact), true);
+              'POST', data, prepared.user, undefined, undefined, undefined, artifact, publisher?.policy), true);
             json(res, 200, result);
           } catch (failure) {
             if (artifact.id) await workpiece.discard(prepared.entry.ownerId, artifact);

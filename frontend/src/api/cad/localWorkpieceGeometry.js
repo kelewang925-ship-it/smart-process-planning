@@ -32,7 +32,8 @@ export function createLocalWorkpieceGeometry({ analysisDirectory, directory, pyt
     const sourceDirectory = join(analysisDirectory, hash(entry.ownerId), entry.jobId);
     const resultFile = JSON.parse(await readFile(join(sourceDirectory, 'result.json'), 'utf8'));
     const operation = run.route.operations.find(row => row.id === checkpoint.operationId);
-    const previous = run.checkpoints.at(-2)?.geometry;
+    const index = run.checkpoints.findIndex(row => row.id === checkpoint.id);
+    const previous = index > 0 ? run.checkpoints[index - 1].geometry : null;
     if (previous) await file(entry.ownerId, previous, 'step');
     const artifact = { id: randomUUID() };
     const outputDirectory = folderFor(entry.ownerId, artifact.id);

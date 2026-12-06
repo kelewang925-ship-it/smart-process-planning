@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "lengthUnit": "mm",
+  "angleUnit": "deg",
+  "areaUnit": "mm²",
+  "valueStatuses": ["KNOWN", "UNKNOWN", "INVALID_ARGUMENT", "RESOURCE_LIMIT"],
+  "operations": {
+    "faces": {"arguments": ["kind?: string"], "returns": "Face[]", "semantics": "Current B-Rep faces, optionally filtered by surface kind."},
+    "face": {"arguments": ["id: FaceId"], "returns": "Face | null", "semantics": "Includes plane centroid and loop closure, axial vertex projection range, and coaxial surface signatures when available."},
+    "edges": {"arguments": ["id?: FaceId"], "returns": "Edge[]", "semantics": "All edges or edges incident to a face. Coaxial arcs include measured station, radius and sweep in radians. When available, normalAlignment compares the two faces at a circular edge incident to a torus, cylinderArcs maps cylindrical face IDs to measurements about their own parallel axes, and straight edges include endpoint radii."},
+    "adjacentFaces": {"arguments": ["id: FaceId"], "returns": "FaceId[]", "semantics": "B-Rep neighbors connected by shared edges."},
+    "sharedEdges": {"arguments": ["a: FaceId", "b: FaceId"], "returns": "Edge[]"},
+    "mainAxis": {"arguments": [], "returns": "Measure<{direction: Vector, origin: Vector}>"},
+    "axisOf": {"arguments": ["id: FaceId"], "returns": "Measure<{direction: Vector, centerMm: Vector}>", "semantics": "Measured cylindrical axis and axial midpoint."},
+    "radius": {"arguments": ["id: FaceId"], "returns": "Measure<number>", "semantics": "Half the measured diameter in mm."},
+    "area": {"arguments": ["id: FaceId"], "returns": "Measure<number>", "semantics": "Single B-Rep face area rounded to six decimal places in mm²."},
+    "materialSide": {"arguments": ["id: FaceId"], "returns": "Measure<'EXTERIOR' | 'INTERIOR'>", "semantics": "Determined from supported cylindrical primitives."},
+    "originalFaceIds": {"arguments": ["id: FaceId"], "returns": "FaceId[]", "semantics": "Original B-Rep members of the primitive group."},
+    "profileSegments": {"arguments": [], "returns": "ProfileSegment[]", "semantics": "Existing OCCT axial profile before legacy machining feature claims."},
+    "primitives": {"arguments": ["kind?: string"], "returns": "Primitive[]", "semantics": "Basic geometry groups with original face IDs, shape measurements, and an intersecting-cylinder flag. These are shared geometric facts."},
+    "roundTransitions": {"arguments": [], "returns": "RoundTransition[]"},
+    "cavityConnectivity": {"arguments": [], "returns": "CavityConnectivity", "semantics": "Cavity nodes include floorFaceIds and, when a unique closed planar end was measured, floorCenterMm in model coordinates."},
+    "relatedPmi": {"arguments": ["ids: FaceId[]"], "returns": "PmiReference[]", "semantics": "Preliminary semantic STEP references that intersect the input faces."},
+    "features": {"arguments": ["code: FeatureCode"], "returns": "Feature[]", "semantics": "Accepted results from a declared JS dependency or trusted legacy adapter."},
+    "compute": {"arguments": ["operation: 'faceAreaMm2'", "ids: FaceId[]"], "returns": "Measure<number>", "semantics": "Exact OCCT area sum in mm², for 1–32 distinct faces of the current model. The worker discards provisional results and replays the deterministic script with the measurement."}
+  }
+}

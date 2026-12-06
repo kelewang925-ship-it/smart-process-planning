@@ -19,6 +19,8 @@ export default defineConfig(({ mode }) => {
   };
   const cadAnalysisOptions = {
     python: env.CAD_ANALYSIS_PYTHON || undefined,
+    featureDocker: env.CAD_FEATURE_DOCKER || undefined,
+    featureImage: env.CAD_FEATURE_IMAGE || undefined,
     pmiOcrPython: env.CAD_PMI_OCR_PYTHON || undefined,
     pmiOcrWeights: env.CAD_PMI_OCR_WEIGHTS || undefined,
     pmiOcrWeightsDir: env.CAD_PMI_OCR_WEIGHTS_DIR || undefined,

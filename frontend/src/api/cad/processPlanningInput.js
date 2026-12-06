@@ -1,6 +1,7 @@
 import { LocalApiError } from '../demoTransport.js';
 import { jsonSha256, manufacturingPlanningFacts } from './manufacturingModel.js';
 import { inferenceConfig } from './processExecutionConfig.js';
+import { canDeferForForcedTrial } from './cadPublication.js';
 
 const fail = (code, message) => new LocalApiError(409, code, message);
 const cleanText = value => typeof value === 'string' ? value.trim().slice(0, 400) || null : null;
@@ -87,7 +88,6 @@ export function assemblePlanningInput({ task, entry, conditions, masterRows = nu
   const finalBlockingIssues = [
     ...blockingIssues, ...(['knowledge', 'rules', 'resources'].some(kind => !catalogVersions[kind]) ? ['CATALOG_UNVERIFIED'] : []),
     ...(!conditions.blank.type ? ['BLANK_UNKNOWN'] : []),
-    ...(!conditions.production.batchSize ? ['PRODUCTION_BATCH_UNKNOWN'] : []),
   ];
   const input = {
     schemaVersion: 1, inputId: task.id + ':planning:' + version, taskId: task.id, inputVersion: version,
@@ -96,7 +96,7 @@ export function assemblePlanningInput({ task, entry, conditions, masterRows = nu
     material, blank: conditions.blank, production: conditions.production, constraints: conditions.constraints, catalogVersions,
     facts, createdAt, createdBy: actor,
     validation: { readiness: blockingIssues.length ? 'draft' : finalBlockingIssues.length ? 'ready_for_candidate_planning' : 'ready_for_final_planning', blockingIssues, finalBlockingIssues,
-      assumptions: [...(!conditions.blank.type ? ['BLANK_UNKNOWN'] : []), ...(!conditions.production.batchSize ? ['PRODUCTION_BATCH_UNKNOWN'] : [])] },
+      assumptions: conditions.blank.type ? [] : ['BLANK_UNKNOWN'] },
   };
   return { ...input, sha256: jsonSha256(input) };
 }
@@ -110,7 +110,33 @@ export function verifiedPlanningInput(details, entry, inputId) {
     || input.schemaVersion !== 1 || input.taskId !== entry.taskId || jsonSha256(payload) !== sha256) {
     throw fail('PLANNING_INPUT_INTEGRITY', '工艺推理输入完整性校验失败。');
   }
-  return input;
+  return currentPlanningInput(input, entry);
+}
+
+// Apply current validation rules without rewriting the signed frozen input.
+export function currentPlanningInput(input, entry) {
+  if (input?.validation.finalBlockingIssues.includes('PRODUCTION_BATCH_UNKNOWN')
+    || input?.validation.assumptions.includes('PRODUCTION_BATCH_UNKNOWN')) {
+    const validation = input.validation;
+    const finalBlockingIssues = validation.finalBlockingIssues.filter(code => code !== 'PRODUCTION_BATCH_UNKNOWN');
+    input = { ...input, validation: { ...validation, finalBlockingIssues,
+      assumptions: validation.assumptions.filter(code => code !== 'PRODUCTION_BATCH_UNKNOWN'),
+      readiness: finalBlockingIssues.length ? validation.readiness : 'ready_for_final_planning' } };
+  }
+  if (!input || entry?.publication?.mode !== 'forced' || !input.validation.blockingIssues.some(canDeferForForcedTrial)) return input;
+  const blockingIssues = input.validation.blockingIssues.filter(code => !canDeferForForcedTrial(code));
+  if (!input.facts.features.some(row => row.machiningRoot)) blockingIssues.push('NO_CONFIRMED_FEATURES');
+  const requirements = new Map(entry.payload.manufacturingModel.requirements.map(row => [row.id, row]));
+  const trialReviewItems = entry.payload.manufacturingModel.validation.blockingIssues
+    .filter(issue => canDeferForForcedTrial(issue.code)).map(({ code, ref }) => {
+      const requirement = requirements.get(ref);
+      const faces = new Set(requirement?.faceIds);
+      const featureIds = !requirement || ['part', 'unresolved'].includes(requirement.scope) ? [] : input.facts.features
+        .filter(row => requirement.featureIds.includes(row.id) || row.faceIds.some(id => faces.has(id))).map(row => row.id);
+      return { code, ref, featureIds };
+    });
+  return { ...input, validation: { ...input.validation, blockingIssues, trialReviewItems,
+    readiness: blockingIssues.length ? 'draft' : 'ready_for_candidate_planning' } };
 }
 
 export function getPlanningFacts(input) {

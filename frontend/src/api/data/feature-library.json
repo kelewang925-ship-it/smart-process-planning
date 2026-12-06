@@ -424,6 +424,94 @@
     "samples": "P02_radial_holes 验证 Ø40 × 125 mm 和 Ø32 × 35 mm 两段外圆。",
     "enabled": true
   },
+  "SHAFT_BOSS_INTERRUPTED_CYLINDER": {
+    "code": "SHAFT_BOSS_INTERRUPTED_CYLINDER",
+    "type": "boss_interrupted_cylinder",
+    "name": "带凸台外圆",
+    "family": "轴类",
+    "description": "被高出参考圆柱的局部凸台打断的外圆，需结合凸台核对加工路径。",
+    "roles": [
+      {
+        "key": "surface",
+        "label": "受凸台打断的圆柱面",
+        "kind": "cylinder",
+        "description": "沿共享边连接局部凸台根部的参考外圆",
+        "color": "#7c3aed"
+      }
+    ],
+    "basicInfo": [
+      {
+        "key": "minimumDiameterMm",
+        "title": "最小外径",
+        "unit": "mm",
+        "value": 1,
+        "min": 0.000001,
+        "optional": false
+      },
+      {
+        "key": "maximumDiameterMm",
+        "title": "最大外径",
+        "unit": "mm",
+        "value": 3000,
+        "min": 0.000001,
+        "optional": false
+      },
+      {
+        "key": "minimumLengthMm",
+        "title": "最小轴向长度",
+        "unit": "mm",
+        "value": 0.5,
+        "min": 0.000001,
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "同轴圆柱面沿共享边连接已验证的局部凸台。"
+      },
+      {
+        "title": "外径",
+        "description": "实际外径满足已设置的上下限。",
+        "range": [
+          "minimumDiameterMm",
+          "maximumDiameterMm"
+        ]
+      },
+      {
+        "title": "长度",
+        "description": "圆柱面的轴向跨度满足已设置的下限。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "参考直径",
+        "source": "圆柱面的几何直径",
+        "unit": "mm"
+      },
+      {
+        "key": "lengthMm",
+        "label": "轴向跨度",
+        "source": "圆柱面沿主轴的跨度",
+        "unit": "mm"
+      },
+      {
+        "key": "startMm",
+        "label": "轴向起点",
+        "source": "特征沿主轴的起点",
+        "unit": "mm"
+      },
+      {
+        "key": "endMm",
+        "label": "轴向终点",
+        "source": "特征沿主轴的终点",
+        "unit": "mm"
+      }
+    ],
+    "samples": "29.stp 两段 Ø15.875 圆柱面分别与局部凸台相接。",
+    "enabled": true
+  },
   "SHAFT_FACE": {
     "code": "SHAFT_FACE",
     "type": "shaft_end_face",
@@ -679,6 +767,167 @@
       }
     ],
     "samples": "P02_radial_holes 验证 Ø10 × 40 mm 轴向平底盲孔。",
+    "enabled": true
+  },
+  "SHAFT_AXIAL_CONICAL_BLIND_HOLE": {
+    "code": "SHAFT_AXIAL_CONICAL_BLIND_HOLE",
+    "type": "axial_conical_blind_hole",
+    "name": "轴向锥底盲孔",
+    "family": "轴类",
+    "description": "从轴端面开口，沿同轴圆柱孔壁延伸至闭合内锥底，孔口可带扩径锥面。",
+    "roles": [
+      {
+        "key": "bore",
+        "label": "孔壁",
+        "kind": "cylinder",
+        "description": "盲孔的内圆柱面，可由多个分片组成",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "tip",
+        "label": "锥底",
+        "kind": "cone",
+        "description": "在轴内闭合为锥尖的内锥面，可由多个分片组成",
+        "color": "#057f74"
+      },
+      {
+        "key": "entry",
+        "label": "孔口锥面",
+        "kind": "cone",
+        "description": "连接轴端面与圆柱孔壁的同轴扩径内锥面",
+        "color": "#bd5708",
+        "optional": true
+      }
+    ],
+    "basicInfo": [
+      {
+        "key": "minimumDiameterMm",
+        "title": "最小孔径",
+        "unit": "mm",
+        "value": 0.5,
+        "min": 0.000001,
+        "optional": false
+      },
+      {
+        "key": "maximumDiameterMm",
+        "title": "最大孔径",
+        "unit": "mm",
+        "value": 500,
+        "min": 0.000001,
+        "optional": false
+      },
+      {
+        "key": "minimumDepthMm",
+        "title": "最小孔深",
+        "unit": "mm",
+        "value": 0.2,
+        "min": 0.000001,
+        "optional": false
+      },
+      {
+        "key": "maximumDepthMm",
+        "title": "最大孔深",
+        "unit": "mm",
+        "value": 1000,
+        "min": 0.000001,
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "端部开口",
+        "description": "圆柱孔壁与主轴同轴，其入口经完整圆边直接或通过扩径内锥面接到轴端面。"
+      },
+      {
+        "title": "闭合内锥底",
+        "description": "孔壁另一端经完整圆边连接收尖的内锥底。孔壁及锥底边界不得与侧孔或其他内腔连通。"
+      },
+      {
+        "title": "孔径",
+        "description": "实际孔径满足已设置的上下限。",
+        "range": [
+          "minimumDiameterMm",
+          "maximumDiameterMm"
+        ]
+      },
+      {
+        "title": "孔深",
+        "description": "孔口至锥尖的总深满足已设置的上下限。",
+        "range": [
+          "minimumDepthMm",
+          "maximumDepthMm"
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "孔径",
+        "source": "内圆柱直径",
+        "unit": "mm"
+      },
+      {
+        "key": "cylinderDepthMm",
+        "label": "圆柱段深度",
+        "source": "内圆柱孔壁两端之间的轴向距离",
+        "unit": "mm"
+      },
+      {
+        "key": "depthMm",
+        "label": "总深度",
+        "source": "端面孔口至锥尖的轴向距离",
+        "unit": "mm"
+      },
+      {
+        "key": "tipDepthMm",
+        "label": "锥底深度",
+        "source": "锥底大端至锥尖的轴向距离",
+        "unit": "mm"
+      },
+      {
+        "key": "tipAngleDeg",
+        "label": "锥底顶角",
+        "source": "内锥面半锥角的两倍",
+        "unit": "°"
+      },
+      {
+        "key": "entryDiameterMm",
+        "label": "孔口直径",
+        "source": "孔口扩径锥面与轴端面相接处的直径",
+        "unit": "mm"
+      },
+      {
+        "key": "entryDepthMm",
+        "label": "孔口锥面深度",
+        "source": "孔口锥面沿主轴的长度",
+        "unit": "mm"
+      },
+      {
+        "key": "entryAngleDeg",
+        "label": "孔口锥角",
+        "source": "孔口锥面半锥角的两倍",
+        "unit": "°"
+      },
+      {
+        "key": "entryStationMm",
+        "label": "孔口轴向位置",
+        "source": "端面孔口沿主轴的位置",
+        "unit": "mm"
+      },
+      {
+        "key": "tipStationMm",
+        "label": "锥尖轴向位置",
+        "source": "锥尖沿主轴的位置",
+        "unit": "mm"
+      },
+      {
+        "key": "axis",
+        "label": "孔轴方向",
+        "source": "内圆柱的轴向量",
+        "unit": ""
+      }
+    ],
+    "samples": "27.stp 的孔径为 Ø6.8，圆柱段深 30 mm，锥底顶角 118°。310.stp 的两个锥面分片组成 120° 锥底。111.stp 的孔口为 Ø3.8、锥角 90°、深 0.25 mm。232.stp 的两端各有一处 Ø8.5、锥角 60° 的孔口。",
     "enabled": true
   },
   "SHAFT_FLAT": {
@@ -1158,6 +1407,12 @@
       }
     ],
     "samples": "P05 验证宽 8 mm、长 28 mm、深 5 mm 的圆端键槽。",
+    "sources": [
+      {
+        "title": "CN207864287U 防转键槽（圆端几何取自 P05）",
+        "url": "https://patents.google.com/patent/CN207864287U/en"
+      }
+    ],
     "enabled": true
   },
   "SHAFT_INTERSECTING_OIL_HOLES": {
@@ -1235,6 +1490,6061 @@
       }
     ],
     "samples": "P05 验证 Ø5 油孔与 Ø10 × 85 mm 轴向深孔的连通组合。",
+    "sources": [
+      {
+        "title": "US3552429A 杆内轴向通道与径向通道连通（平底取自 P05）",
+        "url": "https://patents.google.com/patent/US3552429A/en"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_STEPPED_AXIAL_BORE": {
+    "code": "SHAFT_STEPPED_AXIAL_BORE",
+    "type": "stepped_axial_bore",
+    "name": "轴向多段内孔",
+    "family": "轴类",
+    "description": "按实际共享圆边合并相连的同轴内圆段及过渡，支持孔轴平行于主轴的偏心阶梯通孔。",
+    "roles": [
+      {
+        "key": "bore",
+        "label": "内圆柱面",
+        "kind": "cylinder",
+        "description": "通过过渡面连通的各段同轴内圆",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "steps",
+        "label": "内孔台阶",
+        "kind": "plane",
+        "description": "位于相邻内圆之间的环形肩面",
+        "color": "#057f74",
+        "optional": true
+      },
+      {
+        "key": "rounds",
+        "label": "内孔圆角",
+        "kind": "torus",
+        "description": "连接各内圆段的圆环过渡",
+        "color": "#2563eb",
+        "optional": true
+      },
+      {
+        "key": "cones",
+        "label": "内孔锥面",
+        "kind": "cone",
+        "description": "孔口或相邻内圆段之间的圆锥过渡",
+        "color": "#bd5708",
+        "optional": true
+      }
+    ],
+    "basicInfo": [],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "至少两个同轴内圆段，通过共享的同轴圆边或圆弧分片连通。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "segmentCount",
+        "label": "内圆段数",
+        "source": "按轴向排序的圆柱段数",
+        "unit": "段"
+      },
+      {
+        "key": "minimumDiameterMm",
+        "label": "最小内径",
+        "source": "各内圆段直径最小值",
+        "unit": "mm"
+      },
+      {
+        "key": "maximumDiameterMm",
+        "label": "最大内径",
+        "source": "各内圆段直径最大值",
+        "unit": "mm"
+      },
+      {
+        "key": "diametersMm",
+        "label": "各段内径",
+        "source": "从主轴起点方向排序的内圆直径",
+        "unit": "mm"
+      },
+      {
+        "key": "startMm",
+        "label": "轴向起点",
+        "source": "特征沿主轴的起点",
+        "unit": "mm"
+      },
+      {
+        "key": "endMm",
+        "label": "轴向终点",
+        "source": "特征沿主轴的终点",
+        "unit": "mm"
+      },
+      {
+        "key": "lengthMm",
+        "label": "贯通长度",
+        "source": "两个外部开口之间的轴向距离",
+        "unit": "mm"
+      },
+      {
+        "key": "offsetMm",
+        "label": "孔轴偏心距",
+        "source": "孔轴与零件主轴的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "openings",
+        "label": "外部开口数",
+        "source": "贯通空腔连接的完整开口",
+        "unit": "处"
+      }
+    ],
+    "samples": "A092-0003 和 A095-0007 验证内孔过渡。D002/1-3001B 验证 Ø5.188 和 Ø3 组成的偏心阶梯通孔。",
+    "enabled": true
+  },
+  "SHAFT_CONICAL_BORE_WITH_PORT": {
+    "code": "SHAFT_CONICAL_BORE_WITH_PORT",
+    "type": "conical_bore_with_port",
+    "name": "锥底轴向孔与连通侧孔",
+    "family": "轴类",
+    "description": "识别从端部开口、具有锥形孔底，且与侧孔共享相交边的轴向孔组。",
+    "roles": [
+      {
+        "key": "bore",
+        "label": "轴向孔壁",
+        "kind": "cylinder",
+        "description": "与零件主轴同轴的内圆柱面",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "port",
+        "label": "侧孔孔壁",
+        "kind": "cylinder",
+        "description": "从外圆开口并与轴向孔共享边",
+        "color": "#057f74"
+      },
+      {
+        "key": "tip",
+        "label": "锥底",
+        "kind": "cone",
+        "description": "与轴向孔壁共享圆边并收至主轴的钻尖锥面",
+        "color": "#bd5708"
+      },
+      {
+        "key": "entry",
+        "label": "孔口倒角",
+        "kind": "cone",
+        "description": "轴端开口和轴向孔壁之间的圆锥过渡",
+        "color": "#2563eb"
+      },
+      {
+        "key": "portEntry",
+        "label": "侧孔口过渡",
+        "kind": "bspline",
+        "description": "侧孔壁与零件外圆之间的过渡面",
+        "color": "#64748b",
+        "optional": true
+      }
+    ],
+    "basicInfo": [],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "孔口、孔壁与锥底沿轴向连接，侧孔与轴向孔壁直接共享相交边。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "轴向孔径",
+        "source": "同轴内圆柱直径",
+        "unit": "mm"
+      },
+      {
+        "key": "portDiameterMm",
+        "label": "侧孔直径",
+        "source": "侧孔内圆柱直径",
+        "unit": "mm"
+      },
+      {
+        "key": "cylinderDepthMm",
+        "label": "圆柱段长度",
+        "source": "轴向圆柱段跨度",
+        "unit": "mm"
+      },
+      {
+        "key": "depthMm",
+        "label": "含锥底总深度",
+        "source": "从端部孔口至锥尖的轴向距离",
+        "unit": "mm"
+      },
+      {
+        "key": "stationMm",
+        "label": "侧孔轴向位置",
+        "source": "侧孔中心投影到主轴的位置",
+        "unit": "mm"
+      },
+      {
+        "key": "tipStationMm",
+        "label": "锥尖轴向位置",
+        "source": "锥尖在轴类主轮廓上的位置",
+        "unit": "mm"
+      }
+    ],
+    "samples": "A095-0007 验证 Ø4.134 轴向孔与 Ø2.459 侧孔连通。",
+    "enabled": true
+  },
+  "SHAFT_ROUNDED_FLATS_BAND": {
+    "code": "SHAFT_ROUNDED_FLATS_BAND",
+    "type": "rounded_opposed_flats_band",
+    "name": "圆角对扁台阶",
+    "family": "轴类",
+    "description": "识别同一轴向台阶内的一对相对扁位及其边角过渡。",
+    "roles": [
+      {
+        "key": "flats",
+        "label": "对扁平面",
+        "kind": "plane",
+        "description": "位于台阶两侧的相对平面",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "shoulders",
+        "label": "轴向肩面",
+        "kind": "plane",
+        "description": "限制两侧扁位轴向范围的同一对平面",
+        "color": "#057f74"
+      },
+      {
+        "key": "arcs",
+        "label": "外圆弧",
+        "kind": "cylinder",
+        "description": "对扁台阶上保留的同轴外圆面",
+        "color": "#bd5708"
+      },
+      {
+        "key": "edgeRounds",
+        "label": "边圆角面",
+        "kind": "cylinder",
+        "description": "沿扁位直边延伸的等半径圆柱过渡",
+        "color": "#2563eb"
+      },
+      {
+        "key": "corners",
+        "label": "球形转角面",
+        "kind": "sphere",
+        "description": "连接相邻边圆角的球面分片",
+        "color": "#64748b"
+      },
+      {
+        "key": "axialRounds",
+        "label": "轴向圆角面",
+        "kind": "torus",
+        "description": "连接外圆弧与肩面的圆环过渡",
+        "color": "#9a3412"
+      }
+    ],
+    "basicInfo": [],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "对扁同处一个台阶，边圆角、球形转角、轴向过渡与两侧肩面的共享边可追溯。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "acrossFlatsMm",
+        "label": "对边距",
+        "source": "两个相对平面之间的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "lengthMm",
+        "label": "轴向宽度",
+        "source": "两个轴向肩面的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "radiusMm",
+        "label": "边圆角半径",
+        "source": "扁位周缘圆柱过渡半径",
+        "unit": "mm"
+      },
+      {
+        "key": "diameterMm",
+        "label": "实际外圆弧直径",
+        "source": "保留外圆弧的直径",
+        "unit": "mm"
+      },
+      {
+        "key": "startMm",
+        "label": "轴向起点",
+        "source": "特征沿主轴的起点",
+        "unit": "mm"
+      },
+      {
+        "key": "endMm",
+        "label": "轴向终点",
+        "source": "特征沿主轴的终点",
+        "unit": "mm"
+      }
+    ],
+    "samples": "A095-0007 验证轴向 51–54 mm 的对扁台阶。",
+    "enabled": true
+  },
+  "SHAFT_EDGE_FILLET": {
+    "code": "SHAFT_EDGE_FILLET",
+    "type": "shaft_edge_fillet",
+    "name": "独立过渡圆角",
+    "family": "轴类",
+    "description": "将已由 STEP 解析曲面和相切支撑证明的圆角列入加工审核，包括圆环面、圆柱面和球面转角。",
+    "roles": [
+      {
+        "key": "transition",
+        "label": "过渡圆角面",
+        "kind": "torus",
+        "description": "与相邻支撑面相切的圆角面，可含多个分片",
+        "color": "#7c3aed",
+        "acceptedKinds": [
+          "torus",
+          "cylinder",
+          "sphere"
+        ]
+      }
+    ],
+    "basicInfo": [],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "圆柱圆角两侧沿共享直边相切，球面转角接到至少两处同半径圆角。已归入所属特征的圆角随其审核。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "radiusMm",
+        "label": "圆角半径",
+        "source": "解析圆环面的次半径，或圆柱面、球面的半径",
+        "unit": "mm"
+      },
+      {
+        "key": "surfaceKind",
+        "label": "过渡面类型",
+        "source": "STEP 解析曲面类型",
+        "unit": ""
+      }
+    ],
+    "samples": "A092-0003、A095-0007 验证 R0.3 圆柱圆角，E008-4211-121 验证多种圆柱圆角半径。",
+    "enabled": true
+  },
+  "SHAFT_EDGE_CHAMFER": {
+    "code": "SHAFT_EDGE_CHAMFER",
+    "type": "shaft_edge_chamfer",
+    "name": "独立过渡倒角",
+    "family": "轴类",
+    "description": "将同时连接端平面和圆柱支撑面的独立锥面列入加工审核。",
+    "roles": [
+      {
+        "key": "transition",
+        "label": "过渡锥面",
+        "kind": "cone",
+        "description": "通过不同圆边分别连接平面和圆柱面的锥面",
+        "color": "#7c3aed"
+      }
+    ],
+    "basicInfo": [],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "锥面与支撑平面、圆柱面共享不同的圆边。已归入组合特征的倒角随组合审核。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "radialWidthMm",
+        "label": "径向宽度",
+        "source": "圆锥段两端半径差",
+        "unit": "mm"
+      },
+      {
+        "key": "axialSpanMm",
+        "label": "轴向宽度",
+        "source": "圆锥段轴向投影长度",
+        "unit": "mm"
+      },
+      {
+        "key": "angleDeg",
+        "label": "倒角角度",
+        "source": "圆锥半角",
+        "unit": "°"
+      }
+    ],
+    "samples": "A092、A095 验证零件上的多处 30°、45° 过渡。",
+    "enabled": true
+  },
+  "SHAFT_TRANSVERSE_BORE_PAIR": {
+    "code": "SHAFT_TRANSVERSE_BORE_PAIR",
+    "type": "transverse_coaxial_bores",
+    "name": "横向同轴孔组",
+    "family": "轴类",
+    "description": "识别两处独立支承上的等径、同轴横向通孔，并保留各孔口倒角。",
+    "roles": [
+      {
+        "key": "firstBore",
+        "label": "第一段孔壁",
+        "kind": "cylinder",
+        "description": "沿孔轴排序的第一段内圆柱面",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "secondBore",
+        "label": "第二段孔壁",
+        "kind": "cylinder",
+        "description": "沿孔轴排序的第二段内圆柱面",
+        "color": "#057f74"
+      },
+      {
+        "key": "chamfers",
+        "label": "孔口倒角",
+        "kind": "cone",
+        "description": "四个孔口与支承平面相接的锥面分片",
+        "color": "#bd5708"
+      }
+    ],
+    "basicInfo": [],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "两个通孔轴线重合、孔径相等，且各自两端通过完整倒角圆边连接支承平面。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "孔径",
+        "source": "两段内圆共同直径",
+        "unit": "mm"
+      },
+      {
+        "key": "firstDepthMm",
+        "label": "第一段圆柱长",
+        "source": "第一段内圆柱面的轴向跨度",
+        "unit": "mm"
+      },
+      {
+        "key": "secondDepthMm",
+        "label": "第二段圆柱长",
+        "source": "第二段内圆柱面的轴向跨度",
+        "unit": "mm"
+      },
+      {
+        "key": "gapMm",
+        "label": "支承间距",
+        "source": "两段通孔相对的支承平面间距",
+        "unit": "mm"
+      },
+      {
+        "key": "stationMm",
+        "label": "轴向位置",
+        "source": "该面在轴类主轮廓上的位置",
+        "unit": "mm"
+      }
+    ],
+    "samples": "E008-4211-121 验证两处 Ø30 通孔与四个孔口倒角。",
+    "enabled": true
+  },
+  "SHAFT_ROUNDED_RADIAL_SLOT": {
+    "code": "SHAFT_ROUNDED_RADIAL_SLOT",
+    "type": "rounded_radial_slot",
+    "name": "径向圆角开口槽",
+    "family": "轴类",
+    "description": "识别跨接零件内外圆的开口槽，槽底与两侧壁之间为圆柱形圆角，内外边缘可带环面圆角。",
+    "roles": [
+      {
+        "key": "floor",
+        "label": "槽底",
+        "kind": "plane",
+        "description": "垂直于主轴的共同槽底",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "walls",
+        "label": "两侧槽壁",
+        "kind": "plane",
+        "description": "相对且平行的侧壁",
+        "color": "#057f74"
+      },
+      {
+        "key": "rounds",
+        "label": "槽底圆角",
+        "kind": "cylinder",
+        "description": "连接槽底与两侧槽壁的两段圆柱过渡",
+        "color": "#bd5708"
+      },
+      {
+        "key": "rimRounds",
+        "label": "内外缘圆角",
+        "kind": "torus",
+        "description": "槽底通过它们分别连接内圆与外圆",
+        "color": "#8b5e3c",
+        "optional": true
+      }
+    ],
+    "basicInfo": [],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "两段等半径的平行圆柱圆角连接同一槽底及相向槽壁，槽面组直接或经同轴环面圆角连接内外圆。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "widthMm",
+        "label": "槽宽",
+        "source": "两侧平面之间的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "radiusMm",
+        "label": "槽底圆角半径",
+        "source": "圆柱过渡面的半径",
+        "unit": "mm"
+      },
+      {
+        "key": "stationMm",
+        "label": "槽底轴向位置",
+        "source": "槽底相对轴类主轮廓起点的位置",
+        "unit": "mm"
+      }
+    ],
+    "samples": "A119Z-0009 验证直接连通型，A092-0003 验证槽底经环面圆角连通内外圆的形式。",
+    "enabled": true
+  },
+  "SHAFT_RECESSED_RADIAL_WINDOW": {
+    "code": "SHAFT_RECESSED_RADIAL_WINDOW",
+    "type": "recessed_radial_window",
+    "name": "带径向贯通窗口的复合凹槽",
+    "family": "轴类",
+    "description": "识别外圆凹槽和延伸至轴向内孔的径向窗口，每处窗口及其相接凹槽归为一项。",
+    "roles": [
+      {
+        "key": "recess",
+        "label": "外侧凹槽",
+        "kind": "plane",
+        "description": "接外圆的凹槽平面和窗口两侧的共面凹槽底",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "window",
+        "label": "贯通窗口壁",
+        "kind": "plane",
+        "description": "由凹槽伸向轴向内孔的侧壁及端壁",
+        "color": "#057f74"
+      },
+      {
+        "key": "rounds",
+        "label": "过渡圆角",
+        "kind": "cylinder",
+        "description": "凹槽与窗口轮廓内的圆柱过渡面",
+        "color": "#bd5708"
+      }
+    ],
+    "basicInfo": [],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "独立面组分别连接同轴内外圆，窗口两向有相对的平面，且沿窗口中部的径向截线可由外圆到达内孔。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "widthMm",
+        "label": "窗口周向宽度",
+        "source": "窗口周向两侧平面间距",
+        "unit": "mm"
+      },
+      {
+        "key": "heightMm",
+        "label": "窗口轴向宽度",
+        "source": "窗口轴向两侧平面间距",
+        "unit": "mm"
+      },
+      {
+        "key": "recessDepthMm",
+        "label": "外侧凹槽深度",
+        "source": "外圆半径与凹槽底平面到主轴的径向距离之差",
+        "unit": "mm"
+      },
+      {
+        "key": "stationMm",
+        "label": "轴向位置",
+        "source": "该面在轴类主轮廓上的位置",
+        "unit": "mm"
+      },
+      {
+        "key": "patternCount",
+        "label": "等分数量",
+        "source": "同一轴向位置且等尺寸的完整等角度阵列实例数",
+        "unit": "项"
+      },
+      {
+        "key": "patternSpacingDeg",
+        "label": "阵列角间距",
+        "source": "同一完整等角度阵列的相邻实例夹角",
+        "unit": "°"
+      }
+    ],
+    "samples": "A119Z-0009 验证 6 处沿圆周等分的复合凹槽。",
+    "enabled": true
+  },
+  "PISTON_ROD_OPPOSED_WRENCH_FLATS": {
+    "code": "PISTON_ROD_OPPOSED_WRENCH_FLATS",
+    "type": "opposed_wrench_flats",
+    "name": "双扁扳手位",
+    "family": "非回转体活塞杆",
+    "description": "把杆体同一外圆段上相对的两个扳手扁位作为一组，统一核对对边距和有效长度。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "flats",
+        "label": "相对扁位",
+        "kind": "plane",
+        "description": "沿主轴延伸且法向相反的两块切削平面",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "boundaries",
+        "label": "轴向边界",
+        "kind": "plane",
+        "description": "连接扁位两端与原外圆的径向平面",
+        "color": "#057f74"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "两扁位接在同一外圆段上，轴向起止一致，两个平面的外法向相反。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "acrossFlatsMm",
+        "label": "对边距",
+        "source": "两相对扁位平面的法向距离",
+        "unit": "mm"
+      },
+      {
+        "key": "lengthMm",
+        "label": "扁位长度",
+        "source": "共同轴向终点减起点",
+        "unit": "mm"
+      },
+      {
+        "key": "startMm",
+        "label": "轴向起点",
+        "source": "特征沿主轴的起点",
+        "unit": "mm"
+      },
+      {
+        "key": "endMm",
+        "label": "轴向终点",
+        "source": "特征沿主轴的终点",
+        "unit": "mm"
+      }
+    ],
+    "samples": "P01 为对边 24 mm、长度 25 mm。P05 为对边 24 mm、长度 15 mm。",
+    "sources": [
+      {
+        "title": "Parker 0900P-6 活塞杆端部尺寸图",
+        "url": "https://www.wilson-company.com/images/document/Pneumatic%20Cylinders/Pneumatic%20Actuator%20Products-Cylinders.pdf#page=61"
+      }
+    ],
+    "enabled": true
+  },
+  "PISTON_ROD_SINGLE_EYE_END": {
+    "code": "PISTON_ROD_SINGLE_EYE_END",
+    "type": "single_eye_end",
+    "name": "整体单耳与销通孔",
+    "family": "非回转体活塞杆",
+    "description": "将整体单耳的轮廓、耳侧平面与横向销通孔归为一个杆端组合。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "outerArc",
+        "label": "外圆弧",
+        "kind": "cylinder",
+        "description": "与耳孔同轴的外轮廓圆弧",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "cheeks",
+        "label": "耳侧平面",
+        "kind": "plane",
+        "description": "与外圆弧及耳孔相接的侧面",
+        "color": "#057f74"
+      },
+      {
+        "key": "sides",
+        "label": "侧边与根部",
+        "kind": "plane",
+        "description": "通过共享直边连接耳侧平面的轮廓或根部",
+        "color": "#7c3aed",
+        "optional": true
+      },
+      {
+        "key": "bore",
+        "label": "销孔壁",
+        "kind": "cylinder",
+        "description": "贯穿两个耳侧平面的内圆柱面",
+        "color": "#bd5708"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "杆端单耳的销孔与外圆弧同轴，孔壁及外圆弧各自连到同一对耳侧平面。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outerDiameterMm",
+        "label": "外圆弧直径",
+        "source": "同轴外圆弧的直径",
+        "unit": "mm"
+      },
+      {
+        "key": "thicknessMm",
+        "label": "耳厚",
+        "source": "单耳两侧平面之间的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "stationMm",
+        "label": "轴向位置",
+        "source": "该面在轴类主轮廓上的位置",
+        "unit": "mm"
+      },
+      {
+        "key": "boreDiameterMm",
+        "label": "销孔直径",
+        "source": "内圆柱孔壁直径",
+        "unit": "mm"
+      }
+    ],
+    "samples": "P03 为外圆弧 Ø38、耳厚 20 mm、销孔 Ø16。",
+    "sources": [
+      {
+        "title": "CN224592468U 一体式活塞杆的环形耳部",
+        "url": "https://patents.google.com/patent/CN224592468U/zh"
+      }
+    ],
+    "enabled": true
+  },
+  "PISTON_ROD_CLEVIS_END": {
+    "code": "PISTON_ROD_CLEVIS_END",
+    "type": "clevis_end",
+    "name": "整体叉耳、叉槽与同轴销孔",
+    "family": "非回转体活塞杆",
+    "description": "将杆端双耳、分隔两耳的开口槽和两段销孔归为一个叉耳组合。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "outerArc",
+        "label": "外圆弧",
+        "kind": "cylinder",
+        "description": "与耳孔同轴的外轮廓圆弧",
+        "color": "#7c3aed"
+      },
+      {
+        "key": "cheeks",
+        "label": "叉耳外侧面",
+        "kind": "plane",
+        "description": "位于两个叉耳外侧的平面",
+        "color": "#057f74"
+      },
+      {
+        "key": "sides",
+        "label": "侧边与根部",
+        "kind": "plane",
+        "description": "通过共享直边连接耳侧平面的轮廓或根部",
+        "color": "#7c3aed",
+        "optional": true
+      },
+      {
+        "key": "slotWalls",
+        "label": "叉槽内壁",
+        "kind": "plane",
+        "description": "两个叉耳相向的内侧面",
+        "color": "#2563eb"
+      },
+      {
+        "key": "slotFloor",
+        "label": "叉槽底面",
+        "kind": "plane",
+        "description": "连接两内壁的径向平面",
+        "color": "#8b5e3c"
+      },
+      {
+        "key": "bores",
+        "label": "两段销孔壁",
+        "kind": "cylinder",
+        "description": "分别贯穿两耳的等径同轴孔壁",
+        "color": "#bd5708"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "共享边界",
+        "description": "两耳的销孔同轴等径，分别贯穿各耳，两耳之间有开口槽且两内壁共享同一槽底。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "overallWidthMm",
+        "label": "叉耳总宽",
+        "source": "沿销孔轴测量两耳最外侧平面之间的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "slotWidthMm",
+        "label": "叉槽宽度",
+        "source": "两内壁之间沿销孔轴的距离",
+        "unit": "mm"
+      },
+      {
+        "key": "boreDiameterMm",
+        "label": "销孔直径",
+        "source": "两段同轴孔壁的几何直径",
+        "unit": "mm"
+      },
+      {
+        "key": "slotFloorStationMm",
+        "label": "槽底轴向位置",
+        "source": "槽底相对轴类主轮廓起点的位置",
+        "unit": "mm"
+      },
+      {
+        "key": "stationMm",
+        "label": "轴向位置",
+        "source": "该面在轴类主轮廓上的位置",
+        "unit": "mm"
+      }
+    ],
+    "samples": "P04 为叉耳总宽 36 mm、槽宽 14 mm、双耳各有一段 Ø14 销孔。",
+    "sources": [
+      {
+        "title": "Festo 杆端叉接头目录（可拆叉头的几何参考，整体式由 P04 验证）",
+        "url": "https://ftp.festo.com/public/pneumatic/SOFTWARE_SERVICE/Documentation/2020/US/PISTON-ROD-ATTACHMENTS_ENUS.PDF#page=2"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_EXTERNAL_CONE": {
+    "code": "SHAFT_EXTERNAL_CONE",
+    "type": "external_cone",
+    "name": "外圆锥面",
+    "family": "轴类回转外部",
+    "description": "与A同轴的外圆锥面或分割面；大/小端轮廓可测。",
+    "roles": [
+      {
+        "key": "surface",
+        "label": "外锥面",
+        "kind": "cone",
+        "description": "外锥面",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "与A同轴的外圆锥面或分割面；大/小端轮廓可测。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "局部边缘倒角优先 T07；长短阈值不能单独决定类别。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "识别两端沿完整同轴圆边直接或经相切圆角连接外圆的同轴外锥面，要求轴向长度大于半径变化，并排除已判定的倒角。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diametersMm",
+        "label": "大小端直径",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "lengthMm",
+        "label": "轴向长度",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "halfAngleDeg",
+        "label": "半锥角",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "°"
+      },
+      {
+        "key": "taper",
+        "label": "锥度",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 T04。 762.stp 有两个同轴外锥段，分别为 Ø16 至 Ø8、长 16 mm，以及 Ø16 至 Ø13、长 15 mm。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "T04"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P0"
+      }
+    ],
+    "rule": {
+      "id": "shaft.external_cone",
+      "recognizer": "shaft_catalog.external_cones",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "识别两端沿完整同轴圆边直接或经相切圆角连接外圆的同轴外锥面，要求轴向长度大于半径变化，并排除已判定的倒角。"
+      ],
+      "exclusions": [
+        "局部边缘倒角优先 T07；长短阈值不能单独决定类别。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_AXIAL_THROUGH_HOLE": {
+    "code": "SHAFT_AXIAL_THROUGH_HOLE",
+    "type": "axial_through_hole",
+    "name": "轴向通孔",
+    "family": "轴类孔及内表面",
+    "description": "孔轴平行于零件主轴，两个外部开口经等径圆柱孔连通。可贯穿整根轴，也可只贯穿轴端法兰或轴肩处的局部厚度。",
+    "roles": [
+      {
+        "key": "bore",
+        "label": "内圆柱孔壁",
+        "kind": "cylinder",
+        "description": "内圆柱孔壁",
+        "optional": false
+      },
+      {
+        "key": "cones",
+        "label": "孔口锥面",
+        "kind": "cone",
+        "description": "孔口锥面",
+        "optional": true
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "孔轴平行于零件主轴，两个外部开口经等径圆柱孔连通。可贯穿整根轴，也可只贯穿轴端法兰或轴肩处的局部厚度。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "多段直径变化的贯通结构归入轴向多段内孔。需要完整的开口边界和连通证据。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "核对端面或轴肩上的两个完整开口、可选的孔口锥面以及贯通空腔，计算同轴或偏心通孔的长度。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "孔径",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "axis",
+        "label": "孔轴方向",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      },
+      {
+        "key": "openings",
+        "label": "外部开口数",
+        "source": "外开口边界和空腔连通证据",
+        "unit": "处"
+      },
+      {
+        "key": "lengthMm",
+        "label": "孔长",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "offsetMm",
+        "label": "孔轴偏心距",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 H01。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "H01"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P0"
+      }
+    ],
+    "rule": {
+      "id": "shaft.axial_through_hole",
+      "recognizer": "shaft_catalog.through_axial_bores",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "核对端面或轴肩上的两个完整开口、可选的孔口锥面以及贯通空腔，计算同轴或偏心通孔的长度。"
+      ],
+      "exclusions": [
+        "多段直径变化的贯通结构归入轴向多段内孔。需要完整的开口边界和连通证据。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_INCLINED_HOLE": {
+    "code": "SHAFT_INCLINED_HOLE",
+    "type": "inclined_hole",
+    "name": "斜孔",
+    "family": "轴类孔及内表面",
+    "description": "内圆柱孔轴与A既不平行也不垂直。",
+    "roles": [
+      {
+        "key": "bore",
+        "label": "内圆柱孔壁",
+        "kind": "cylinder",
+        "description": "内圆柱孔壁",
+        "optional": false
+      },
+      {
+        "key": "floor",
+        "label": "闭合平底（盲孔）",
+        "kind": "plane",
+        "description": "闭合平底（盲孔）",
+        "optional": true
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "内圆柱孔轴与A既不平行也不垂直。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "近阈值标待确认；通/盲/连通另存属性。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "支持独立圆柱通孔和平底盲孔。相交孔及接近平行或垂直的过渡角度保留给人工核对。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "孔径",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "axisAngleDeg",
+        "label": "与主轴夹角",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "°"
+      },
+      {
+        "key": "axis",
+        "label": "孔轴方向",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      },
+      {
+        "key": "openings",
+        "label": "外部开口数",
+        "source": "外开口边界和空腔连通证据",
+        "unit": "处"
+      },
+      {
+        "key": "depthMm",
+        "label": "孔壁轴向跨度",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "termination",
+        "label": "贯通状态",
+        "source": "外开口边界和空腔连通证据",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 H05。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "H05"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.inclined_hole",
+      "recognizer": "shaft_catalog.simple_shaft_holes",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "支持独立圆柱通孔和平底盲孔。相交孔及接近平行或垂直的过渡角度保留给人工核对。"
+      ],
+      "exclusions": [
+        "近阈值标待确认；通/盲/连通另存属性。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_INTERNAL_ANNULAR_GROOVE": {
+    "code": "SHAFT_INTERNAL_ANNULAR_GROOVE",
+    "type": "internal_annular_groove",
+    "name": "内环槽",
+    "family": "轴类孔及内表面",
+    "description": "内孔局部增径圆柱面 + 两侧环形壁，内部轴向局部凹陷。",
+    "roles": [
+      {
+        "key": "bottom",
+        "label": "内环槽槽底",
+        "kind": "cylinder",
+        "description": "内环槽槽底",
+        "optional": false
+      },
+      {
+        "key": "walls",
+        "label": "两侧环形槽壁",
+        "kind": "plane",
+        "description": "两侧环形槽壁",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "内孔局部增径圆柱面 + 两侧环形壁，内部轴向局部凹陷。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "与通端台阶孔区分；非整周内槽另存。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "识别同轴增径槽底、两道完整环形槽壁及两侧等径小孔。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "bottomDiameterMm",
+        "label": "槽底直径",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "widthMm",
+        "label": "槽宽",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "depthMm",
+        "label": "槽深",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "stationMm",
+        "label": "轴向位置",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 H08。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "H08"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.internal_annular_groove",
+      "recognizer": "shaft_catalog.internal_annular_grooves",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "识别同轴增径槽底、两道完整环形槽壁及两侧等径小孔。"
+      ],
+      "exclusions": [
+        "与通端台阶孔区分；非整周内槽另存。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_CENTER_HOLE_CANDIDATE": {
+    "code": "SHAFT_CENTER_HOLE_CANDIDATE",
+    "type": "center_hole_candidate",
+    "name": "中心孔候选",
+    "family": "轴类孔及内表面",
+    "description": "位于轴端、同轴的圆柱/锥面组合。",
+    "roles": [
+      {
+        "key": "bore",
+        "label": "同轴内圆柱",
+        "kind": "cylinder",
+        "description": "同轴内圆柱",
+        "optional": false
+      },
+      {
+        "key": "seat",
+        "label": "锥形座面",
+        "kind": "cone",
+        "description": "锥形座面",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "位于轴端、同轴的圆柱/锥面组合。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "普通轴向盲孔可能同形；用途需标注或人工。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "从已识别的轴向锥底盲孔中筛选带 60° 同轴扩径锥形孔口的样件，定位用途留待图纸核对。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "parentFeatureId",
+        "label": "所属盲孔",
+        "source": "关联的轴向锥底盲孔",
+        "unit": ""
+      },
+      {
+        "key": "diametersMm",
+        "label": "大小端直径",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "angleDeg",
+        "label": "锥面角度",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "°"
+      },
+      {
+        "key": "depthMm",
+        "label": "孔深",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "candidateType",
+        "label": "定位用途状态",
+        "source": "图纸、PMI 或人工确认记录",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 H12。 232.stp 的两端都有与主轴同轴的 Ø4 圆柱孔和 Ø8.5 扩径孔口，孔口锥角 60°。按图纸核对是否用于顶尖定位。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "H12"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.center_hole_candidate",
+      "recognizer": "shaft_catalog.center_hole_candidates",
+      "evidence": "composite",
+      "status": "automatic",
+      "predicates": [
+        "从已识别的轴向锥底盲孔中筛选带 60° 同轴扩径锥形孔口的样件，定位用途留待图纸核对。"
+      ],
+      "exclusions": [
+        "普通轴向盲孔可能同形；用途需标注或人工。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_KEYWAY_CANDIDATE": {
+    "code": "SHAFT_KEYWAY_CANDIDATE",
+    "type": "keyway_candidate",
+    "name": "轴向键槽候选",
+    "family": "轴类非回转局部",
+    "description": "轴外圆上的平底双壁槽，至少一端封闭。支持方端、圆方混合和单端开口。",
+    "roles": [
+      {
+        "key": "walls",
+        "label": "相对槽壁",
+        "kind": "plane",
+        "description": "相对槽壁",
+        "optional": false
+      },
+      {
+        "key": "floor",
+        "label": "槽底",
+        "kind": "plane",
+        "description": "槽底",
+        "optional": false
+      },
+      {
+        "key": "ends",
+        "label": "封闭端壁",
+        "kind": "plane",
+        "description": "封闭端壁",
+        "optional": true,
+        "acceptedKinds": [
+          "plane",
+          "cylinder"
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "轴外圆上的平底双壁槽，至少一端封闭。支持方端、圆方混合和单端开口。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "槽形可测。键槽用途按图纸或人工确认。双圆端优先使用既有圆端键槽。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "两平行侧壁与同一外圆相接，验证槽底和两端边界，输出方端、圆端、开口及尺寸。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "widthMm",
+        "label": "槽宽",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "depthMm",
+        "label": "径向槽深",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "lengthMm",
+        "label": "槽长",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "startMm",
+        "label": "轴向起点",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "endMm",
+        "label": "轴向终点",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "openings",
+        "label": "开口端数",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      },
+      {
+        "key": "endTypes",
+        "label": "两端形态",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 M03。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "M03"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P0"
+      }
+    ],
+    "rule": {
+      "id": "shaft.keyway_candidate",
+      "recognizer": "shaft_slots.flat_slots",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "两平行侧壁与同一外圆相接，验证槽底和两端边界，输出方端、圆端、开口及尺寸。"
+      ],
+      "exclusions": [
+        "槽形可测。键槽用途按图纸或人工确认。双圆端优先使用既有圆端键槽。"
+      ]
+    },
+    "parentCode": "SHAFT_AXIAL_OPEN_SLOT",
+    "enabled": true
+  },
+  "SHAFT_AXIAL_OPEN_SLOT": {
+    "code": "SHAFT_AXIAL_OPEN_SLOT",
+    "type": "axial_open_slot",
+    "name": "轴向开口槽",
+    "family": "轴类非回转局部",
+    "description": "槽底和双侧壁沿主轴延伸。支持平底开口槽，以及同轴圆弧底、两端开口并接回较大外圆的凹槽。",
+    "roles": [
+      {
+        "key": "walls",
+        "label": "相对槽壁",
+        "kind": "plane",
+        "description": "相对槽壁",
+        "optional": false
+      },
+      {
+        "key": "floor",
+        "label": "槽底",
+        "kind": "plane",
+        "description": "槽底",
+        "optional": false,
+        "acceptedKinds": [
+          "plane",
+          "cylinder"
+        ]
+      },
+      {
+        "key": "ends",
+        "label": "封闭端壁",
+        "kind": "plane",
+        "description": "封闭端壁",
+        "optional": true,
+        "acceptedKinds": [
+          "plane",
+          "cylinder"
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "槽底和双侧壁沿主轴延伸。支持平底开口槽，以及同轴圆弧底、两端开口并接回较大外圆的凹槽。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "启用轴向键槽候选时，单端开口且另一端封闭的槽优先归入该候选。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "验证轴向平底或同轴圆弧底及轴向槽壁。圆弧底型要求两端开口、两侧接回同一较大外圆。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "widthMm",
+        "label": "槽宽",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "mouthWidthMm",
+        "label": "槽口弦宽",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "bottomWidthMm",
+        "label": "槽底弦宽",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "depthMm",
+        "label": "槽深",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "lengthMm",
+        "label": "槽长",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "floorKind",
+        "label": "槽底曲面",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      },
+      {
+        "key": "bottomDiameterMm",
+        "label": "槽底直径",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "referenceDiameterMm",
+        "label": "参考外径",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "openings",
+        "label": "开口端",
+        "source": "外开口边界和空腔连通证据",
+        "unit": ""
+      },
+      {
+        "key": "startMm",
+        "label": "轴向起点",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "endMm",
+        "label": "轴向终点",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "endTypes",
+        "label": "两端形态",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      },
+      {
+        "key": "direction",
+        "label": "槽方向",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 M06。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "M06"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P0"
+      }
+    ],
+    "rule": {
+      "id": "shaft.axial_open_slot",
+      "recognizer": "shaft_slots.flat_slots",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "验证轴向平底或同轴圆弧底及轴向槽壁。圆弧底型要求两端开口、两侧接回同一较大外圆。"
+      ],
+      "exclusions": [
+        "启用轴向键槽候选时，单端开口且另一端封闭的槽优先归入该候选。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_TRANSVERSE_SLOT": {
+    "code": "SHAFT_TRANSVERSE_SLOT",
+    "type": "transverse_slot",
+    "name": "横向槽",
+    "family": "轴类非回转局部",
+    "description": "轴外圆上的平底双壁槽，延伸方向垂直主轴，支持开口端和可核验的封闭端壁。",
+    "roles": [
+      {
+        "key": "walls",
+        "label": "槽壁",
+        "kind": "plane",
+        "description": "槽壁",
+        "optional": false
+      },
+      {
+        "key": "floor",
+        "label": "槽底",
+        "kind": "plane",
+        "description": "槽底",
+        "optional": false
+      },
+      {
+        "key": "ends",
+        "label": "封闭端壁",
+        "kind": "plane",
+        "description": "封闭端壁",
+        "optional": true,
+        "acceptedKinds": [
+          "plane",
+          "cylinder"
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "轴外圆上的平底双壁槽，延伸方向垂直主轴，支持开口端和可核验的封闭端壁。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "按槽轴长度大于槽宽判定长槽。斜槽和缺少平行侧壁的形态需核对。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "验证横向平底、平行侧壁和两端边界，输出槽宽、深度、长度及开口端数。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "widthMm",
+        "label": "槽宽",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "depthMm",
+        "label": "槽深",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "lengthMm",
+        "label": "槽长",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "angleDeg",
+        "label": "方向角",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "°"
+      },
+      {
+        "key": "openings",
+        "label": "开口端数",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      },
+      {
+        "key": "endTypes",
+        "label": "两端形态",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 M07。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "M07"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.transverse_slot",
+      "recognizer": "shaft_slots.flat_slots",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "验证横向平底、平行侧壁和两端边界，输出槽宽、深度、长度及开口端数。"
+      ],
+      "exclusions": [
+        "按槽轴长度大于槽宽判定长槽。斜槽和缺少平行侧壁的形态需核对。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_RECTANGULAR_POCKET": {
+    "code": "SHAFT_RECTANGULAR_POCKET",
+    "type": "rectangular_pocket",
+    "name": "矩形型腔",
+    "family": "轴类非回转局部",
+    "description": "近矩形的闭合侧壁轮廓 + 底面，可含角部圆角。",
+    "roles": [
+      {
+        "key": "walls",
+        "label": "矩形腔壁",
+        "kind": "plane",
+        "description": "矩形腔壁",
+        "optional": false
+      },
+      {
+        "key": "floor",
+        "label": "腔底",
+        "kind": "other",
+        "description": "腔底",
+        "optional": false
+      },
+      {
+        "key": "corners",
+        "label": "角部圆角",
+        "kind": "cylinder",
+        "description": "角部圆角",
+        "optional": true
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "近矩形的闭合侧壁轮廓 + 底面，可含角部圆角。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "无底贯通腔用 M18；开放边界用槽。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "闭合侧壁环 + 平面腔底 + 位于外表面的单侧开口；侧壁法向只出现两组方向时判矩形。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "lengthMm",
+        "label": "腔长",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "widthMm",
+        "label": "腔宽",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "depthMm",
+        "label": "腔深",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "cornerRadiusMm",
+        "label": "角部半径",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "openingDirection",
+        "label": "开口方向",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 M08。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "M08"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.rectangular_pocket",
+      "recognizer": "shaft_pockets.pocket_cavities",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "闭合侧壁环 + 平面腔底 + 位于外表面的单侧开口；侧壁法向只出现两组方向时判矩形。"
+      ],
+      "exclusions": [
+        "无底贯通腔用 M18；开放边界用槽。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_CIRCULAR_POCKET": {
+    "code": "SHAFT_CIRCULAR_POCKET",
+    "type": "circular_pocket",
+    "name": "圆形型腔",
+    "family": "轴类非回转局部",
+    "description": "内圆柱侧壁 + 底面，形成圆形凹腔。",
+    "roles": [
+      {
+        "key": "wall",
+        "label": "内圆柱侧壁",
+        "kind": "cylinder",
+        "description": "内圆柱侧壁",
+        "optional": false
+      },
+      {
+        "key": "floor",
+        "label": "腔底",
+        "kind": "other",
+        "description": "腔底",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "内圆柱侧壁 + 底面，形成圆形凹腔。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "与盲孔几何同形；不能仅凭径深比确定钻/铣，保存候选类型。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "从已判定盲孔中按径深比不大于 0.6 提取；同形几何不推测钻/铣。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "腔径",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "depthMm",
+        "label": "腔深",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "floorType",
+        "label": "底面形状",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      },
+      {
+        "key": "openingDirection",
+        "label": "开口方向",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 M09。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "M09"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.circular_pocket",
+      "recognizer": "shaft_pockets.circular_pockets",
+      "evidence": "composite",
+      "status": "automatic",
+      "predicates": [
+        "从已判定盲孔中按径深比不大于 0.6 提取；同形几何不推测钻/铣。"
+      ],
+      "exclusions": [
+        "与盲孔几何同形；不能仅凭径深比确定钻/铣，保存候选类型。"
+      ]
+    },
+    "parentCode": "SHAFT_AXIAL_BLIND_HOLE",
+    "enabled": true
+  },
+  "SHAFT_POLYGONAL_WRENCH_SEAT": {
+    "code": "SHAFT_POLYGONAL_WRENCH_SEAT",
+    "type": "polygonal_wrench_seat",
+    "name": "多边形扳手位",
+    "family": "轴类非回转局部",
+    "description": "多个绕A分布、相互连接的外平面，形成多边形横截面。",
+    "roles": [
+      {
+        "key": "flats",
+        "label": "绕轴相接的外平面",
+        "kind": "plane",
+        "description": "绕轴相接的外平面",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "多个绕A分布、相互连接的外平面，形成多边形横截面。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "不假设规则六边形；两面用 M02；扳手用途需确认。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "至少三个绕轴等距外平面以直边首尾相接成闭合环，输出边数、对边距与对角距。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "sideCount",
+        "label": "边数",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "项"
+      },
+      {
+        "key": "acrossFlatsMm",
+        "label": "对边距",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "acrossCornersMm",
+        "label": "对角距",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "lengthMm",
+        "label": "轴向长度",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "orientation",
+        "label": "周向方位",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 M10。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "M10"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.polygonal_wrench_seat",
+      "recognizer": "shaft_outer_profiles.polygonal_seats",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "至少三个绕轴等距外平面以直边首尾相接成闭合环，输出边数、对边距与对角距。"
+      ],
+      "exclusions": [
+        "不假设规则六边形；两面用 M02；扳手用途需确认。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_IRREGULAR_OUTER_PROFILE": {
+    "code": "SHAFT_IRREGULAR_OUTER_PROFILE",
+    "type": "irregular_outer_profile",
+    "name": "异形外轮廓",
+    "family": "轴类非回转局部",
+    "description": "连续非回转外表面集合，边界构成局部外轮廓。",
+    "roles": [
+      {
+        "key": "surfaces",
+        "label": "连续非回转外表面",
+        "kind": "other",
+        "description": "连续非回转外表面",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "连续非回转外表面集合，边界构成局部外轮廓。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "不吞并已识别耳、扁位或槽；只作为候选区域。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "把未被扁位、槽、型腔或其他专门规则认领的纵向平面组连成外轮廓候选区域。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "profile",
+        "label": "局部外轮廓",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      },
+      {
+        "key": "boundingBoxMm",
+        "label": "包围盒",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "direction",
+        "label": "轮廓方向",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      },
+      {
+        "key": "faceIds",
+        "label": "面标识",
+        "source": "原始 CAD 几何面标识",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 M11。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "M11"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.irregular_outer_profile",
+      "recognizer": "shaft_outer_profiles.irregular_profiles",
+      "evidence": "residual",
+      "status": "automatic",
+      "predicates": [
+        "把未被扁位、槽、型腔或其他专门规则认领的纵向平面组连成外轮廓候选区域。"
+      ],
+      "exclusions": [
+        "不吞并已识别耳、扁位或槽；只作为候选区域。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_LOCAL_BOSS": {
+    "code": "SHAFT_LOCAL_BOSS",
+    "type": "local_boss",
+    "name": "局部凸台",
+    "family": "轴类非回转局部",
+    "description": "相对参考外轮廓突出区域，由顶面、侧壁与根部连接组成。",
+    "roles": [
+      {
+        "key": "top",
+        "label": "凸台顶面",
+        "kind": "plane",
+        "description": "凸台顶面",
+        "optional": false
+      },
+      {
+        "key": "walls",
+        "label": "凸台平侧壁",
+        "kind": "plane",
+        "description": "凸台平侧壁",
+        "optional": false
+      },
+      {
+        "key": "cylindricalEnds",
+        "label": "凸台圆柱端壁",
+        "kind": "cylinder",
+        "description": "凸台圆柱端壁",
+        "optional": true
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "相对参考外轮廓突出区域，由顶面、侧壁与根部连接组成。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "只说明成品形态，不能断言由切削形成；无参考面则候选。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "识别高出同轴参考外圆的矩形或圆端凸台。平侧壁和可选的半圆柱端壁沿共享边回接外圆，圆端凸台也可与轴端齐平。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "heightMm",
+        "label": "凸台高度",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "sizeMm",
+        "label": "凸台宽度及轴向长度",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "endRadiusMm",
+        "label": "圆端半径",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "root",
+        "label": "根部共享边",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      },
+      {
+        "key": "positionMm",
+        "label": "轴向起止位置",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 M14。 601.stp 含矩形凸台。29.stp 含双圆端凸台和一端与轴端齐平的圆端凸台。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "M14"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.local_boss",
+      "recognizer": "shaft_catalog.local_bosses",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "识别高出同轴参考外圆的矩形或圆端凸台。平侧壁和可选的半圆柱端壁沿共享边回接外圆，圆端凸台也可与轴端齐平。"
+      ],
+      "exclusions": [
+        "只说明成品形态，不能断言由切削形成；无参考面则候选。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_FREEFORM_REGION": {
+    "code": "SHAFT_FREEFORM_REGION",
+    "type": "freeform_region",
+    "name": "自由曲面区域",
+    "family": "轴类非回转局部",
+    "description": "邻接且连续的未归类自由曲面集合。",
+    "roles": [
+      {
+        "key": "surfaces",
+        "label": "连续自由曲面",
+        "kind": "other",
+        "description": "连续自由曲面",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "邻接且连续的未归类自由曲面集合。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "先尝试解析被表示为样条的解析曲面；不是自动工艺结论。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "按共享边把未被任何解析规则认领的自由曲面（样条/球面/其他）连成区域，用途留待确认。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "faceIds",
+        "label": "面集合",
+        "source": "原始 CAD 几何面标识",
+        "unit": ""
+      },
+      {
+        "key": "curvatureRange",
+        "label": "曲率范围",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "1/mm"
+      },
+      {
+        "key": "boundary",
+        "label": "区域边界",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      },
+      {
+        "key": "reviewReason",
+        "label": "待确认原因",
+        "source": "面分类与连续性核对结果",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 M15。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "M15"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P2"
+      }
+    ],
+    "rule": {
+      "id": "shaft.freeform_region",
+      "recognizer": "shaft_outer_profiles.freeform_regions",
+      "evidence": "residual",
+      "status": "automatic",
+      "predicates": [
+        "按共享边把未被任何解析规则认领的自由曲面（样条/球面/其他）连成区域，用途留待确认。"
+      ],
+      "exclusions": [
+        "先尝试解析被表示为样条的解析曲面；不是自动工艺结论。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_STEPPED_SHAFT": {
+    "code": "SHAFT_STEPPED_SHAFT",
+    "type": "stepped_shaft",
+    "name": "阶梯轴",
+    "family": "轴类组合",
+    "description": "至少两段异径外圆及轴肩，引用端面。",
+    "roles": [
+      {
+        "key": "journals",
+        "label": "异径同轴外圆",
+        "kind": "cylinder",
+        "description": "异径同轴外圆",
+        "optional": false
+      },
+      {
+        "key": "shoulders",
+        "label": "台阶肩面",
+        "kind": "plane",
+        "description": "台阶肩面",
+        "optional": false
+      },
+      {
+        "key": "ends",
+        "label": "端面",
+        "kind": "plane",
+        "description": "端面",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "至少两段异径外圆及轴肩，引用端面。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "不新增重复基础面；非同轴段可另建偏心轴候选。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "依赖已启用并命中的外圆、轴肩和端面定义。识别异径外圆由圆边及径向肩面直接相接的轴类组合。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "childFeatureIds",
+        "label": "子特征标识",
+        "source": "参与组合或分组的子特征记录",
+        "unit": ""
+      },
+      {
+        "key": "axialProfile",
+        "label": "轴向轮廓",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 C01。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "C01"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P0"
+      }
+    ],
+    "rule": {
+      "id": "shaft.stepped_shaft",
+      "recognizer": "shaft_catalog.stepped_shaft",
+      "evidence": "composite",
+      "status": "automatic",
+      "predicates": [
+        "依赖已启用并命中的外圆、轴肩和端面定义。识别异径外圆由圆边及径向肩面直接相接的轴类组合。"
+      ],
+      "exclusions": [
+        "不新增重复基础面；非同轴段可另建偏心轴候选。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_HOLLOW_SHAFT": {
+    "code": "SHAFT_HOLLOW_SHAFT",
+    "type": "hollow_shaft",
+    "name": "空心轴",
+    "family": "轴类组合",
+    "description": "外圆基体 + 轴向贯通孔。",
+    "roles": [
+      {
+        "key": "body",
+        "label": "外圆基体",
+        "kind": "cylinder",
+        "description": "外圆基体",
+        "optional": false
+      },
+      {
+        "key": "bore",
+        "label": "轴向贯通孔壁",
+        "kind": "cylinder",
+        "description": "轴向贯通孔壁",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "外圆基体 + 轴向贯通孔。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "盲孔不等于空心贯通轴。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "支持已识别轴向通孔与单个直筒外圆组成的直筒轴。壁厚范围按半径差和孔轴偏心距计算。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "childFeatureIds",
+        "label": "子特征标识",
+        "source": "参与组合或分组的子特征记录",
+        "unit": ""
+      },
+      {
+        "key": "wallThicknessRangeMm",
+        "label": "壁厚范围",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 C02。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "C02"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P0"
+      }
+    ],
+    "rule": {
+      "id": "shaft.hollow_shaft",
+      "recognizer": "shaft_catalog.hollow_shaft",
+      "evidence": "composite",
+      "status": "automatic",
+      "predicates": [
+        "支持已识别轴向通孔与单个直筒外圆组成的直筒轴。壁厚范围按半径差和孔轴偏心距计算。"
+      ],
+      "exclusions": [
+        "盲孔不等于空心贯通轴。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_KEYED_SHAFT": {
+    "code": "SHAFT_KEYED_SHAFT",
+    "type": "keyed_shaft",
+    "name": "带键槽轴",
+    "family": "轴类组合",
+    "description": "外圆 + M03 候选/已确认键槽。",
+    "roles": [
+      {
+        "key": "body",
+        "label": "外圆基体",
+        "kind": "cylinder",
+        "description": "外圆基体",
+        "optional": false
+      },
+      {
+        "key": "keyways",
+        "label": "键槽子特征",
+        "kind": "other",
+        "description": "键槽子特征",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "外圆 + M03 候选/已确认键槽。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "未确认键用途时组合也标候选。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "轴身外圆与已识别的键槽或键槽候选同件出现，引用子特征并保留槽数与方位。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "childFeatureIds",
+        "label": "子特征标识",
+        "source": "参与组合或分组的子特征记录",
+        "unit": ""
+      },
+      {
+        "key": "count",
+        "label": "槽数",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "项"
+      },
+      {
+        "key": "orientations",
+        "label": "槽方位",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 C03。 605.stp 的轴向圆端槽宽 32 mm、全长 86 mm，圆端半径 16 mm。按图纸核对键连接用途。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "C03"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P0"
+      }
+    ],
+    "rule": {
+      "id": "shaft.keyed_shaft",
+      "recognizer": "shaft_combinations.keyed_shaft",
+      "evidence": "composite",
+      "status": "automatic",
+      "predicates": [
+        "轴身外圆与已识别的键槽或键槽候选同件出现，引用子特征并保留槽数与方位。"
+      ],
+      "exclusions": [
+        "未确认键用途时组合也标候选。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_SHAFT_WITH_FLATS": {
+    "code": "SHAFT_SHAFT_WITH_FLATS",
+    "type": "shaft_with_flats",
+    "name": "带扁位轴",
+    "family": "轴类组合",
+    "description": "外圆 + M01/M02。",
+    "roles": [
+      {
+        "key": "body",
+        "label": "外圆基体",
+        "kind": "cylinder",
+        "description": "外圆基体",
+        "optional": false
+      },
+      {
+        "key": "flats",
+        "label": "单侧或双侧扁位",
+        "kind": "plane",
+        "description": "单侧或双侧扁位",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "外圆 + M01/M02。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "不重复生成两侧单扁位加工任务。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "将与已识别轴身外圆共用直边的平面扁位组成零件级特征。存在已识别双扁位时优先引用成对结果。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "childFeatureIds",
+        "label": "子特征标识",
+        "source": "绑定的外圆及扁位识别结果",
+        "unit": ""
+      },
+      {
+        "key": "flatCount",
+        "label": "扁位面数",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "处"
+      },
+      {
+        "key": "acrossFlatsMm",
+        "label": "对边距（适用时）",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 C04。 310.stp 的同轴外圆包含一组相对扁位，两面间距 12 mm。601.stp 的轴向凸肋作为排除对照。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "C04"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P0"
+      }
+    ],
+    "rule": {
+      "id": "shaft.shaft_with_flats",
+      "recognizer": "shaft_catalog.shaft_with_flats",
+      "evidence": "composite",
+      "status": "automatic",
+      "predicates": [
+        "将与已识别轴身外圆共用直边的平面扁位组成零件级特征。存在已识别双扁位时优先引用成对结果。"
+      ],
+      "exclusions": [
+        "不重复生成两侧单扁位加工任务。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_INTERSECTING_OIL_PASSAGES_CANDIDATE": {
+    "code": "SHAFT_INTERSECTING_OIL_PASSAGES_CANDIDATE",
+    "type": "intersecting_oil_passages_candidate",
+    "name": "交叉油道轴候选",
+    "family": "轴类组合",
+    "description": "轴向孔 + 径向/斜孔 + H10 空腔连通。",
+    "roles": [
+      {
+        "key": "axialBore",
+        "label": "轴向孔壁",
+        "kind": "cylinder",
+        "description": "轴向孔壁",
+        "optional": false
+      },
+      {
+        "key": "crossBores",
+        "label": "径向或斜孔孔壁",
+        "kind": "cylinder",
+        "description": "径向或斜孔孔壁",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "轴向孔 + 径向/斜孔 + H10 空腔连通。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "无油路标注不能确认介质及用途。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "轴向深孔与径向孔的孔腔在连通图里存在交点，保留连通证据，介质用途待确认。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "childFeatureIds",
+        "label": "子孔标识",
+        "source": "参与组合或分组的子特征记录",
+        "unit": ""
+      },
+      {
+        "key": "connectivity",
+        "label": "连通图",
+        "source": "子孔实际空腔交汇证据",
+        "unit": ""
+      },
+      {
+        "key": "functionEvidence",
+        "label": "油道用途证据",
+        "source": "图纸、PMI 或人工确认记录",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 C07。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "C07"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.intersecting_oil_passages_candidate",
+      "recognizer": "shaft_combinations.intersecting_oil_passages",
+      "evidence": "composite",
+      "status": "automatic",
+      "predicates": [
+        "轴向深孔与径向孔的孔腔在连通图里存在交点，保留连通证据，介质用途待确认。"
+      ],
+      "exclusions": [
+        "无油路标注不能确认介质及用途。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_THREADED_PISTON_ROD_CANDIDATE": {
+    "code": "SHAFT_THREADED_PISTON_ROD_CANDIDATE",
+    "type": "threaded_piston_rod_candidate",
+    "name": "带螺纹活塞杆候选",
+    "family": "轴类组合",
+    "description": "阶梯轴 + H11或T09 + 可选倒角、退刀槽。",
+    "roles": [
+      {
+        "key": "body",
+        "label": "阶梯轴基体",
+        "kind": "other",
+        "description": "阶梯轴基体",
+        "optional": false
+      },
+      {
+        "key": "thread",
+        "label": "内螺纹或外螺纹段",
+        "kind": "other",
+        "description": "内螺纹或外螺纹段",
+        "optional": false
+      },
+      {
+        "key": "transitions",
+        "label": "倒角或退刀槽",
+        "kind": "other",
+        "description": "倒角或退刀槽",
+        "optional": true
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "阶梯轴 + H11或T09 + 可选倒角、退刀槽。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "只有光柱不成立；螺纹与活塞杆用途需证据。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "阶梯轴与 PMI 精确关联的螺纹段同件出现，附带可选倒角或退刀槽。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "childFeatureIds",
+        "label": "子特征标识",
+        "source": "参与组合或分组的子特征记录",
+        "unit": ""
+      },
+      {
+        "key": "threadParameters",
+        "label": "螺纹参数引用",
+        "source": "已验证的内螺纹或外螺纹子特征",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 C08。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "C08"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P2"
+      }
+    ],
+    "rule": {
+      "id": "shaft.threaded_piston_rod_candidate",
+      "recognizer": "shaft_combinations.threaded_piston_rod",
+      "evidence": "composite",
+      "status": "automatic",
+      "predicates": [
+        "阶梯轴与 PMI 精确关联的螺纹段同件出现，附带可选倒角或退刀槽。"
+      ],
+      "exclusions": [
+        "只有光柱不成立；螺纹与活塞杆用途需证据。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_BALL_END": {
+    "code": "SHAFT_BALL_END",
+    "type": "ball_end",
+    "name": "球面/球头",
+    "family": "轴类回转外部",
+    "description": "外球面或可验证的球面拟合，与杆体连接。",
+    "roles": [
+      {
+        "key": "surface",
+        "label": "外球面",
+        "kind": "sphere",
+        "description": "外球面",
+        "optional": false
+      },
+      {
+        "key": "neck",
+        "label": "连接颈部",
+        "kind": "cylinder",
+        "description": "连接颈部",
+        "optional": true
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "外球面或可验证的球面拟合，与杆体连接。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "大半径圆角不能仅凭半径当球头；记录球面覆盖。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "识别以完整圆边连接轴端颈部的同轴外球冠，校验球冠面积与实体侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "radiusMm",
+        "label": "球半径",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "centerMm",
+        "label": "球心坐标",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "angularRangeDeg",
+        "label": "角覆盖范围",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "°"
+      },
+      {
+        "key": "neckDiameterMm",
+        "label": "颈部直径",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 T10。 619.stp 的同轴外球冠半径为 150 mm，连接颈部直径为 Ø60。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "T10"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.ball_end",
+      "recognizer": "shaft_catalog.ball_ends",
+      "evidence": "solid_side",
+      "status": "automatic",
+      "predicates": [
+        "识别以完整圆边连接轴端颈部的同轴外球冠，校验球冠面积与实体侧。"
+      ],
+      "exclusions": [
+        "大半径圆角不能仅凭半径当球头；记录球面覆盖。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_ECCENTRIC_JOURNAL": {
+    "code": "SHAFT_ECCENTRIC_JOURNAL",
+    "type": "eccentric_journal",
+    "name": "偏心外圆/轴颈",
+    "family": "轴类回转外部",
+    "description": "外圆柱轴平行A且轴距明显大于同轴阈值，形成独立轴段。",
+    "roles": [
+      {
+        "key": "surface",
+        "label": "偏心外圆柱段",
+        "kind": "cylinder",
+        "description": "偏心外圆柱段",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "外圆柱轴平行A且轴距明显大于同轴阈值，形成独立轴段。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "排除横向凸台、耳部圆柱和数值噪声；配合功能待确认。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "识别两端具备完整径向平面边界、与主体圆柱轴向区间独立并经肩面相接的平行偏心外圆。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "外径",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "offsetMm",
+        "label": "偏心距",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "offsetDirection",
+        "label": "偏心方向",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      },
+      {
+        "key": "lengthMm",
+        "label": "轴向长度",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "axis",
+        "label": "外圆轴线",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 T12。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "T12"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.eccentric_journal",
+      "recognizer": "shaft_catalog.eccentric_journals",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "识别两端具备完整径向平面边界、与主体圆柱轴向区间独立并经肩面相接的平行偏心外圆。"
+      ],
+      "exclusions": [
+        "排除横向凸台、耳部圆柱和数值噪声；配合功能待确认。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_ROUND_BOTTOM_ANNULAR_GROOVE": {
+    "code": "SHAFT_ROUND_BOTTOM_ANNULAR_GROOVE",
+    "type": "round_bottom_annular_groove",
+    "name": "圆弧底环槽",
+    "family": "轴类回转外部",
+    "description": "圆环面/回转圆弧底，轴向轮廓局部凹陷，可有两侧壁。",
+    "roles": [
+      {
+        "key": "bottom",
+        "label": "圆弧槽底",
+        "kind": "torus",
+        "description": "圆弧槽底",
+        "optional": false
+      },
+      {
+        "key": "walls",
+        "label": "槽壁",
+        "kind": "plane",
+        "description": "槽壁",
+        "optional": true
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "圆环面/回转圆弧底，轴向轮廓局部凹陷，可有两侧壁。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "区别轴肩圆角；归入环槽族，T05为平底子型。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "识别槽底直接连接两侧外圆、具有完整圆形边界且通过凹向与实体侧验证的圆环面槽。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "widthMm",
+        "label": "槽宽",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "maximumDepthMm",
+        "label": "最大深度",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "radiusMm",
+        "label": "槽底圆弧半径",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "stationMm",
+        "label": "轴向位置",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 T14。 258.stp 有两道圆弧底环槽，其中一道槽底半径 1 mm、槽宽 2 mm、最大深度 1 mm。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "T14"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.round_bottom_annular_groove",
+      "recognizer": "shaft_catalog.round_bottom_annular_grooves",
+      "evidence": "solid_side",
+      "status": "automatic",
+      "predicates": [
+        "识别槽底直接连接两侧外圆、具有完整圆形边界且通过凹向与实体侧验证的圆环面槽。"
+      ],
+      "exclusions": [
+        "区别轴肩圆角；归入环槽族，T05为平底子型。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_OFFSET_TRANSVERSE_HOLE": {
+    "code": "SHAFT_OFFSET_TRANSVERSE_HOLE",
+    "type": "offset_transverse_hole",
+    "name": "偏置横孔",
+    "family": "轴类孔及内表面",
+    "description": "内孔轴垂直A但不穿过A。",
+    "roles": [
+      {
+        "key": "bore",
+        "label": "横孔内圆柱壁",
+        "kind": "cylinder",
+        "description": "横孔内圆柱壁",
+        "optional": false
+      },
+      {
+        "key": "floor",
+        "label": "闭合平底（盲孔）",
+        "kind": "plane",
+        "description": "闭合平底（盲孔）",
+        "optional": true
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "内孔轴垂直A但不穿过A。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "近同轴距阈值标不确定；贯通性单独判。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "支持可验证外部开口的偏置垂直圆柱通孔和平底盲孔。孔轴偏置须大于 0.01 mm。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "孔径",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "offsetMm",
+        "label": "孔轴偏置距",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "axis",
+        "label": "孔轴方向",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      },
+      {
+        "key": "openings",
+        "label": "外部开口数",
+        "source": "外开口边界和空腔连通证据",
+        "unit": "处"
+      },
+      {
+        "key": "depthMm",
+        "label": "孔壁轴向跨度",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 H13。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "H13"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.offset_transverse_hole",
+      "recognizer": "shaft_catalog.simple_shaft_holes",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "支持可验证外部开口的偏置垂直圆柱通孔和平底盲孔。孔轴偏置须大于 0.01 mm。"
+      ],
+      "exclusions": [
+        "近同轴距阈值标不确定；贯通性单独判。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_COUNTERBORED_HOLE": {
+    "code": "SHAFT_COUNTERBORED_HOLE",
+    "type": "counterbored_hole",
+    "name": "平底沉孔/柱形沉孔",
+    "family": "轴类孔及内表面",
+    "description": "小孔入口处同轴扩径的短圆柱段 + 环形底肩。",
+    "roles": [
+      {
+        "key": "bore",
+        "label": "主孔孔壁",
+        "kind": "cylinder",
+        "description": "主孔孔壁",
+        "optional": false
+      },
+      {
+        "key": "counterbore",
+        "label": "孔口扩径壁",
+        "kind": "cylinder",
+        "description": "孔口扩径壁",
+        "optional": false
+      },
+      {
+        "key": "shoulder",
+        "label": "环形底肩",
+        "kind": "plane",
+        "description": "环形底肩",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "小孔入口处同轴扩径的短圆柱段 + 环形底肩。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "作为 H06 子型；无依据不确定螺钉安装用途。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "识别直接从轴端平面开口的短扩径圆柱段及完整环形底肩，沉孔深度不大于其直径且小于主孔段长度。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "diameterMm",
+        "label": "主孔直径",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "counterboreDiameterMm",
+        "label": "沉孔直径",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "counterboreDepthMm",
+        "label": "沉孔深度",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "shoulderStationMm",
+        "label": "底肩位置",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 H14。 258.stp 的 Ø26 主孔经环形平底肩连接 Ø30 的孔口扩径段，扩径段深 20 mm。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "H14"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.counterbored_hole",
+      "recognizer": "shaft_catalog.counterbored_holes",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "识别直接从轴端平面开口的短扩径圆柱段及完整环形底肩，沉孔深度不大于其直径且小于主孔段长度。"
+      ],
+      "exclusions": [
+        "作为 H06 子型；无依据不确定螺钉安装用途。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_INTERNAL_SHOULDER_OR_FLOOR": {
+    "code": "SHAFT_INTERNAL_SHOULDER_OR_FLOOR",
+    "type": "internal_shoulder_or_floor",
+    "name": "内部台肩/孔底",
+    "family": "轴类孔及内表面",
+    "description": "内圆柱邻接环形台肩或平/锥/球底，作为孔子特征。",
+    "roles": [
+      {
+        "key": "bore",
+        "label": "相邻孔壁",
+        "kind": "cylinder",
+        "description": "相邻孔壁",
+        "optional": false
+      },
+      {
+        "key": "shoulder",
+        "label": "环形台肩",
+        "kind": "plane",
+        "description": "环形台肩",
+        "optional": true
+      },
+      {
+        "key": "flatFloor",
+        "label": "平底",
+        "kind": "plane",
+        "description": "平底",
+        "optional": true
+      },
+      {
+        "key": "conicalFloor",
+        "label": "锥底",
+        "kind": "cone",
+        "description": "锥底",
+        "optional": true
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "内圆柱邻接环形台肩或平/锥/球底，作为孔子特征。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "不误作外端面；区分封闭底与环形肩。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "从已识别的轴向平底盲孔、轴向锥底盲孔和平底沉孔提取对应孔底或环形肩面。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "parentFeatureId",
+        "label": "所属孔特征",
+        "source": "关联的盲孔或平底沉孔",
+        "unit": ""
+      },
+      {
+        "key": "floorType",
+        "label": "肩面或孔底类型",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      },
+      {
+        "key": "stationMm",
+        "label": "孔轴方向位置",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "areaMm2",
+        "label": "面积",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm²"
+      },
+      {
+        "key": "angleDeg",
+        "label": "锥底顶角",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "°"
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 H15。 258.stp 的 Ø26 主孔与 Ø30 扩径段间有环形底肩。310.stp 的两个锥面分片共同形成一个 120° 锥底。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "H15"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.internal_shoulder_or_floor",
+      "recognizer": "shaft_catalog.internal_shoulders_and_floors",
+      "evidence": "composite",
+      "status": "automatic",
+      "predicates": [
+        "从已识别的轴向平底盲孔、轴向锥底盲孔和平底沉孔提取对应孔底或环形肩面。"
+      ],
+      "exclusions": [
+        "不误作外端面；区分封闭底与环形肩。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_NON_CIRCULAR_HOLE": {
+    "code": "SHAFT_NON_CIRCULAR_HOLE",
+    "type": "non_circular_hole",
+    "name": "非圆孔",
+    "family": "轴类孔及内表面",
+    "description": "封闭非圆形内轮廓侧壁，可通或盲，含长圆、方孔等。",
+    "roles": [
+      {
+        "key": "walls",
+        "label": "非圆轮廓侧壁",
+        "kind": "other",
+        "description": "非圆轮廓侧壁",
+        "optional": false
+      },
+      {
+        "key": "floor",
+        "label": "盲孔孔底",
+        "kind": "other",
+        "description": "盲孔孔底",
+        "optional": true
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "封闭非圆形内轮廓侧壁，可通或盲，含长圆、方孔等。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "与槽/型腔按开口边界区分；归属不确定时保留候选。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "闭合侧壁环为长圆或非正交多边形，含腔底时需与开口边界区分。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "profile",
+        "label": "闭合轮廓",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      },
+      {
+        "key": "widthMm",
+        "label": "孔宽",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "lengthMm",
+        "label": "轮廓长度",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "depthMm",
+        "label": "孔深",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "openings",
+        "label": "开口",
+        "source": "外开口边界和空腔连通证据",
+        "unit": ""
+      },
+      {
+        "key": "axis",
+        "label": "孔轴方向",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 H16。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "H16"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P2"
+      }
+    ],
+    "rule": {
+      "id": "shaft.non_circular_hole",
+      "recognizer": "shaft_pockets.pocket_cavities",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "闭合侧壁环为长圆或非正交多边形，含腔底时需与开口边界区分。"
+      ],
+      "exclusions": [
+        "与槽/型腔按开口边界区分；归属不确定时保留候选。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_HOLE_PATTERN": {
+    "code": "SHAFT_HOLE_PATTERN",
+    "type": "hole_pattern",
+    "name": "孔阵列/孔组",
+    "family": "轴类孔及内表面",
+    "description": "两个以上独立孔，存在可验证的线性/圆周/镜像分布。",
+    "roles": [
+      {
+        "key": "holes",
+        "label": "独立子孔",
+        "kind": "other",
+        "description": "独立子孔",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "两个以上独立孔，存在可验证的线性/圆周/镜像分布。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "不将拆分面误作多个孔；不假设同时加工。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "三个以上同径独立孔沿轴向等距排列，节距由孔中心位置校验。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "childFeatureIds",
+        "label": "子孔标识",
+        "source": "参与组合或分组的子特征记录",
+        "unit": ""
+      },
+      {
+        "key": "count",
+        "label": "孔数",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "项"
+      },
+      {
+        "key": "spacingMm",
+        "label": "线性节距",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "spacingDeg",
+        "label": "圆周分布角",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "°"
+      },
+      {
+        "key": "datum",
+        "label": "分布基准",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 H17。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "H17"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.hole_pattern",
+      "recognizer": "shaft_combinations.hole_patterns",
+      "evidence": "composite",
+      "status": "automatic",
+      "predicates": [
+        "三个以上同径独立孔沿轴向等距排列，节距由孔中心位置校验。"
+      ],
+      "exclusions": [
+        "不将拆分面误作多个孔；不假设同时加工。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_INCLINED_SLOT": {
+    "code": "SHAFT_INCLINED_SLOT",
+    "type": "inclined_slot",
+    "name": "斜向槽",
+    "family": "轴类非回转局部",
+    "description": "槽壁与槽底构成明确槽，主方向与A非平行非垂直。",
+    "roles": [
+      {
+        "key": "walls",
+        "label": "槽壁",
+        "kind": "other",
+        "description": "槽壁",
+        "optional": false
+      },
+      {
+        "key": "floor",
+        "label": "槽底",
+        "kind": "other",
+        "description": "槽底",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "槽壁与槽底构成明确槽，主方向与A非平行非垂直。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "复杂弯曲槽另用 M17；阈值附近候选。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "槽底与相对侧壁构成槽，槽方向与主轴既不平行也不垂直，按斜向槽候选输出方向角。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "angleDeg",
+        "label": "槽方向角",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "°"
+      },
+      {
+        "key": "widthMm",
+        "label": "槽宽",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "lengthMm",
+        "label": "槽长",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "depthMm",
+        "label": "槽深",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 M16。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "M16"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.inclined_slot",
+      "recognizer": "shaft_slots.flat_slots",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "槽底与相对侧壁构成槽，槽方向与主轴既不平行也不垂直，按斜向槽候选输出方向角。"
+      ],
+      "exclusions": [
+        "复杂弯曲槽另用 M17；阈值附近候选。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_THROUGH_POCKET_OR_WINDOW": {
+    "code": "SHAFT_THROUGH_POCKET_OR_WINDOW",
+    "type": "through_pocket_or_window",
+    "name": "贯通型腔/窗口",
+    "family": "轴类非回转局部",
+    "description": "闭合侧壁轮廓，无封闭底，两个外开口真实连通。",
+    "roles": [
+      {
+        "key": "walls",
+        "label": "闭合贯通侧壁",
+        "kind": "other",
+        "description": "闭合贯通侧壁",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "闭合侧壁轮廓，无封闭底，两个外开口真实连通。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "与圆孔/非圆孔同形时保留分类候选；叉槽是开放边界。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "闭合侧壁环的两端开口都落在回转外表面上，且无封闭腔底。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "profile",
+        "label": "窗口轮廓",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      },
+      {
+        "key": "sizeMm",
+        "label": "窗口尺寸",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "openings",
+        "label": "两处外部开口",
+        "source": "外开口边界和空腔连通证据",
+        "unit": ""
+      },
+      {
+        "key": "direction",
+        "label": "贯通方向",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 M18。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "M18"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.through_pocket_or_window",
+      "recognizer": "shaft_pockets.pocket_cavities",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "闭合侧壁环的两端开口都落在回转外表面上，且无封闭腔底。"
+      ],
+      "exclusions": [
+        "与圆孔/非圆孔同形时保留分类候选；叉槽是开放边界。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_LOCAL_STEPPED_FLAT": {
+    "code": "SHAFT_LOCAL_STEPPED_FLAT",
+    "type": "local_stepped_flat",
+    "name": "局部台阶平面/阶梯槽",
+    "family": "轴类非回转局部",
+    "description": "相邻高低平面 + 高度连接壁，形成非回转台阶。",
+    "roles": [
+      {
+        "key": "levels",
+        "label": "相邻高低平面",
+        "kind": "plane",
+        "description": "相邻高低平面",
+        "optional": false
+      },
+      {
+        "key": "wall",
+        "label": "高度连接壁",
+        "kind": "other",
+        "description": "高度连接壁",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "相邻高低平面 + 高度连接壁，形成非回转台阶。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "不把回转轴肩当此类；是否为加工去料需毛坯证据。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "两块平行平面高度不同，由一道与两者都垂直的连接壁相接，输出高差、宽度和长度。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "heightMm",
+        "label": "高差",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "widthMm",
+        "label": "台阶宽度",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "lengthMm",
+        "label": "台阶长度",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "direction",
+        "label": "台阶方向",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      },
+      {
+        "key": "boundary",
+        "label": "台阶边界",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 M19。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "M19"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.local_stepped_flat",
+      "recognizer": "shaft_outer_profiles.stepped_flats",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "两块平行平面高度不同，由一道与两者都垂直的连接壁相接，输出高差、宽度和长度。"
+      ],
+      "exclusions": [
+        "不把回转轴肩当此类；是否为加工去料需毛坯证据。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_LOCAL_INCLINED_FLAT": {
+    "code": "SHAFT_LOCAL_INCLINED_FLAT",
+    "type": "local_inclined_flat",
+    "name": "非回转局部斜面",
+    "family": "轴类非回转局部",
+    "description": "相对主轴与参考外圆的局部斜平面或斜向截切区域。",
+    "roles": [
+      {
+        "key": "flat",
+        "label": "局部斜平面",
+        "kind": "plane",
+        "description": "局部斜平面",
+        "optional": false
+      },
+      {
+        "key": "reference",
+        "label": "参考外圆",
+        "kind": "cylinder",
+        "description": "参考外圆",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "相对主轴与参考外圆的局部斜平面或斜向截切区域。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "边缘窄倒角优先 T07；区分局部斜面与孔底。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "平面法向与主轴夹角落在 5°–81°，与已识别外圆共享边，且按法向计算已切入材料。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "angleDeg",
+        "label": "斜面角度",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "°"
+      },
+      {
+        "key": "extentMm",
+        "label": "斜面范围",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      },
+      {
+        "key": "referenceFaceId",
+        "label": "参考面",
+        "source": "原始 CAD 几何面标识",
+        "unit": ""
+      },
+      {
+        "key": "depthMm",
+        "label": "切入深度",
+        "source": "对应几何、边界及拓扑证据",
+        "unit": "mm"
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 M20。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "M20"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.local_inclined_flat",
+      "recognizer": "shaft_outer_profiles.inclined_flats",
+      "evidence": "shared_edge",
+      "status": "automatic",
+      "predicates": [
+        "平面法向与主轴夹角落在 5°–81°，与已识别外圆共享边，且按法向计算已切入材料。"
+      ],
+      "exclusions": [
+        "边缘窄倒角优先 T07；区分局部斜面与孔底。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_COMPOUND_SHAFT": {
+    "code": "SHAFT_COMPOUND_SHAFT",
+    "type": "compound_shaft",
+    "name": "多特征复合轴",
+    "family": "轴类组合",
+    "description": "轴基体 + 至少两类非回转或内孔特征（如扁位、键槽、交叉孔）。",
+    "roles": [
+      {
+        "key": "body",
+        "label": "轴类基体",
+        "kind": "other",
+        "description": "轴类基体",
+        "optional": false
+      },
+      {
+        "key": "features",
+        "label": "孔或非回转子特征",
+        "kind": "other",
+        "description": "孔或非回转子特征",
+        "optional": false
+      }
+    ],
+    "conditions": [
+      {
+        "title": "几何与正向条件",
+        "description": "轴基体 + 至少两类非回转或内孔特征（如扁位、键槽、交叉孔）。"
+      },
+      {
+        "title": "排除与待确认项",
+        "description": "只是零件级分组，不等于一次工序；与其它 C 类可并存但不重复统计。"
+      },
+      {
+        "title": "当前自动识别范围",
+        "description": "同一轴上出现两类以上非回转或内孔特征，仅做零件级分组，不重复计算子特征。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "childFeatureIds",
+        "label": "子特征标识",
+        "source": "参与组合或分组的子特征记录",
+        "unit": ""
+      },
+      {
+        "key": "categories",
+        "label": "类别集合",
+        "source": "已核对的子特征类别和关系",
+        "unit": ""
+      },
+      {
+        "key": "relationships",
+        "label": "子特征关系图",
+        "source": "已核对的子特征类别和关系",
+        "unit": ""
+      }
+    ],
+    "samples": "《轴类零件加工特征分类与识别规则规范 V1.0》统一加工特征总表 C09。 已验证参数化 STEP 样件及排除对照。",
+    "basicInfo": [],
+    "specification": [
+      {
+        "key": "specificationCode",
+        "title": "规范编码",
+        "unit": "",
+        "value": "C09"
+      },
+      {
+        "key": "specificationPriority",
+        "title": "规范优先级",
+        "unit": "",
+        "value": "P1"
+      }
+    ],
+    "rule": {
+      "id": "shaft.compound_shaft",
+      "recognizer": "shaft_combinations.compound_shaft",
+      "evidence": "composite",
+      "status": "automatic",
+      "predicates": [
+        "同一轴上出现两类以上非回转或内孔特征，仅做零件级分组，不重复计算子特征。"
+      ],
+      "exclusions": [
+        "只是零件级分组，不等于一次工序；与其它 C 类可并存但不重复统计。"
+      ]
+    },
+    "enabled": true
+  },
+  "SHAFT_METRIC_INTERNAL_THREAD": {
+    "code": "SHAFT_METRIC_INTERNAL_THREAD",
+    "type": "metric_internal_thread",
+    "name": "公制普通内螺纹（M）",
+    "family": "轴类螺纹 · 紧固",
+    "description": "M 系列的圆柱内螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "内螺纹段",
+        "kind": "cylinder",
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalDiameterMm",
+        "label": "公称直径",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.metric_internal_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 M12×1.25-6H。",
+    "sources": [
+      {
+        "title": "ISO 68-1 公制普通螺纹",
+        "url": "https://www.iso.org/committee/45432/x/catalogue/"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_METRIC_EXTERNAL_THREAD": {
+    "code": "SHAFT_METRIC_EXTERNAL_THREAD",
+    "type": "metric_external_thread",
+    "name": "公制普通外螺纹（M）",
+    "family": "轴类螺纹 · 紧固",
+    "description": "M 系列的圆柱外螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "外螺纹段",
+        "kind": "cylinder",
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalDiameterMm",
+        "label": "公称直径",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.metric_external_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 M12×1.25-6g。",
+    "sources": [
+      {
+        "title": "ISO 68-1 公制普通螺纹",
+        "url": "https://www.iso.org/committee/45432/x/catalogue/"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_UNC_INTERNAL_THREAD": {
+    "code": "SHAFT_UNC_INTERNAL_THREAD",
+    "type": "unc_internal_thread",
+    "name": "统一制粗牙内螺纹（UNC）",
+    "family": "轴类螺纹 · 紧固",
+    "description": "UNC 系列的圆柱内螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "内螺纹段",
+        "kind": "cylinder",
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalSize",
+        "label": "公称规格",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalDiameterMm",
+        "label": "公称直径",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "threadsPerInch",
+        "label": "每英寸牙数",
+        "unit": "牙/英寸",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.unc_internal_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 1/2-13 UNC-2B。",
+    "sources": [
+      {
+        "title": "ASME B1.1 统一制英寸螺纹",
+        "url": "https://www.asme.org/codes-standards/find-codes-standards?designatorCategory=B1"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_UNC_EXTERNAL_THREAD": {
+    "code": "SHAFT_UNC_EXTERNAL_THREAD",
+    "type": "unc_external_thread",
+    "name": "统一制粗牙外螺纹（UNC）",
+    "family": "轴类螺纹 · 紧固",
+    "description": "UNC 系列的圆柱外螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "外螺纹段",
+        "kind": "cylinder",
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalSize",
+        "label": "公称规格",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalDiameterMm",
+        "label": "公称直径",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "threadsPerInch",
+        "label": "每英寸牙数",
+        "unit": "牙/英寸",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.unc_external_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 1/2-13 UNC-2A。",
+    "sources": [
+      {
+        "title": "ASME B1.1 统一制英寸螺纹",
+        "url": "https://www.asme.org/codes-standards/find-codes-standards?designatorCategory=B1"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_UNF_INTERNAL_THREAD": {
+    "code": "SHAFT_UNF_INTERNAL_THREAD",
+    "type": "unf_internal_thread",
+    "name": "统一制细牙内螺纹（UNF）",
+    "family": "轴类螺纹 · 紧固",
+    "description": "UNF 系列的圆柱内螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "内螺纹段",
+        "kind": "cylinder",
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalSize",
+        "label": "公称规格",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalDiameterMm",
+        "label": "公称直径",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "threadsPerInch",
+        "label": "每英寸牙数",
+        "unit": "牙/英寸",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.unf_internal_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 1/2-20 UNF-2B。",
+    "sources": [
+      {
+        "title": "ASME B1.1 统一制英寸螺纹",
+        "url": "https://www.asme.org/codes-standards/find-codes-standards?designatorCategory=B1"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_UNF_EXTERNAL_THREAD": {
+    "code": "SHAFT_UNF_EXTERNAL_THREAD",
+    "type": "unf_external_thread",
+    "name": "统一制细牙外螺纹（UNF）",
+    "family": "轴类螺纹 · 紧固",
+    "description": "UNF 系列的圆柱外螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "外螺纹段",
+        "kind": "cylinder",
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalSize",
+        "label": "公称规格",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalDiameterMm",
+        "label": "公称直径",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "threadsPerInch",
+        "label": "每英寸牙数",
+        "unit": "牙/英寸",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.unf_external_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 1/2-20 UNF-2A。",
+    "sources": [
+      {
+        "title": "ASME B1.1 统一制英寸螺纹",
+        "url": "https://www.asme.org/codes-standards/find-codes-standards?designatorCategory=B1"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_UNEF_INTERNAL_THREAD": {
+    "code": "SHAFT_UNEF_INTERNAL_THREAD",
+    "type": "unef_internal_thread",
+    "name": "统一制特细牙内螺纹（UNEF）",
+    "family": "轴类螺纹 · 紧固",
+    "description": "UNEF 系列的圆柱内螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "内螺纹段",
+        "kind": "cylinder",
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalSize",
+        "label": "公称规格",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalDiameterMm",
+        "label": "公称直径",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "threadsPerInch",
+        "label": "每英寸牙数",
+        "unit": "牙/英寸",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.unef_internal_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 1-20 UNEF-2B-LH。",
+    "sources": [
+      {
+        "title": "ASME B1.1 统一制英寸螺纹",
+        "url": "https://www.asme.org/codes-standards/find-codes-standards?designatorCategory=B1"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_UNEF_EXTERNAL_THREAD": {
+    "code": "SHAFT_UNEF_EXTERNAL_THREAD",
+    "type": "unef_external_thread",
+    "name": "统一制特细牙外螺纹（UNEF）",
+    "family": "轴类螺纹 · 紧固",
+    "description": "UNEF 系列的圆柱外螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "外螺纹段",
+        "kind": "cylinder",
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalSize",
+        "label": "公称规格",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalDiameterMm",
+        "label": "公称直径",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "threadsPerInch",
+        "label": "每英寸牙数",
+        "unit": "牙/英寸",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.unef_external_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 1-20 UNEF-2A-LH。",
+    "sources": [
+      {
+        "title": "ASME B1.1 统一制英寸螺纹",
+        "url": "https://www.asme.org/codes-standards/find-codes-standards?designatorCategory=B1"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_G_INTERNAL_THREAD": {
+    "code": "SHAFT_G_INTERNAL_THREAD",
+    "type": "g_internal_thread",
+    "name": "非螺纹密封圆柱管内螺纹（G）",
+    "family": "轴类螺纹 · 管螺纹",
+    "description": "G 系列的圆柱内螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "内螺纹段",
+        "kind": "cylinder",
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalSize",
+        "label": "公称规格",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.g_internal_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 G 1/2。",
+    "sources": [
+      {
+        "title": "ISO 228-1 非螺纹密封管螺纹",
+        "url": "https://committee.iso.org/standard/33777.html"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_G_EXTERNAL_THREAD": {
+    "code": "SHAFT_G_EXTERNAL_THREAD",
+    "type": "g_external_thread",
+    "name": "非螺纹密封圆柱管外螺纹（G）",
+    "family": "轴类螺纹 · 管螺纹",
+    "description": "G 系列的圆柱外螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "外螺纹段",
+        "kind": "cylinder",
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalSize",
+        "label": "公称规格",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.g_external_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 G 1/2 A。",
+    "sources": [
+      {
+        "title": "ISO 228-1 非螺纹密封管螺纹",
+        "url": "https://committee.iso.org/standard/33777.html"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_RP_INTERNAL_THREAD": {
+    "code": "SHAFT_RP_INTERNAL_THREAD",
+    "type": "rp_internal_thread",
+    "name": "螺纹密封圆柱管内螺纹（Rp）",
+    "family": "轴类螺纹 · 管螺纹",
+    "description": "Rp 系列的圆柱内螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "内螺纹段",
+        "kind": "cylinder",
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalSize",
+        "label": "公称规格",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.rp_internal_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 Rp 1/2。",
+    "sources": [
+      {
+        "title": "ISO 7-1 管螺纹",
+        "url": "https://www.iso.org/standard/20819.html"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_RC_INTERNAL_THREAD": {
+    "code": "SHAFT_RC_INTERNAL_THREAD",
+    "type": "rc_internal_thread",
+    "name": "螺纹密封圆锥管内螺纹（Rc）",
+    "family": "轴类螺纹 · 管螺纹",
+    "description": "Rc 系列的圆锥内螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "内螺纹段",
+        "kind": "cylinder",
+        "acceptedKinds": [
+          "cylinder",
+          "cone"
+        ],
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalSize",
+        "label": "公称规格",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.rc_internal_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 Rc 1/2。",
+    "sources": [
+      {
+        "title": "ISO 7-1 管螺纹",
+        "url": "https://www.iso.org/standard/20819.html"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_R_EXTERNAL_THREAD": {
+    "code": "SHAFT_R_EXTERNAL_THREAD",
+    "type": "r_external_thread",
+    "name": "螺纹密封圆锥管外螺纹（R）",
+    "family": "轴类螺纹 · 管螺纹",
+    "description": "R 系列的圆锥外螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "外螺纹段",
+        "kind": "cylinder",
+        "acceptedKinds": [
+          "cylinder",
+          "cone"
+        ],
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalSize",
+        "label": "公称规格",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.r_external_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 外螺纹 R 1/2。",
+    "sources": [
+      {
+        "title": "ISO 7-1 管螺纹",
+        "url": "https://www.iso.org/standard/20819.html"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_NPT_INTERNAL_THREAD": {
+    "code": "SHAFT_NPT_INTERNAL_THREAD",
+    "type": "npt_internal_thread",
+    "name": "美制圆锥管内螺纹（NPT）",
+    "family": "轴类螺纹 · 管螺纹",
+    "description": "NPT 系列的圆锥内螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "内螺纹段",
+        "kind": "cylinder",
+        "acceptedKinds": [
+          "cylinder",
+          "cone"
+        ],
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalSize",
+        "label": "公称规格",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "threadsPerInch",
+        "label": "每英寸牙数",
+        "unit": "牙/英寸",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.npt_internal_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 1/2-14 NPT。",
+    "sources": [
+      {
+        "title": "ASME B1.20.1 美制管螺纹",
+        "url": "https://www.asme.org/codes-standards/find-codes-standards/b1201-pipe-threads-general-purpose-inch"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_NPT_EXTERNAL_THREAD": {
+    "code": "SHAFT_NPT_EXTERNAL_THREAD",
+    "type": "npt_external_thread",
+    "name": "美制圆锥管外螺纹（NPT）",
+    "family": "轴类螺纹 · 管螺纹",
+    "description": "NPT 系列的圆锥外螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "外螺纹段",
+        "kind": "cylinder",
+        "acceptedKinds": [
+          "cylinder",
+          "cone"
+        ],
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalSize",
+        "label": "公称规格",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "threadsPerInch",
+        "label": "每英寸牙数",
+        "unit": "牙/英寸",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.npt_external_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 1/2-14 NPT。",
+    "sources": [
+      {
+        "title": "ASME B1.20.1 美制管螺纹",
+        "url": "https://www.asme.org/codes-standards/find-codes-standards/b1201-pipe-threads-general-purpose-inch"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_NPTF_INTERNAL_THREAD": {
+    "code": "SHAFT_NPTF_INTERNAL_THREAD",
+    "type": "nptf_internal_thread",
+    "name": "美制干密封圆锥管内螺纹（NPTF）",
+    "family": "轴类螺纹 · 管螺纹",
+    "description": "NPTF 系列的圆锥内螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "内螺纹段",
+        "kind": "cylinder",
+        "acceptedKinds": [
+          "cylinder",
+          "cone"
+        ],
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalSize",
+        "label": "公称规格",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "threadsPerInch",
+        "label": "每英寸牙数",
+        "unit": "牙/英寸",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.nptf_internal_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 1/2-14 NPTF。",
+    "sources": [
+      {
+        "title": "ASME B1.20.3 美制干密封管螺纹",
+        "url": "https://www.asme.org/codes-standards/find-codes-standards/b1-20-3-dryseal-pipe-threads-inch"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_NPTF_EXTERNAL_THREAD": {
+    "code": "SHAFT_NPTF_EXTERNAL_THREAD",
+    "type": "nptf_external_thread",
+    "name": "美制干密封圆锥管外螺纹（NPTF）",
+    "family": "轴类螺纹 · 管螺纹",
+    "description": "NPTF 系列的圆锥外螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "外螺纹段",
+        "kind": "cylinder",
+        "acceptedKinds": [
+          "cylinder",
+          "cone"
+        ],
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalSize",
+        "label": "公称规格",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "threadsPerInch",
+        "label": "每英寸牙数",
+        "unit": "牙/英寸",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.nptf_external_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 1/2-14 NPTF。",
+    "sources": [
+      {
+        "title": "ASME B1.20.3 美制干密封管螺纹",
+        "url": "https://www.asme.org/codes-standards/find-codes-standards/b1-20-3-dryseal-pipe-threads-inch"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_TRAPEZOIDAL_INTERNAL_THREAD": {
+    "code": "SHAFT_TRAPEZOIDAL_INTERNAL_THREAD",
+    "type": "trapezoidal_internal_thread",
+    "name": "公制梯形内螺纹（Tr）",
+    "family": "轴类螺纹 · 传动",
+    "description": "Tr 系列的圆柱内螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "内螺纹段",
+        "kind": "cylinder",
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalDiameterMm",
+        "label": "公称直径",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "leadMm",
+        "label": "导程",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "starts",
+        "label": "线数",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.trapezoidal_internal_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 Tr24×10(P5)-LH。",
+    "sources": [
+      {
+        "title": "ISO 2901 公制梯形螺纹",
+        "url": "https://www.iso.org/standard/68337.html"
+      }
+    ],
+    "enabled": true
+  },
+  "SHAFT_TRAPEZOIDAL_EXTERNAL_THREAD": {
+    "code": "SHAFT_TRAPEZOIDAL_EXTERNAL_THREAD",
+    "type": "trapezoidal_external_thread",
+    "name": "公制梯形外螺纹（Tr）",
+    "family": "轴类螺纹 · 传动",
+    "description": "Tr 系列的圆柱外螺纹。",
+    "basicInfo": [],
+    "roles": [
+      {
+        "key": "thread",
+        "label": "外螺纹段",
+        "kind": "cylinder",
+        "description": "螺纹标注精确关联的原始加工面",
+        "color": "#7c3aed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": "识别证据",
+        "description": "读取明确且精确绑定到同轴加工面的 STEP PMI 标注，并核对内外侧。"
+      }
+    ],
+    "outputs": [
+      {
+        "key": "designation",
+        "label": "原始螺纹标注",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "series",
+        "label": "螺纹系列",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "form",
+        "label": "圆柱／圆锥",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "nominalDiameterMm",
+        "label": "公称直径",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pitchMm",
+        "label": "螺距",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "leadMm",
+        "label": "导程",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "starts",
+        "label": "线数",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "handedness",
+        "label": "旋向",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "grade",
+        "label": "公差等级",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "lengthMm",
+        "label": "有效长度",
+        "unit": "mm",
+        "source": "关联的 STEP PMI"
+      },
+      {
+        "key": "pmiAnnotationIds",
+        "label": "关联 PMI",
+        "unit": "",
+        "source": "关联的 STEP PMI"
+      }
+    ],
+    "rule": {
+      "id": "shaft.trapezoidal_external_thread",
+      "recognizer": "shaft_threads.threads",
+      "evidence": "pmi",
+      "status": "automatic",
+      "predicates": [
+        "螺纹系列、加工面及内外侧均有明确证据。"
+      ],
+      "exclusions": [
+        "无精确关联或规格冲突的标注留待核对。"
+      ]
+    },
+    "samples": "标注格式示例 Tr24×10(P5)-LH。",
+    "sources": [
+      {
+        "title": "ISO 2901 公制梯形螺纹",
+        "url": "https://www.iso.org/standard/68337.html"
+      }
+    ],
     "enabled": true
   }
 }

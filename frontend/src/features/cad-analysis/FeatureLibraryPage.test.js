@@ -6,7 +6,7 @@ import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { businessRequest } from '../../api/business';
 import FeatureLibraryPage from './FeatureLibraryPage';
 
-vi.mock('../../api/business', () => ({ businessRequest: vi.fn() }));
+vi.mock('../../api/business', () => ({ businessRequest: vi.fn(), localDataMode: true }));
 
 afterEach(() => {
   cleanup();

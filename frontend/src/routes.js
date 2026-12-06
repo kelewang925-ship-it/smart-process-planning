@@ -15,7 +15,8 @@ export const routes = [
   { path: '/rules', title: '规则库', group: '工艺数据', icon: 'SafetyCertificateOutlined', permission: 'rule.read', ownHeading: true },
   { path: '/resources', title: '资源台账', group: '工艺数据', icon: 'DatabaseOutlined', permission: 'resource.read', ownHeading: true },
   { path: '/master-data', title: '工艺基础数据', group: '工艺数据', icon: 'DatabaseOutlined', permission: 'master-data.read' },
-  { path: '/feature-library', title: '加工特征库', group: '工艺数据', icon: 'AppstoreOutlined', permission: 'master-data.read', ownHeading: true },
+  { path: '/feature-library', title: '加工特征库', group: '工艺数据', icon: 'AppstoreOutlined',
+    permission: 'master-data.read', alternatePermission: 'feature.read', ownHeading: true },
   { path: '/instances', title: '工艺实例库', group: '工艺数据', icon: 'BookOutlined', permission: 'instance.read' },
   { path: '/tools', title: '工具管理', group: '系统配置', icon: 'ToolOutlined', permission: 'tool.read' },
   { path: '/skills', title: '技能管理', group: '系统配置', icon: 'BulbOutlined', permission: 'skill.read' },
@@ -29,7 +30,9 @@ export function resolveRoute(path) {
 }
 
 export function canAccess(route, user) {
-  return Boolean(route && Array.isArray(user?.allowedActions) && user.allowedActions.includes(route.permission));
+  return Boolean(route && Array.isArray(user?.allowedActions) &&
+    (user.allowedActions.includes(route.permission) ||
+      route.alternatePermission && user.allowedActions.includes(route.alternatePermission)));
 }
 
 export function firstAccessible(user) {

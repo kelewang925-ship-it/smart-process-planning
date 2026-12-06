@@ -41,6 +41,7 @@ function manufacturingRequirements(input) {
     requirements: input.facts.requirements,
     datums: input.facts.datums,
     unresolved: input.facts.unresolved,
+    ...(input.validation.trialReviewItems?.length && { trialReviewItems: input.validation.trialReviewItems }),
   };
 }
 
@@ -304,7 +305,16 @@ export function changeInference(current, input, command, data, actor, trustedGeo
     const mode = data.geometryMode ?? geometryModes[0];
     if (!geometryModes.includes(mode)) throw fail('INVALID_GEOMETRY_MODE', '所选验证范围不适用于当前工作流版本。', 422);
     if (current?.inputSha256 === input.sha256 && current.geometryMode === mode) return current;
-    if (current?.inputSha256 === input.sha256 && current.route.confirmedBy) throw fail('INFERENCE_MODE_FROZEN', '已确认路线的推理范围已冻结。');
+    if (current?.inputSha256 === input.sha256 && current.route.confirmedBy) {
+      if (current.snapshot?.purpose !== 'TRIAL' || current.geometryMode !== 'STRUCTURED' || mode !== 'L2') {
+        throw fail('INFERENCE_MODE_FROZEN', '已确认路线的推理范围已冻结。');
+      }
+      const trial = start(input, current, mode);
+      trial.route = makeRoute(trial, current.route.operations);
+      trial.routes = [trial.route];
+      trial.amendments = structuredClone(current.amendments ?? {});
+      return trial;
+    }
     return start(input, current, mode);
   }
   if (current?.snapshot) throw fail('INFERENCE_READ_ONLY', '工艺快照已经锁定。');
@@ -332,6 +342,13 @@ export function changeInference(current, input, command, data, actor, trustedGeo
     run.routes.push(route);
     run.status = run.checkpoints.length ? 'RUNNING' : 'READY';
     finishOperations(run, input, release, liveResources);
+  } else if (command === 'execute-all') {
+    requireRoute(run, data.routeRevisionId);
+    const remaining = run.route.operations.slice(run.checkpoints.length);
+    if (!remaining.length) return current;
+    for (const operation of remaining) run.checkpoints.push(checkpoint(run, operation, input));
+    run.status = 'RUNNING';
+    finishOperations(run, input, release, liveResources);
   } else if (command === 'execute') {
     requireRoute(run, data.routeRevisionId);
     const previous = run.checkpoints.find(entry => entry.operationId === data.operationId);
@@ -346,11 +363,11 @@ export function changeInference(current, input, command, data, actor, trustedGeo
     finishOperations(run, input, release, liveResources);
   } else if (command === 'attach-geometry') {
     requireRoute(run, data.routeRevisionId);
-    const latest = run.checkpoints.at(-1);
-    if (!trustedGeometry || run.geometryMode !== 'L2' || !latest || latest.id !== data.checkpointId || latest.geometry.status !== 'PENDING') {
+    const pending = run.checkpoints.find(row => row.geometry.status === 'PENDING');
+    if (!trustedGeometry || run.geometryMode !== 'L2' || !pending || pending.id !== data.checkpointId) {
       throw fail('GEOMETRY_RESULT_REQUIRED', '待处理工序须接收当前版本的几何服务结果。');
     }
-    latest.geometry = { status: 'READY', ...trustedGeometry, attempts: (latest.geometry.attempts ?? 0) + 1 };
+    pending.geometry = { status: 'READY', ...trustedGeometry, attempts: (pending.geometry.attempts ?? 0) + 1 };
     finishOperations(run, input, release, liveResources);
   } else if (command === 'reopen') {
     requireRoute(run, data.routeRevisionId);

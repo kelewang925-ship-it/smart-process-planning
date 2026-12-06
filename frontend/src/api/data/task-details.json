@@ -11758,7 +11758,7 @@
           "review": {
             "reason": "材料库 MAT-40CR · 现有工艺基础数据牌号",
             "reviewerId": "U-02",
-            "reviewedAt": "2026-12-05T08:38:22.378Z"
+            "reviewedAt": "2026-12-05T15:31:31.126Z"
           }
         },
         "blank": {
@@ -15622,20 +15622,17 @@
             }
           ]
         },
-        "createdAt": "2026-12-05T08:38:22.378Z",
+        "createdAt": "2026-12-05T15:31:31.126Z",
         "createdBy": "U-02",
         "validation": {
           "readiness": "ready_for_candidate_planning",
           "blockingIssues": [],
           "finalBlockingIssues": [
-            "CATALOG_UNVERIFIED",
-            "PRODUCTION_BATCH_UNKNOWN"
+            "CATALOG_UNVERIFIED"
           ],
-          "assumptions": [
-            "PRODUCTION_BATCH_UNKNOWN"
-          ]
+          "assumptions": []
         },
-        "sha256": "9db265993015abb153faa5b6edc7c2e1a7d92d48a43f652fa73bf6119d642086"
+        "sha256": "1ca8f16e0eac8f77a9d471040623d739edea925c5e1424365f95ad12e87cb2ef"
       }
     ],
     "planningConditionHash": "f5d9435e8df9e8dcbc5dcad42088a859333dfdcaaf8d15c688db56c6553a8cc5",
@@ -15643,11 +15640,11 @@
     "inference": {
       "id": "run-34ae624d46f55dee539fccbe",
       "inputId": "GY-E05C6895:planning:1",
-      "inputSha256": "9db265993015abb153faa5b6edc7c2e1a7d92d48a43f652fa73bf6119d642086",
+      "inputSha256": "1ca8f16e0eac8f77a9d471040623d739edea925c5e1424365f95ad12e87cb2ef",
       "workflowVersionId": "WF-01:V1.2",
       "purpose": "TRIAL",
-      "geometryMode": "STRUCTURED",
-      "status": "TRIAL_CONFIRMED",
+      "geometryMode": "L2",
+      "status": "RUNNING",
       "context": {
         "features": [
           {
@@ -19519,8 +19516,7 @@
         "externalProcessingAllowed": null
       },
       "finalBlockingIssues": [
-        "CATALOG_UNVERIFIED",
-        "PRODUCTION_BATCH_UNKNOWN"
+        "CATALOG_UNVERIFIED"
       ],
       "blank": {
         "type": "棒料",
@@ -19544,7 +19540,7 @@
         }
       },
       "startState": {
-        "id": "stock-3dcd9e54a4dc207696d9d7a3",
+        "id": "stock-bcd667eaefb09cb266cc6549",
         "material": {
           "grade": "40Cr",
           "masterRecord": {
@@ -19559,7 +19555,7 @@
           "review": {
             "reason": "材料库 MAT-40CR · 现有工艺基础数据牌号",
             "reviewerId": "U-02",
-            "reviewedAt": "2026-12-05T08:38:22.378Z"
+            "reviewedAt": "2026-12-05T15:31:31.126Z"
           }
         },
         "blank": {
@@ -19871,7 +19867,7 @@
             }
           ],
           "confirmedBy": null,
-          "createdAt": "2026-12-05T08:38:29.519Z"
+          "createdAt": "2026-12-05T15:31:47.526Z"
         },
         {
           "id": "route-5f7e705cd1269e71935ba7fd",
@@ -20158,15 +20154,15 @@
             }
           ],
           "confirmedBy": "U-02",
-          "createdAt": "2026-12-05T08:39:07.069Z"
+          "createdAt": "2026-12-05T15:45:05.855Z"
         }
       ],
       "checkpoints": [
         {
-          "id": "checkpoint-1a015bedcdfba7b95c773d24",
+          "id": "checkpoint-4648ad1d1b9a8e5f52dcc70a",
           "operationId": "OP-FACE",
           "routeRevisionId": "route-5f7e705cd1269e71935ba7fd",
-          "inputStateId": "stock-3dcd9e54a4dc207696d9d7a3",
+          "inputStateId": "stock-bcd667eaefb09cb266cc6549",
           "setup": {
             "datumIds": [],
             "retainedFeatureIds": [],
@@ -20191,7 +20187,7 @@
             }
           ],
           "state": {
-            "id": "state-1a015bedcdfba7b95c773d24",
+            "id": "state-4648ad1d1b9a8e5f52dcc70a",
             "material": {
               "grade": "40Cr",
               "masterRecord": {
@@ -20206,7 +20202,7 @@
               "review": {
                 "reason": "材料库 MAT-40CR · 现有工艺基础数据牌号",
                 "reviewerId": "U-02",
-                "reviewedAt": "2026-12-05T08:38:22.378Z"
+                "reviewedAt": "2026-12-05T15:31:31.126Z"
               }
             },
             "blank": {
@@ -20272,14 +20268,109 @@
             }
           ],
           "geometry": {
-            "status": "NOT_CALCULATED"
+            "status": "READY",
+            "beforeVolumeMm3": 3267256.359733385,
+            "afterVolumeMm3": 3220760.7884602556,
+            "removedVolumeMm3": 46495.57127312943,
+            "models": {
+              "after": {
+                "faces": 3,
+                "triangles": 332,
+                "faceMap": [
+                  {
+                    "id": "W-F000001",
+                    "meshKey": "W-F000001",
+                    "triangleStart": 0,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000002",
+                    "featureIds": [
+                      "F273"
+                    ],
+                    "meshKey": "W-F000002",
+                    "triangleStart": 168,
+                    "triangleCount": 82
+                  },
+                  {
+                    "id": "W-F000003",
+                    "meshKey": "W-F000003",
+                    "triangleStart": 250,
+                    "triangleCount": 82
+                  }
+                ]
+              },
+              "before": {
+                "faces": 3,
+                "triangles": 332,
+                "faceMap": [
+                  {
+                    "id": "W-F000001",
+                    "meshKey": "W-F000001",
+                    "triangleStart": 0,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000002",
+                    "meshKey": "W-F000002",
+                    "triangleStart": 168,
+                    "triangleCount": 82
+                  },
+                  {
+                    "id": "W-F000003",
+                    "meshKey": "W-F000003",
+                    "triangleStart": 250,
+                    "triangleCount": 82
+                  }
+                ]
+              },
+              "removed": {
+                "faces": 3,
+                "triangles": 332,
+                "faceMap": [
+                  {
+                    "id": "W-F000001",
+                    "meshKey": "W-F000001",
+                    "triangleStart": 0,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000002",
+                    "meshKey": "W-F000002",
+                    "triangleStart": 168,
+                    "triangleCount": 82
+                  },
+                  {
+                    "id": "W-F000003",
+                    "meshKey": "W-F000003",
+                    "triangleStart": 250,
+                    "triangleCount": 82
+                  }
+                ]
+              }
+            },
+            "annotations": [
+              {
+                "featureId": "F273",
+                "label": "轴向位置 0 mm"
+              }
+            ],
+            "id": "08448a2a-69d2-43cf-af9f-b283df954f1a",
+            "hashes": {
+              "before": "d1e3aa5beee330ce9871e1a614beabaa934321eab8fc289e8a9cb5b3ffea5898",
+              "after": "a31011c10f1c69d12d2c8c090ca0c596c71f928510c5f0577228e317311e0648",
+              "removed": "dc478923b2374e63bf6aa8f07977abfb1759510309e4ccaeb2c5dd5da398747f",
+              "drawing": "1183a5d4d41168b0f2464e401b605eac582cf1d233e01cd256c542712cc65bb3",
+              "step": "12bce2844f10a2f20f15a9b6402c0e3c3b23ac619d6bcf812d2dc8558cf3e878"
+            },
+            "attempts": 1
           }
         },
         {
-          "id": "checkpoint-78b2d7b657f229909aeed462",
+          "id": "checkpoint-d1e5b091bbfbb8b8a76205fa",
           "operationId": "OP-TURN",
           "routeRevisionId": "route-5f7e705cd1269e71935ba7fd",
-          "inputStateId": "state-1a015bedcdfba7b95c773d24",
+          "inputStateId": "state-4648ad1d1b9a8e5f52dcc70a",
           "setup": {
             "datumIds": [],
             "retainedFeatureIds": [],
@@ -20476,7 +20567,7 @@
             }
           ],
           "state": {
-            "id": "state-78b2d7b657f229909aeed462",
+            "id": "state-d1e5b091bbfbb8b8a76205fa",
             "material": {
               "grade": "40Cr",
               "masterRecord": {
@@ -20491,7 +20582,7 @@
               "review": {
                 "reason": "材料库 MAT-40CR · 现有工艺基础数据牌号",
                 "reviewerId": "U-02",
-                "reviewedAt": "2026-12-05T08:38:22.378Z"
+                "reviewedAt": "2026-12-05T15:31:31.126Z"
               }
             },
             "blank": {
@@ -20876,14 +20967,683 @@
             }
           ],
           "geometry": {
-            "status": "NOT_CALCULATED"
+            "status": "READY",
+            "beforeVolumeMm3": 3220760.7884602556,
+            "afterVolumeMm3": 1797029.2836393786,
+            "removedVolumeMm3": 1423731.504820877,
+            "models": {
+              "after": {
+                "faces": 41,
+                "triangles": 6716,
+                "faceMap": [
+                  {
+                    "id": "W-F000001",
+                    "meshKey": "W-F000001",
+                    "triangleStart": 0,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000002",
+                    "featureIds": [
+                      "F293"
+                    ],
+                    "meshKey": "W-F000002",
+                    "triangleStart": 168,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000003",
+                    "featureIds": [
+                      "F292"
+                    ],
+                    "meshKey": "W-F000003",
+                    "triangleStart": 336,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000004",
+                    "featureIds": [
+                      "F293"
+                    ],
+                    "meshKey": "W-F000004",
+                    "triangleStart": 504,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000005",
+                    "featureIds": [
+                      "F292"
+                    ],
+                    "meshKey": "W-F000005",
+                    "triangleStart": 672,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000006",
+                    "featureIds": [
+                      "F293"
+                    ],
+                    "meshKey": "W-F000006",
+                    "triangleStart": 840,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000007",
+                    "meshKey": "W-F000007",
+                    "triangleStart": 1008,
+                    "triangleCount": 82
+                  },
+                  {
+                    "id": "W-F000008",
+                    "meshKey": "W-F000008",
+                    "triangleStart": 1090,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000009",
+                    "featureIds": [
+                      "F294"
+                    ],
+                    "meshKey": "W-F000009",
+                    "triangleStart": 1258,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000010",
+                    "featureIds": [
+                      "F294"
+                    ],
+                    "meshKey": "W-F000010",
+                    "triangleStart": 1426,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000011",
+                    "featureIds": [
+                      "F294"
+                    ],
+                    "meshKey": "W-F000011",
+                    "triangleStart": 1594,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000012",
+                    "meshKey": "W-F000012",
+                    "triangleStart": 1762,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000013",
+                    "featureIds": [
+                      "F295"
+                    ],
+                    "meshKey": "W-F000013",
+                    "triangleStart": 1930,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000014",
+                    "featureIds": [
+                      "F295"
+                    ],
+                    "meshKey": "W-F000014",
+                    "triangleStart": 2098,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000015",
+                    "featureIds": [
+                      "F295"
+                    ],
+                    "meshKey": "W-F000015",
+                    "triangleStart": 2266,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000016",
+                    "meshKey": "W-F000016",
+                    "triangleStart": 2434,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000017",
+                    "featureIds": [
+                      "F296"
+                    ],
+                    "meshKey": "W-F000017",
+                    "triangleStart": 2602,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000018",
+                    "featureIds": [
+                      "F296"
+                    ],
+                    "meshKey": "W-F000018",
+                    "triangleStart": 2770,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000019",
+                    "featureIds": [
+                      "F296"
+                    ],
+                    "meshKey": "W-F000019",
+                    "triangleStart": 2938,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000020",
+                    "meshKey": "W-F000020",
+                    "triangleStart": 3106,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000021",
+                    "featureIds": [
+                      "F297"
+                    ],
+                    "meshKey": "W-F000021",
+                    "triangleStart": 3274,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000022",
+                    "featureIds": [
+                      "F297"
+                    ],
+                    "meshKey": "W-F000022",
+                    "triangleStart": 3442,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000023",
+                    "featureIds": [
+                      "F297"
+                    ],
+                    "meshKey": "W-F000023",
+                    "triangleStart": 3610,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000024",
+                    "meshKey": "W-F000024",
+                    "triangleStart": 3778,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000025",
+                    "featureIds": [
+                      "F298"
+                    ],
+                    "meshKey": "W-F000025",
+                    "triangleStart": 3946,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000026",
+                    "featureIds": [
+                      "F298"
+                    ],
+                    "meshKey": "W-F000026",
+                    "triangleStart": 4114,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000027",
+                    "featureIds": [
+                      "F298"
+                    ],
+                    "meshKey": "W-F000027",
+                    "triangleStart": 4282,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000028",
+                    "meshKey": "W-F000028",
+                    "triangleStart": 4450,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000029",
+                    "featureIds": [
+                      "F299"
+                    ],
+                    "meshKey": "W-F000029",
+                    "triangleStart": 4618,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000030",
+                    "featureIds": [
+                      "F299"
+                    ],
+                    "meshKey": "W-F000030",
+                    "triangleStart": 4786,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000031",
+                    "featureIds": [
+                      "F299"
+                    ],
+                    "meshKey": "W-F000031",
+                    "triangleStart": 4954,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000032",
+                    "meshKey": "W-F000032",
+                    "triangleStart": 5122,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000033",
+                    "featureIds": [
+                      "F300"
+                    ],
+                    "meshKey": "W-F000033",
+                    "triangleStart": 5290,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000034",
+                    "featureIds": [
+                      "F300"
+                    ],
+                    "meshKey": "W-F000034",
+                    "triangleStart": 5458,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000035",
+                    "featureIds": [
+                      "F300"
+                    ],
+                    "meshKey": "W-F000035",
+                    "triangleStart": 5626,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000036",
+                    "meshKey": "W-F000036",
+                    "triangleStart": 5794,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000037",
+                    "featureIds": [
+                      "F301"
+                    ],
+                    "meshKey": "W-F000037",
+                    "triangleStart": 5962,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000038",
+                    "featureIds": [
+                      "F301"
+                    ],
+                    "meshKey": "W-F000038",
+                    "triangleStart": 6130,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000039",
+                    "featureIds": [
+                      "F301"
+                    ],
+                    "meshKey": "W-F000039",
+                    "triangleStart": 6298,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000040",
+                    "meshKey": "W-F000040",
+                    "triangleStart": 6466,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000041",
+                    "meshKey": "W-F000041",
+                    "triangleStart": 6634,
+                    "triangleCount": 82
+                  }
+                ]
+              },
+              "before": {
+                "faces": 3,
+                "triangles": 332,
+                "faceMap": [
+                  {
+                    "id": "W-F000001",
+                    "meshKey": "W-F000001",
+                    "triangleStart": 0,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000002",
+                    "meshKey": "W-F000002",
+                    "triangleStart": 168,
+                    "triangleCount": 82
+                  },
+                  {
+                    "id": "W-F000003",
+                    "meshKey": "W-F000003",
+                    "triangleStart": 250,
+                    "triangleCount": 82
+                  }
+                ]
+              },
+              "removed": {
+                "faces": 40,
+                "triangles": 6720,
+                "faceMap": [
+                  {
+                    "id": "W-F000001",
+                    "meshKey": "W-F000001",
+                    "triangleStart": 0,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000002",
+                    "meshKey": "W-F000002",
+                    "triangleStart": 168,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000003",
+                    "meshKey": "W-F000003",
+                    "triangleStart": 336,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000004",
+                    "meshKey": "W-F000004",
+                    "triangleStart": 504,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000005",
+                    "meshKey": "W-F000005",
+                    "triangleStart": 672,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000006",
+                    "meshKey": "W-F000006",
+                    "triangleStart": 840,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000007",
+                    "meshKey": "W-F000007",
+                    "triangleStart": 1008,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000008",
+                    "meshKey": "W-F000008",
+                    "triangleStart": 1176,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000009",
+                    "meshKey": "W-F000009",
+                    "triangleStart": 1344,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000010",
+                    "meshKey": "W-F000010",
+                    "triangleStart": 1512,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000011",
+                    "meshKey": "W-F000011",
+                    "triangleStart": 1680,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000012",
+                    "meshKey": "W-F000012",
+                    "triangleStart": 1848,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000013",
+                    "meshKey": "W-F000013",
+                    "triangleStart": 2016,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000014",
+                    "meshKey": "W-F000014",
+                    "triangleStart": 2184,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000015",
+                    "meshKey": "W-F000015",
+                    "triangleStart": 2352,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000016",
+                    "meshKey": "W-F000016",
+                    "triangleStart": 2520,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000017",
+                    "meshKey": "W-F000017",
+                    "triangleStart": 2688,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000018",
+                    "meshKey": "W-F000018",
+                    "triangleStart": 2856,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000019",
+                    "meshKey": "W-F000019",
+                    "triangleStart": 3024,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000020",
+                    "meshKey": "W-F000020",
+                    "triangleStart": 3192,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000021",
+                    "meshKey": "W-F000021",
+                    "triangleStart": 3360,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000022",
+                    "meshKey": "W-F000022",
+                    "triangleStart": 3528,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000023",
+                    "meshKey": "W-F000023",
+                    "triangleStart": 3696,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000024",
+                    "meshKey": "W-F000024",
+                    "triangleStart": 3864,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000025",
+                    "meshKey": "W-F000025",
+                    "triangleStart": 4032,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000026",
+                    "meshKey": "W-F000026",
+                    "triangleStart": 4200,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000027",
+                    "meshKey": "W-F000027",
+                    "triangleStart": 4368,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000028",
+                    "meshKey": "W-F000028",
+                    "triangleStart": 4536,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000029",
+                    "meshKey": "W-F000029",
+                    "triangleStart": 4704,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000030",
+                    "meshKey": "W-F000030",
+                    "triangleStart": 4872,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000031",
+                    "meshKey": "W-F000031",
+                    "triangleStart": 5040,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000032",
+                    "meshKey": "W-F000032",
+                    "triangleStart": 5208,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000033",
+                    "meshKey": "W-F000033",
+                    "triangleStart": 5376,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000034",
+                    "meshKey": "W-F000034",
+                    "triangleStart": 5544,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000035",
+                    "meshKey": "W-F000035",
+                    "triangleStart": 5712,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000036",
+                    "meshKey": "W-F000036",
+                    "triangleStart": 5880,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000037",
+                    "meshKey": "W-F000037",
+                    "triangleStart": 6048,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000038",
+                    "meshKey": "W-F000038",
+                    "triangleStart": 6216,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000039",
+                    "meshKey": "W-F000039",
+                    "triangleStart": 6384,
+                    "triangleCount": 168
+                  },
+                  {
+                    "id": "W-F000040",
+                    "meshKey": "W-F000040",
+                    "triangleStart": 6552,
+                    "triangleCount": 168
+                  }
+                ]
+              }
+            },
+            "annotations": [
+              {
+                "featureId": "F274",
+                "label": "肩面轴向位置 104.5 mm"
+              },
+              {
+                "featureId": "F292",
+                "label": "Φ70 mm"
+              },
+              {
+                "featureId": "F293",
+                "label": "Φ77.8 mm"
+              },
+              {
+                "featureId": "F294",
+                "label": "Φ73 mm"
+              },
+              {
+                "featureId": "F295",
+                "label": "Φ77.8 mm"
+              },
+              {
+                "featureId": "F296",
+                "label": "Φ77.8 mm"
+              },
+              {
+                "featureId": "F297",
+                "label": "Φ73 mm"
+              },
+              {
+                "featureId": "F298",
+                "label": "Φ77.8 mm"
+              },
+              {
+                "featureId": "F299",
+                "label": "Φ67.8 mm"
+              },
+              {
+                "featureId": "F300",
+                "label": "Φ55 mm"
+              },
+              {
+                "featureId": "F301",
+                "label": "Φ51 mm"
+              }
+            ],
+            "id": "0527573c-dc91-4a98-8796-fd79c0564dfc",
+            "hashes": {
+              "before": "a53d96350b96b39024b93ea37a061d75136afce52ba60ecec4638eb9153539a3",
+              "after": "9a61bb053a21089b18f261157db708fc2658ad3727386621bd799ccf5c0de018",
+              "removed": "ed9e0a0f5d72e6ddb96debd4f9f569a96d57396540bcb2efa18e33b50cb310ec",
+              "drawing": "ec5b170aec726e96cee016981731bf0b0792aca4a36f5e910a50811fefdc5292",
+              "step": "ebf86c6759f1a94aeea60a335d893a76f7dac79837abc7efad5f2b5f3e61d676"
+            },
+            "attempts": 1
           }
         },
         {
-          "id": "checkpoint-0969799e9ee759e15fd1304d",
+          "id": "checkpoint-bbdd519b2821791cc3d192a7",
           "operationId": "OP-BORE",
           "routeRevisionId": "route-5f7e705cd1269e71935ba7fd",
-          "inputStateId": "state-78b2d7b657f229909aeed462",
+          "inputStateId": "state-d1e5b091bbfbb8b8a76205fa",
           "setup": {
             "datumIds": [],
             "retainedFeatureIds": [],
@@ -20919,7 +21679,7 @@
             }
           ],
           "state": {
-            "id": "state-0969799e9ee759e15fd1304d",
+            "id": "state-bbdd519b2821791cc3d192a7",
             "material": {
               "grade": "40Cr",
               "masterRecord": {
@@ -20934,7 +21694,7 @@
               "review": {
                 "reason": "材料库 MAT-40CR · 现有工艺基础数据牌号",
                 "reviewerId": "U-02",
-                "reviewedAt": "2026-12-05T08:38:22.378Z"
+                "reviewedAt": "2026-12-05T15:31:31.126Z"
               }
             },
             "blank": {
@@ -21192,14 +21952,19 @@
             }
           ],
           "geometry": {
-            "status": "NOT_CALCULATED"
+            "status": "PENDING",
+            "lastError": {
+              "code": "WORKPIECE_CALCULATION_FAILED",
+              "message": "当前几何算子不覆盖 BORE / SHAFT_STEPPED_AXIAL_BORE"
+            },
+            "attempts": 7
           }
         },
         {
-          "id": "checkpoint-e3a5d37a504fc78c0909df71",
+          "id": "checkpoint-7d71de2f51f0777cec84a361",
           "operationId": "OP-MILL",
           "routeRevisionId": "route-5f7e705cd1269e71935ba7fd",
-          "inputStateId": "state-0969799e9ee759e15fd1304d",
+          "inputStateId": "state-bbdd519b2821791cc3d192a7",
           "setup": {
             "datumIds": [],
             "retainedFeatureIds": [],
@@ -21368,7 +22133,7 @@
             }
           ],
           "state": {
-            "id": "state-e3a5d37a504fc78c0909df71",
+            "id": "state-7d71de2f51f0777cec84a361",
             "material": {
               "grade": "40Cr",
               "masterRecord": {
@@ -21383,7 +22148,7 @@
               "review": {
                 "reason": "材料库 MAT-40CR · 现有工艺基础数据牌号",
                 "reviewerId": "U-02",
-                "reviewedAt": "2026-12-05T08:38:22.378Z"
+                "reviewedAt": "2026-12-05T15:31:31.126Z"
               }
             },
             "blank": {
@@ -21906,14 +22671,14 @@
             }
           ],
           "geometry": {
-            "status": "NOT_CALCULATED"
+            "status": "PENDING"
           }
         },
         {
-          "id": "checkpoint-6d425a2c6bb5a8e1432f36e2",
+          "id": "checkpoint-534ebf9b9657943cb9850245",
           "operationId": "OP-DRILL",
           "routeRevisionId": "route-5f7e705cd1269e71935ba7fd",
-          "inputStateId": "state-e3a5d37a504fc78c0909df71",
+          "inputStateId": "state-7d71de2f51f0777cec84a361",
           "setup": {
             "datumIds": [],
             "retainedFeatureIds": [],
@@ -22036,7 +22801,7 @@
             }
           ],
           "state": {
-            "id": "state-6d425a2c6bb5a8e1432f36e2",
+            "id": "state-534ebf9b9657943cb9850245",
             "material": {
               "grade": "40Cr",
               "masterRecord": {
@@ -22051,7 +22816,7 @@
               "review": {
                 "reason": "材料库 MAT-40CR · 现有工艺基础数据牌号",
                 "reviewerId": "U-02",
-                "reviewedAt": "2026-12-05T08:38:22.378Z"
+                "reviewedAt": "2026-12-05T15:31:31.126Z"
               }
             },
             "blank": {
@@ -22633,14 +23398,14 @@
             }
           ],
           "geometry": {
-            "status": "NOT_CALCULATED"
+            "status": "PENDING"
           }
         },
         {
-          "id": "checkpoint-0e8d95b408b47388d6b7587e",
+          "id": "checkpoint-74987d7b5cb37be808a68a17",
           "operationId": "OP-GROOVE",
           "routeRevisionId": "route-5f7e705cd1269e71935ba7fd",
-          "inputStateId": "state-6d425a2c6bb5a8e1432f36e2",
+          "inputStateId": "state-534ebf9b9657943cb9850245",
           "setup": {
             "datumIds": [],
             "retainedFeatureIds": [],
@@ -22664,7 +23429,7 @@
             }
           ],
           "state": {
-            "id": "state-0e8d95b408b47388d6b7587e",
+            "id": "state-74987d7b5cb37be808a68a17",
             "material": {
               "grade": "40Cr",
               "masterRecord": {
@@ -22679,7 +23444,7 @@
               "review": {
                 "reason": "材料库 MAT-40CR · 现有工艺基础数据牌号",
                 "reviewerId": "U-02",
-                "reviewedAt": "2026-12-05T08:38:22.378Z"
+                "reviewedAt": "2026-12-05T15:31:31.126Z"
               }
             },
             "blank": {
@@ -23191,14 +23956,14 @@
             }
           ],
           "geometry": {
-            "status": "NOT_CALCULATED"
+            "status": "PENDING"
           }
         },
         {
-          "id": "checkpoint-de1d5514e250e9fd4246f50c",
+          "id": "checkpoint-c069e1a8d7f710e663f99023",
           "operationId": "OP-CHAMFER",
           "routeRevisionId": "route-5f7e705cd1269e71935ba7fd",
-          "inputStateId": "state-0e8d95b408b47388d6b7587e",
+          "inputStateId": "state-74987d7b5cb37be808a68a17",
           "setup": {
             "datumIds": [],
             "retainedFeatureIds": [],
@@ -23350,7 +24115,7 @@
             }
           ],
           "state": {
-            "id": "state-de1d5514e250e9fd4246f50c",
+            "id": "state-c069e1a8d7f710e663f99023",
             "material": {
               "grade": "40Cr",
               "masterRecord": {
@@ -23365,7 +24130,7 @@
               "review": {
                 "reason": "材料库 MAT-40CR · 现有工艺基础数据牌号",
                 "reviewerId": "U-02",
-                "reviewedAt": "2026-12-05T08:38:22.378Z"
+                "reviewedAt": "2026-12-05T15:31:31.126Z"
               }
             },
             "blank": {
@@ -24162,14 +24927,14 @@
             }
           ],
           "geometry": {
-            "status": "NOT_CALCULATED"
+            "status": "PENDING"
           }
         },
         {
-          "id": "checkpoint-43aa5f72bcbe92eebb81d40c",
+          "id": "checkpoint-6585cde0bbd4b270c9ccd072",
           "operationId": "OP-MANUAL",
           "routeRevisionId": "route-5f7e705cd1269e71935ba7fd",
-          "inputStateId": "state-de1d5514e250e9fd4246f50c",
+          "inputStateId": "state-c069e1a8d7f710e663f99023",
           "setup": {
             "datumIds": [],
             "retainedFeatureIds": [],
@@ -24308,7 +25073,7 @@
             }
           ],
           "state": {
-            "id": "state-43aa5f72bcbe92eebb81d40c",
+            "id": "state-6585cde0bbd4b270c9ccd072",
             "material": {
               "grade": "40Cr",
               "masterRecord": {
@@ -24323,7 +25088,7 @@
               "review": {
                 "reason": "材料库 MAT-40CR · 现有工艺基础数据牌号",
                 "reviewerId": "U-02",
-                "reviewedAt": "2026-12-05T08:38:22.378Z"
+                "reviewedAt": "2026-12-05T15:31:31.126Z"
               }
             },
             "blank": {
@@ -25198,14 +25963,14 @@
             }
           ],
           "geometry": {
-            "status": "NOT_CALCULATED"
+            "status": "PENDING"
           }
         },
         {
-          "id": "checkpoint-a89731abe66adc0a5beae5c4",
+          "id": "checkpoint-9e913ffa9d512656e39ce28e",
           "operationId": "OP-INSPECT",
           "routeRevisionId": "route-5f7e705cd1269e71935ba7fd",
-          "inputStateId": "state-43aa5f72bcbe92eebb81d40c",
+          "inputStateId": "state-6585cde0bbd4b270c9ccd072",
           "setup": {
             "datumIds": [],
             "retainedFeatureIds": [],
@@ -25606,7 +26371,7 @@
             }
           ],
           "state": {
-            "id": "state-a89731abe66adc0a5beae5c4",
+            "id": "state-9e913ffa9d512656e39ce28e",
             "material": {
               "grade": "40Cr",
               "masterRecord": {
@@ -25621,7 +26386,7 @@
               "review": {
                 "reason": "材料库 MAT-40CR · 现有工艺基础数据牌号",
                 "reviewerId": "U-02",
-                "reviewedAt": "2026-12-05T08:38:22.378Z"
+                "reviewedAt": "2026-12-05T15:31:31.126Z"
               }
             },
             "blank": {
@@ -27149,56 +27914,15 @@
             }
           ],
           "geometry": {
-            "status": "NOT_CALCULATED"
+            "status": "PENDING"
           }
         }
       ],
       "checkpointHistory": [],
       "amendments": {},
       "changes": [],
-      "report": {
-        "id": "report-8b1ba9e9719a6f257a5d5ee1",
-        "routeRevisionId": "route-5f7e705cd1269e71935ba7fd",
-        "blockerCount": 0,
-        "issues": [
-          {
-            "code": "METHOD_PENDING",
-            "message": "加工方法待工艺人员确认。",
-            "ref": "OP-MANUAL",
-            "severity": "warning"
-          }
-        ],
-        "verifiedScope": "STRUCTURED_TRIAL",
-        "formalIssues": [
-          "CATALOG_UNVERIFIED",
-          "PRODUCTION_BATCH_UNKNOWN",
-          "RELEASE_CONFIGURATION_REQUIRED",
-          "FORMAL_REPORT_REQUIRED",
-          "GEOMETRY_VALIDATION_REQUIRED",
-          "RESOURCE_CONFIRMATION_REQUIRED"
-        ]
-      },
-      "snapshot": {
-        "id": "trial-4bdac3f8bbfc2153d6842acc",
-        "purpose": "TRIAL",
-        "routeRevisionId": "route-5f7e705cd1269e71935ba7fd",
-        "inputId": "GY-E05C6895:planning:1",
-        "inputSha256": "9db265993015abb153faa5b6edc7c2e1a7d92d48a43f652fa73bf6119d642086",
-        "reportId": "report-8b1ba9e9719a6f257a5d5ee1",
-        "checkpoints": [
-          "checkpoint-1a015bedcdfba7b95c773d24",
-          "checkpoint-78b2d7b657f229909aeed462",
-          "checkpoint-0969799e9ee759e15fd1304d",
-          "checkpoint-e3a5d37a504fc78c0909df71",
-          "checkpoint-6d425a2c6bb5a8e1432f36e2",
-          "checkpoint-0e8d95b408b47388d6b7587e",
-          "checkpoint-de1d5514e250e9fd4246f50c",
-          "checkpoint-43aa5f72bcbe92eebb81d40c",
-          "checkpoint-a89731abe66adc0a5beae5c4"
-        ],
-        "confirmedBy": "U-02",
-        "confirmedAt": "2026-12-05T08:40:29.979Z"
-      },
+      "report": null,
+      "snapshot": null,
       "route": {
         "id": "route-5f7e705cd1269e71935ba7fd",
         "sequence": 2,
@@ -27484,7 +28208,7 @@
           }
         ],
         "confirmedBy": "U-02",
-        "createdAt": "2026-12-05T08:39:07.069Z"
+        "createdAt": "2026-12-05T15:45:05.855Z"
       }
     }
   }

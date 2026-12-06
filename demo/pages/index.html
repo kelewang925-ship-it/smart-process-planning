@@ -301,7 +301,7 @@ a.card:hover{border-color:#9cc7ff;box-shadow:0 6px 18px rgba(22,119,255,.08);tra
 <main class="main">
 <div class="hero">
   <h1>智能工艺系统 · 页面 Demo</h1>
-  <p>17 个页面原型，按开发文档的页面清单与 UI 规范制作。每页独立可打开，只做前端交互，数据来自 <code>demo/data/*.json</code>，不连接后端。知识库、规则库、资源台账为「智能体对话 + 树结构 + 列表」三栏工作区；工艺实例库与工艺基础数据为「目录 + 列表 + 详情」三栏只读/维护页；三维模型解析为「特征树 + 三维查看器 + 面/特征详情」三栏工作区，模型由 Canvas 逐面绘制，孔口与几何面可拾取；加工特征库为「分类树 + 定义列表 + 定义详情」三栏工作区，底部挂"本次解析核对"。</p>
+  <p>18 个页面原型，按开发文档的页面清单与 UI 规范制作。每页独立可打开，只做前端交互，数据来自 <code>demo/data/*.json</code>，不连接后端。知识库、规则库、资源台账为「智能体对话 + 树结构 + 列表」三栏工作区；工艺实例库与工艺基础数据为「目录 + 列表 + 详情」三栏只读/维护页；三维模型解析为「特征树 + 三维查看器 + 面/特征详情」三栏工作区，模型由 Canvas 逐面绘制，孔口与几何面可拾取；加工特征库为「分类树 + 定义列表 + 定义详情」三栏工作区，底部挂"本次解析核对"。</p>
   <div class="meta">
     <span class="pill b">React / Ant Design Pro 风格</span>
     <span class="pill n">离线演示</span>
@@ -316,6 +316,8 @@ a.card:hover{border-color:#9cc7ff;box-shadow:0 6px 18px rgba(22,119,255,.08);tra
     <p>状态概览、场景与状态筛选、任务表格、创建任务（上传解析文件）。</p><span class="route">/tasks</span></a>
   <a class="card" href="02-工艺编制工作台.html"><span class="no">02</span><h3>工艺编制工作台</h3>
     <p>侧边栏直达工作台；查看推理、成果、进度与待办。</p><span class="route">/workbench → /tasks/:taskId</span></a>
+  <a class="card" href="18-工作台引导流程.html"><span class="no">18</span><h3>工作台引导流程</h3>
+    <p>六节点引导：补录制造条件 → 确认路线 → 一次推理全路线工序 → 综合校验 → 锁定快照；右侧常驻工艺推理对话（整个任务 / 当前工序），回答随步骤联动，含表单校验、覆盖矩阵、参数采纳与工序图状态切换。</p><span class="route">/tasks/:taskId · 交互 Demo</span></a>
   <a class="card" href="15-三维模型解析.html"><span class="no">15</span><h3>三维模型解析</h3>
     <p>上传 CATPart / STEP，查看解析流水线与三维模型；按特征库定义把面组生成为加工特征实例，带角色绑定、参数与测量来源，支持补绑与逐项核对。</p><span class="route">/tasks/:taskId/cad</span></a>
   <a class="card" href="03-工作流管理.html"><span class="no">03</span><h3>工作流管理</h3>

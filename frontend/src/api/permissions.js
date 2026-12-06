@@ -20,6 +20,9 @@ export const permissions = {
   'knowledge.review': '审核共享知识', 'rule.read': '查看规则库', 'rule.write': '变更规则库',
   'resource.read': '查看资源台账', 'resource.write': '变更资源台账',
   'master-data.read': '查看工艺基础数据', 'master-data.write': '变更工艺基础数据',
+  'feature.review': '审核并发布加工特征算法',
+  'feature.release': '停用或回滚加工特征算法',
+  'feature.samples.confirm': '确认加工特征测试样件预期',
   'instance.read': '查看工艺实例库', 'tool.read': '查看工具', 'tool.write': '变更工具',
   'skill.read': '查看技能', 'skill.write': '变更技能', 'scene.read': '查看工艺场景', 'scene.write': '变更工艺场景',
   'settings.read': '查看系统管理', 'settings.write': '变更系统配置与授权',
@@ -29,6 +32,6 @@ export const defaultRoles = [
   { key: 'planner', name: '工艺员', actions: ['task.read', 'task.create', 'task.operate', 'task.send',
     'knowledge.read', 'knowledge.write', 'knowledge.submit', 'resource.read', 'rule.read', 'master-data.read', 'instance.read'] },
   { key: 'maintainer', name: '维护人员', actions: Object.keys(permissions).filter(action =>
-    !['task.create', 'task.operate', 'task.send'].includes(action)) },
+    !['task.create', 'task.operate', 'task.send'].includes(action) && !action.startsWith('feature.')) },
   { key: 'viewer', name: '查看者', actions: ['task.read', 'knowledge.read', 'resource.read', 'rule.read', 'master-data.read', 'instance.read'] },
 ];

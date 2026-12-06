@@ -9,6 +9,7 @@ frontend/playwright-report/
 frontend/test-results/
 frontend/.env.local
 frontend/src/api/data/agent-conversations.json
+frontend/src/api/data/feature-governance.json
 backend/target/
 backend/.env
 frontend/shots/

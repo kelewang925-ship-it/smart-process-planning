@@ -14,6 +14,7 @@ import { reviewPmiFrames } from './pmiFrameAssist.js';
 import { pmiSymbolLibrary } from './pmiSymbolLibrary.js';
 import { recognitionChecksumFile, recognitionFolderFiles, recognitionStepFile } from './recognitionFolderFiles.js';
 import { enabledFeatureSettings } from '../localFeatureLibrary.js';
+import { activeFeaturePlan } from '../featureGovernance.js';
 import { featureDefinitions } from './featureDefinitions.js';
 import { cadResultsRequest, requireCadResultSave, saveCadResult } from './localCadResults.js';
 import { confirmAllStepPmi, reviewManufacturingRequirement } from './cadResultSnapshot.js';
@@ -118,13 +119,13 @@ function intakeText(data, field, label, maxLength) {
   return value.trim() || undefined;
 }
 
-function runPython(python, directory, inputKind, onStage, environment) {
+function runPython(python, directory, inputKind, onStage, environment, publishedAlgorithmCount) {
   return new Promise(resolve => {
     const child = spawn(python, ['-B', worker, directory, inputKind], {
       env: environment, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'],
     });
     let failure;
-    const timeoutMs = environment.CAD_PMI_OCR_WEIGHTS_DIR ? 420_000 : 180_000;
+    const timeoutMs = (environment.CAD_PMI_OCR_WEIGHTS_DIR ? 420_000 : 180_000) + publishedAlgorithmCount * 16_000;
     const timeout = setTimeout(() => { failure = 'TIMEOUT'; child.kill(); }, timeoutMs);
     const output = createInterface({ input: child.stdout });
     output.on('line', line => {
@@ -142,9 +143,11 @@ function runPython(python, directory, inputKind, onStage, environment) {
   });
 }
 
-export function createLocalCadAnalysis({ directory, store, python = 'python', catiaEnabled, executable, pmiGateway, pmiOcrPython, pmiOcrWeights, pmiOcrWeightsDir, pmiAgentGateway, pmiAgentDefinitionId }) {
+export function createLocalCadAnalysis({ directory, store, python = 'python', catiaEnabled, executable, pmiGateway, pmiOcrPython,
+  pmiOcrWeights, pmiOcrWeightsDir, pmiAgentGateway, pmiAgentDefinitionId, featureDocker, featureImage }) {
   const environment = { ...process.env, ...(pmiOcrPython && { CAD_PMI_OCR_PYTHON: pmiOcrPython }),
-    ...(pmiOcrWeightsDir && { CAD_PMI_OCR_WEIGHTS_DIR: pmiOcrWeightsDir }) };
+    ...(pmiOcrWeightsDir && { CAD_PMI_OCR_WEIGHTS_DIR: pmiOcrWeightsDir }),
+    ...(featureDocker && { CAD_FEATURE_DOCKER: featureDocker }), ...(featureImage && { CAD_FEATURE_IMAGE: featureImage }) };
   const externalConverter = createCatpartConverter({ executable });
   const recognize = createPmiRecognition({ gateway: pmiGateway, python, ocrPython: pmiOcrPython, weights: pmiOcrWeights,
     ocrCache: join(directory, 'pmi-ocr-cache') });
@@ -168,7 +171,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
         catch { failure = 'CATIA_CONVERSION_FAILED'; }
       }
       if (!failure) failure = await runPython(python, folder, inputKind === 'CATPART' && !externalConverter ? 'CATPART' : 'STEP',
-        advance, environment);
+        advance, environment, job.publishedAlgorithmCount ?? 0);
       const result = !failure && await readJson(join(folder, 'result.json'));
       if (!failure && !result) failure = 'PARSE_FAILED';
       if (!failure && canOperate && pmiAgentDefinitionId && result.pmi) {
@@ -231,8 +234,11 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     }, true);
   }
 
-  async function launch({ folder, next, previous, owner, carry, user, definitions, pmiConfig, pmiSymbols }) {
+  async function launch({ folder, next, previous, owner, carry, user, definitions, pmiConfig, pmiSymbols, publishedPlan }) {
     await saveJson(join(folder, 'feature-definitions.json'), { definitions });
+    if (publishedPlan?.length) next.publishedAlgorithmCount = publishedPlan.length;
+    else delete next.publishedAlgorithmCount;
+    if (publishedPlan?.length) await saveJson(join(folder, 'published-feature-plan.json'), publishedPlan);
     if (environment.CAD_PMI_OCR_WEIGHTS_DIR) await saveJson(join(folder, 'pmi-symbol-library.json'), pmiSymbols);
     await saveJson(join(folder, 'job.json'), next);
     const previousId = previous?.status === 'SUCCEEDED' ? previous.jobId : null;
@@ -249,7 +255,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     return next;
   }
 
-  async function handle({ user, method, jobId, action, data, definitions, pmiConfig, pmiSymbols }) {
+  async function handle({ user, method, jobId, action, data, definitions, pmiConfig, pmiSymbols, publishedPlan }) {
     const owner = ownerDirectory(directory, user.person.id);
     if (!jobId && method === 'GET') {
       return { catpartEnabled };
@@ -268,8 +274,17 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
           try { return await readPmiPreviews(python, folder, result?.pmi); }
           catch { throw serviceError(503, 'PMI_PREVIEW_UNAVAILABLE', '当前无法生成 STEP PMI 二维预览。'); }
         }
-        if (!action) {
-          const result = job.status === 'SUCCEEDED' ? await readJson(join(folder, 'result.json')) : null;
+        if (!action || action === 'feature-evidence') {
+          let result = null;
+          if (job.status === 'SUCCEEDED' && action === 'feature-evidence') {
+            const bytes = await readFile(join(folder, 'result.json')).catch(() => null);
+            if (!bytes || createHash('sha256').update(bytes).digest('hex') !== job.artifactHashes?.result) {
+              throw serviceError(409, 'CAD_INVALID_SOURCE', '解析结果摘要已变化，请使用已校验的解析作业。');
+            }
+            result = JSON.parse(bytes.toString('utf8'));
+          } else if (job.status === 'SUCCEEDED') {
+            result = await readJson(join(folder, 'result.json'));
+          }
           return { ...job, result, review: result ? await readJson(join(folder, 'review.json')) : null,
             ...(job.inputKind === 'CATIA_FOLDER' && { recognitionFolder: await readJson(join(folder, 'recognition-folder.json')) }) };
         }
@@ -279,7 +294,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     if (method !== 'POST') throw serviceError(405, 'METHOD_NOT_ALLOWED', '该接口不支持此操作。');
     const intake = !job && action === 'intake';
     if (intake || action === 'start' || job?.intakeId && action === 'retry') requireCadResultSave(user);
-    const launchConfig = { owner, user, definitions, pmiConfig, pmiSymbols };
+    const launchConfig = { owner, user, definitions, pmiConfig, pmiSymbols, publishedPlan };
     if (job && action === 'start') {
       if (job.intakeId !== jobId) throw serviceError(409, 'CAD_NOT_PENDING', '请选择档案中的待解析任务。');
       if (job.status !== pendingStatus) return job;
@@ -303,6 +318,9 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     if (job && action === 'save-result') {
       requireCadResultSave(user);
       const { result, current } = await reviewState(folder, job, data);
+      if (result.manufacturingPlan?.dynamic?.reviewRequired) {
+        throw serviceError(409, 'FEATURE_RECOGNITION_INCOMPLETE', '动态加工特征识别存在异常或面归属冲突，请处理后重新解析再归档。');
+      }
       const recognition = job.inputKind === 'CATIA_FOLDER' ? await readJson(join(folder, 'recognition-folder.json')) : null;
       const artifactHashes = await cadArtifactHashes(folder, job);
       if (job.artifactHashes && Object.entries(artifactHashes).some(([key, value]) => job.artifactHashes[key] !== value)) {
@@ -447,8 +465,9 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       }));
       return [...tasks, ...archives];
     }
-    const { user, definitions, pmiConfig, pmiSymbols } = await store.transaction(db => ({
+    const { user, definitions, pmiConfig, pmiSymbols, publishedPlan } = await store.transaction(db => ({
       user: localIdentity(db, args.role), definitions: enabledFeatureSettings(db), pmiConfig: pmiAgentConfig(db.settings),
+      ...(args.method === 'POST' && { publishedPlan: activeFeaturePlan(db) }),
       ...(args.method === 'POST' && environment.CAD_PMI_OCR_WEIGHTS_DIR && { pmiSymbols: pmiSymbolLibrary(db.settings) }),
     }));
     requireAction(user, 'task.read');
@@ -462,7 +481,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       const previous = await handle({ ...args, user, jobId: saved.jobId });
       return reparse.status === 'FAILED' ? previous : { ...previous, reparseJob: reparse };
     }
-    const run = () => handle({ ...args, user, definitions, pmiConfig, pmiSymbols });
+    const run = () => handle({ ...args, user, definitions, pmiConfig, pmiSymbols, publishedPlan });
     return args.method === 'GET' ? run() : transact(run);
   };
 }
@@ -554,11 +573,13 @@ async function review(folder, job, input, action, user) {
     ignored = [...ignored.filter(row => !faceIds.includes(row.id)), ...faceIds.map(id => ({ id, reason, reviewerId: user.person.id, reviewedAt: new Date().toISOString() }))];
   } else if (existing && ['confirm', 'reject', 'edit', 'restore'].includes(operation)) {
     if (operation === 'restore' && existing.status !== 'rejected') throw invalid();
-    if (operation === 'edit' && (!featureTypes.has(type) || !reason)) throw invalid();
+    const preservesDynamicType = existing.featureKind === 'MANUFACTURING' && type === existing.type;
+    if (operation === 'edit' && ((!featureTypes.has(type) && !preservesDynamicType) || !reason)) throw invalid();
     if (operation === 'reject' && !reason) throw invalid();
     const marked = value => typeof value === 'string' && value.trim() ? value.trim().slice(0, 120) : null;
     const resetCombination = type !== existing.type && (existing.definition || existing.faceRoles)
-      ? { definition: undefined, faceRoles: undefined, supportFaceIds: undefined, roleBindingSource: undefined, parameters: {} } : {};
+      ? { definition: undefined, faceRoles: undefined, supportFaceIds: undefined, roleBindingSource: undefined,
+        featureKind: undefined, recognition: undefined, subFeatureIds: undefined, parameters: {} } : {};
     const next = operation === 'edit' ? { ...existing, ...resetCombination, type, note: reason, status: 'pending',
       requirements: { tolerance: marked(tolerance), roughness: marked(roughness) }, reviewedManually: true } :
       { ...existing, status: operation === 'confirm' ? 'confirmed' : operation === 'restore' ? 'pending' : 'rejected', ...(reason ? { note: reason } : {}) };

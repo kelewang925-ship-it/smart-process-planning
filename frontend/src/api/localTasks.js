@@ -4,7 +4,7 @@ import { LocalApiError, localTime, newId, requireAction, requiredRow } from './d
 import { versionId } from './localWorkflows.js';
 import { releasedCadFacts } from './cad/cadResultSnapshot.js';
 import { jsonSha256 } from './cad/manufacturingModel.js';
-import { assemblePlanningInput, getPlanningFacts, preparePlanningConditions, verifiedPlanningInput, verifyManufacturingArchive } from './cad/processPlanningInput.js';
+import { assemblePlanningInput, currentPlanningInput, getPlanningFacts, preparePlanningConditions, verifiedPlanningInput, verifyManufacturingArchive } from './cad/processPlanningInput.js';
 import { changeInference, previewInference } from './cad/processInference.js';
 import { prepareReleaseDelivery, publicDelivery, releaseIssues, verifyDeliveryAuthorization } from './cad/processRelease.js';
 import { inferenceConfig } from './cad/processExecutionConfig.js';
@@ -20,10 +20,14 @@ export function requireTaskOperation(user, task) {
   requireAction(user, 'task.operate');
 }
 
-export function boundCadArchive(db, task) {
-  const entry = (db['cad-results'] ?? []).find(row => row.id === task.analysisResultId && row.taskId === task.id
+function taskArchive(db, task) {
+  return (db['cad-results'] ?? []).find(row => row.id === task.analysisResultId && row.taskId === task.id
     && row.version === task.analysisResultVersion && row.status === 'published'
     && (task.ownerId ? row.ownerId === task.ownerId : row.owner === task.owner));
+}
+
+export function boundCadArchive(db, task) {
+  const entry = taskArchive(db, task);
   if (!entry) throw new LocalApiError(409, 'CAD_ARCHIVE_MISSING', '任务绑定的 CAD 档案缺失或不可访问。');
   verifyManufacturingArchive(entry);
   return entry;
@@ -55,7 +59,7 @@ function planningSnapshot(db, task, details, entry, conditions, user, forceVersi
     version: (existing?.inputVersion ?? 0) + 1, actor: user.person.id, createdAt: localTime() });
   (details.planningInputs ??= []).push(input);
   details.planningConditionHash = conditionHash;
-  return input;
+  return currentPlanningInput(input, entry);
 }
 
 function formalSupersession(db, task, details, archive, input, data, user, policy) {
@@ -86,7 +90,6 @@ function formalSupersession(db, task, details, archive, input, data, user, polic
 const productionFields = [
   { itemKey: 'blank', label: '毛坯类型', optional: true, hint: '未知时留空。' },
   { itemKey: 'blankSource', label: '毛坯依据', optional: true },
-  { itemKey: 'batchSize', label: '生产批量', optional: true, hint: '填写本任务的实际数量。' },
 ];
 const materialFields = [
   { itemKey: 'material', label: '材料牌号' },
@@ -145,10 +148,20 @@ function patchForInstruction(instruction, operations) {
 
 function taskDetail(db, task, user) {
   const defaults = db['task-details'].find(item => item.taskId === task.id);
+  const archive = taskArchive(db, task);
+  const input = currentPlanningInput(defaults?.planningInputs?.at(-1), archive);
   const nodes = taskNodes(db, task);
   const stage = Math.max(0, nodes.findIndex(node => node.key === task.nodeKey));
   return {
-    ...publicTaskDetails(defaults), ...task, ...inferenceTaskState(defaults), taskMode: isCadTask(task) ? 'CAD' : 'DEMO',
+    ...publicTaskDetails(defaults, input), ...task, ...taskInputState(task, defaults, input), taskMode: isCadTask(task) ? 'CAD' : 'DEMO',
+    missing: taskMissingFields(task, defaults),
+    ...(archive && { analysisSummary: {
+      fileName: archive.fileName,
+      sizeMm: archive.payload?.manufacturingModel?.geometrySummary?.sizeMm
+        ?? (archive.payload?.unit === 'mm' ? archive.payload.sizeMm : null),
+      confirmedFeatures: archive.confirmedFeatures,
+      pendingRequirements: archive.pendingRequirements,
+    } }),
     taskId: task.id, stage, revision: task.revision ?? 1,
     currentNodeKey: task.nodeKey, nodes, deliveryStatus: defaults?.deliveryStatus ?? 'NOT_SENT',
     deliveries: defaults?.deliveries?.map(publicDelivery) ?? [], finalSnapshotId: defaults?.finalSnapshotId ?? (task.status === 'COMPLETED' ? `SNAP-${task.id}` : null),
@@ -156,8 +169,17 @@ function taskDetail(db, task, user) {
   };
 }
 
-function inferenceTaskState(details) {
-  const input = details?.planningInputs?.at(-1);
+function taskMissingFields(task, details) {
+  const fields = details?.missing ?? [];
+  return isCadTask(task) ? fields.filter(item => item.itemKey !== 'batchSize') : fields;
+}
+
+function taskInputState(task, details, input) {
+  if (!input && isCadTask(task) && task.status === 'WAITING_INPUT') return { todoCount: taskMissingFields(task, details).length };
+  return inferenceTaskState(details, input);
+}
+
+function inferenceTaskState(details, input) {
   if (!input) return {};
   const run = details.inference?.inputSha256 === input.sha256 ? details.inference : null;
   if (!run) return input.validation.readiness === 'draft' ? { status: 'WAITING_INPUT', currentNode: '制造信息分析',
@@ -175,11 +197,10 @@ function inferenceTaskState(details) {
   return { status, currentNode, todoText, todoCount: todoText ? 1 : 0 };
 }
 
-function publicTaskDetails(details) {
+function publicTaskDetails(details, latest) {
   if (!details) return {};
   const { planningInputs, planningConditionHash: PLANNING_CONDITION_HASH, inference, inferenceHistory: INFERENCE_HISTORY,
     inferencePreview: INFERENCE_PREVIEW, ...rest } = details;
-  const latest = planningInputs?.at(-1);
   return { ...rest, ...(inference?.inputSha256 === latest?.sha256 && inference && { inferenceStatus: inference.status }), ...(latest && { planningInput: { id: latest.inputId, version: latest.inputVersion, material: latest.material.grade,
     blank: latest.blank.type, batchSize: latest.production.batchSize, validation: latest.validation } }) };
 }
@@ -210,7 +231,7 @@ function refreshTask(task, details, nodes, stage) {
   if (!current) throw new Error('所选工作流没有可执行节点');
   Object.assign(task, {
     nodeKey: current.key, currentNode: current.label, status: NODE_STATES[current.viewKey] ?? 'RUNNING',
-    todoCount: current.viewKey === 'features' ? details.missing?.length ?? 0 : isParameterNode(current) ? details.suggestionCount : 0,
+    todoCount: current.viewKey === 'features' ? taskMissingFields(task, details).length : isParameterNode(current) ? details.suggestionCount : 0,
     todoText: null, updatedAt: localTime(), revision: (task.revision ?? 1) + 1,
   });
 }
@@ -235,8 +256,12 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
     if (method === 'GET') requireAction(user, 'task.read');
     else if (!publishedAnalysis || !canPublishCadResult(user.allowedActions)) requireAction(user, 'task.create');
     if (method === 'GET') return db.tasks.filter(task => user.allowedActions.includes('task.read.all') || ownsTask(task, user))
-      .map(task => ({ ...task, ...inferenceTaskState(db['task-details'].find(row => row.taskId === task.id)),
-        taskMode: isCadTask(task) ? 'CAD' : 'DEMO', similarInstances: !isCadTask(task) && user.allowedActions.includes('instance.read') ? similarInstances(db.instances, task).length : 0 }));
+      .map(task => {
+        const details = db['task-details'].find(row => row.taskId === task.id);
+        const input = currentPlanningInput(details?.planningInputs?.at(-1), taskArchive(db, task));
+        return { ...task, ...taskInputState(task, details, input), taskMode: isCadTask(task) ? 'CAD' : 'DEMO',
+          similarInstances: !isCadTask(task) && user.allowedActions.includes('instance.read') ? similarInstances(db.instances, task).length : 0 };
+      });
     if (method !== 'POST') throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '该接口仅支持创建或查询任务');
     const file = publishedFile ?? requiredRow(db.files ?? [], 'fileId', data.fileId);
     if (!publishedAnalysis && (file.analysisResultId || !/\.json$/i.test(file.name) || data.taskMode !== 'DEMO')) {
@@ -338,7 +363,7 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
               op.name.startsWith(row.operation) || (row.operation === '铣削' && op.name.includes('铣'))))
           : [],
         answers: details.parameterAnswers ?? [],
-        missing: node.viewKey === 'features' ? details.missing ?? [] : [], decisions: details.decisions,
+        missing: node.viewKey === 'features' ? taskMissingFields(task, details) : [], decisions: details.decisions,
         ...(node.viewKey === 'routeReview' && !analysis && details.recheck ? { recheck: true, proposedRoute: proposeIndependentInspection(route) } : {}),
       };
     }
@@ -479,7 +504,7 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
         if (task.status !== 'FAILED') throw new Error('当前节点无需重试');
         refreshTask(task, details, nodes, current.stage);
       } else if (command === 'actions' && current.stage < nodes.length - 1) {
-        if (currentNode.viewKey === 'features' && details.missing?.some(item => !item.optional && !data.answers?.some(answer => answer.itemKey === item.itemKey && answer.value))) {
+        if (currentNode.viewKey === 'features' && taskMissingFields(task, details).some(item => !item.optional && !data.answers?.some(answer => answer.itemKey === item.itemKey && answer.value))) {
           throw new Error('请补齐当前轮次的必填项');
         }
         if (isParameterNode(currentNode)) {

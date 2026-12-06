@@ -167,11 +167,49 @@ test('requires half of mandatory requirements and 70% area coverage for forced p
     const archive = cadResultsRequest(db, planner, 'GET', saved.id);
     expect(archive.publication).toMatchObject({ mode: 'forced', areaCoverage: covered / 100, requirements: { completed: 1, total: 2 } });
     expect(archive.payload.manufacturingModel.validation.blockingIssues.map(issue => issue.code)).toContain('REQUIREMENT_PENDING');
+    if (covered === 70) {
+      const input = taskRequest(db, ['tasks', published.taskId, 'planning-input'], 'POST', {
+        expectedRevision: 1, conditions: {},
+      }, planner);
+      expect(input.validation.readiness).toBe('draft');
+      expect(input.validation.blockingIssues).toContain('MATERIAL_UNKNOWN');
+      expect(input.validation.finalBlockingIssues).toContain('LOW_FACE_COVERAGE');
+      expect(() => taskRequest(db, ['tasks', published.taskId, 'inference', 'draft'], 'POST', {
+        expectedRevision: 2, geometryMode: 'STRUCTURED',
+      }, planner)).toThrow(expect.objectContaining({ code: 'PLANNING_INPUT_BLOCKED' }));
+    }
     if (covered === 96.8) {
       const input = taskRequest(db, ['tasks', published.taskId, 'planning-input'], 'POST', {
         expectedRevision: 1, conditions: { material: '45', materialEvidence: '试验材料证明' },
       }, planner);
+      expect(input.validation.readiness).toBe('ready_for_candidate_planning');
+      expect(input.validation.blockingIssues).toEqual([]);
       expect(input.validation.finalBlockingIssues).toContain('REQUIREMENT_PENDING');
+      expect(input.validation.trialReviewItems).toContainEqual({
+        code: 'REQUIREMENT_PENDING', ref: 'feature:M-1:tolerance', featureIds: ['M-1'],
+      });
+      const frozen = db['task-details'].find(row => row.taskId === published.taskId).planningInputs.at(-1);
+      expect(frozen.validation.readiness).toBe('draft');
+      expect(taskRequest(db, ['tasks', published.taskId, 'inference'], 'GET', undefined, planner).input.validation)
+        .toEqual(input.validation);
+      const run = taskRequest(db, ['tasks', published.taskId, 'inference', 'draft'], 'POST', {
+        expectedRevision: 2, geometryMode: 'STRUCTURED',
+      }, planner);
+      expect(run.status).toBe('WAITING_ROUTE_REVIEW');
+      expect(run.context.requirements.map(row => row.id)).toEqual(['feature:M-1:roughness']);
+      expect(run.context.trialReviewItems).toEqual(input.validation.trialReviewItems);
+      const action = (command, data) => taskRequest(db, ['tasks', published.taskId, 'inference', command], 'POST', {
+        expectedRevision: db.tasks.find(task => task.id === published.taskId).revision, ...data,
+      }, planner);
+      let reviewed = action('review', { routeRevisionId: run.route.id });
+      for (const operation of reviewed.route.operations) {
+        reviewed = action('execute', { routeRevisionId: reviewed.route.id, operationId: operation.id });
+      }
+      expect(reviewed.status).toBe('WAITING_FINAL_REVIEW');
+      expect(reviewed.report.formalIssues).toContain('REQUIREMENT_PENDING');
+      const final = { reportId: reviewed.report.id };
+      expect(() => action('finalize', { ...final, purpose: 'FORMAL' })).toThrow(expect.objectContaining({ code: 'FINAL_PLANNING_BLOCKED' }));
+      expect(action('finalize', { ...final, purpose: 'TRIAL' }).snapshot.purpose).toBe('TRIAL');
     }
   }
   const complete = save('complete', 96.8, true, true);

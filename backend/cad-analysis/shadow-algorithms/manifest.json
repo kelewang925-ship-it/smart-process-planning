@@ -1,0 +1,322 @@
+[
+  {
+    "code": "SHAFT_RING_GROOVE", "name": "外圆环槽", "type": "ring_groove", "file": "ring-groove.js",
+    "config": {"minimumWidthMm": 0.2, "minimumDepthMm": 0.1, "maximumBottomLengthMm": null},
+    "execution": {"stage": "SPECIALIZED", "requiresMainAxis": true},
+    "roles": [
+      {"key": "bottom", "label": "槽底", "acceptedKinds": ["cylinder"], "minCount": 1, "maxCount": 32, "ownership": "PRIMARY"},
+      {"key": "leftWall", "label": "左槽壁", "acceptedKinds": ["plane"], "minCount": 1, "maxCount": 32, "ownership": "PRIMARY"},
+      {"key": "rightWall", "label": "右槽壁", "acceptedKinds": ["plane"], "minCount": 1, "maxCount": 32, "ownership": "PRIMARY"},
+      {"key": "transition", "label": "过渡圆角", "acceptedKinds": ["torus"], "minCount": 0, "maxCount": 32, "ownership": "PRIMARY"}
+    ],
+    "outputs": [
+      {"key": "widthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "bottomLengthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "bottomDiameterMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "leftDepthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "rightDepthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "startMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "endMm", "type": "number", "unit": "mm", "required": true}
+    ]
+  },
+  {
+    "code": "SHAFT_EXTERNAL_CYLINDER", "name": "外圆", "type": "shaft_external_surface", "file": "external-cylinder.js",
+    "config": {"minimumDiameterMm": 1, "maximumDiameterMm": 3000, "minimumLengthMm": 0.5},
+    "execution": {"requiresMainAxis": true, "dependencies": [
+      {"code": "SHAFT_RING_GROOVE", "optional": true},
+      {"code": "SHAFT_ROUNDED_FLATS_BAND", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_BOSS_INTERRUPTED_CYLINDER", "implementation": "legacy", "optional": true}
+    ]},
+    "roles": [{"key": "surface", "label": "外圆柱面", "acceptedKinds": ["cylinder"], "minCount": 1, "maxCount": 32, "ownership": "PRIMARY"}],
+    "outputs": [
+      {"key": "diameterMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "lengthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "startMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "endMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "axis", "type": "vector3", "required": true}
+    ]
+  },
+  {
+    "code": "SHAFT_FACE", "name": "端面", "type": "shaft_end_face", "file": "terminal-face.js",
+    "config": {"minimumDiameterMm": 1, "maximumDiameterMm": 3000},
+    "execution": {"requiresMainAxis": true, "dependencies": [{"code": "SHAFT_RING_GROOVE", "optional": true}]},
+    "roles": [
+      {"key": "surface", "label": "端面", "acceptedKinds": ["plane"], "minCount": 1, "maxCount": 32, "ownership": "PRIMARY"},
+      {"key": "rounds", "label": "过渡圆角", "acceptedKinds": ["torus"], "minCount": 0, "maxCount": 32, "ownership": "PRIMARY"},
+      {"key": "cones", "label": "过渡锥面", "acceptedKinds": ["cone"], "minCount": 0, "maxCount": 32, "ownership": "PRIMARY"}
+    ],
+    "outputs": [
+      {"key": "diameterMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "stationMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "areaMm2", "type": "number", "unit": "mm²", "required": true},
+      {"key": "normal", "type": "vector3", "required": true},
+      {"key": "outline", "label": "轮廓", "type": "string"}
+    ]
+  },
+  {
+    "code": "SHAFT_RADIAL_HOLE", "name": "径向通孔", "type": "radial_through_hole", "file": "radial-hole.js",
+    "config": {"minimumDiameterMm": 0.5, "maximumDiameterMm": 500, "maximumAngleDeviationDeg": 5},
+    "execution": {"stage": "SPECIALIZED", "requiresMainAxis": true},
+    "roles": [{"key": "bore", "label": "孔壁", "acceptedKinds": ["cylinder"], "minCount": 1, "maxCount": 32, "ownership": "PRIMARY"}],
+    "outputs": [
+      {"key": "diameterMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "axisAngleDeg", "type": "number", "unit": "°", "required": true},
+      {"key": "stationMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "axis", "type": "vector3", "required": true}
+    ]
+  },
+  {
+    "code": "SHAFT_ROUND_KEYWAY", "name": "圆端轴向键槽", "type": "round_ended_keyway", "file": "round-keyway.js",
+    "execution": {"stage": "SPECIALIZED", "requiresMainAxis": true},
+    "roles": [
+      {"key": "floor", "label": "槽底", "acceptedKinds": ["plane"], "minCount": 1, "maxCount": 1, "ownership": "PRIMARY"},
+      {"key": "walls", "label": "两侧壁", "acceptedKinds": ["plane"], "minCount": 2, "maxCount": 2, "ownership": "PRIMARY"},
+      {"key": "roundEnds", "label": "圆端面", "acceptedKinds": ["cylinder"], "minCount": 2, "maxCount": 32, "ownership": "PRIMARY"}
+    ],
+    "outputs": [
+      {"key": "widthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "lengthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "depthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "radiusMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "startMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "endMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "normal", "type": "vector3", "required": true}
+    ]
+  },
+  {
+    "code": "SHAFT_KEYED_SHAFT", "name": "带键槽轴", "type": "keyed_shaft", "file": "keyed-shaft.js",
+    "execution": {"stage": "COMPOSITE", "dependencies": [
+      {"code": "SHAFT_EXTERNAL_CYLINDER"}, {"code": "SHAFT_ROUND_KEYWAY"},
+      {"code": "SHAFT_KEYWAY_CANDIDATE", "implementation": "legacy", "optional": true}
+    ]},
+    "roles": [
+      {"key": "body", "label": "轴身外圆", "acceptedKinds": ["cylinder"], "minCount": 1, "maxCount": 128, "ownership": "CHILD_REFERENCE"},
+      {"key": "keyways", "label": "键槽面", "acceptedKinds": ["plane", "cylinder"], "minCount": 1, "maxCount": 128, "ownership": "CHILD_REFERENCE"}
+    ],
+    "outputs": [
+      {"key": "childFeatureIds", "type": "featureId[]", "required": true},
+      {"key": "count", "type": "number", "required": true},
+      {"key": "orientations", "type": "vector3[]", "required": true}
+    ]
+  },
+  {
+    "code": "SHAFT_INTERNAL_ANNULAR_GROOVE", "name": "内环槽", "type": "internal_annular_groove", "file": "annular-bore-step.js",
+    "config": {"variant": "annularGroove", "toleranceMm": 0.00001},
+    "execution": {"stage": "SPECIALIZED", "requiresMainAxis": true},
+    "roles": [
+      {"key": "bottom", "label": "内圆槽底", "acceptedKinds": ["cylinder"], "minCount": 1, "maxCount": 128, "ownership": "PRIMARY"},
+      {"key": "walls", "label": "环槽两侧台肩", "acceptedKinds": ["plane"], "minCount": 1, "maxCount": 128, "ownership": "PRIMARY"}
+    ],
+    "outputs": [
+      {"key": "bottomDiameterMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "widthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "depthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "stationMm", "type": "number", "unit": "mm", "required": true}
+    ]
+  },
+  {
+    "code": "SHAFT_COUNTERBORED_HOLE", "name": "平底沉孔/柱形沉孔", "type": "counterbored_hole", "file": "annular-bore-step.js",
+    "config": {"variant": "counterbore", "toleranceMm": 0.00001},
+    "execution": {"stage": "SPECIALIZED", "requiresMainAxis": true},
+    "roles": [
+      {"key": "bore", "label": "小径孔壁", "acceptedKinds": ["cylinder"], "minCount": 1, "maxCount": 128, "ownership": "PRIMARY"},
+      {"key": "counterbore", "label": "扩径孔壁", "acceptedKinds": ["cylinder"], "minCount": 1, "maxCount": 128, "ownership": "PRIMARY"},
+      {"key": "shoulder", "label": "环形台肩", "acceptedKinds": ["plane"], "minCount": 1, "maxCount": 128, "ownership": "PRIMARY"}
+    ],
+    "outputs": [
+      {"key": "diameterMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "counterboreDiameterMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "counterboreDepthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "shoulderStationMm", "type": "number", "unit": "mm", "required": true}
+    ]
+  },
+  {
+    "code": "SHAFT_EXTERNAL_CONE", "name": "外圆锥面", "type": "external_cone", "file": "external-cone.js",
+    "config": {"toleranceMm": 0.00001},
+    "execution": {"stage": "SPECIALIZED", "requiresMainAxis": true},
+    "roles": [{"key": "surface", "label": "外锥面", "acceptedKinds": ["cone"], "minCount": 1, "maxCount": 128, "ownership": "PRIMARY"}],
+    "outputs": [
+      {"key": "diametersMm", "type": "number[]", "unit": "mm", "required": true},
+      {"key": "lengthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "halfAngleDeg", "type": "number", "unit": "°", "required": true},
+      {"key": "taper", "type": "number", "required": true}
+    ]
+  },
+  {
+    "code": "SHAFT_ECCENTRIC_JOURNAL", "name": "偏心外圆/轴颈", "type": "eccentric_journal", "file": "eccentric-journal.js",
+    "config": {"toleranceMm": 0.00001, "minimumAxisOffsetMm": 0.01},
+    "execution": {"stage": "SPECIALIZED", "requiresMainAxis": true},
+    "roles": [{"key": "surface", "label": "偏心外圆", "acceptedKinds": ["cylinder"], "minCount": 1, "maxCount": 128, "ownership": "PRIMARY"}],
+    "outputs": [
+      {"key": "diameterMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "lengthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "axis", "type": "vector3", "required": true},
+      {"key": "offsetMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "offsetDirection", "type": "vector3", "required": true}
+    ]
+  },
+  {
+    "code": "SHAFT_COMPOUND_SHAFT", "name": "多特征复合轴", "type": "compound_shaft", "file": "compound-shaft.js",
+    "config": {"minimumCategories": 2, "categories": {
+      "扁位": ["SHAFT_FLAT", "PISTON_ROD_OPPOSED_WRENCH_FLATS", "SHAFT_SHAFT_WITH_FLATS"],
+      "槽": ["SHAFT_AXIAL_OPEN_SLOT", "SHAFT_TRANSVERSE_SLOT", "SHAFT_KEYWAY_CANDIDATE", "SHAFT_ROUND_KEYWAY"],
+      "孔": ["SHAFT_AXIAL_THROUGH_HOLE", "SHAFT_OFFSET_TRANSVERSE_HOLE", "SHAFT_INCLINED_HOLE", "SHAFT_RADIAL_HOLE",
+             "SHAFT_RADIAL_BLIND_HOLE", "SHAFT_AXIAL_BLIND_HOLE", "SHAFT_INTERSECTING_OIL_HOLES"],
+      "型面": ["SHAFT_POLYGONAL_WRENCH_SEAT", "SHAFT_LOCAL_STEPPED_FLAT", "SHAFT_LOCAL_INCLINED_FLAT", "SHAFT_LOCAL_BOSS"]
+    }},
+    "execution": {"stage": "COMPOSITE", "dependencies": [
+      {"code": "SHAFT_EXTERNAL_CYLINDER", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_FLAT", "implementation": "legacy", "optional": true},
+      {"code": "PISTON_ROD_OPPOSED_WRENCH_FLATS", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_SHAFT_WITH_FLATS", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_AXIAL_OPEN_SLOT", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_TRANSVERSE_SLOT", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_KEYWAY_CANDIDATE", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_ROUND_KEYWAY", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_AXIAL_THROUGH_HOLE", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_OFFSET_TRANSVERSE_HOLE", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_INCLINED_HOLE", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_RADIAL_HOLE", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_RADIAL_BLIND_HOLE", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_AXIAL_BLIND_HOLE", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_INTERSECTING_OIL_HOLES", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_POLYGONAL_WRENCH_SEAT", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_LOCAL_STEPPED_FLAT", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_LOCAL_INCLINED_FLAT", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_LOCAL_BOSS", "implementation": "legacy", "optional": true}
+    ]},
+    "roles": [
+      {"key": "body", "label": "轴身", "acceptedKinds": ["cylinder"], "minCount": 0, "maxCount": 128, "ownership": "CHILD_REFERENCE"},
+      {"key": "features", "label": "组合要素", "acceptedKinds": ["plane", "cylinder", "cone", "torus", "sphere", "bspline", "other"], "minCount": 1, "maxCount": 128, "ownership": "CHILD_REFERENCE"}
+    ],
+    "outputs": [
+      {"key": "childFeatureIds", "type": "featureId[]", "required": true},
+      {"key": "categories", "type": "string[]", "required": true},
+      {"key": "relationships", "type": "number", "required": true}
+    ]
+  },
+  {
+    "code": "SHAFT_CENTER_HOLE_CANDIDATE", "name": "中心孔候选", "type": "center_hole_candidate",
+    "file": "center-hole-candidate.js",
+    "config": {"seatAngleDeg": 60, "seatToleranceDeg": 0.001},
+    "execution": {"stage": "COMPOSITE", "dependencies": [
+      {"code": "SHAFT_AXIAL_CONICAL_BLIND_HOLE", "implementation": "legacy", "optional": true}
+    ]},
+    "roles": [
+      {"key": "bore", "label": "孔壁", "acceptedKinds": ["cylinder"], "minCount": 1, "maxCount": 128, "ownership": "CHILD_REFERENCE"},
+      {"key": "seat", "label": "锥形孔口", "acceptedKinds": ["cone"], "minCount": 1, "maxCount": 128, "ownership": "CHILD_REFERENCE"}
+    ],
+    "outputs": [
+      {"key": "parentFeatureId", "type": "featureId", "required": true},
+      {"key": "candidateType", "type": "string", "required": true},
+      {"key": "angleDeg", "type": "number", "unit": "°", "required": true},
+      {"key": "diametersMm", "type": "number[]", "unit": "mm", "required": true},
+      {"key": "depthMm", "type": "number", "unit": "mm", "required": true}
+    ]
+  },
+  {
+    "code": "SHAFT_INTERNAL_SHOULDER_OR_FLOOR", "name": "内部台肩/孔底", "type": "internal_shoulder_or_floor",
+    "file": "internal-shoulder-or-floor.js",
+    "execution": {"stage": "COMPOSITE", "requiresMainAxis": true, "dependencies": [
+      {"code": "SHAFT_AXIAL_BLIND_HOLE", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_AXIAL_CONICAL_BLIND_HOLE", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_COUNTERBORED_HOLE", "implementation": "legacy", "optional": true}
+    ]},
+    "roles": [
+      {"key": "bore", "label": "孔壁", "acceptedKinds": ["cylinder"], "minCount": 1, "maxCount": 128, "ownership": "CHILD_REFERENCE"},
+      {"key": "flatFloor", "label": "平底", "acceptedKinds": ["plane"], "minCount": 0, "maxCount": 128, "ownership": "CHILD_REFERENCE"},
+      {"key": "conicalFloor", "label": "锥底", "acceptedKinds": ["cone"], "minCount": 0, "maxCount": 128, "ownership": "CHILD_REFERENCE"},
+      {"key": "shoulder", "label": "内部台肩", "acceptedKinds": ["plane"], "minCount": 0, "maxCount": 128, "ownership": "CHILD_REFERENCE"}
+    ],
+    "outputs": [
+      {"key": "parentFeatureId", "type": "featureId", "required": true},
+      {"key": "floorType", "type": "string", "required": true},
+      {"key": "stationMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "areaMm2", "type": "number", "unit": "mm²", "required": true},
+      {"key": "angleDeg", "type": "number", "unit": "°"}
+    ]
+  },
+  {
+    "code": "SHAFT_AXIAL_BLIND_HOLE", "name": "轴向盲孔", "type": "axial_blind_hole", "file": "axial-blind-hole.js",
+    "config": {"minimumDiameterMm": 0.5, "maximumDiameterMm": 500, "minimumDepthMm": 0.2, "maximumDepthMm": 1000},
+    "execution": {"stage": "SPECIALIZED", "requiresMainAxis": true},
+    "roles": [
+      {"key": "bore", "label": "孔壁", "acceptedKinds": ["cylinder"], "minCount": 1, "maxCount": 128, "ownership": "PRIMARY"},
+      {"key": "floor", "label": "平底", "acceptedKinds": ["plane"], "minCount": 1, "maxCount": 128, "ownership": "PRIMARY"}
+    ],
+    "outputs": [
+      {"key": "diameterMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "depthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "centerStationMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "entryStationMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "floorStationMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "axis", "type": "vector3", "required": true}
+    ]
+  },
+  {
+    "code": "SHAFT_CHAMFER", "name": "端部倒角", "type": "shaft_end_chamfer", "file": "end-chamfer.js",
+    "config": {"stationToleranceMm": 0.00001},
+    "execution": {"stage": "SPECIALIZED", "requiresMainAxis": true},
+    "roles": [{"key": "transition", "label": "倒角过渡面", "acceptedKinds": ["cone"], "minCount": 1, "maxCount": 128, "ownership": "PRIMARY"}],
+    "outputs": [
+      {"key": "angleDeg", "type": "number", "unit": "°", "required": true},
+      {"key": "axialSpanMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "radialWidthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "startMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "endMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "axis", "type": "vector3", "required": true}
+    ]
+  },
+  {
+    "code": "SHAFT_HOLE_PATTERN", "name": "孔阵列/孔组", "type": "hole_pattern", "file": "hole-pattern.js",
+    "config": {"stationToleranceMm": 0.00001},
+    "execution": {"stage": "COMPOSITE", "dependencies": [
+      {"code": "SHAFT_AXIAL_THROUGH_HOLE", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_OFFSET_TRANSVERSE_HOLE", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_INCLINED_HOLE", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_RADIAL_HOLE", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_RADIAL_BLIND_HOLE", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_AXIAL_BLIND_HOLE", "implementation": "legacy", "optional": true}
+    ]},
+    "roles": [{"key": "holes", "label": "孔组", "acceptedKinds": ["cylinder", "plane", "cone"], "minCount": 1, "maxCount": 128, "ownership": "CHILD_REFERENCE"}],
+    "outputs": [
+      {"key": "childFeatureIds", "type": "featureId[]", "required": true},
+      {"key": "count", "type": "number", "required": true},
+      {"key": "spacingMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "datum", "type": "string", "required": true}
+    ]
+  },
+  {
+    "code": "SHAFT_SHAFT_WITH_FLATS", "name": "带扁位轴", "type": "shaft_with_flats", "file": "shaft-with-flats.js",
+    "execution": {"stage": "COMPOSITE", "requiresMainAxis": true, "dependencies": [
+      {"code": "SHAFT_EXTERNAL_CYLINDER", "implementation": "legacy", "optional": true},
+      {"code": "PISTON_ROD_OPPOSED_WRENCH_FLATS", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_FLAT", "implementation": "legacy", "optional": true}
+    ]},
+    "roles": [
+      {"key": "body", "label": "轴身", "acceptedKinds": ["cylinder"], "minCount": 1, "maxCount": 128, "ownership": "CHILD_REFERENCE"},
+      {"key": "flats", "label": "扁位", "acceptedKinds": ["plane"], "minCount": 1, "maxCount": 128, "ownership": "CHILD_REFERENCE"}
+    ],
+    "outputs": [
+      {"key": "childFeatureIds", "type": "featureId[]", "required": true},
+      {"key": "flatCount", "type": "number", "required": true},
+      {"key": "acrossFlatsMm", "type": "number", "unit": "mm"}
+    ]
+  },
+  {
+    "code": "SHAFT_INTERSECTING_OIL_PASSAGES_CANDIDATE", "name": "交叉油道轴候选",
+    "type": "intersecting_oil_passages_candidate", "file": "intersecting-oil-passages.js",
+    "execution": {"stage": "COMPOSITE", "dependencies": [
+      {"code": "SHAFT_INTERSECTING_OIL_HOLES", "implementation": "legacy", "optional": true}
+    ]},
+    "roles": [
+      {"key": "axialBore", "label": "轴向深孔", "acceptedKinds": ["cylinder"], "minCount": 1, "maxCount": 128, "ownership": "CHILD_REFERENCE"},
+      {"key": "crossBores", "label": "径向交叉孔", "acceptedKinds": ["cylinder"], "minCount": 1, "maxCount": 128, "ownership": "CHILD_REFERENCE"}
+    ],
+    "outputs": [
+      {"key": "childFeatureIds", "type": "featureId[]", "required": true},
+      {"key": "connectivity", "type": "number", "required": true},
+      {"key": "functionEvidence", "type": "string", "required": true}
+    ]
+  }
+]

@@ -8,6 +8,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import AgentConversation from './AgentConversation';
 import CadPreview from './CadPreview';
 import ProcessInferencePanel from './ProcessInferencePanel';
+import { formatCadDimensions } from '../cad-analysis/formatCadDimensions';
 import { DataTable, fields, listOf, PageCard, Resource, segment, StateTag, useBusiness, useCommand, useResource } from '../shared/business';
 import './task-workbench.css';
 
@@ -114,7 +115,7 @@ function NodeActions({ task, node, api, onUpdate, editable, canSend }) {
         {task.planningInput && <Alert showIcon type={task.planningInput.validation.blockingIssues.length ? 'warning' : 'info'}
           message={'工艺输入 V' + task.planningInput.version}
           description={['材料 ' + (task.planningInput.material ?? '未知'), '毛坯 ' + (task.planningInput.blank ?? '未知'),
-            '生产批量 ' + (task.planningInput.batchSize ?? '未知'), ...task.planningInput.validation.assumptions.map(code => issueText(code))].join(' · ')} />}
+            ...task.planningInput.validation.assumptions.map(code => issueText(code))].join(' · ')} />}
         {missing.length > 0 && <section className="workbench-result-card workbench-await" tabIndex={-1} data-workbench-todo>
           <header><strong>补录生产条件</strong><Tag color="orange">待补录 · {missing.length} 项</Tag></header>
           <Form layout="vertical" className="workbench-await-form" disabled={!canAct} onFinish={values => {
@@ -315,7 +316,7 @@ function Workbench({ task, api, refresh, can }) {
   const cadNode = nodes.find(item => item.viewKey === 'features');
   const doneCount = nodes.filter(item => item.phase === 'done').length;
   const id = task.id ?? task.taskId;
-  const node = useResource(currentNode ? endpoints.taskNode(id, currentNode) : null, api);
+  const node = useResource(!task.analysisResultId && currentNode ? endpoints.taskNode(id, currentNode) : null, api);
   const inference = useResource(task.analysisResultId ? endpoints.inference(id) : null, api, { keepDataOnRefresh: true });
   const historicalNode = useResource(selected ? endpoints.taskNode(id, selected.key) : null, api);
   const history = useResource(evidence ? endpoints.taskDiagnostics(id) : null, api);
@@ -333,12 +334,15 @@ function Workbench({ task, api, refresh, can }) {
     if (inline) focusSection(inline);
     else setCadOpen(true);
   };
-  const quickPrompts = [
-    ...(task.analysisResultId && inference.data?.run ? ['说明当前工序的选择依据与待核事项'] : []),
-    ...(task.analysisResultId && ['routeProposal', 'routeReview'].includes(node.data?.viewKey) ? ['根据发布结果拟定工艺路线'] : []),
-    ...(node.data?.viewKey === 'features' && node.data.missing?.length
-      ? ['为什么需要补录这些信息？', ...node.data.missing.slice(0, 2).map(item => `如何核对${item.label ?? item.title}？`)] : []),
-  ];
+  const cadRun = inference.data?.run;
+  const quickPrompts = task.analysisResultId
+    ? (cadRun?.snapshot ? ['这版方案保存了哪些成果？', '有哪些条件还需核实才能正式下发？']
+      : cadRun?.report ? ['解释综合校验中的阻断项和警告', '哪些制造要求还需要核对？']
+        : cadRun?.route.confirmedBy ? ['说明当前工序的选择依据与待核事项', '本序有哪些目标尺寸和资源候选？']
+          : cadRun || inference.data?.input ? ['核对候选路线与特征分配', '哪些制造要求还需要核对？']
+            : ['档案已带入哪些制造信息？', '材料与毛坯条件如何核对？'])
+    : (node.data?.viewKey === 'features' && node.data.missing?.length
+      ? ['为什么需要补录这些信息？', ...node.data.missing.slice(0, 2).map(item => `如何核对${item.label ?? item.title}？`)] : []);
 
   return <div className="workbench-shell-body">
     <header className="workbench-context" aria-label="任务上下文">
@@ -357,16 +361,26 @@ function Workbench({ task, api, refresh, can }) {
             : <span>节点 <b>{doneCount} / {nodes.length} 已完成</b></span>}
           {task.referenceInstanceId && <span>参考实例 <b>{task.referenceInstanceId}</b></span>}
           {task.taskMode === 'DEMO' && <Tag>演示任务</Tag>}
-          {task.analysisResultId && <Link to={`/cad-results/${encodeURIComponent(task.analysisResultId)}`}>
-            零件解析档案 V{task.analysisResultVersion}</Link>}
         </div>
+        {task.analysisResultId && <div className="workbench-context-facts" aria-label="零件解析档案摘要">
+          <Link to={`/cad-results/${encodeURIComponent(task.analysisResultId)}`}>零件解析档案 V{task.analysisResultVersion}</Link>
+          {(task.analysisSummary?.fileName || task.fileName) && <span>源模型 <b>{task.analysisSummary?.fileName ?? task.fileName}</b></span>}
+          {task.analysisSummary && <>
+            <span>外形尺寸 <b>{formatCadDimensions(task.analysisSummary.sizeMm) ?? '未记录'}</b></span>
+            <span>已确认特征 <b>{task.analysisSummary.confirmedFeatures ?? '未记录'}</b></span>
+            <span>待核制造要求 <b>{task.analysisSummary.pendingRequirements ?? '未记录'}</b></span>
+          </>}
+        </div>}
       </div>
       <div className="workbench-context-actions">
         {task.analysisResultId ? <Link className="workbench-link-button" to={'/cad-results/' + segment(task.analysisResultId) + '?view=model'}>CAD 三维预览</Link>
           : (cadNode || node.data?.viewKey === 'features') && <Button size="small" type="primary" onClick={openCad}>CAD 三维预览</Button>}
         <Button size="small" onClick={() => setEvidence(true)}>依据与诊断</Button>
         {currentNode && !['COMPLETED', 'TRIAL_CONFIRMED'].includes(task.status) && <Button size="small" type="link"
-          onClick={() => focusSection(currentSection.current?.querySelector('[data-workbench-todo]') ?? currentSection.current)}>跳到待处理 ↓</Button>}
+          onClick={() => {
+            currentSection.current?.querySelector('[data-workbench-current-step]')?.click();
+            focusSection(currentSection.current?.querySelector('[data-workbench-todo]') ?? currentSection.current);
+          }}>跳到待处理 ↓</Button>}
       </div>
     </header>
     {!task.analysisResultId && <nav className="workbench-steps" aria-label="工艺推理节点">
@@ -382,7 +396,7 @@ function Workbench({ task, api, refresh, can }) {
       <section className="workbench-stage" aria-label="当前节点成果">
         {task.analysisResultId ? <div ref={currentSection} tabIndex={-1} className="workbench-current">
           <Resource resource={inference}>{model => <ProcessInferencePanel model={model} task={task} api={api} editable={canOperate} canSend={canSend}
-            refresh={async () => { await inference.refresh(); refresh(); }} />}</Resource>
+            refresh={() => { inference.refresh(); refresh(); }} />}</Resource>
         </div> : currentNode ? <div ref={currentSection} tabIndex={-1} className="workbench-current">
           <header className="workbench-current-heading">
             <span className="workbench-agent-mark" aria-hidden="true">智</span>
@@ -435,7 +449,7 @@ export function WorkbenchEntry() {
 export default function TaskWorkbench() {
   const { taskId } = useParams();
   const { api, can } = useBusiness();
-  const task = useResource(endpoints.task(taskId), api);
+  const task = useResource(endpoints.task(taskId), api, { keepDataOnRefresh: true });
   return <Resource resource={task}>{data => <Workbench key={taskId} task={data} api={api} can={can} refresh={task.refresh} />}</Resource>;
 }
 

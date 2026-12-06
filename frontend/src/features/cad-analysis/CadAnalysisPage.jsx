@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Link, useHref, useLinkClickHandler, useNavigate, useSearchParams } from 'react-router-dom';
 import { useBusiness } from '../shared/business';
 import { endpoints } from '../../api/endpoints';
+import { localDataMode } from '../../api/business';
 import { issueText } from '../../api/issueText';
 import { CAD_FEATURE_CONFIRM_ALL, canSaveCadResult } from '../../api/permissions';
 import { recognitionFileName, recognitionFolderFiles } from '../../api/cad/recognitionFolderFiles';
@@ -11,10 +12,12 @@ import RecognitionFolderDetails, { display, formatTolerance } from './Recognitio
 import StepPmiDetails, { valueLabel as stepPmiValue } from './StepPmiDetails';
 import { catiaPmiValue, exactStepPmiFaceIds, graphicPmiValues, groupStepPmi, hasStepPmiValue, linkedStepPmi, stepPmiKind, stepPmiWithinSelection } from './stepPmiSummary';
 import { recognitionOverview } from './recognitionOverview';
-import { activeCadFeatures, isManufacturingFeature, isPartFeature, isUsedGeometry, jobFeatureDefinitions, recognitionStateOf } from '../../api/cad/manufacturingFeatures';
+import { activeCadFeatures, isManufacturingFeature, isPartFeature, isUsedGeometry, jobFeatureDefinitions,
+  manufacturingTreeGroups, recognitionStateOf } from '../../api/cad/manufacturingFeatures';
 import { featureDefinitions, featureSchema } from '../../api/cad/featureDefinitions';
 import { GenerationPlan, ManufacturingTable, RoleBindingDialog, RoundTransitionsTable } from './ManufacturingReview';
 import CadAssistantPanel from './CadAssistantPanel';
+import CadFeatureAssistant from './CadFeatureAssistant';
 import { manualRequirement, manufacturingRequirements } from '../../api/cad/cadRequirements';
 import { FeatureRequirementList, RequirementEditor, RequirementTable } from './RequirementReview';
 import { needsGraphicRecognition } from '../../api/cad/manufacturingValues';
@@ -107,10 +110,7 @@ function FeatureTree({ features, mode, imported, stepProfile, unassigned, ignore
     </span>;
   };
   const treeGroups = isGeometry ? groups.map(([label, kinds]) => [kinds[0], label, features.filter(row => kinds.includes(row.type))])
-    : [['part', '当前零件', features.filter(isPartFeature)], ...featureDefinitions.map(schema => {
-      const rows = features.filter(row => row.type === schema.type && !isPartFeature(row));
-      return [schema.type, rows[0]?.definition?.name ?? schema.name, rows];
-    })];
+    : manufacturingTreeGroups(features);
   const items = treeGroups.map(([key, label, rows]) => {
     if (rows.some(containsTarget)) targetGroups.push(key);
     return { key, label: groupLabel(label, rows.length), children: rows.map(item =>
@@ -355,6 +355,9 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
       <Tag color={reviewColors[feature.status]}>{statusNames[feature.status]}</Tag>
       {feature.roleBindingSource === 'manual' && <Tag color="purple">人工绑面</Tag>}
       {feature.definition && <Tag>{feature.definition.code}</Tag>}</Space>
+    {feature.recognition?.algorithmVersion != null && <p>JavaScript 识别脚本
+      {feature.recognition.sourceHash && <> · <code title={feature.recognition.sourceHash}>{feature.recognition.sourceHash.slice(0, 12)}</code></>}
+    </p>}
     {feature.faceRoles && <DetailSection title="角色与几何面">
       <div className="cad-manufacturing-roles">{schema?.roles.map(({ key: role, label, color }) => <div key={role}>
         <Button size="small" aria-pressed={selectedRole === role} onClick={() => onRole(role)} disabled={!feature.faceRoles[role]?.length}>
@@ -368,7 +371,8 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
         <Button key={id} size="small" onClick={() => onFace(id)}>{id}</Button>)}</Space>
     </DetailSection>}
     {outputs?.length > 0 && <DetailSection title={isManufacturingFeature(feature) ? '输出参数' : '几何参数'}
-      detail={isManufacturingFeature(feature) && feature.source === 'geometry' ? 'OCCT 精确几何' : undefined}>
+      detail={feature.recognition ? 'JavaScript 识别 · OCCT 几何' :
+        isManufacturingFeature(feature) && feature.source === 'geometry' ? 'OCCT 精确几何' : undefined}>
       <DetailGrid items={outputs} />
     </DetailSection>}
     {feature.roleBindingSource === 'manual' && <Alert showIcon type="info" message="绑定已人工调整，尺寸待复核。" />}
@@ -391,7 +395,8 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
         ? <Button size="small" loading={saving} disabled={reparsing} onClick={() => onReview('restore')}>恢复待确认</Button>
         : <Button size="small" type="primary" loading={saving} disabled={reparsing || feature.status === 'confirmed'} onClick={() => onReview('confirm')}>确认特征</Button>}
       <Button size="small" disabled={reparsing} onClick={() => onReview('edit')}>修改</Button>
-      {schema && !isPartFeature(feature) && <Button size="small" disabled={reparsing} onClick={() => onReview('bindRoles')}>编辑角色绑定</Button>}
+      {schema && !isPartFeature(feature) && !feature.subFeatureIds?.length
+        && <Button size="small" disabled={reparsing} onClick={() => onReview('bindRoles')}>编辑角色绑定</Button>}
       <Button size="small" disabled={reparsing || feature.status === 'rejected'} onClick={() => onReview('reject')}>驳回</Button>
       {schema && !isPartFeature(feature) && <Link to="/feature-library">查看定义来源</Link>}
     </Space>
@@ -529,6 +534,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
   const [refresh, setRefresh] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [featureAssistant, setFeatureAssistant] = useState(null);
   const [assistantHighlight, setAssistantHighlight] = useState(null);
   const [assistantTurns, setAssistantTurns] = useState([]);
   const folderInput = useRef(null);
@@ -652,8 +658,14 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
 
   const roleColors = useMemo(() => {
     const settings = jobFeatureDefinitions(result);
-    return Object.fromEntries(featureDefinitions.flatMap(schema =>
-      (settings?.[schema.code]?.roles ?? schema.roles).map(role => [`${schema.code}:${role.key}`, role.color ?? defaultRoleColor])));
+    const legacy = featureDefinitions.flatMap(schema =>
+      (settings?.[schema.code]?.roles ?? schema.roles).map(role => [`${schema.code}:${role.key}`, role.color ?? defaultRoleColor]));
+    const dynamic = (result?.features ?? []).filter(feature => feature.featureKind === 'MANUFACTURING')
+      .flatMap(feature => {
+        const schema = featureSchema(feature);
+        return schema?.roles.map(role => [`${schema.code}:${role.key}`, role.color ?? defaultRoleColor]) ?? [];
+      });
+    return Object.fromEntries([...legacy, ...dynamic]);
   }, [result]);
   const recognitionState = recognitionStateOf(result);
   const folderData = job?.recognitionFolder;
@@ -708,6 +720,9 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
   const pendingRequirements = requirementRows.filter(row => row.status === 'pending');
   const selectionFaces = picked.length ? picked : (selectedRole ? feature?.faceRoles?.[selectedRole] : feature?.faceIds)
     ?? (importedRow?.family === 'stepProfile' ? importedRow.item.faceIds : noRows);
+  const openFeatureAssistant = localDataMode && canOperate && canReadLibrary && job?.artifactHashes?.result &&
+    selectionFaces.length && selectionFaces.length <= 30 && !reparsing
+    ? () => setFeatureAssistant({ job, faceIds: [...selectionFaces] }) : undefined;
   const selectionPmi = useMemo(() => linkedStepPmi(pmiAnnotations, selectionFaces), [pmiAnnotations, selectionFaces]);
   const selectedGraphicIds = useMemo(() => new Set(stepPmiWithinSelection(selectionPmi, selectionFaces)
     .filter(row => row.presentation?.polylines?.length).map(row => row.annotationId)), [selectionPmi, selectionFaces]);
@@ -1101,13 +1116,16 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
             onAddRequirement={canOperate && !reparsing ? addRequirement : undefined}
             onRole={role => { setVisiblePmi(null); setPicked([]); setSelectedRole(previous => previous === role ? null : role); }}
             onRoleFace={(role, id) => { setVisiblePmi(null); setPicked([id]); setSelectedRole(role); }}
-            onReview={operation => { if (!reparsing) return ['confirm', 'restore'].includes(operation) ? saveReview(operation) : setDialog(operation); }} /></div>
+            onReview={operation => { if (!reparsing) return ['confirm', 'restore'].includes(operation) ? saveReview(operation) : setDialog(operation); }} />
+            {openFeatureAssistant && <Button size="small" onClick={openFeatureAssistant}>用所选面生成或修订识别算法</Button>}
+          </div>
         </>}
         <CadAssistantPanel key={jobId} active={assistantOpen} reparsing={reparsing} api={api} job={job} turns={assistantTurns} setTurns={setAssistantTurns} canReadLibrary={canReadLibrary}
           context={{ view: mode, faceIds: selectionFaces, featureId: feature?.id,
             selection: feature ? `${feature.id} ${featureName(feature)}` : picked.join('、') || importedRow?.name || '未选中',
             stage: manufacturing.length ? '加工特征已生成' : '待生成加工特征' }}
           onApply={applyAssistantOperation} onPartUpdate={applyAssistantPartUpdate} onShowMapping={() => showBottomTab('mapping')}
+          onFeatureAlgorithm={openFeatureAssistant}
           onViewPmi={viewGraphicPmi} onReviewPmi={canOperate && !saving && !reparsing
             ? id => { const row = requirementRows.find(item => item.id === id); if (row) setRequirement(row); }
             : undefined} />
@@ -1146,6 +1164,10 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
       ]} />
       {job.review?.snapshot && <p className="muted">已保存快照 {job.review.snapshot.id}</p>}
     </section>}
+    {featureAssistant && featureAssistant.job.jobId === jobId && featureAssistant.job.artifactHashes?.result === job?.artifactHashes?.result &&
+      (featureAssistant.job.review?.revision ?? 0) === reviewRevision &&
+      <CadFeatureAssistant api={api} {...featureAssistant} onClose={() => setFeatureAssistant(null)} onDraft={draft =>
+        navigate(`/feature-library?draft=${encodeURIComponent(draft.id)}`)} />}
     {requirement && <RequirementEditor key={`${jobId}:${requirement.id}`} row={requirement} busy={saving}
       saveError={actionError?.operation === 'reviewManufacturingRequirement' ? actionError.text : undefined}
       onClearSaveError={clearActionError}

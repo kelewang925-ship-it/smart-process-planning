@@ -8,7 +8,7 @@ import { DataTable, fields, listOf, PageCard, Resource, StateTag, useCommand, us
 
 const permissionGroups = {
   task: '工艺任务', workflow: '工作流', knowledge: '知识库', rule: '规则库',
-  resource: '资源台账', 'master-data': '工艺基础数据', instance: '工艺实例库',
+  resource: '资源台账', 'master-data': '工艺基础数据', feature: '加工特征治理', instance: '工艺实例库',
   tool: '工具管理', skill: '技能管理', scene: '工艺场景', settings: '系统管理',
 };
 const permissionTree = Object.entries(permissionGroups).map(([group, title]) => ({
