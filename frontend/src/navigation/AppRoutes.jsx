@@ -10,7 +10,7 @@ import TaskWorkbench, { WorkbenchEntry } from '../features/tasks/TaskWorkbench';
 import Workflows from '../features/workflows/Workflows';
 import WorkflowEditor from '../features/workflows/WorkflowEditor';
 import { Knowledge, Resources, Rules } from '../features/catalog/Catalogs';
-import KnowledgeReviews from '../features/catalog/KnowledgeReviews';
+import ReviewCenter from '../features/catalog/ReviewCenter';
 import { Scenes, Skills, Tools } from '../features/admin/Management';
 import Settings from '../features/admin/Settings';
 import CadAnalysisPage from '../features/cad-analysis/CadAnalysisPage';
@@ -27,7 +27,7 @@ const pages = {
   '/workflows': Workflows,
   '/workflows/:id/versions/:versionId': WorkflowEditor,
   '/knowledge': Knowledge,
-  '/knowledge-reviews': KnowledgeReviews,
+  '/knowledge-reviews': ReviewCenter,
   '/rules': Rules,
   '/resources': Resources,
   '/master-data': MasterData,

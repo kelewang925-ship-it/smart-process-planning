@@ -240,12 +240,13 @@ def slotted_terminal_faces(g, slots, excluded, definition, *, skipped):
     return results
 
 
-def rounded_terminal_faces(g, faces, matches, definition, *, skipped, cylindrical_slots=()):
+def rounded_terminal_faces(g, faces, matches, definition, *, skipped, cylindrical_slots=(), groove_walls=()):
     from OCP.BRepAdaptor import BRepAdaptor_Surface
     from radial_hole import hole_diameter_failures
 
     kind = "shaft_end_face"
-    results = shaft_planar_faces(faces, g.owners, matches, kind, g.profile, definition, skipped=skipped)
+    results = shaft_planar_faces(faces, g.owners, matches, kind, g.profile, definition, skipped=skipped,
+                                 groove_walls=groove_walls)
     used = {face for row in results for face in row["faceIds"]}
     groups = []
     for face_id, face in g.faces.items():
@@ -403,14 +404,19 @@ def conical_bore_port(g, definition, *, skipped):
     return results
 
 
-def shoulders_with_rounds(g, faces, matches, definition, *, skipped):
+def shoulders_with_rounds(g, faces, matches, definition, *, skipped, groove_walls=()):
     from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
 
-    sharp = shaft_planar_faces(faces, g.owners, matches, "shaft_shoulder_face", g.profile, definition, skipped=skipped)
+    # Radial groove walls are owned by the shared groove geometry, not by the recognizer row,
+    # so a retired groove recognizer cannot turn them into shoulder faces.
+    shared_walls = set(groove_walls)
+    sharp = shaft_planar_faces(faces, g.owners, matches, "shaft_shoulder_face", g.profile, definition,
+                               skipped=skipped, groove_walls=shared_walls)
     blocked = {face for row in matches + sharp + skipped
                if row.get("type") in ("ring_groove", "shaft_shoulder_face")
                or row["definition"]["code"] == "SHAFT_RING_GROOVE"
                for role, ids in row["faceRoles"].items() if role.startswith("surface") or role.endswith("Wall") for face in ids}
+    blocked.update(shared_walls)
     sleeve_by_face = {face: index for index, item in enumerate(g.cylinders) for face in item["faceIds"]}
     tori = {}
     for face_id, face in g.faces.items():

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from analyze import analyze
-from feature_engine import ContainerWorker, LIMIT_INPUT, json_data, run_plan, sha256
+from feature_engine import ContainerSessionWorker, LIMIT_INPUT, json_data, run_plan, sha256
 from feature_shadow import comparison, load_shadow_plan
 
 
@@ -39,7 +39,7 @@ def main():
             parser.error("trial definitions exceed maximum size")
         definitions = json.loads(content)
     try:
-        worker = ContainerWorker(args.docker, args.image)
+        worker = ContainerSessionWorker(args.docker, args.image)
     except ValueError as error:
         parser.error(str(error))
     report = {}
@@ -50,6 +50,8 @@ def main():
                                first_feature_number=legacy.primitive_count + len(legacy.matches) + 1,
                                protect_legacy_claims=args.release_test),
                       modelHash=model_hash)
+        report["legacyElapsedMs"] = {row["code"]: round(legacy.elapsed_ms[row["code"]], 3)
+                                     for row in plan if row["code"] in legacy.elapsed_ms}
         if args.shadow:
             enabled = {row["code"] for row in plan}
             report["disabledRequestedCodes"] = sorted(set(args.codes or ()) - enabled)
@@ -59,8 +61,6 @@ def main():
             }
             baseline = [row for definition in plan for row in legacy.results_by_code.get(definition["code"], [])]
             report["comparison"] = comparison(baseline, report["features"], legacy.matches)
-            report["legacyElapsedMs"] = {row["code"]: round(legacy.elapsed_ms[row["code"]], 3)
-                                         for row in plan if row["code"] in legacy.elapsed_ms}
 
     temporary = args.job / "recognition-trial.json.tmp"
     try:

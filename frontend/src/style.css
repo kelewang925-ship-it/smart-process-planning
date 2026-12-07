@@ -130,6 +130,25 @@ body { margin: 0; color: #17253a; background: #f3f6f9; font-family: system-ui, '
   .business-compare { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* 用户与权限：账号在左、角色授权在右 */
+.accounts-columns { display: grid; grid-template-columns: minmax(0, 48fr) minmax(0, 52fr); gap: 16px; }
+.accounts-columns > .business-card { margin-top: 0; }
+.accounts-user-cell, .accounts-role-cell { display: grid; gap: 2px; line-height: 1.35; }
+.accounts-user-cell strong, .accounts-role-cell strong { color: #17253a; font-weight: 600; }
+.accounts-user-scope, .accounts-role-count { color: #7a8699; font-size: 12px; overflow-wrap: anywhere; }
+.accounts-mono { font-variant-numeric: tabular-nums; letter-spacing: 0.2px; }
+.accounts-permissions { display: flex; flex-wrap: wrap; gap: 4px; }
+.accounts-permissions .ant-tag { margin: 0; font-size: 12px; line-height: 18px; }
+.accounts-permissions .ant-btn-link { height: 18px; padding-inline: 2px; font-size: 12px; }
+.accounts-permissions .accounts-empty { color: #96a1b0; font-size: 12px; }
+.accounts-columns .ant-table-thead > tr > th { white-space: nowrap; }
+.accounts-columns .ant-table-tbody > tr > td { vertical-align: top; }
+.accounts-columns .ant-table-tbody .ant-btn-link { padding-inline: 0; height: 22px; }
+
+@media (max-width: 1180px) {
+  .accounts-columns { grid-template-columns: minmax(0, 1fr); }
+}
+
 .business-metric.ant-btn {
   display: grid;
   align-content: center;
@@ -201,4 +220,15 @@ a.task-cell-title:hover { color: #1677ff; }
   .task-results > .ant-card-body { min-height: 0; max-height: none; overflow: auto; }
   .algorithm-cards { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(108px, 1fr)); flex: 1; min-height: 0; }
   .algorithm-cards > .business-card { margin: 0; }
+  .page-region .ant-tabs-tabpane-active > .accounts-columns { display: grid; flex: 1; min-height: 0; }
+  .accounts-columns > .business-card { display: flex; flex-direction: column; min-height: 0; margin: 0; }
+  .accounts-columns > .business-card > .ant-card-head { flex: none; }
+  .accounts-columns > .business-card > .ant-card-body { min-height: 0; overflow: auto; }
+}
+
+/* 窄屏时两栏改为上下排列，卡片按内容高度展开、由页面滚动 */
+@media (max-width: 1180px) {
+  .page-region .ant-tabs-tabpane-active > .accounts-columns { flex: none; }
+  .accounts-columns > .business-card { display: block; }
+  .accounts-columns > .business-card > .ant-card-body { overflow: visible; }
 }

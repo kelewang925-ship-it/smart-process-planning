@@ -3,6 +3,7 @@ import { CAD_RESULT_PUBLISH } from '../../api/permissions';
 import { issueText } from '../../api/issueText';
 import { useRef, useState } from 'react';
 import { Alert, Button, Descriptions, Form, Input, Select, Space, Tag, Timeline } from 'antd';
+import { LeftOutlined } from '@ant-design/icons';
 import Modal from '../shared/ViewportModal';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import AgentConversation from './AgentConversation';
@@ -303,6 +304,8 @@ function Workbench({ task, api, refresh, can }) {
   const [selected, setSelected] = useState(null);
   const [evidence, setEvidence] = useState(false);
   const [cadOpen, setCadOpen] = useState(false);
+  const [flowSlot, setFlowSlot] = useState(null);
+  const [manualRouteOpen, setManualRouteOpen] = useState(false);
   const currentSection = useRef(null);
   const currentNode = task.currentNodeKey ?? task.nodeKey;
   const currentIndex = (task.nodes ?? []).findIndex(node => node.key === currentNode);
@@ -335,6 +338,15 @@ function Workbench({ task, api, refresh, can }) {
     else setCadOpen(true);
   };
   const cadRun = inference.data?.run;
+  const canAdjustRoute = canOperate && cadRun?.outline && !cadRun.route.confirmedBy;
+  const refreshInference = () => { inference.refresh(); refresh(); };
+  const adjustRoute = canAdjustRoute ? async (adjustment, signal) => {
+    const result = await api(endpoints.inferenceAction(id, 'ai-revise'), { signal, data: {
+      expectedRevision: inference.data.revision, routeRevisionId: cadRun.route.id, ...adjustment,
+    } });
+    refreshInference();
+    return result;
+  } : undefined;
   const quickPrompts = task.analysisResultId
     ? (cadRun?.snapshot ? ['这版方案保存了哪些成果？', '有哪些条件还需核实才能正式下发？']
       : cadRun?.report ? ['解释综合校验中的阻断项和警告', '哪些制造要求还需要核对？']
@@ -348,6 +360,7 @@ function Workbench({ task, api, refresh, can }) {
     <header className="workbench-context" aria-label="任务上下文">
       <div className="workbench-context-main">
         <div className="workbench-context-title">
+          <Link className="workbench-back" to="/tasks" aria-label="返回任务列表" title="返回任务列表"><LeftOutlined /></Link>
           <h2>{task.part ?? task.partName ?? id}</h2>
           <StateTag value={task.status} />
           <span className="workbench-context-id">{id}</span>
@@ -392,11 +405,13 @@ function Workbench({ task, api, refresh, can }) {
         <span className="workbench-step-meta">{PHASE_LABELS[item.phase]}</span>
       </button>)}
     </nav>}
+    {task.analysisResultId && <div className="workbench-flow-slot" ref={setFlowSlot} />}
     <div className="workbench-body">
-      <section className="workbench-stage" aria-label="当前节点成果">
+      <section className={`workbench-stage ${task.analysisResultId ? 'is-guided' : 'is-node'}`} aria-label="当前节点成果">
         {task.analysisResultId ? <div ref={currentSection} tabIndex={-1} className="workbench-current">
           <Resource resource={inference}>{model => <ProcessInferencePanel model={model} task={task} api={api} editable={canOperate} canSend={canSend}
-            refresh={() => { inference.refresh(); refresh(); }} />}</Resource>
+            flowSlot={flowSlot} refresh={refreshInference} manualRouteOpen={manualRouteOpen}
+            closeManualRoute={() => setManualRouteOpen(false)} />}</Resource>
         </div> : currentNode ? <div ref={currentSection} tabIndex={-1} className="workbench-current">
           <header className="workbench-current-heading">
             <span className="workbench-agent-mark" aria-hidden="true">智</span>
@@ -409,8 +424,10 @@ function Workbench({ task, api, refresh, can }) {
         </div> : <Alert type="info" showIcon message="该任务当前没有可处理的节点" />}
       </section>
       <aside className="workbench-chat" aria-label="工艺推理对话">
-        <AgentConversation variant="sidebar" taskId={id} nodeKey={currentNode} nodeLabel={task.analysisResultId ? task.currentNode : current?.label} api={api}
-          quickPrompts={quickPrompts} subtitle={[task.part ?? task.partName, id, task.scene].filter(Boolean).join(' · ')} />
+        <AgentConversation key={task.planningInput?.id ?? id} variant="sidebar" taskId={id} nodeKey={currentNode}
+          nodeLabel={task.analysisResultId ? task.currentNode : current?.label} api={api}
+          quickPrompts={quickPrompts} subtitle={[task.part ?? task.partName, id, task.scene].filter(Boolean).join(' · ')}
+          routeAdjustment={adjustRoute} actions={canAdjustRoute && <Button size="small" onClick={() => setManualRouteOpen(true)}>手动调整路线</Button>} />
       </aside>
     </div>
     <Modal footer={null} title="CAD 三维预览" open={cadOpen} onCancel={() => setCadOpen(false)} width={840} destroyOnHidden>

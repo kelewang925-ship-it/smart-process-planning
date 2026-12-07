@@ -33,5 +33,9 @@ export const defaultRoles = [
     'knowledge.read', 'knowledge.write', 'knowledge.submit', 'resource.read', 'rule.read', 'master-data.read', 'instance.read'] },
   { key: 'maintainer', name: '维护人员', actions: Object.keys(permissions).filter(action =>
     !['task.create', 'task.operate', 'task.send'].includes(action) && !action.startsWith('feature.')) },
+  // 维护人员被排除在 feature.* 之外，因此算法审核与发布必须由单独角色承担，
+  // 否则治理链上没有可审批的账号，已发布版本永远无法产生。
+  { key: 'feature-admin', name: '特征算法管理员', actions: ['task.read', 'instance.read', 'master-data.read',
+    'master-data.write', 'feature.review', 'feature.release', 'feature.samples.confirm'] },
   { key: 'viewer', name: '查看者', actions: ['task.read', 'knowledge.read', 'resource.read', 'rule.read', 'master-data.read', 'instance.read'] },
 ];

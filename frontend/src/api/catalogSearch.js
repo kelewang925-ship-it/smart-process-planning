@@ -6,12 +6,22 @@ export function knowledgeValidity(row, day = new Date().toLocaleDateString('sv-S
 
 const FILTER_FIELDS = ['table', 'kind', 'categoryCode', 'typeCode', 'availabilityStatus', 'scope', 'scene', 'partType', 'requirementLevel', 'status', 'search'];
 const SEARCH_FIELDS = {
-  knowledge: ['title', 'table', 'scope', 'scene', 'source', 'content', 'parts', 'refs', 'categoryCode', 'applicableFeatureCodes', 'candidateMethods'],
-  rules: ['title', 'scope', 'scene', 'partType', 'requirementLevel', 'condition', 'sourceClause', 'excerpt', 'categoryCode'],
+  knowledge: ['title', 'table', 'scope', 'scene', 'source', 'content', 'parts', 'additionalPartTypes', 'refs', 'categoryCode', 'applicableFeatureCodes', 'candidateMethods'],
+  rules: ['title', 'scope', 'scene', 'partType', 'additionalPartTypes', 'requirementLevel', 'condition', 'sourceClause', 'excerpt', 'categoryCode'],
   resources: ['name', 'kind', 'spec', 'specification', 'capability', 'compatibility', 'status', 'categoryCode', 'typeCode', 'resourceCode', 'model'],
 };
 
 export const catalogReadActions = { knowledge: 'knowledge.read', rules: 'rule.read', resources: 'resource.read' };
+
+export function catalogPartTypes(row, field = 'partType') {
+  const additional = Array.isArray(row.additionalPartTypes) ? row.additionalPartTypes : [];
+  return [...new Set([row[field], ...additional].filter(part => typeof part === 'string' && part))];
+}
+
+export function catalogAppliesToPart(row, part, field = 'partType') {
+  const types = catalogPartTypes(row, field);
+  return (field === 'parts' && !types.length) || types.includes('全部') || types.includes(part);
+}
 
 const CATALOG_COUNT_TERMS = {
   knowledge: { catalog: '知识库', entry: '知识(?:条目)?' },
@@ -46,7 +56,8 @@ function searchableText(area, row) {
 
 export function filterCatalogRows(area, rows, filters) {
   const search = filters.search?.trim().toLowerCase();
-  return rows.filter(row => FILTER_FIELDS.every(key => key === 'search' || filters[key] == null || (row[key] ?? '') === filters[key])
+  return rows.filter(row => FILTER_FIELDS.every(key => key === 'search' || filters[key] == null || (row[key] ?? '') === filters[key]
+    || (key === 'partType' && catalogPartTypes(row).includes(filters[key])))
     && (!search || searchableText(area, row).includes(search)));
 }
 

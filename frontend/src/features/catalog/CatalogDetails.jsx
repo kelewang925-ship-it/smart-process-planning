@@ -1,5 +1,5 @@
 import { Alert, Button, Descriptions, Tag } from 'antd';
-import { knowledgeValidity } from '../../api/catalogSearch';
+import { catalogPartTypes, knowledgeValidity } from '../../api/catalogSearch';
 import { reviewLabels } from '../../api/catalogSchema';
 import { fieldDef } from '../shared/RecordForm';
 
@@ -29,6 +29,7 @@ export default function CatalogDetails({ area, row, onOpen }) {
     return <section className="business-form">
       <h3>适用条件与有效期</h3>
       <Details fields={conditionFields} record={row.conditions} />
+      <Details fields={[[ 'parts', '适用零件' ]]} record={{ parts: catalogPartTypes(row, 'parts').join('、') }} />
       {(row.applicableFeatureCodes?.length > 0 || row.candidateMethods?.length > 0) && <Details
         fields={[[ 'features', '适用特征编码'], ['methods', '候选加工方法']]}
         record={{ features: row.applicableFeatureCodes?.join('、'), methods: row.candidateMethods?.join('、') }} />}
@@ -42,8 +43,8 @@ export default function CatalogDetails({ area, row, onOpen }) {
   if (area === 'rules') return <section className="business-form">
     {row.ruleType === 'order' && <Alert type="info" showIcon message={`顺序约束 ${row.order?.before ?? '—'} → ${row.order?.after ?? '—'}`} />}
     <h3>执行条件与行为</h3>
-    <Details fields={[[ 'review', '审核状态'], ['enabled', '执行状态'], ['priority', '优先级'], ['conditions', '执行条件'], ['actions', '执行行为']]}
-      record={{ review: reviewLabels[row.reviewStatus], enabled: row.enabled ? '启用' : '停用', priority: row.priority?.toString(),
+    <Details fields={[[ 'parts', '适用零件'], ['review', '审核状态'], ['enabled', '执行状态'], ['priority', '优先级'], ['conditions', '执行条件'], ['actions', '执行行为']]}
+      record={{ parts: catalogPartTypes(row).join('、'), review: reviewLabels[row.reviewStatus], enabled: row.enabled ? '启用' : '停用', priority: row.priority?.toString(),
         conditions: row.conditions && <pre className="catalog-detail-text">{JSON.stringify(row.conditions, null, 2)}</pre>,
         actions: row.actions?.length > 0 && <pre className="catalog-detail-text">{JSON.stringify(row.actions, null, 2)}</pre> }} />
   </section>;

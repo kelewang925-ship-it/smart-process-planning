@@ -34,3 +34,19 @@ it('forwards the configured upstream execution address through the local proxy o
     vi.unstubAllGlobals();
   }
 });
+
+it('names the unreachable upstream and leaves a one-shot note for the status probe', async () => {
+  const fetchMock = vi.fn().mockResolvedValue(new Response('', { status: 500, headers: { 'Content-Type': 'text/plain' } }));
+  vi.stubGlobal('fetch', fetchMock);
+  try {
+    const gateway = createAgentGateway({
+      baseUrl: 'http://localhost:33000', proxyTarget: 'https://agent.example.test', token: 'test-token',
+    });
+    await expect(gateway.execute({ definitionId: 'test', sessionId: 'session', prompt: 'test' }).next())
+      .rejects.toMatchObject({ code: 'AGENT_UPSTREAM_ERROR', message: expect.stringContaining('agent.example.test') });
+    expect(gateway.takeFailure()).toMatchObject({ message: expect.stringContaining('HTTP 500') });
+    expect(gateway.takeFailure()).toBe(null);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

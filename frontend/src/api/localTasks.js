@@ -4,13 +4,14 @@ import { LocalApiError, localTime, newId, requireAction, requiredRow } from './d
 import { versionId } from './localWorkflows.js';
 import { releasedCadFacts } from './cad/cadResultSnapshot.js';
 import { jsonSha256 } from './cad/manufacturingModel.js';
-import { assemblePlanningInput, currentPlanningInput, getPlanningFacts, preparePlanningConditions, verifiedPlanningInput, verifyManufacturingArchive } from './cad/processPlanningInput.js';
+import { assemblePlanningInput, currentPlanningInput, getPlanningFacts, preparePlanningConditions, refreshPlanningCatalogs, verifiedPlanningInput, verifyManufacturingArchive } from './cad/processPlanningInput.js';
 import { changeInference, previewInference } from './cad/processInference.js';
 import { prepareReleaseDelivery, publicDelivery, releaseIssues, verifyDeliveryAuthorization } from './cad/processRelease.js';
 import { inferenceConfig } from './cad/processExecutionConfig.js';
 import { CAD_RESULT_PUBLISH, canPublishCadResult } from './permissions.js';
 import { planningCatalog, resolvePlanningCatalog } from './cad/planningCatalog.js';
 import { issueText } from './issueText.js';
+import { catalogAppliesToPart } from './catalogSearch.js';
 
 const ownsTask = (task, user) => task.ownerId ? task.ownerId === user.person.id : task.owner === user.person.name;
 const isCadTask = task => Boolean(task.analysisResultId || task.taskMode === 'CAD' || task.fileId && !/\.json$/i.test(task.fileName ?? ''));
@@ -33,23 +34,33 @@ export function boundCadArchive(db, task) {
   return entry;
 }
 
+function planningCatalogRows(db, task, user) {
+  const allows = action => user.allowedActions.includes(action);
+  const applicable = row => row.scope === '企业级' || (row.scope === '场景级' && row.scene === task.scene);
+  const date = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
+  const effective = row => (!row.effectiveFrom || row.effectiveFrom <= date) && (!row.effectiveTo || row.effectiveTo >= date);
+  return {
+    knowledge: allows('knowledge.read') ? (db.knowledge ?? []).filter(row => row.status === '生效' && row.reviewStatus === 'approved'
+      && applicable(row) && effective(row) && catalogAppliesToPart(row, task.part, 'parts')) : [],
+    rules: allows('rule.read') ? (db.rules ?? []).filter(row => row.status === '生效' && row.enabled !== false
+      && row.reviewStatus === 'approved' && effective(row) && applicable(row) && catalogAppliesToPart(row, task.part)) : [],
+    resources: allows('resource.read') ? (db.resources ?? []).filter(row => row.reviewStatus === 'approved'
+      && row.availabilityStatus === 'available' && (!row.scope || applicable(row))) : [],
+  };
+}
+
+export function prepareRouteCatalogRefresh(db, task, details, archive, user) {
+  const current = details.planningInputs.at(-1);
+  const next = refreshPlanningCatalogs(current, planningCatalogRows(db, task, user), user.person.id, localTime());
+  return { input: currentPlanningInput(next, archive), snapshot: next === current ? null : next };
+}
+
 function planningSnapshot(db, task, details, entry, conditions, user, forceVersion = false) {
   const masterRows = user.allowedActions.includes('master-data.read') ? {
     quotaSettings: task.quotaSettings ?? {},
     tables: Object.fromEntries(Object.keys(task.masterRows ?? {}).map(table => [table, effectiveTaskRows(db, table, task)])),
   } : null;
-  const allows = action => user.allowedActions.includes(action);
-  const applicable = row => row.scope === '企业级' || (row.scope === '场景级' && row.scene === task.scene);
-  const date = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
-  const effective = row => (!row.effectiveFrom || row.effectiveFrom <= date) && (!row.effectiveTo || row.effectiveTo >= date);
-  const catalogs = {
-    knowledge: allows('knowledge.read') ? (db.knowledge ?? []).filter(row => row.status === '生效' && row.reviewStatus === 'approved'
-      && applicable(row) && effective(row) && (!row.parts || row.parts === '全部' || row.parts === task.part)) : [],
-    rules: allows('rule.read') ? (db.rules ?? []).filter(row => row.status === '生效' && row.enabled !== false
-      && row.reviewStatus === 'approved' && effective(row) && applicable(row) && ['全部', task.part].includes(row.partType)) : [],
-    resources: allows('resource.read') ? (db.resources ?? []).filter(row => row.reviewStatus === 'approved'
-      && row.availabilityStatus === 'available' && (!row.scope || applicable(row))) : [],
-  };
+  const catalogs = planningCatalogRows(db, task, user);
   const workflow = db['workflow-versions'].find(version => versionId(version) === task.workflowVersionId);
   const workflowExecution = inferenceConfig(workflow?.inferenceExecution);
   const conditionHash = jsonSha256({ conditions, masterRows, catalogs, workflowExecution });
@@ -151,7 +162,11 @@ function taskDetail(db, task, user) {
   const archive = taskArchive(db, task);
   const input = currentPlanningInput(defaults?.planningInputs?.at(-1), archive);
   const nodes = taskNodes(db, task);
-  const stage = Math.max(0, nodes.findIndex(node => node.key === task.nodeKey));
+  const currentRun = defaults?.inference?.inputSha256 === input?.sha256 ? defaults?.inference : null;
+  const cadView = input && input.validation.readiness !== 'draft' && (currentRun?.report ? 'finalReview'
+    : currentRun?.route.confirmedBy ? 'operations' : 'routeProposal');
+  const currentNodeKey = (cadView && nodes.find(node => node.viewKey === cadView)?.key) || task.nodeKey;
+  const stage = Math.max(0, nodes.findIndex(node => node.key === currentNodeKey));
   return {
     ...publicTaskDetails(defaults, input), ...task, ...taskInputState(task, defaults, input), taskMode: isCadTask(task) ? 'CAD' : 'DEMO',
     missing: taskMissingFields(task, defaults),
@@ -163,7 +178,7 @@ function taskDetail(db, task, user) {
       pendingRequirements: archive.pendingRequirements,
     } }),
     taskId: task.id, stage, revision: task.revision ?? 1,
-    currentNodeKey: task.nodeKey, nodes, deliveryStatus: defaults?.deliveryStatus ?? 'NOT_SENT',
+    currentNodeKey, nodes, deliveryStatus: defaults?.deliveryStatus ?? 'NOT_SENT',
     deliveries: defaults?.deliveries?.map(publicDelivery) ?? [], finalSnapshotId: defaults?.finalSnapshotId ?? (task.status === 'COMPLETED' ? `SNAP-${task.id}` : null),
     allowedActions: ownsTask(task, user) ? user.allowedActions : [],
   };
@@ -199,7 +214,7 @@ function inferenceTaskState(details, input) {
 
 function publicTaskDetails(details, latest) {
   if (!details) return {};
-  const { planningInputs, planningConditionHash: PLANNING_CONDITION_HASH, inference, inferenceHistory: INFERENCE_HISTORY,
+  const { planningInputs: PLANNING_INPUTS_OMITTED, planningConditionHash: PLANNING_CONDITION_HASH, inference, inferenceHistory: INFERENCE_HISTORY,
     inferencePreview: INFERENCE_PREVIEW, ...rest } = details;
   return { ...rest, ...(inference?.inputSha256 === latest?.sha256 && inference && { inferenceStatus: inference.status }), ...(latest && { planningInput: { id: latest.inputId, version: latest.inputVersion, material: latest.material.grade,
     blank: latest.blank.type, batchSize: latest.production.batchSize, validation: latest.validation } }) };
@@ -237,7 +252,7 @@ function refreshTask(task, details, nodes, stage) {
 }
 
 export function taskRequest(db, [area, id, section, child, command], method, data, user, idempotencyKey,
-  publishedAnalysis, publishedFile, trustedGeometry, releasePolicy, prepareDelivery = false) {
+  publishedAnalysis, publishedFile, trustedGeometry, releasePolicy, prepareDelivery = false, agentPlan) {
   if (area === 'files') {
     if (id || method !== 'POST') throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '文件接口只支持上传');
     requireAction(user, 'task.create');
@@ -392,8 +407,21 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
     if (child === 'apply' && (!preview || preview.id !== data.previewId || preview.revision !== current.revision)) {
       throw new LocalApiError(409, 'STALE_INFERENCE_PREVIEW', '工序修改预览已失效。');
     }
-    const result = changeInference(previous, input, child, { ...data, preview }, user.person.id, trustedGeometry, releasePolicy, db.resources);
+    const regenerating = child === 'ai-regenerate';
+    if (regenerating && (!agentPlan || previous?.inputSha256 !== input.sha256 || previous?.status !== 'WAITING_ROUTE_REVIEW'
+      || previous.route.confirmedBy || previous.route.id !== data.routeRevisionId)) {
+      throw new LocalApiError(409, 'STALE_ROUTE', '请从当前待确认的候选路线重新推理。');
+    }
+    const stagedInput = regenerating ? agentPlan.refreshSnapshot : null;
+    const inferenceInput = stagedInput ? verifiedPlanningInput({ planningInputs: [stagedInput] }, analysis) : input;
+    const result = changeInference(previous, inferenceInput, regenerating ? 'ai-draft' : child,
+      { ...data, preview, ...(regenerating && { geometryMode: previous.geometryMode }) }, user.person.id,
+      trustedGeometry, releasePolicy, db.resources, agentPlan);
     if (result !== previous) {
+      if (stagedInput) {
+        details.planningInputs.push(stagedInput);
+        delete details.planningConditionHash;
+      }
       if (previous && result.id !== previous.id) (details.inferenceHistory ??= []).push(previous);
       details.inference = result;
       if (result.snapshot?.purpose === 'FORMAL') details.finalSnapshotId = result.snapshot.id;

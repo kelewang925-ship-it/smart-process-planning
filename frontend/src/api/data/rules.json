@@ -9,9 +9,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-13!D6 · DOC448-STOCK-001",
     "excerpt": "工作簿条款：常规下料位于首道工序；下料规格为：\n棒料（除钛合金）：最大直径+3-5mm，长度5-10mm；\n 棒料（钛合金）：最大直径+6-10mm，长度6-10mm； \n板料（铝合金）：单边；2-4mm\n 管料：按特殊情况处理。\n原表结论（待核对）：棒料（除钛合金）：最大直径+3-5mm，长度5-10mm； 棒料（钛合金）：最大直径+6-10mm，长度6-10mm； 板料（铝合金）：单边3-5mm； 管料：按特殊情况处理\n审核要点：来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -79,6 +79,9 @@
           ]
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -91,9 +94,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-13!D7 · DOC448-STOCK-002",
     "excerpt": "工作簿条款：锻件下料位于首道工序；\n下料规格为：锻件：按特殊情况处理。\n原表结论（待核对）：锻件：按特殊情况处理\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -159,9 +162,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-13!D8 · DOC448-STOCK-003",
     "excerpt": "工作簿条款：半成品下料位于首道工序；\n下料规格为：焊接组合：按特殊情况处理。\n原表结论（待核对）：焊接组合：按特殊情况处理\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -227,9 +230,9 @@
     "sourceClause": "轴类规则模板 V3.1 · 基础-21!J10",
     "excerpt": "工作簿条款：TC4 或 TC6 轴类件选择加工方法时，原表倾向于尽量避免磨削、线切割和电火花加工。\n审核要点：这是方法偏好，受图纸和实际能力约束，替代方法和适用情形待确认。 来源为材料基础数据中的条件性工艺说明。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -313,9 +316,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D6 · DOC448-FEATURE-METHOD-001",
     "excerpt": "工作簿条款：外圆在材料“不锈钢”，外圆直径在10-100mm且长度除以直径大于5；精度在“IT7”以下，粗糙度“0.8”以下，该外圆的加工路线为：粗车-半精车-精车-磨削。\n原表结论（待核对）：粗车-半精车-精车-磨削\n审核要点：尺寸区间开闭、IT 或 Ra 的比较口径和默认分支待核对。结构化列中的 5.000001 / 4.999999 保留原值。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -404,9 +407,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D7 · DOC448-FEATURE-METHOD-002",
     "excerpt": "工作簿条款：轴类外圆在材料“结构钢”、规格“直径10-100mm，长径比大于5”、精度“IT7”、粗糙度“0.8”时采用：粗车-半精车-精车-磨削。\n原表结论（待核对）：粗车-半精车-精车-磨削\n审核要点：尺寸区间开闭、IT 或 Ra 的比较口径和默认分支待核对。结构化列中的 5.000001 / 4.999999 保留原值。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -469,6 +472,9 @@
           "AQ": "无"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -481,9 +487,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D8 · DOC448-FEATURE-METHOD-003",
     "excerpt": "工作簿条款：轴类外圆在材料“不锈钢”、规格“直径10-100mm，长径比小于等于5”、精度“IT7”、粗糙度“0.8”时采用：粗车-半精车-精车。\n原表结论（待核对）：粗车-半精车-精车\n审核要点：尺寸区间开闭、IT 或 Ra 的比较口径和默认分支待核对。结构化列中的 5.000001 / 4.999999 保留原值。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -558,9 +564,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D9 · DOC448-FEATURE-METHOD-004",
     "excerpt": "工作簿条款：轴类外圆在材料“结构钢”、规格“直径10-100mm，长径比小于等于5”、精度“IT7”、粗糙度“0.8”时采用：粗车-半精车-精车。\n原表结论（待核对）：粗车-半精车-精车\n审核要点：尺寸区间开闭、IT 或 Ra 的比较口径和默认分支待核对。结构化列中的 5.000001 / 4.999999 保留原值。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -623,6 +629,9 @@
           "AQ": "无"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -635,9 +644,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D10 · DOC448-FEATURE-METHOD-005",
     "excerpt": "工作簿条款：轴类外圆在材料“不锈钢”、规格“直径10-100mm，长径比大于5”、精度“IT6”、粗糙度“0.8”时采用：粗车-半精车-精车-磨削-精磨。\n原表结论（待核对）：粗车-半精车-精车-磨削-精磨\n审核要点：尺寸区间开闭、IT 或 Ra 的比较口径和默认分支待核对。结构化列中的 5.000001 / 4.999999 保留原值。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -712,9 +721,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D11 · DOC448-FEATURE-METHOD-006",
     "excerpt": "工作簿条款：轴类外圆在材料“结构钢”、规格“直径10-100mm，长径比大于5”、精度“IT6”、粗糙度“0.8”时采用：粗车-半精车-精车-磨削-精磨。\n原表结论（待核对）：粗车-半精车-精车-磨削-精磨\n审核要点：尺寸区间开闭、IT 或 Ra 的比较口径和默认分支待核对。结构化列中的 5.000001 / 4.999999 保留原值。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -777,6 +786,9 @@
           "AQ": "无"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -789,9 +801,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D12 · DOC448-FEATURE-METHOD-007",
     "excerpt": "工作簿条款：轴类外圆在材料“不锈钢”、规格“直径10-100mm，长径比小于等于5”、精度“IT6”、粗糙度“0.8”时采用：粗车-半精车-精车-精磨。\n原表结论（待核对）：粗车-半精车-精车-精磨\n审核要点：尺寸区间开闭、IT 或 Ra 的比较口径和默认分支待核对。结构化列中的 5.000001 / 4.999999 保留原值。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -866,9 +878,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D13 · DOC448-FEATURE-METHOD-008",
     "excerpt": "工作簿条款：轴类外圆在材料“结构钢”、规格“直径10-100mm，长径比小于等于5”、精度“IT6”、粗糙度“0.8”时采用：粗车-半精车-精车-精磨。\n原表结论（待核对）：粗车-半精车-精车-精磨\n审核要点：尺寸区间开闭、IT 或 Ra 的比较口径和默认分支待核对。结构化列中的 5.000001 / 4.999999 保留原值。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -931,6 +943,9 @@
           "AQ": "无"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -943,9 +958,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D14 · DOC448-FEATURE-METHOD-009",
     "excerpt": "工作簿条款：轴类外圆在材料“钛”、规格“直径10-100mm”、精度“IT7”、粗糙度“0.8”时采用：粗车-半精车-精车。\n原表结论（待核对）：粗车-半精车-精车\n例外：钛合金暂不磨削\n审核要点：尺寸区间开闭、IT 或 Ra 的比较口径和默认分支待核对。结构化列中的 5.000001 / 4.999999 保留原值。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -1021,9 +1036,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D15 · DOC448-FEATURE-METHOD-010",
     "excerpt": "工作簿条款：轴类外圆在材料“铝合金”、规格“直径10-100mm”、精度“IT7”、粗糙度“0.8”时采用：粗车-半精车-精车。\n原表结论（待核对）：粗车-半精车-精车\n例外：钛合金暂不磨削\n审核要点：尺寸区间开闭、IT 或 Ra 的比较口径和默认分支待核对。结构化列中的 5.000001 / 4.999999 保留原值。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -1099,9 +1114,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D16 · DOC448-FEATURE-METHOD-011",
     "excerpt": "工作簿条款：轴类外圆在材料“未限定”、规格“未限定”、精度“未限定”、粗糙度“未限定”时采用：粗车-半精车-精车。\n原表结论（待核对）：粗车-半精车-精车\n例外：其它，需讨论确认，推荐后确认\n审核要点：尺寸区间开闭、IT 或 Ra 的比较口径和默认分支待核对。结构化列中的 5.000001 / 4.999999 保留原值。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -1159,6 +1174,9 @@
           "AR": "其它，需讨论确认，推荐后确认"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -1171,9 +1189,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D17 · AXIS174-FEATURE-METHOD-001",
     "excerpt": "工作簿条款：174轴类样本中的凹槽特征采用铣凹槽。适用于通用轴类默认场景，材料未限定。\n镀铬活塞杆端面槽之后，采用线切割加工（快丝和中丝）；精度IT8的方槽，采用线切割（慢丝），垂直于轴向的槽（也就是杆上面的槽）；\n其它槽采用电火花加工\n活塞头在中间的端面槽，槽底的过度R1.5以上的铣加工，\n原表结论（待核对）：铣凹槽\n审核要点：红字补充加工方向、工序条件、备选方法或精度边界，正文与原方法序列需核对。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -1246,6 +1264,9 @@
           "G": "待审核"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -1258,9 +1279,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D19 · AXIS174-FEATURE-METHOD-002-1",
     "excerpt": "工作簿条款：非回转面加工方法以铣削为主，表面处理之后的面加工以磨削为主\n原表结论（待核对）：钻偏心孔\n审核要点：红字补充加工方向、工序条件、备选方法或精度边界，正文与原方法序列需核对。 174 补充表旧记录末尾为 -002，主表修订号为 -002-1，旧钻偏心孔表述只作追溯。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -1336,6 +1357,9 @@
           "G": "待审核"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -1348,9 +1372,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D20 · AXIS174-FEATURE-METHOD-003",
     "excerpt": "工作簿条款：端面特征采用粗车、半精车、精车。\n当垂直度小于等于0.005，可能会采用外磨靠端面\n原表结论（待核对）：粗车端面 → 半精车端面 → 精车端面\n审核要点：红字补充加工方向、工序条件、备选方法或精度边界，正文与原方法序列需核对。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -1423,6 +1447,9 @@
           "G": "待审核"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -1435,9 +1462,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D21 · AXIS174-FEATURE-METHOD-004",
     "excerpt": "工作簿条款：174轴类样本中的倒角特征采用精车倒角。适用于通用轴类默认场景，材料未限定。\n表面处理（镀铬、火焰喷涂）之后，可能会采用磨削\n内孔倒角采用倒角钻、非端面的60°定位孔使用车工\n适用范围：同轴度要求在0.005以内，端面的60°倒角采用顶尖孔磨床加工\n----以上是轴向倒角，\n非轴向的使用钳工加工或铣加工\n原表结论（待核对）：精车倒角\n审核要点：红字补充加工方向、工序条件、备选方法或精度边界，正文与原方法序列需核对。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -1510,6 +1537,9 @@
           "G": "待审核"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -1522,9 +1552,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D22 · AXIS174-FEATURE-METHOD-005",
     "excerpt": "工作簿条款：174轴类样本中的孔特征采用钻孔（钻孔精度：IT12，扩孔精度：IT11，铰孔：IT8,铰孔10mm以下的孔，镗孔：长径比小于5，IT7，适用于10mm以上，镗孔精度较高IT6的先钻扩角或镗、内磨、再加珩磨或研磨）。适用于通用轴类默认场景，材料未限定。\n端面的60°只是A\\B类顶尖，车工采用中心钻加工\n非轴向孔的精度与上面一样，采用钳工（不能镗孔）或铣加工\n原表结论（待核对）：钻孔\n审核要点：红字补充加工方向、工序条件、备选方法或精度边界，正文与原方法序列需核对。 10 mm 的端点归属和孔径、长径比、IT 输入关系待确认。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -1603,6 +1633,9 @@
     "reviewIssueIds": [
       "Q05",
       "Q07"
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -1615,9 +1648,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D23 · AXIS174-FEATURE-METHOD-006",
     "excerpt": "工作簿条款：174轴类样本中的锥面特征采用车锥面。适用于通用轴类默认场景，材料未限定。\n同倒角的加工方法\n原表结论（待核对）：车锥面\n审核要点：红字补充加工方向、工序条件、备选方法或精度边界，正文与原方法序列需核对。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -1702,9 +1735,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D24 · AXIS174-FEATURE-METHOD-007",
     "excerpt": "工作簿条款：174轴类样本中的退刀槽特征采用精车退刀槽。适用于通用轴类默认场景，材料未限定。\n原表结论（待核对）：精车退刀槽\n审核要点：特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -1772,6 +1805,9 @@
           "G": "待审核"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -1784,9 +1820,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D25 · AXIS174-FEATURE-METHOD-008",
     "excerpt": "工作簿条款：174轴类样本中的中心孔特征采用钻中心孔。适用于通用轴类默认场景，材料未限定。\n轴向中心孔采用车工钻\n原表结论（待核对）：钻中心孔\n审核要点：红字补充加工方向、工序条件、备选方法或精度边界，正文与原方法序列需核对。 特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -1871,9 +1907,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D26 · AXIS174-FEATURE-METHOD-009",
     "excerpt": "工作簿条款：174轴类样本中的螺纹特征采用精车螺纹。适用于通用轴类默认场景，材料未限定。\n原表结论（待核对）：精车螺纹\n审核要点：特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -1941,6 +1977,9 @@
           "G": "待审核"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -1953,9 +1992,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D27",
     "excerpt": "工作簿条款：采用铣加工\n审核要点：特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -2032,9 +2071,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-18!D10",
     "excerpt": "工作簿条款：非回转特征小于R0.5由钳工加工；非回转特征大于等于R0.5优先由加工中心加工，也可以由钳工加工；\n审核要点：原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -2076,6 +2115,9 @@
           "D10"
         ]
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -2088,9 +2130,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-01!D13 · DOC448-PRINCIPLE-008",
     "excerpt": "工作簿条款：原文规定：活塞杆零件执行“先粗后精，粗精工序分开”。适用范围：外圆、内孔、环槽；基准选择：未指定。\n原表结论（待核对）：先粗后精，粗精工序分开\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -2150,6 +2192,9 @@
           "AU": 8
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -2162,9 +2207,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-14!D31",
     "excerpt": "工作簿条款：未注公差都使用HB5800-2021，或者让工艺员确认一下\n审核要点：工作簿同时列出 GB/T 1804、HB 5800 旧版本及 HB5800-2021，标准选择、现行版本和图纸优先级待核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。 来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -2297,9 +2342,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-03!D18",
     "excerpt": "工作簿条款：环槽以车为主，外环槽精度特别高（IT6,粗糙度0.4）时，采用刀磨\n审核要点：特征、材料、尺寸、公差和表面状态决定加工方法；边界和备选方法需审核。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -2339,6 +2384,9 @@
           "D18"
         ]
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -2351,9 +2399,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-01!D6 · DOC448-PRINCIPLE-001",
     "excerpt": "工作簿条款：原文规定：活塞杆零件执行“基准先行”。适用范围：未限定；基准选择：优先使用顶尖孔或孔口60°倒角。\n原表结论（待核对）：基准先行；优先使用顶尖孔或孔口60°倒角\n例外：基准分为粗基准、半精基准、精基准\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -2459,6 +2507,9 @@
           "H": "原文表0"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -2471,9 +2522,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-15!D16",
     "excerpt": "工作簿条款：以一夹一支定位时，内孔与外圆有同轴度要求时，找正外圆应不大于同轴度要求的1/3\n审核要点：原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -2510,6 +2561,9 @@
           "AJ": "轴类"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -2522,9 +2576,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-08!D6 · DOC448-FIXTURE-001",
     "excerpt": "工作簿条款：车床在外圆特征，长径比>3下采用一夹一顶；可选工装：三爪/四爪、中心架、顶尖。\n适用范围：直径≥30，长度大于等于3倍直径；直径＜30，长度在5倍以上直径以上\n原表结论（待核对）：一夹一顶\n审核要点：直径 30、长径比 3/5 和长度 150 的单位、开闭端点及方案优先级待确认。 装夹方式还需核对定位、受力、接口、可达性和干涉。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -2620,6 +2674,9 @@
           "AU": "外圆特征，长径比>3"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -2632,9 +2689,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-08!D7 · DOC448-FIXTURE-002",
     "excerpt": "工作簿条款：车床在内孔、内螺纹、内倒角等特征，中心架右端30以外的特征下采用一夹一支；可选工装：三爪/四爪、中心架、顶尖。\n适用范围：直径≥30，长度大于等于3倍直径；直径＜30，长度在5倍以上直径以上\n原表结论（待核对）：一夹一支\n审核要点：直径 30、长径比 3/5 和长度 150 的单位、开闭端点及方案优先级待确认。 装夹方式还需核对定位、受力、接口、可达性和干涉。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -2729,6 +2786,9 @@
           "AU": "内部特征"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -2741,9 +2801,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-08!D8 · DOC448-FIXTURE-003",
     "excerpt": "工作簿条款：车床在去除余量小的精加工下采用两顶；可选工装：顶尖。\n原表结论（待核对）：两顶\n审核要点：装夹方式还需核对定位、受力、接口、可达性和干涉。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -2833,6 +2893,9 @@
           "AU": "去除余量小的精加工"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -2845,9 +2908,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-08!D9 · DOC448-FIXTURE-004",
     "excerpt": "工作簿条款：车床在长径比<3下采用直接夹持；可选工装：三爪/四爪、。\n适用范围：直径≥30，长径比＜3；直径＜30，长度在150以内\n原表结论（待核对）：直接夹持\n审核要点：直径 30、长径比 3/5 和长度 150 的单位、开闭端点及方案优先级待确认。 装夹方式还需核对定位、受力、接口、可达性和干涉。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -2955,9 +3018,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-08!D10 · DOC448-FIXTURE-005",
     "excerpt": "工作簿条款：车床在高精度IT8或粗糙度0.4下采用自制软爪；可选工装：软爪。\n原表结论（待核对）：自制软爪\n审核要点：装夹方式还需核对定位、受力、接口、可达性和干涉。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -3047,6 +3110,9 @@
           "AU": "高精度IT8或粗糙度0.4"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -3059,9 +3125,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-08!D11 · DOC448-FIXTURE-006",
     "excerpt": "工作簿条款：外圆磨在默认下采用两顶；可选工装：设备自带工装。\n原表结论（待核对）：两顶\n审核要点：装夹方式还需核对定位、受力、接口、可达性和干涉。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -3163,9 +3229,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-08!D12 · DOC448-FIXTURE-007",
     "excerpt": "工作簿条款：卧式内磨在默认下采用一夹一支；可选工装：四爪 + 中心架。\n原表结论（待核对）：一夹一支\n审核要点：装夹方式还需核对定位、受力、接口、可达性和干涉。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -3267,9 +3333,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-08!D13 · DOC448-FIXTURE-008",
     "excerpt": "工作簿条款：立式内磨在默认下采用卡盘；可选工装：组合夹具。\n原表结论（待核对）：卡盘\n审核要点：装夹方式还需核对定位、受力、接口、可达性和干涉。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -3371,9 +3437,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-08!D14 · DOC448-FIXTURE-009",
     "excerpt": "工作簿条款：珩磨在默认下采用；可选工装：。\n立式珩磨在默认下采用；可选工装：。\n卧式珩磨默认无工装\n审核要点：装夹方式还需核对定位、受力、接口、可达性和干涉。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -3446,9 +3512,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-08!D15 · DOC448-FIXTURE-010",
     "excerpt": "工作簿条款：研磨在默认下采用；可选工装：。\n研磨默认装夹下不用工装\n审核要点：装夹方式还需核对定位、受力、接口、可达性和干涉。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -3521,9 +3587,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-08!D16 · DOC448-FIXTURE-011",
     "excerpt": "工作簿条款：加工中心在默认下采用组合夹具；可选工装： 专用工装（要制作出专用工装）。\n原表结论（待核对）：组合夹具\n审核要点：装夹方式还需核对定位、受力、接口、可达性和干涉。 来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -3626,6 +3692,9 @@
           "AU": "加工中心或电火花默认"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -3638,9 +3707,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-08!D17 · DOC448-FIXTURE-012",
     "excerpt": "工作簿条款：电火花在默认下采用组合夹具；可选工装： 专用工装（要制作出专用工装）。\n原表结论（待核对）：组合夹具\n审核要点：装夹方式还需核对定位、受力、接口、可达性和干涉。 来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -3755,9 +3824,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-08!D18",
     "excerpt": "工作簿条款：钻孔的默认下采用组合夹具；可选工装：专用工装；\n如果是去毛刺默认无装夹工装\n审核要点：装夹方式还需核对定位、受力、接口、可达性和干涉。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -3815,9 +3884,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-01!D7 · DOC448-PRINCIPLE-002",
     "excerpt": "工作簿条款：原文规定：活塞杆零件执行“先左后右”。适用范围：左侧外圆长度大于50%；基准选择：未指定。\n原表结论（待核对）：先左后右\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -3877,6 +3946,9 @@
           "AU": 2
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -3889,9 +3961,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-01!D8 · DOC448-PRINCIPLE-003",
     "excerpt": "工作簿条款：原文规定：活塞杆零件执行“去除量小的先行”。适用范围：未限定；基准选择：未指定。\n原表结论（待核对）：去除量小的先行\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -3949,6 +4021,9 @@
           "AU": 3
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -3961,9 +4036,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-01!D9 · DOC448-PRINCIPLE-004",
     "excerpt": "工作簿条款：原文规定：活塞杆零件执行“先内后外”。适用范围：1、内孔精度低于外圆精度；2、精加工时，内孔与外圆同时镀铬；基准选择：未指定。\n原表结论（待核对）：先内后外\n审核要点：先内后外与先外后内的分支条件、优先级及例外需一并审核。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -4025,6 +4100,9 @@
           "AU": 4
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -4037,9 +4115,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-01!D10 · DOC448-PRINCIPLE-005",
     "excerpt": "工作簿条款：原文规定：活塞杆零件执行“先外后内”。适用范围：未限定；基准选择：未指定。\n原表结论（待核对）：先外后内\n审核要点：先内后外与先外后内的分支条件、优先级及例外需一并审核。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -4099,6 +4177,9 @@
           "AU": 5
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -4111,9 +4192,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-01!D11 · DOC448-PRINCIPLE-006",
     "excerpt": "工作簿条款：原文规定：活塞杆零件执行“先端面后孔”。适用范围：未限定；基准选择：未指定。\n原表结论（待核对）：先端面后孔\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -4171,6 +4252,9 @@
           "AU": 6
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -4183,9 +4267,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-01!D14 · DOC448-PRINCIPLE-009",
     "excerpt": "工作簿条款：原文规定：活塞杆零件执行“槽、孔、凸台介于半精加工与精加工之间”。适用范围：不适于端面开槽；基准选择：未指定。\n原表结论（待核对）：槽、孔、凸台介于半精加工与精加工之间\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -4245,6 +4329,9 @@
           "AU": 9
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -4257,9 +4344,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-01!D15 · DOC448-PRINCIPLE-010",
     "excerpt": "工作簿条款：原文规定：活塞杆零件执行“螺纹”。适用范围：半精加工后；基准选择：未指定。\n原表结论（待核对）：螺纹\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -4319,6 +4406,9 @@
           "AU": 10
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -4331,9 +4421,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-01!D16 · DOC448-PRINCIPLE-011",
     "excerpt": "工作簿条款：原文规定：活塞杆零件执行“槽”。适用范围：端面开槽在精加工后（下个工序是线切割加工）；基准选择：未指定。\n优化：端面开槽在外圆的半精加工前铣（镀铬），开槽之后需要重新修订基准（下道工序是车）\n原表结论（待核对）：槽\n审核要点：旧版端面槽在精加工后与红字镀铬场景的半精加工前铣并存，先后顺序和重定基准待确认。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -4403,6 +4493,9 @@
     ],
     "reviewIssueIds": [
       "Q04"
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -4415,9 +4508,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-02!D6 · DOC448-ROUTE-001",
     "excerpt": "工作簿条款：活塞杆在“无镀层（外圆）、无非轴向特征（方槽、腰型槽、小孔）”条件下采用路线：粗车-精车。\n原表结论（待核对）：粗车-精车\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -4490,9 +4583,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-02!D7 · DOC448-ROUTE-002",
     "excerpt": "工作簿条款：活塞杆在“无镀层、有非轴向特征”条件下采用路线：粗车-粗铣-精车-磨削（外圆）。\n原表结论（待核对）：粗车-粗铣-精车-磨削（外圆）\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -4553,6 +4646,9 @@
           "AU": "原文第7页备注要求第一步增加开粗工序；该字段保持待确认。"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -4565,9 +4661,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-02!D8 · DOC448-ROUTE-003",
     "excerpt": "工作簿条款：活塞杆在“有镀层、无非轴向特征”条件下采用路线：粗车-半精车-磨削（基体）-磨削（镀层）-精车（环槽）。\n原表结论（待核对）：粗车-半精车-磨削（基体）-磨削（镀层）-精车（环槽）\n审核要点：不同镀层表面、非轴向特征和内孔要求的适用分支需互斥核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -4642,9 +4738,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-02!D9 · DOC448-ROUTE-004",
     "excerpt": "工作簿条款：活塞杆在“有镀层、有非轴向特征”条件下采用路线：粗车-半精车-磨削（基体）-磨削（镀层）-铣-精车（环槽）。\n原表结论（待核对）：粗车-半精车-磨削（基体）-磨削（镀层）-铣-精车（环槽）\n审核要点：不同镀层表面、非轴向特征和内孔要求的适用分支需互斥核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -4721,6 +4817,9 @@
           "H": "原文表2"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -4733,9 +4832,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-02!D10 · DOC448-ROUTE-005",
     "excerpt": "工作簿条款：活塞杆在“有镀层、有非轴向特征，内孔精度IT8以上或粗糙度0.8以上”条件下采用路线：粗车-半精车-磨削（外圆）-精车（内孔）-磨削（镀层）-铣-精车（环槽）。\n原表结论（待核对）：粗车-半精车-磨削（外圆）-精车（内孔）-磨削（镀层）-铣-精车（环槽）\n审核要点：不同镀层表面、非轴向特征和内孔要求的适用分支需互斥核对。 “IT8以上”和粗糙度 0.8 的比较方向及端点待确认。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -4800,6 +4899,9 @@
           "AU": "原文第7页备注要求第一步增加开粗工序；该字段保持待确认。"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -4812,9 +4914,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-02!D11 · DOC448-ROUTE-006",
     "excerpt": "工作簿条款：活塞杆在“内孔和外圆有镀层、有非轴向特征，内孔精度IT8以上或粗糙度0.8以上”条件下采用路线：粗车-半精车-磨削（外圆）-精车（内孔）-磨削（内孔基体）-磨削（内孔镀层）-磨削（外圆镀层）-铣-精车（环槽）。\n原表结论（待核对）：粗车-半精车-磨削（外圆）-精车（内孔）-磨削（内孔基体）-磨削（内孔镀层）-磨削（外圆镀层）-铣-精车（环槽）\n审核要点：不同镀层表面、非轴向特征和内孔要求的适用分支需互斥核对。 “IT8以上”和粗糙度 0.8 的比较方向及端点待确认。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -4879,6 +4981,9 @@
           "AU": "原文第7页备注要求第一步增加开粗工序；该字段保持待确认。"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -4891,9 +4996,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D22 · DOC448-WORKSTEP-010",
     "excerpt": "工作簿条款：激光刻字在“未指定装夹”下加工相关特征，步骤为：\n(1) 按图纸要求刻编号（通常是批次号+零件序号）或特殊情况处理。。\n原表结论（待核对）：(1) 按图纸要求或特殊情况处理。\n审核要点：工步顺序、换刀、换面和适用设备按实际工序核对。 来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -4980,9 +5085,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-18!D6 · DOC448-AUX-004",
     "excerpt": "工作簿条款：刻字的锚点为：关重特性成型前，刻字位置成型后；三维模型中有标识。\n刻字位置成型后，立即安排刻字工序。\n原表结论（待核对）：刻字：关重特性成型前，刻字位置成型后\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -5079,9 +5184,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-18!D9 · AXIS174-AUX-DEBURR",
     "excerpt": "工作簿条款：精铣、钻孔、磨削后和总检前应去除毛刺；非轴向特征尖边进行倒圆。\n非轴向由钳工去毛刺；轴向由车工去除；车工加工后自行去毛刺。钳工去毛刺后螺纹不安排去毛刺；车工去毛刺后，螺纹的毛刺在中间检验前由钳工去除毛刺。连续铣削最后一道增加去毛刺；连续电火花、铣、平磨最后一道去毛刺；影响后续定位的，立即安排去毛刺工序（车工或钳工）。\n原表结论（待核对）：加工后去毛刺，总检前复检毛刺\n审核要点：原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -5156,6 +5261,9 @@
           "G": "待审核"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -5168,9 +5276,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-01!D12 · DOC448-PRINCIPLE-007",
     "excerpt": "工作簿条款：原文规定：活塞杆零件执行“先主特征后辅助特征”。适用范围：粗加工、半精加工；基准选择：未指定。\n原表结论（待核对）：先主特征后辅助特征\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -5230,6 +5338,9 @@
           "AU": 7
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -5242,9 +5353,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D6 · DOC448-WORKSTEP-001",
     "excerpt": "工作簿条款：车床在“一夹一顶”下加工外圆、外螺纹、倒圆、倒角，步骤为：\n(1) 找正基准外圆，找正外圆不大于基准外圆与加工特征形位公差的1/3；\n (2) 非夹紧面的外圆特征加工； \n(3) 有外螺纹特征，加工螺纹；\n (4) 加工区域内的倒圆、倒角等辅助特征。\n原表结论（待核对）：(1) 找正基准外圆； (2) 非夹紧面的外圆特征加工； (3) 有外螺纹特征，加工螺纹； (4) 加工区域内的倒圆、倒角等辅助特征。\n审核要点：工步顺序、换刀、换面和适用设备按实际工序核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -5339,9 +5450,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D7 · DOC448-WORKSTEP-002",
     "excerpt": "工作簿条款：车床在“一夹一支”下加工外圆、外螺纹、内孔、内螺纹、倒圆、倒角，步骤为：\n(1) 找正基准外圆，找正外圆不大于基准外圆与加工特征形位公差的1/3；\n (2) 中心架右端的外圆特征加工；\n (3) 有外螺纹特征，加工螺纹； \n(4) 有内孔特征，加工内孔；\n (5) 有内螺纹特征，加工螺纹；\n (6) 加工区域内的倒圆、倒角等辅助特征。。\n原表结论（待核对）：(1) 找正基准外圆； (2) 中心架右端的外圆特征加工； (3) 有外螺纹特征，加工螺纹； (4) 有内孔特征，加工内孔； (5) 有内螺纹特征，加工螺纹； (6) 加工区域内的倒圆、倒角等辅助特征。\n审核要点：工步顺序、换刀、换面和适用设备按实际工序核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -5422,9 +5533,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D8 · DOC448-WORKSTEP-003",
     "excerpt": "工作簿条款：车床在“两顶”下加工外圆、倒圆、倒角，步骤为：\n(1) 外圆特征加工；\n ；\n (3) 加工区域内的倒圆、倒角等辅助特征。。\n原表结论（待核对）：(1) 外圆特征加工； (2) 有外螺纹特征，加工螺纹； (3) 加工区域内的倒圆、倒角等辅助特征。\n审核要点：工步顺序、换刀、换面和适用设备按实际工序核对。 来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -5516,9 +5627,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D9 · DOC448-WORKSTEP-004",
     "excerpt": "工作簿条款：加工中心在“ 一夹一顶”下加工键槽、凸台，低于IT8的非轴向特征如键槽、凸台、孔、螺纹、倒圆、倒角，步骤为：\n(1) 找正基准，找正外圆不大于基准外圆与加工特征形位公差的1/3；\n (2) 键槽、凸台、低于IT8的非轴向特征（键槽、凸台、孔、螺纹、倒圆、倒角等）加工。。\n（3）最后精镗孔（按需，精度:IT8）。\n原表结论（待核对）：(1) 找正基准； (2) 键槽、凸台、低于IT8的非轴向特征（键槽、凸台、孔、倒圆、倒角等）加工。\n审核要点：原表复用同一规则编号与部分结论，按当前工作表行区分方向、设备和特征情境；IT8 比较口径待确认。 工步顺序、换刀、换面和适用设备按实际工序核对。 来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -5609,9 +5720,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D10 · DOC448-WORKSTEP-004",
     "excerpt": "工作簿条款：立式加工中心在“组合夹具”下加工键槽、凸台，低于IT8的非轴向特征如键槽、凸台、孔、螺纹、倒圆、倒角，步骤为：\n(1) 加工前找正夹具的主定位面，不大于加工特征形位公差的1/3，无形位公差要求时，按0.05；\n (2) 键槽、凸台、低于IT8的非轴向特征（键槽、凸台、孔、倒圆、倒角等）加工。。\n原表结论（待核对）：(1) 找正基准； (2) 键槽、凸台、低于IT8的非轴向特征（键槽、凸台、孔、倒圆、倒角等）加工。\n审核要点：原表复用同一规则编号与部分结论，按当前工作表行区分方向、设备和特征情境；IT8 比较口径待确认。 工步顺序、换刀、换面和适用设备按实际工序核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -5697,9 +5808,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D11 · DOC448-WORKSTEP-004",
     "excerpt": "工作簿条款：卧式加工中心在“组合夹具”下加工键槽、凸台，低于IT8的非轴向特征如键槽、凸台、孔、螺纹、倒圆、倒角，步骤为：\n(1) 加工前找正夹具的主定位面，不大于加工特征形位公差的1/3，无形位公差要求时，按0.05；\n (2) 键槽、凸台、低于IT8的非轴向特征（键槽、凸台、孔、倒圆、倒角等）加工。。\n（3）旋转角度：通常180°，重复第二工步。\n原表结论（待核对）：(1) 找正基准； (2) 键槽、凸台、低于IT8的非轴向特征（键槽、凸台、孔、倒圆、倒角等）加工。\n审核要点：原表复用同一规则编号与部分结论，按当前工作表行区分方向、设备和特征情境；IT8 比较口径待确认。 工步顺序、换刀、换面和适用设备按实际工序核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -5785,9 +5896,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D12 · DOC448-WORKSTEP-004",
     "excerpt": "工作簿条款：加工中心在“组合夹具”下加工键槽、凸台，低于IT8的端面槽、异形孔或结构：\n(1) 加工前找正夹具的主定位面，不大于加工特征形位公差的1/3，无形位公差要求时，按0.05；\n (2) 键槽、凸台、低于IT8的端面槽、异形孔或结构加工。。一类特征一个工步\n原表结论（待核对）：(1) 找正基准； (2) 键槽、凸台、低于IT8的非轴向特征（键槽、凸台、孔、倒圆、倒角等）加工。\n审核要点：原表复用同一规则编号与部分结论，按当前工作表行区分方向、设备和特征情境；IT8 比较口径待确认。 工步顺序、换刀、换面和适用设备按实际工序核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -5873,9 +5984,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D13 · DOC448-WORKSTEP-005",
     "excerpt": "工作簿条款：外圆磨床在“两顶”下加工外圆，步骤为：\n(1) 外圆特征磨削加工；\n (2) 按需磨削相接端面（垂直度在一丝 0.005以内）。。\n原表结论（待核对）：(1) 外圆特征磨削加工； (2) 按需磨削相接端面（垂直度在1丝以内）。\n审核要点：精度、粗糙度或孔径界线应按正文与结构化说明复核。 工步顺序、换刀、换面和适用设备按实际工序核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -5957,9 +6068,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D14",
     "excerpt": "工作簿条款：加工外槽或倒角（分为两个工序）磨床在“两顶”下，步骤为：\n (1) 磨外槽或倒角\n审核要点：工步顺序、换刀、换面和适用设备按实际工序核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -6013,9 +6124,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D15 · DOC448-WORKSTEP-006",
     "excerpt": "工作簿条款：卧式内磨在“一夹一支”下加工内孔，步骤为：\n(1) 找正基准外圆，不大于形位公差的1/3；\n (2) 内孔特征磨削加工；\n原表结论（待核对）：(1) 找正基准外圆； (2) 内孔特征磨削加工； (3) 按需磨削相接端面（底端面垂直度在1丝以内）。\n审核要点：精度、粗糙度或孔径界线应按正文与结构化说明复核。 工步顺序、换刀、换面和适用设备按实际工序核对。 来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -6107,9 +6218,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D16",
     "excerpt": "工作簿条款：立式内磨在“组合夹具”下加工内孔，步骤为：\n(1) 找正夹具定位孔、基准外圆，不大于形位公差的1/3；\n (2) 内孔特征磨削加工；\n审核要点：精度、粗糙度或孔径界线应按正文与结构化说明复核。 工步顺序、换刀、换面和适用设备按实际工序核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。 来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -6176,9 +6287,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D17 · DOC448-WORKSTEP-007",
     "excerpt": "工作簿条款：研磨在“未指定装夹”下加工内孔，步骤为：\n(1) 研磨XX内孔，通常孔径≤30mm、IT6、Ra0.4。。\n原表结论（待核对）：(1) 按需对内孔精磨，通常孔径≤30mm、IT6、Ra0.4。\n审核要点：精度、粗糙度或孔径界线应按正文与结构化说明复核。 工步顺序、换刀、换面和适用设备按实际工序核对。 来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -6268,9 +6379,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D18 · DOC448-WORKSTEP-008",
     "excerpt": "工作簿条款：卧珩磨在“未指定装夹”下加工内孔，步骤为：\n(1) 按需对 珩磨XX内孔，通常孔径≤30mm、IT6、Ra0.4。。\n原表结论（待核对）：(1) 按需对内孔精磨，通常孔径>30mm、IT6、Ra0.4。\n审核要点：精度、粗糙度或孔径界线应按正文与结构化说明复核。 工步顺序、换刀、换面和适用设备按实际工序核对。 来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -6361,9 +6472,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D19",
     "excerpt": "工作簿条款：立式珩磨在“组合夹具”下加工内孔，步骤为：\n(1) 按需对 珩磨XX内孔，通常孔径>30mm、IT6、Ra0.4。。\n审核要点：精度、粗糙度或孔径界线应按正文与结构化说明复核。 工步顺序、换刀、换面和适用设备按实际工序核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。 来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -6429,9 +6540,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D20 · DOC448-WORKSTEP-009",
     "excerpt": "工作簿条款：钳工在“钳工台”下加工外圆、倒圆、内螺纹，步骤为：\n(1) 螺纹毛刺去除、非轴向特征毛刺去除、其它未完成特征（去毛刺、抛光、去多余物、去电蚀层、尖边倒圆、攻螺纹、校螺纹）。。\n原表结论（待核对）：(1) 螺纹毛刺去除、非轴向特征毛刺去除、其它未完成特征（去毛刺、抛光、去多余物、尖边倒圆、扳螺纹）。\n审核要点：工步顺序、换刀、换面和适用设备按实际工序核对。 来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -6517,9 +6628,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D21",
     "excerpt": "工作簿条款：钳工在“组合夹具”下加工孔、内螺纹、倒角，步骤为：\n(1) 钻、扩、饺XX孔、倒角  钳工需要分工步（一个内容一个工步）；\n（2）钻XX螺纹底孔、倒角，攻螺纹\n审核要点：工步顺序、换刀、换面和适用设备按实际工序核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -6575,9 +6686,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D23",
     "excerpt": "工作簿条款：电火花在“组合夹具”下加工相关特征，步骤为：\n(1) 按图纸要求加工XX孔、XX型腔（一个孔、一个型腔一个工序）。\n审核要点：工步顺序、换刀、换面和适用设备按实际工序核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -6633,9 +6744,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D24",
     "excerpt": "工作簿条款：线切割在“组合夹具”下加工相关特征，步骤为：\n(1) 按图纸要求加工XX孔、XX型腔或外形。\n审核要点：工步顺序、换刀、换面和适用设备按实际工序核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -6691,9 +6802,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-09!D25",
     "excerpt": "工作簿条款：高速穿孔机在“组合夹具”下加工相关特征，步骤为：\n(1) 按图纸要求XX孔。\n审核要点：工步顺序、换刀、换面和适用设备按实际工序核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -6749,9 +6860,9 @@
     "sourceClause": "轴类规则模板 V3.1 · 基础-21!J6 · DOC448-MATERIAL-001",
     "excerpt": "工作簿条款：材料为 15-5PH，需要核对磨削、镀铬和表面处理阶段的时效或去应力安排。\n原表结论（待核对）：由大模型根据牌号推理；\n在热处理之后、磨削之后要进行时效\n镀铬前、磨削后进行315°时效（12小时以内）\n镀铬后、磨削后进行190°时效（8小时以内）\n表面处理之前要进行去应力\n审核要点：315°/190° 所属单位、处理时机、保温时间与厂内有效工艺待确认。 来源为材料基础数据中的条件性工艺说明。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -6874,9 +6985,9 @@
     "sourceClause": "轴类规则模板 V3.1 · 基础-21!J7 · DOC448-MATERIAL-002",
     "excerpt": "工作簿条款：工作簿记录 12CrNi3A 或 18Cr2Ni4WA 在表面处理之前进行去应力。\n审核要点：去应力方法和适用前序工况待核对。 来源为材料基础数据中的条件性工艺说明。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -6958,9 +7069,9 @@
     "sourceClause": "轴类规则模板 V3.1 · 基础-21!J15",
     "excerpt": "工作簿条款：材料表记录该牌号热处理、磨削之后的时效，以及表面处理之前去应力。\n原表结论（待核对）：由大模型根据牌号推理；\n镀铬之后，镀层厚度尽量薄\n通常抗拉强度≥1380MPa\n在热处理之后、磨削之后要进行时效进行140°时效（8小时以内）\n表面处理之前要进行去应力\n审核要点：该行带大模型推理标识，140°、8 小时、镀层薄厚及力学性能均待复核。 来源为材料基础数据中的条件性工艺说明。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -7059,9 +7170,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-10!D6 · DOC448-HEAT-001",
     "excerpt": "工作簿条款：马氏体耐热不锈钢（1Cr11Ni2W2MoVA）轴类零件在粗加工后执行渗碳。\n渗碳前渗碳面余量通常在0.3-0.4之间，其余面余量通常≥1.5\n原表结论（待核对）：渗碳；粗加工后\n审核要点：渗碳部位、渗碳前余量与随炉试样的数量和规格需和试样件表交叉核对。 来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -7146,9 +7257,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-10!D7",
     "excerpt": "工作簿条款：马氏体不锈钢（1Cr11Ni2W2MoVA）轴类零件在渗碳后的热处理。\n热处理前渗碳面余量通常在0.3-0.4或基本见光，其余面的余量通常在0.5以内\n热处理试片3-4件，规格：渗碳外圆、零件内孔、通常长度17mm左右，加工端面并倒角≥1.5×45°\n审核要点：原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -7202,9 +7313,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-10!D8 · DOC448-HEAT-002",
     "excerpt": "工作簿条款：沉淀硬化不锈钢（17-4PH）轴类零件在粗加工后执行淬火。\n余量还在大于等于0.5，尽量接近0.5（局部余量最大不超过5）\n原表结论（待核对）：淬火；粗加工后\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -7275,9 +7386,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-10!D9 · DOC448-HEAT-003",
     "excerpt": "工作簿条款：沉淀硬化不锈钢15-5PH轴类零件在粗加工后执行强化时效。\n余量还在大于等于0.5，尽量接近0.5（局部余量最大不超过5）\n原表结论（待核对）：强化时效；粗加工后\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -7349,9 +7460,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-10!D10 · DOC448-HEAT-004",
     "excerpt": "工作簿条款：15-5PH、PH13-8Mo、钛合金、1Cr11Ni2W2MoVA轴类零件，磨削之后执行去应力时效。\n原表结论（待核对）：去应力时效；热处理之后，磨削之后\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -7423,9 +7534,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-10!D11 · DOC448-HEAT-005",
     "excerpt": "工作簿条款：12CrNi3A轴类零件在粗加工后执行渗碳。随炉试片（工装管理选用）\n渗碳前渗碳面余量通常在0.3-0.4之间，其余面余量通常≥1.5\n\n渗碳试片6-8件，规格：渗碳外圆、零件内孔、长度20mm左右\n原表结论（待核对）：渗碳；粗加工后\n审核要点：渗碳部位、渗碳前余量与随炉试样的数量和规格需和试样件表交叉核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -7505,9 +7616,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-10!D12",
     "excerpt": "工作簿条款：12CrNi3A轴类零件在粗加工后执行热处理。随炉试片（工装管理选用）\n热处理前渗碳面余量通常在0.3-0.4或基本见光，其余面的余量通常在0.5以内\n热处理试片3-4件，规格：渗碳外圆、零件内孔、通常长度17mm左右，加工端面并倒角≥1.5×45°\n审核要点：原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -7561,9 +7672,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-10!D14",
     "excerpt": "工作簿条款：18Cr2Ni4WA轴类零件在粗加工后执行渗碳。随炉试片（工装管理选用）\n渗碳前渗碳面余量通常在0.3-0.4之间，其余面余量通常≥1.5\n渗碳试片6-8件，规格：渗碳外圆、零件内孔、长度20mm左右\n审核要点：渗碳部位、渗碳前余量与随炉试样的数量和规格需和试样件表交叉核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。 来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -7672,9 +7783,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-10!D15",
     "excerpt": "工作簿条款：18Cr2Ni4WA轴类零件在粗加工后执行热处理。随炉试片（工装管理选用）\n热处理前渗碳面余量通常在0.3-0.4或基本见光，其余面的余量通常在0.5以内\n热处理试片3-4件，规格：渗碳外圆、零件内孔、通常长度17mm左右，加工端面并倒角≥1.5×45°\n审核要点：原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -7729,9 +7840,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-10!D16",
     "excerpt": "工作簿条款：PH13-8Mo:基本同15-5PH:需要参考军品分厂最近的工艺\n审核要点：厂内热处理工艺或适用材料、尺寸边界待核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -7787,9 +7898,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-10!D17",
     "excerpt": "工作簿条款：钛合金（TC4\\TC6热处理时余量≥3mm）:磨削之后要进行去应力时效，需要参考军品分厂最近的工艺\n审核要点：厂内热处理工艺或适用材料、尺寸边界待核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -7873,9 +7984,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-10!D18",
     "excerpt": "工作簿条款：TC21热处理通常是去应力：磨削之后要进行去应力时效，需要和热处理确认\n审核要点：厂内热处理工艺或适用材料、尺寸边界待核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -7945,9 +8056,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-10!D19",
     "excerpt": "工作簿条款：铝合金热处理通常是去应力，极个别的（LD5、LC9）在毛坯状态或去除大余量后淬火\n审核要点：厂内热处理工艺或适用材料、尺寸边界待核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -8016,9 +8127,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-10!D21",
     "excerpt": "工作簿条款：渗碳之前要进行试片加工（线切割、车工），渗碳外圆与毛坯的最大差异（小于毛坯的1/2--线切割，大于1/2时直接车加工）\n审核要点：厂内热处理工艺或适用材料、尺寸边界待核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -8072,9 +8183,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-17!D7 · DOC448-SPECIMEN-002",
     "excerpt": "工作簿条款：12CrNi3A在“渗碳”条件下需制作试样；热处理试样：备6件渗碳试片，3件随炉试片。试片下料推荐为渗碳外圆同规格（长度40每件备6件渗碳试片，随炉试片为零件标准规格3件）材料。随炉试片根据材料牌号放热处理工序。；表面处理试样：无；插入位置：未明确。\n原表结论（待核对）：低中碳合金渗碳钢\n审核要点：按材料、渗碳外圆／内孔及试片种类区分，规格长度与插入工序待确认。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -8166,9 +8277,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-17!D8 · DOC448-SPECIMEN-003",
     "excerpt": "工作簿条款：18Cr2Ni4WA在“渗碳”条件下需制作试样；热处理试样：备6件渗碳试片，3件随炉试片。试片下料推荐为渗碳外圆同规格（长度40每件备6件渗碳试片，长度25，随炉试片为零件标准规格3件）材料。随炉试片根据材料牌号放热处理工序。‌‌；表面处理试样：无；插入位置：未明确。\n原表结论（待核对）：中国国标高强度中合金渗碳钢\n审核要点：按材料、渗碳外圆／内孔及试片种类区分，规格长度与插入工序待确认。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -8250,9 +8361,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-17!D9 · DOC448-SPECIMEN-004",
     "excerpt": "工作簿条款：适用零件在“图样要求b或热处理要求Ⅱ类检验”条件下需制作试样；热处理试样：需备标准拉伸试棒4件；表面处理试样：无；插入位置：热处理之前增加粗车工序。\n原表结论（待核对）：拉伸试样\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -8321,9 +8432,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-17!D10 · DOC448-SPECIMEN-005",
     "excerpt": "工作簿条款：适用零件在“图样要求抗冲击强度热处理要求Ⅱ类检验”条件下需制作试样；热处理试样：需备标准试样4件；表面处理试样：无；插入位置：热处理之前增加线切割、粗铣工序。\n原表结论（待核对）：冲击试样\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -8392,9 +8503,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-17!D13",
     "excerpt": "工作簿条款：18Cr2Ni4WA在“渗碳”条件下需制作试样；热处理试样：备6件渗碳试片，3件热处理试片。试片下料推荐为渗碳内孔同规格同长度（最短不小于25）（长度40每件备6件渗碳试片，随炉试片为零件标准规格3件）材料。随炉试片根据材料牌号放热处理工序。‌‌；表面处理试样：无；插入位置：未明确。\n审核要点：按材料、渗碳外圆／内孔及试片种类区分，规格长度与插入工序待确认。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -8453,9 +8564,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-17!D14",
     "excerpt": "工作簿条款：12CrNi3A在“渗碳”条件下需制作试样；热处理试样：备6件渗碳试片，3件热处理试片。试片下料推荐为渗碳内孔同规格同长度（最短不小于25）（长度40每件备6件渗碳试片，随炉试片为零件标准规格3件）材料。随炉试片根据材料牌号放热处理工序。‌‌；表面处理试样：无；插入位置：未明确。\n审核要点：按材料、渗碳外圆／内孔及试片种类区分，规格长度与插入工序待确认。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -8514,9 +8625,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-17!D15",
     "excerpt": "工作簿条款：1Cr11Ni2W2MoV同12CrNi3A的外圆、内孔\n审核要点：按材料、渗碳外圆／内孔及试片种类区分，规格长度与插入工序待确认。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -8570,9 +8681,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D6 · DOC448-SURFACE-001",
     "excerpt": "工作簿条款：沉淀硬化不锈钢轴类零件进行耐磨目的的镀铬，厚度规则为厚铬；镀前执行时效、抛光、磁粉探伤、中间检验；镀后执行粗磨、精磨、抛光、加工铬层。原文区间写“0.02以上”，表19写“> 图纸最终≥0.02”，开闭待确认\n原表结论（待核对）：1、镀铬工序安排在基体精磨或精加工后； 2、镀铬后采用粗磨、精磨、抛光、加工铬层； 3、镀铬前需时效、抛光、磁粉探伤、中间检验； 4、铬层抛光后磁粉或荧光探伤、检验\n例外：原文区间写“0.02以上”，表19写“>0.02”，开闭待确认\n审核要点：0.02 厚薄铬分界、端点开闭及适用镀层口径待确认，见 Q15–Q16。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -8675,9 +8786,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D8 · DOC448-SURFACE-002",
     "excerpt": "工作簿条款：沉淀硬化不锈钢轴类零件进行耐磨目的的镀铬，厚度规则为薄铬（通常最终是0.01-0.015）；镀前执行时效、抛光、磁粉探伤、中间检验；镀后执行抛光、加工铬层。0.02 是否包含在薄铬区间待确认；批注5内容矛盾\n原表结论（待核对）：1、镀铬工序安排在基体精磨或精加工后； 2、镀铬后采用抛光、加工铬层； 3、镀铬前需时效、抛光、磁粉探伤、中间检验； 4、铬层抛光后磁粉探伤、检验\n例外：0.02 是否包含在薄铬区间待确认；批注5内容矛盾\n审核要点：0.02 厚薄铬分界、端点开闭及适用镀层口径待确认，见 Q15–Q16。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -8767,9 +8878,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D9",
     "excerpt": "工作簿条款：沉淀硬化不锈钢轴类零件进行耐磨目的的火焰喷涂；镀前执行时效、抛光、磁粉探伤、中间检验；镀后磨削、荧光探伤、抛光。厚度≥0.02，和军品确认\n原表结论（待核对）：1、镀铬工序安排在基体精磨或精加工后； 2、镀铬后采用粗磨、精磨、抛光、加工铬层； 3、镀铬前需时效、抛光、磁粉探伤、中间检验； 4、铬层抛光后磁粉或荧光探伤、检验\n审核要点：原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -8822,9 +8933,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D10",
     "excerpt": "工作簿条款：沉淀硬化不锈钢轴类零件\n镀铬的钝化都是在零件最终检验之前\n火焰喷涂零件的钝化（钝化时需要保护火焰喷涂层）是在最终，618的是在火焰喷涂之前；找军品确认\n审核要点：原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -8876,9 +8987,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D11 · DOC448-SURFACE-003",
     "excerpt": "工作簿条款：沉淀硬化不锈钢轴类零件进行防腐目的的镀铬，厚度规则为装饰铬，通常是0.003-0.008；镀前执行时效、抛光、磁粉探伤、中间检验；镀后执行直接交检待确认。批注0提出“装饰铬不是直接交检？”，镀后是否直接交检待确认\n原表结论（待核对）：1、镀铬前需时效、抛光、磁粉探伤、中间检验； 2、镀铬工序安排在最终检验之前\n例外：批注0提出“装饰铬不是直接交检？”，镀后是否直接交检待确认\n审核要点：批注中的装饰铬镀后是否直接交检仍待确认。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -8962,9 +9073,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D12",
     "excerpt": "工作簿条款：结构钢（30CrMnSiA）轴类零件进行耐磨目的的镀铬，厚度规则为厚铬；镀前执行时效、抛光、磁粉探伤、中间检验；镀后执行粗磨、精磨、荧光探伤、抛光、加工铬层。原文区间写“0.02以上”，表19写“> 图纸最终≥0.02”，开闭待确认\n审核要点：0.02 厚薄铬分界、端点开闭及适用镀层口径待确认，见 Q15–Q16。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -9025,9 +9136,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D13",
     "excerpt": "工作簿条款：结构钢（30CrMnSiA）轴类零件进行耐磨目的的镀铬，厚度规则为薄铬（通常最终是0.01-0.015）；镀前执行时效、抛光、磁粉探伤、中间检验；镀后执行抛光、加工铬层。0.02 是否包含在薄铬区间待确认；批注5内容矛盾\n审核要点：0.02 厚薄铬分界、端点开闭及适用镀层口径待确认，见 Q15–Q16。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -9088,9 +9199,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D14",
     "excerpt": "工作簿条款：结构钢（30CrMnSiA）的法蓝或镀镉都是在零件最终检验之前\n审核要点：“法蓝／法兰”的工艺术语及适用范围待核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -9146,9 +9257,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D15",
     "excerpt": "工作簿条款：结构钢（30CrMnSiA）轴类零件进行防腐目的的镀铬，厚度规则为装饰铬，通常是0.003-0.008；镀前执行时效、抛光、磁粉探伤、中间检验；镀后执行直接交检待确认。批注0提出“装饰铬不是直接交检？”，镀后是否直接交检待确认\n审核要点：批注中的装饰铬镀后是否直接交检仍待确认。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -9209,9 +9320,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D16",
     "excerpt": "工作簿条款：渗碳钢（18Cr2Ni4WA、12CrNi3A）轴类零件进行耐磨目的的镀铬，厚度规则为厚铬；镀前执行时效、抛光、磁粉探伤、中间检验；镀后执行粗磨、精磨、荧光探伤、抛光、加工铬层。原文区间写“0.02以上”，表19写“> 图纸最终≥0.02”，开闭待确认\n审核要点：0.02 厚薄铬分界、端点开闭及适用镀层口径待确认，见 Q15–Q16。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -9272,9 +9383,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D17",
     "excerpt": "工作簿条款：渗碳钢（18Cr2Ni4WA、12CrNi3A）轴类零件进行耐磨目的的镀铬，厚度规则为薄铬（通常最终是0.01-0.015）；镀前执行时效、抛光、磁粉探伤、中间检验；镀后执行抛光、加工铬层。0.02 是否包含在薄铬区间待确认；批注5内容矛盾\n审核要点：0.02 厚薄铬分界、端点开闭及适用镀层口径待确认，见 Q15–Q16。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -9335,9 +9446,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D18",
     "excerpt": "工作簿条款：渗碳钢（18Cr2Ni4WA、12CrNi3A）的法兰或镀镉都是在零件最终检验之前\n审核要点：“法蓝／法兰”的工艺术语及适用范围待核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -9393,9 +9504,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D19",
     "excerpt": "工作簿条款：渗碳钢（18Cr2Ni4WA、12CrNi3A）轴类零件进行防腐目的的镀铬，厚度规则为装饰铬，通常是0.003-0.008；镀前执行时效、抛光、磁粉探伤、中间检验；镀后执行直接交检待确认。批注0提出“装饰铬不是直接交检？”，镀后是否直接交检待确认\n审核要点：批注中的装饰铬镀后是否直接交检仍待确认。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -9456,9 +9567,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D20",
     "excerpt": "工作簿条款：马氏体不锈钢（1Cr11Ni2W2MoVA）轴类零件进行耐磨目的的镀铬，厚度规则为厚铬；镀前执行时效、抛光、磁粉探伤、中间检验；镀后执行粗磨、精磨、荧光探伤、抛光、加工铬层。原文区间写“0.02以上”，表19写“> 图纸最终≥0.02”，开闭待确认\n审核要点：0.02 厚薄铬分界、端点开闭及适用镀层口径待确认，见 Q15–Q16。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -9519,9 +9630,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D21",
     "excerpt": "工作簿条款：马氏体不锈钢（1Cr11Ni2W2MoVA）轴类零件进行耐磨目的的镀铬，厚度规则为薄铬（通常最终是0.01-0.015）；镀前执行时效、抛光、磁粉探伤、中间检验；镀后执行抛光、加工铬层。0.02 是否包含在薄铬区间待确认；批注5内容矛盾\n审核要点：0.02 厚薄铬分界、端点开闭及适用镀层口径待确认，见 Q15–Q16。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -9582,9 +9693,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D22",
     "excerpt": "工作簿条款：马氏体不锈钢（1Cr11Ni2W2MoVA）的钝化都是在零件最终检验之前\n审核要点：原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -9639,9 +9750,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D23",
     "excerpt": "工作簿条款：马氏体不锈钢（1Cr11Ni2W2MoVA）轴类零件进行防腐目的的镀铬，厚度规则为装饰铬，通常是0.003-0.008；镀前执行时效、抛光、磁粉探伤、中间检验；镀后执行直接交检待确认。批注0提出“装饰铬不是直接交检？”，镀后是否直接交检待确认\n审核要点：批注中的装饰铬镀后是否直接交检仍待确认。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -9702,9 +9813,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D25",
     "excerpt": "工作簿条款：钛合金轴类零件进行耐磨目的的火焰喷涂；镀前执行时效、抛光、荧光探伤、中间检验；镀后磨削、荧光探伤、抛光。厚度≥0.02，和军品确认\n审核要点：处理顺序、适用厚度或厂内工艺分支待核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -9760,9 +9871,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D26",
     "excerpt": "工作簿条款：钛合金轴类零件 \n镀铬的钝化都是在零件最终检验之前\n火焰喷涂零件的钝化（钝化时需要保护火焰喷涂层）是在最终，618的是在火焰喷涂之前；找军品确认\n审核要点：处理顺序、适用厚度或厂内工艺分支待核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -9818,9 +9929,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D28",
     "excerpt": "工作簿条款：铝合金轴类零件进行耐磨目的的硬阳；镀前执行时效、抛光、荧光探伤、中间检验；镀后磨削（同轴度要求≤0.015）、抛光。厚度0.03-0.06（特殊性：实际厚度＞硬阳前只有0.015-0.03）\n审核要点：处理顺序、适用厚度或厂内工艺分支待核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -9876,9 +9987,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D29",
     "excerpt": "工作簿条款：铝合金轴类零件 \n镀铬的钝化都是在零件最终检验之前\n有硬阳活塞杆要求的其余表面的硫酸阳极化，通常在硬阳前整体进行硫酸阳极化，然后将需要硬阳的表面去除≥0.2后，进行硬阳\n审核要点：处理顺序、适用厚度或厂内工艺分支待核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -9934,9 +10045,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D31",
     "excerpt": "工作簿条款：铝合金轴类零件 \n镀铬的钝化都是在零件最终检验之前\n有硬阳活塞杆要求的其余表面的铬酸阳极化，通常在硬阳前整体进行铬酸阳极化，然后将需要硬阳的表面抛光后去除余量约0.005后，进行硬阳\n先进行硬阳，其余表面保护，然后对硬阳保护，对其余面进行铬酸阳极化\n审核要点：处理顺序、适用厚度或厂内工艺分支待核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -9992,9 +10103,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-11!D32",
     "excerpt": "工作簿条款：铝合金的微弧氧化或其它表面强化的需要咨询军品分厂\n审核要点：处理顺序、适用厚度或厂内工艺分支待核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -10050,9 +10161,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-17!D11 · DOC448-SPECIMEN-006",
     "excerpt": "工作簿条款：铝合金在“硬质阳极化”条件下需制作试样；热处理试样：无；表面处理试样：每批多1-2件零件管理；插入位置：未明确。\n原表结论（待核对）：每批多1-2件零件管理\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -10118,9 +10229,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-17!D12 · DOC448-SPECIMEN-007",
     "excerpt": "工作簿条款：适用零件在“DLC”条件下需制作试样；热处理试样：无；表面处理试样：按随炉试样管理；插入位置：未明确。\n原表结论（待核对）：按随炉试样管理\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -10185,9 +10296,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D6 · DOC448-ALLOWANCE-001",
     "excerpt": "工作簿条款：粗车的单边去除余量为“大于等于1mm”，可达精度为“IT12”。\n原表结论（待核对）：粗车：大于等于1mm；IT12\n审核要点：工序、加工表面、基体或镀层和余量口径需核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -10248,6 +10359,9 @@
           "AR": "mm"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -10260,9 +10374,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D7 · DOC448-ALLOWANCE-002",
     "excerpt": "工作簿条款：半精车的单边去除余量为“0.2-1”，可达精度为“IT9”。\n原表结论（待核对）：半精车：0.2-1；IT9\n审核要点：红字正文/结论与 AN–AP 数值并存，需核对去除量、留量、上下限和推荐值。 工序、加工表面、基体或镀层和余量口径需核对。 来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -10349,6 +10463,9 @@
       "Q08",
       "Q09",
       "Q10"
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -10361,9 +10478,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D8 · DOC448-ALLOWANCE-003",
     "excerpt": "工作簿条款：精车的单边去除余量为“0.1-0.5”，可达精度为“IT7”。\n原表结论（待核对）：精车：0.1-0.5；IT7\n审核要点：工序、加工表面、基体或镀层和余量口径需核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -10426,6 +10543,9 @@
           "AR": "mm"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -10438,9 +10558,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D9 · DOC448-ALLOWANCE-004",
     "excerpt": "工作簿条款：铣键槽的单边去除余量为“大于等于0”，可达精度为“IT9”。\n原表结论（待核对）：铣键槽：大于等于0；IT9\n审核要点：工序、加工表面、基体或镀层和余量口径需核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -10501,6 +10621,9 @@
           "AR": "mm"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -10513,9 +10636,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D10 · DOC448-ALLOWANCE-005",
     "excerpt": "工作簿条款：粗铣的单边去除余量为“大于等于2”，可达精度为“IT12”。\n原表结论（待核对）：粗铣：大于等于  1；IT12\n审核要点：红字正文/结论与 AN–AP 数值并存，需核对去除量、留量、上下限和推荐值。 工序、加工表面、基体或镀层和余量口径需核对。 来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -10595,6 +10718,9 @@
       "Q08",
       "Q09",
       "Q10"
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -10607,9 +10733,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D11 · DOC448-ALLOWANCE-006",
     "excerpt": "工作簿条款：精铣的单边去除余量为“小于 0.5”，可达精度为“IT9”。\n原表结论（待核对）：精铣：小于2 0.5；IT9\n审核要点：红字正文/结论与 AN–AP 数值并存，需核对去除量、留量、上下限和推荐值。 工序、加工表面、基体或镀层和余量口径需核对。 来源保留删除线痕迹，需核对修订前后正文、结论和模板字段。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -10690,6 +10816,9 @@
       "Q08",
       "Q09",
       "Q10"
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -10702,9 +10831,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D12 · DOC448-ALLOWANCE-007",
     "excerpt": "工作簿条款：钻的单边去除余量为“大于0”，可达精度为“IT12”。\n原表结论（待核对）：钻：大于0；IT12\n审核要点：工序、加工表面、基体或镀层和余量口径需核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -10764,6 +10893,9 @@
           "AR": "mm"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -10776,9 +10908,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D13 · DOC448-ALLOWANCE-008",
     "excerpt": "工作簿条款：钳工的单边去除余量为“大于0”，可达精度为“IT10”。\n原表结论（待核对）：钳工：大于0；IT10\n审核要点：工序、加工表面、基体或镀层和余量口径需核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -10850,9 +10982,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D14 · DOC448-ALLOWANCE-009",
     "excerpt": "工作簿条款：粗磨的单边去除余量为“小于等于0.15 0.1-0.2”，可达精度为“IT7”。外圆基体\n原表结论（待核对）：粗磨：小于等于0.15  0.1-0.2；IT7\n例外：外圆基体\n审核要点：红字正文/结论与 AN–AP 数值并存，需核对去除量、留量、上下限和推荐值。 工序、加工表面、基体或镀层和余量口径需核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -10939,9 +11071,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D15 · DOC448-ALLOWANCE-010",
     "excerpt": "工作簿条款：粗磨的单边去除余量为“小于等于0.1”，可达精度为“IT7”。外圆镀层\n粗磨之后留余量小于等于0.03\n原表结论（待核对）：粗磨：小于等于0.1；IT7\n例外：外圆镀层\n审核要点：工序、加工表面、基体或镀层和余量口径需核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -11020,9 +11152,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D16 · DOC448-ALLOWANCE-011",
     "excerpt": "工作簿条款：精磨的单边去除余量为“小于等于0.02”，可达精度为“IT6”。外圆镀层\n精磨之后留余量小于等于0.003\n原表结论（待核对）：精磨：小于等于0.02；IT6\n例外：外圆镀层\n审核要点：工序、加工表面、基体或镀层和余量口径需核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -11101,9 +11233,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D17 · DOC448-ALLOWANCE-012",
     "excerpt": "工作簿条款：粗磨的单边去除余量为“小于等于0.15 0.1-0.3”，可达精度为“IT7”。内孔基体\n原表结论（待核对）：粗磨：小于等于0.15；IT7\n例外：内孔基体\n审核要点：红字正文/结论与 AN–AP 数值并存，需核对去除量、留量、上下限和推荐值。 工序、加工表面、基体或镀层和余量口径需核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -11189,9 +11321,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D18 · DOC448-ALLOWANCE-013",
     "excerpt": "工作簿条款：粗磨的单边去除余量为“小于等于0.05”，可达精度为“IT7”。内磨，内孔镀铬层\n粗磨之后留余量小于等于0.015\n原表结论（待核对）：粗磨：小于等于0.05；IT7\n例外：内磨，内孔镀铬层\n审核要点：工序、加工表面、基体或镀层和余量口径需核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -11269,9 +11401,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D19 · DOC448-ALLOWANCE-014",
     "excerpt": "工作簿条款：精磨的单边去除余量为“小于等于0.02”，可达精度为“IT6”。珩磨，内孔镀铬层\n精磨之后留余量小于等于0\n原表结论（待核对）：精磨：小于等于0.02；IT6\n例外：珩磨，内孔镀铬层\n审核要点：工序、加工表面、基体或镀层和余量口径需核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -11349,9 +11481,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D20 · DOC448-ALLOWANCE-015",
     "excerpt": "工作簿条款：精磨的单边去除余量为“大于等于0”，可达精度为“IT6”。珩磨，内孔火焰喷涂层\n原表结论（待核对）：精磨：大于等于0；IT6\n例外：珩磨，内孔火焰喷涂层\n审核要点：工序、加工表面、基体或镀层和余量口径需核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -11425,9 +11557,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D21 · DOC448-ALLOWANCE-016",
     "excerpt": "工作簿条款：镗孔的单边去除余量为“大于等于0”，可达精度为“IT8”。设备：车床\n原表结论（待核对）：镗孔：大于等于0；IT8\n例外：设备：车床\n审核要点：工序、设备或引用条件待核对，保留原表加工术语。 工序、加工表面、基体或镀层和余量口径需核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -11492,6 +11624,9 @@
           "AS": "设备：车床"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -11504,9 +11639,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D22 · DOC448-ALLOWANCE-017",
     "excerpt": "工作簿条款：镗孔的单边去除余量为“小于等于2 大于等于0”，可达精度为“IT8”。设备：加工中心\n原表结论（待核对）：镗孔：小于等于2；IT8\n例外：设备：加工中心\n审核要点：工序、设备或引用条件待核对，保留原表加工术语。 工序、加工表面、基体或镀层和余量口径需核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -11575,6 +11710,9 @@
           "D22"
         ]
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -11587,9 +11725,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D23",
     "excerpt": "工作簿条款：电加工和线切割的单边去除余量为“大于等于0”，可达精度为“IT8”。设备：\n审核要点：工序、设备或引用条件待核对，保留原表加工术语。 工序、加工表面、基体或镀层和余量口径需核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -11647,9 +11785,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D24",
     "excerpt": "工作簿条款：同珩磨\n审核要点：工序、设备或引用条件待核对，保留原表加工术语。 工序、加工表面、基体或镀层和余量口径需核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -11707,9 +11845,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D25",
     "excerpt": "工作簿条款：余量大于等于0；精度IT11\n审核要点：工序、加工表面、基体或镀层和余量口径需核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -11766,9 +11904,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D26",
     "excerpt": "工作簿条款：余量大于等于0；精度IT8\n审核要点：工序、设备或引用条件待核对，保留原表加工术语。 工序、加工表面、基体或镀层和余量口径需核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -11825,9 +11963,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D27",
     "excerpt": "工作簿条款：同轴类镗孔\n审核要点：工序、设备或引用条件待核对，保留原表加工术语。 工序、加工表面、基体或镀层和余量口径需核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -11885,9 +12023,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-04!D28",
     "excerpt": "工作簿条款：余量大于等于0；精度IT8\n审核要点：工序、设备或引用条件待核对，保留原表加工术语。 工序、加工表面、基体或镀层和余量口径需核对。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -11944,9 +12082,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-16!D6 · DOC448-DIMENSION-001",
     "excerpt": "工作簿条款：轴类车削链采用粗车、半精车和精车时，单边余量最小需求合计为1.60mm；若棒料下料仅提供1.50mm单边余量，存在0.10mm缺口，应阻断并回退。\n大于最终尺寸的1mm的，有冲突时，压缩顺序粗车、半精车，精车尽量不要压缩\n渗碳外圆，需要保证渗碳前≥1.5（强制要求）\n钛合金要淬火的余量要≥3mm（强制要求）\n原表结论（待核对）：车削链需求1.60mm，当前下料供给1.50mm，缺口0.10mm\n审核要点：余量数值、单边与直径口径、镀层补偿或螺纹判据需结合图纸及跨表来源复核。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -12094,6 +12232,9 @@
     "reviewIssueIds": [
       "Q10",
       "Q11"
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -12106,9 +12247,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-16!D7 · AXIS174-DIM-COATING",
     "excerpt": "工作簿条款：外圆镀铬时，镀前尺寸按“最终尺寸减两倍单边镀层厚度”计算，并校核镀后磨削量。\n原表结论（待核对）：镀前尺寸=最终尺寸−2×单边镀层厚度\n审核要点：余量数值、单边与直径口径、镀层补偿或螺纹判据需结合图纸及跨表来源复核。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -12210,9 +12351,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-16!D11",
     "excerpt": "工作簿条款：整体原则（和军品分厂讨论）：\n1.优先保证设计标注的尺寸和公差数值较小的尺寸\n2.采用压缩部分尺寸公差的方式去保证所有尺寸均在公差范围内，压缩时通常不超过外圆不超过IT7、内孔不超过IT8、长度不超过IT10\n3.算出结果超过HB5800-2021或图纸要求，需要工艺员判断\n4.螺纹在镀镉前，外螺纹通常降一个等级（MJ螺纹只能降到4g6g，4g6g后通端松下），内螺纹通常执行通端松下\n5.当精度为IT12及以上时，不考虑镀镉层厚度（图纸要求尺寸在镀镉前保证即可）\n审核要点：余量数值、单边与直径口径、镀层补偿或螺纹判据需结合图纸及跨表来源复核。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -12279,9 +12420,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-05!D6 · DOC448-EQUIPMENT-001",
     "excerpt": "工作簿条款：按加工长度、直径和精度选择车床型号；主轴跳动应满足精度要求。\n原表结论（待核对）：从设备台账选择能力满足尺寸和精度的车床。\n车床：经济性数控车床、精密数控车床、普车  \n铣车：普通铣床、三轴加工中心、四轴、五轴加工中心、卧式加工中心、车铣复合机床\n外圆磨床：普通外圆磨床、数控外圆磨床、万能工具磨床、精密外圆磨床\n内孔磨床：内圆磨床、立式内圆磨床\n钳工：钻床、钳工台\n电加工：电火花成型机床、穿孔机、线切割机床、慢走丝线切割机床、激光刻字机\n珩磨：卧式珩磨机、立式珩磨机\n研磨：研磨机\n审核要点：设备类型及尺寸、精度限制需通过实际台账能力核对，模板原文标识用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -12364,6 +12505,9 @@
     ],
     "reviewIssueIds": [
       "Q21"
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -12376,9 +12520,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-05!D7 · DOC448-EQUIPMENT-002",
     "excerpt": "工作簿条款：存在键槽、横向孔等非轴向特征时，选择铣床或加工中心。\n原表结论（待核对）：有非轴向特征时从台账选择加工中心。\n审核要点：设备类型及尺寸、精度限制需通过实际台账能力核对，模板原文标识用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -12440,6 +12584,9 @@
     ],
     "reviewIssueIds": [
       "Q21"
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -12452,9 +12599,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D6 · DOC448-TOOL-001",
     "excerpt": "工作簿条款：粗车加工外圆时选用“外圆车刀”，刀具材质为“硬质合金”。\n原表结论（待核对）：外圆车刀；硬质合金\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -12537,6 +12684,9 @@
           "AT": "材料牌号或刀具材质原文为空，保持待确认"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -12549,9 +12699,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D7 · DOC448-TOOL-002",
     "excerpt": "工作簿条款：半精车加工外圆时选用“外圆车刀（带涂层）”，刀具材质为“硬质合金”。\n原表结论（待核对）：外圆车刀（带涂层）；硬质合金\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -12634,6 +12784,9 @@
           "AT": "材料牌号或刀具材质原文为空，保持待确认"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -12646,9 +12799,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D8 · DOC448-TOOL-003",
     "excerpt": "工作簿条款：精车加工外圆时选用“外圆车刀（带涂层）”，刀具材质为“硬质合金”。\n原表结论（待核对）：外圆车刀（带涂层）；硬质合金\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -12731,6 +12884,9 @@
           "AT": "材料牌号或刀具材质原文为空，保持待确认"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -12743,9 +12899,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D9 · DOC448-TOOL-004",
     "excerpt": "工作簿条款：粗车加工端面时选用“切断刀”，刀具材质为“硬质合金”。\n原表结论（待核对）：切断刀；硬质合金\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -12828,6 +12984,9 @@
           "AT": "材料牌号或刀具材质原文为空，保持待确认"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -12840,9 +12999,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D10 · DOC448-TOOL-005",
     "excerpt": "工作簿条款：精车加工内螺纹时选用“螺纹车刀”，刀具材质为“硬质合金”。\n原表结论（待核对）：螺纹车刀；硬质合金\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -12925,6 +13084,9 @@
           "AT": "材料牌号或刀具材质原文为空，保持待确认"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -12937,9 +13099,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D11 · DOC448-TOOL-006",
     "excerpt": "工作簿条款：精车加工外螺纹时选用“螺纹车刀”，刀具材质为“硬质合金”。\n原表结论（待核对）：螺纹车刀；硬质合金\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -13022,6 +13184,9 @@
           "AT": "材料牌号或刀具材质原文为空，保持待确认"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -13034,9 +13199,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D12 · DOC448-TOOL-007",
     "excerpt": "工作簿条款：粗车加工旋转槽时选用“槽刀”，刀具材质为“硬质合金”。原文特征：环槽。\n原表结论（待核对）：槽刀；硬质合金\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -13119,6 +13284,9 @@
           "AT": "原文特征已归一化为旋转槽。材料牌号或刀具材质原文为空，保持待确认"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -13131,9 +13299,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D13 · DOC448-TOOL-008",
     "excerpt": "工作簿条款：半精车加工旋转槽时选用“槽刀”，刀具材质为“硬质合金”。原文特征：环槽。\n原表结论（待核对）：槽刀；硬质合金\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -13216,6 +13384,9 @@
           "AT": "原文特征已归一化为旋转槽。材料牌号或刀具材质原文为空，保持待确认"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -13228,9 +13399,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D14 · DOC448-TOOL-009",
     "excerpt": "工作簿条款：半精车加工内孔时选用“镗刀”，刀具材质为“硬质合金”。\n原表结论（待核对）：镗刀；硬质合金\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -13291,6 +13462,9 @@
           "AT": "材料牌号或刀具材质原文为空，保持待确认"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -13303,9 +13477,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D15 · DOC448-TOOL-010",
     "excerpt": "工作簿条款：钻孔加工内孔时选用“钻头”，刀具材质为“高速钢”。\n原表结论（待核对）：钻头；高速钢\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -13366,6 +13540,9 @@
           "AT": "材料牌号或刀具材质原文为空，保持待确认"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -13378,9 +13555,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D16 · DOC448-TOOL-011",
     "excerpt": "工作簿条款：滚制加工螺纹时选用“滚丝轮”，刀具材质为“未登记”。原文特征：滚制螺纹。\n原表结论（待核对）：滚丝轮；材质待确认\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -13451,9 +13628,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D17 · DOC448-TOOL-012",
     "excerpt": "工作簿条款：粗磨(外磨)加工外圆时选用“砂轮”，刀具材质为“白刚玉/金刚石”。\n原表结论（待核对）：砂轮；白刚玉/金刚石\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -13548,9 +13725,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D18 · DOC448-TOOL-013",
     "excerpt": "工作簿条款：粗磨(内磨)加工内孔时选用“砂轮”，刀具材质为“绿色碳化硅”。\n原表结论（待核对）：砂轮；绿色碳化硅\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -13623,9 +13800,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D19 · DOC448-TOOL-014",
     "excerpt": "工作簿条款：精磨(外磨)加工外圆时选用“砂轮”，刀具材质为“白刚玉/金刚石”。\n原表结论（待核对）：砂轮；白刚玉/金刚石\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -13720,9 +13897,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D20 · DOC448-TOOL-015",
     "excerpt": "工作簿条款：精磨(内磨)加工内孔时选用“油石/抛光纸”，刀具材质为“未登记”。\n原表结论（待核对）：油石/抛光纸；材质待确认\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -13794,9 +13971,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D21 · DOC448-TOOL-016",
     "excerpt": "工作簿条款：粗铣加工键槽时选用“立铣刀/机夹刀”，刀具材质为“未登记”。\n原表结论（待核对）：立铣刀/机夹刀；材质待确认\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -13855,6 +14032,9 @@
           "AT": "材料牌号或刀具材质原文为空，保持待确认"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -13867,9 +14047,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D22 · DOC448-TOOL-017",
     "excerpt": "工作簿条款：粗铣加工凸台时选用“立铣刀/球头刀”，刀具材质为“未登记”。\n原表结论（待核对）：立铣刀/球头刀；材质待确认\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -13941,9 +14121,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D23 · DOC448-TOOL-018",
     "excerpt": "工作簿条款：精铣加工凸台时选用“立铣刀/球头刀”，刀具材质为“未登记”。\n原表结论（待核对）：立铣刀/球头刀；材质待确认\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -14015,9 +14195,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D24 · DOC448-TOOL-019",
     "excerpt": "工作簿条款：粗车加工中心孔时选用“中心钻头”，刀具材质为“未登记”。\n原表结论（待核对）：中心钻头；材质待确认\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -14089,9 +14269,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D25 · DOC448-TOOL-020",
     "excerpt": "工作簿条款：钳工加工内螺纹时选用“刮刀/风动笔/丝锥/摇臂钻”，刀具材质为“未登记”。\n原表结论（待核对）：刮刀/风动笔/丝锥/摇臂钻；材质待确认\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -14186,9 +14366,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-06!D26 · DOC448-TOOL-021",
     "excerpt": "工作簿条款：线切割加工键槽时选用“钼丝/铜丝”，刀具材质为“未登记”。\n原表结论（待核对）：钼丝/铜丝；材质待确认\n审核要点：使用台账中的实际刀具能力和接口核对候选，来源中的资源编号仅用于追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -14259,9 +14439,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-20!D6 · AXIS174-NC-ROUGH-TURN",
     "excerpt": "工作簿条款：轴类外圆粗车采用外圆粗车刀，切深、切削速度和进给按当前 NC 策略默认值生成。\n原表结论（待核对）：外圆粗车 NC 参数采用平台默认策略\n审核要点：工作簿标为可选策略，数值参数与设备／刀具实际能力需补齐。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -14330,6 +14510,9 @@
           "G": "待审核"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -14342,9 +14525,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-20!D7 · AXIS174-NC-FINISH-TURN",
     "excerpt": "工作簿条款：轴类外圆精车采用精车刀，减小切深和进给，按目标精度生成精车轨迹。\n原表结论（待核对）：外圆精车 NC 参数采用平台默认策略\n审核要点：工作簿标为可选策略，数值参数与设备／刀具实际能力需补齐。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -14413,6 +14596,9 @@
           "G": "待审核"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -14425,9 +14611,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-20!D8 · AXIS174-NC-THREAD",
     "excerpt": "工作簿条款：轴类螺纹加工采用螺纹车刀，按螺距、旋向和公差带生成螺纹循环。\n原表结论（待核对）：螺纹 NC 参数采用平台默认策略\n审核要点：工作簿标为可选策略，数值参数与设备／刀具实际能力需补齐。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -14496,6 +14682,9 @@
           "G": "待审核"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -14508,9 +14697,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-07!D6 · DOC448-GAUGE-001",
     "excerpt": "工作簿条款：轴类外圆在精度“IT6”时选用“轴类测量仪、指示千分尺”。\n原表结论（待核对）：轴类测量仪、指示千分尺\n审核要点：量程、分辨力、不确定度和检定／校准依据需与被测要求核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -14592,6 +14781,9 @@
           "AT": 100
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -14604,9 +14796,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-07!D7 · DOC448-GAUGE-002",
     "excerpt": "工作簿条款：轴类外圆在精度“IT7”时选用“轴类测量仪、指示千分尺”。\n原表结论（待核对）：轴类测量仪、指示千分尺\n审核要点：量程、分辨力、不确定度和检定／校准依据需与被测要求核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -14702,6 +14894,9 @@
           "H": "原文表16"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -14714,9 +14909,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-07!D8 · DOC448-GAUGE-003",
     "excerpt": "工作簿条款：轴类外圆在精度“IT9”时选用“轴类测量仪、指示千分尺”。\n原表结论（待核对）：轴类测量仪、指示千分尺\n审核要点：量程、分辨力、不确定度和检定／校准依据需与被测要求核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -14798,6 +14993,9 @@
           "AT": 100
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -14810,9 +15008,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-07!D9 · DOC448-GAUGE-004",
     "excerpt": "工作簿条款：轴类外圆在精度“IT12”时选用“指示千分尺、卡车（指示或百分表）”。\n原表结论（待核对）：指示千分尺、卡车（指示或百分表）\n审核要点：量程、分辨力、不确定度和检定／校准依据需与被测要求核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -14894,6 +15092,9 @@
           "AT": 100
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -14906,9 +15107,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-07!D10 · DOC448-GAUGE-005",
     "excerpt": "工作簿条款：轴类端面在精度“未限定”时选用“量具待确认”。\n原表结论（待核对）：量具待确认\n审核要点：量程、分辨力、不确定度和检定／校准依据需与被测要求核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -14967,6 +15168,9 @@
           "AU": "原文量具为空，保持待确认"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -14979,9 +15183,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-07!D11 · DOC448-GAUGE-006",
     "excerpt": "工作簿条款：轴类倒圆在精度“未限定”时选用“R规、投影、拓模”。\n原表结论（待核对）：R规、投影、拓模\n审核要点：量程、分辨力、不确定度和检定／校准依据需与被测要求核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -15039,6 +15243,9 @@
           "AT": 100
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -15051,9 +15258,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-07!D12 · DOC448-GAUGE-007",
     "excerpt": "工作簿条款：轴类退刀槽在精度“未限定”时选用“投影、三坐标”。\n原表结论（待核对）：投影、三坐标\n审核要点：量程、分辨力、不确定度和检定／校准依据需与被测要求核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -15124,9 +15331,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-07!D13 · DOC448-GAUGE-008",
     "excerpt": "工作簿条款：轴类螺纹在精度“未限定”时选用“螺纹塞规、螺纹环规、三针”。\n原表结论（待核对）：螺纹塞规、螺纹环规、三针\n审核要点：量程、分辨力、不确定度和检定／校准依据需与被测要求核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -15185,6 +15392,9 @@
           "AT": 100
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -15197,9 +15407,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-07!D14 · DOC448-GAUGE-009",
     "excerpt": "工作簿条款：轴类键槽在精度“未限定”时选用“卡尺、三坐标”。\n原表结论（待核对）：卡尺、三坐标\n审核要点：量程、分辨力、不确定度和检定／校准依据需与被测要求核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -15270,9 +15480,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-07!D15 · DOC448-GAUGE-010",
     "excerpt": "工作簿条款：轴类中心孔在精度“未限定”时选用“量具待确认”。\n原表结论（待核对）：量具待确认\n审核要点：量程、分辨力、不确定度和检定／校准依据需与被测要求核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -15342,9 +15552,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-07!D16 · DOC448-GAUGE-011",
     "excerpt": "工作簿条款：轴类孔在精度“IT6”时选用“内径千分尺、卡钳”。\n原表结论（待核对）：内径千分尺、卡钳\n审核要点：量程、分辨力、不确定度和检定／校准依据需与被测要求核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -15404,6 +15614,9 @@
           "AT": 100
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -15416,9 +15629,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-07!D17 · DOC448-GAUGE-012",
     "excerpt": "工作簿条款：轴类孔在精度“未限定”时选用“内径千分尺、卡尺、卡钳”。\n原表结论（待核对）：内径千分尺、卡尺、卡钳\n审核要点：量程、分辨力、不确定度和检定／校准依据需与被测要求核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -15477,6 +15690,9 @@
           "AT": 100
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -15489,9 +15705,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-07!D18 · DOC448-GAUGE-013",
     "excerpt": "工作簿条款：轴类环槽在精度“未限定”时选用“三坐标、槽径千分尺”。\n原表结论（待核对）：三坐标、槽径千分尺\n审核要点：量程、分辨力、不确定度和检定／校准依据需与被测要求核对。",
     "requirementLevel": "建议",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -15550,6 +15766,9 @@
           "AT": 100
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -15562,9 +15781,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-12!D6 · DOC448-INSPECTION-001",
     "excerpt": "工作簿条款：轴类零件在\n1、机加工序完成后； \n2、镀铬前进行执行磁粉探伤；适用范围为磁粉探伤要求；三维模型中有标识。\n3、镀薄铬后进行磁粉探伤\n4、通常一个零件磁粉探伤≤2次\n原表结论（待核对）：磁粉探伤：1、机加工序完成后； 2、镀铬前进行\n审核要点：频次中的“通常”需与图纸及强制检验闸口核对。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -15661,9 +15880,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-12!D7 · DOC448-INSPECTION-002",
     "excerpt": "工作簿条款：轴类零件在\n1、铝合金、钛合金的零件最终加工完成后，最后一道表面处理前；\n 2、镀厚铬或火焰喷涂的铬层表面加工完成后（通常精磨后）执行荧光探伤；适用范围为荧光探伤要求；三维模型中有标识。\n3、铝合金和钛合金在进行表面强化（硬阳、火焰喷涂）前进行荧光探伤\n4、通常一个零件荧光探伤≤2次\n原表结论（待核对）：荧光探伤：1、铝合金、钛合金的零件最终加工完成后，最后一道表面处理前； 2、镀厚铬的铬层表面加工完成后\n审核要点：频次中的“通常”需与图纸及强制检验闸口核对。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -15746,9 +15965,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-12!D8 · AXIS174-INSPECTION-DIM",
     "excerpt": "工作簿条款：轴类零件最终加工完成后检查全部设计尺寸、公差和表面粗糙度。\n原表结论（待核对）：最终尺寸和表面质量必须检验\n审核要点：原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -15869,6 +16088,9 @@
           "G": "待审核"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -15881,9 +16103,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-12!D11",
     "excerpt": "工作簿条款：进最终表面处理前（中间检验），对精度要求较高（IT8以上的）零件表面进行尺寸检验、粗糙度检验、形位公差；对所有螺纹表面进行检验；检查多余物毛刺、腐蚀点等\n审核要点：IT8 的比较方向与端点待确认。 原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -15931,6 +16153,9 @@
     "reviewIssueIds": [
       "Q05",
       "Q20"
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -15943,9 +16168,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-12!D12",
     "excerpt": "工作簿条款：进镀铬或火焰喷涂前（中间检验），对火焰喷涂表面或镀铬表面进行尺寸和外观检验\n审核要点：原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -16019,9 +16244,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-12!D14",
     "excerpt": "工作簿条款：通常是不进行热处理的铝合金，如7050、LY12-CZ\n审核要点：原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -16075,9 +16300,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-18!D7 · DOC448-AUX-005",
     "excerpt": "工作簿条款：检验的锚点为：表面处理前；中间检验。\n原表结论（待核对）：检验：表面处理前\n审核要点：核对适用范围及执行条件。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -16137,6 +16362,9 @@
           "AS": "中间检验"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -16149,9 +16377,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P0-05!D8",
     "excerpt": "工作簿条款：当前工序为关键工序时，关键工序三定表、关键工序卡片由工艺员单独编制\n审核要点：原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -16210,6 +16438,9 @@
           "D8"
         ]
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -16222,9 +16453,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-17!D17",
     "excerpt": "工作簿条款：和热处理、表面处理相关的都放到热处理、表面处理中；对刀件只在备料时增加毛坯；对工序进行辅助测量的样件（工装）\n审核要点：原表的编号、名称或模板编码有缺项，按工作表和行号追溯。",
     "requirementLevel": null,
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -16277,9 +16508,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-19!D6 · DOC448-CONSISTENCY-001",
     "excerpt": "工作簿条款：轴类工艺设计完成后执行“尺寸链平衡”校验：毛坯余量必须覆盖全部加工余量需求。\n原表结论（待核对）：毛坯余量必须覆盖全部加工余量需求。\n审核要点：校验执行前需要明确的输入变量、适用阈值和失败处理。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -16339,6 +16570,9 @@
           "AS": "尺寸链"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -16351,9 +16585,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-19!D7 · DOC448-CONSISTENCY-002",
     "excerpt": "工作簿条款：轴类工艺设计完成后执行“精度单调性”校验：后续工序的精度要求不能低于前序工序能力。\n原表结论（待核对）：后续工序的精度要求不能低于前序工序能力。\n审核要点：校验执行前需要明确的输入变量、适用阈值和失败处理。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -16413,6 +16647,9 @@
           "AS": "路线生成"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -16425,9 +16662,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-19!D8 · DOC448-CONSISTENCY-003",
     "excerpt": "工作簿条款：轴类工艺设计完成后执行“闸口覆盖”校验：磁粉、荧光等必经检验必须在路线中存在。\n原表结论（待核对）：磁粉、荧光等必经检验必须在路线中存在。\n审核要点：校验执行前需要明确的输入变量、适用阈值和失败处理。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -16499,9 +16736,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-19!D9 · DOC448-CONSISTENCY-004",
     "excerpt": "工作簿条款：轴类工艺设计完成后执行“五要素完备”校验：路线、设备、工装、刀具、量具和检验信息应完整。\n原表结论（待核对）：路线、设备、工装、刀具、量具和检验信息应完整。\n审核要点：校验执行前需要明确的输入变量、适用阈值和失败处理。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -16561,6 +16798,9 @@
           "AS": "路线生成"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -16573,9 +16813,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-19!D10 · DOC448-CONSISTENCY-005",
     "excerpt": "工作簿条款：轴类工艺设计完成后执行“镀前镀后一致”校验：镀前/镀后精度、粗糙度和尺寸补偿必须闭环。\n原表结论（待核对）：镀前/镀后精度、粗糙度和尺寸补偿必须闭环。\n审核要点：校验执行前需要明确的输入变量、适用阈值和失败处理。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -16647,9 +16887,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-19!D11 · DOC448-CONSISTENCY-006",
     "excerpt": "工作簿条款：轴类工艺设计完成后执行“余量与精度一致”校验：余量必须支持所声明的可达精度。\n原表结论（待核对）：余量必须支持所声明的可达精度。\n审核要点：校验执行前需要明确的输入变量、适用阈值和失败处理。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -16709,6 +16949,9 @@
           "AS": "尺寸链"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -16721,9 +16964,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-19!D12 · DOC448-CONSISTENCY-007",
     "excerpt": "工作簿条款：轴类工艺设计完成后执行“基准与粗精分离”校验：基准先行且粗精工序分开。\n原表结论（待核对）：基准先行且粗精工序分开。\n审核要点：校验标题、校验类型和结构化判据需要对齐。 校验执行前需要明确的输入变量、适用阈值和失败处理。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -16784,6 +17027,9 @@
           "AS": "路线生成"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -16796,9 +17042,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-19!D13 · DOC448-CONSISTENCY-008",
     "excerpt": "工作簿条款：轴类工艺设计完成后执行“同刀同工步”校验：相同刀具在同一装夹和同一工序内应聚合。\n原表结论（待核对）：相同刀具在同一装夹和同一工序内应聚合。\n审核要点：校验执行前需要明确的输入变量、适用阈值和失败处理。\n适用层级：同一工序内的工步聚合。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [
@@ -16859,6 +17105,9 @@
           "AS": "路线生成"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -16871,9 +17120,9 @@
     "sourceClause": "轴类规则模板 V3.1 · P1-19!D14 · DOC448-CONSISTENCY-009",
     "excerpt": "工作簿条款：轴类工艺设计完成后执行“防止磨穿基体”校验：镀后磨削不得磨穿基体。\n原表结论（待核对）：镀后磨削不得磨穿基体。\n审核要点：校验标题、校验类型和结构化判据需要对齐。 校验执行前需要明确的输入变量、适用阈值和失败处理。",
     "requirementLevel": "强制",
-    "status": "待核对",
-    "reviewStatus": "pending",
-    "enabled": false,
+    "status": "生效",
+    "reviewStatus": "approved",
+    "enabled": true,
     "ruleType": "condition",
     "updatedAt": "2026-12-02",
     "refs": [

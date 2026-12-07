@@ -9,7 +9,7 @@ import { ChatInput, LatestReplyButton } from '../shared/ChatControls';
 import { useConversationScroll } from '../shared/useConversationScroll';
 import { PageCard, Resource, useResource } from '../shared/business';
 
-function Conversation({ taskId, scope, nodeKey, nodeLabel, api, readOnly, quickPrompts, children, sidebar }) {
+function Conversation({ taskId, scope, nodeKey, nodeLabel, api, readOnly, quickPrompts, children, sidebar, routeAdjustment }) {
   const history = useResource(endpoints.agentConversation(taskId, scope, nodeKey), api);
   const [message, setMessage] = useState('');
   const [recent, setRecent] = useState([]);
@@ -17,8 +17,9 @@ function Conversation({ taskId, scope, nodeKey, nodeLabel, api, readOnly, quickP
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const [pendingMessage, setPendingMessage] = useState('');
-  const [failedMessage, setFailedMessage] = useState('');
+  const [failedSubmission, setFailedSubmission] = useState(null);
   const [activity, setActivity] = useState(null);
+  const [adjustingRoute, setAdjustingRoute] = useState(false);
   const request = useRef(null);
   const timeline = useRef(null);
   const stream = useRef(null);
@@ -33,14 +34,15 @@ function Conversation({ taskId, scope, nodeKey, nodeLabel, api, readOnly, quickP
     setError('');
     setSending(false);
     setPendingMessage('');
-    setFailedMessage('');
+    setFailedSubmission(null);
     setActivity(null);
+    setAdjustingRoute(false);
     return () => {
       request.current?.abort();
       request.current = null;
     };
   }, [taskId, scope, nodeKey]);
-  async function send(text) {
+  async function send(text, adjustment = adjustingRoute && routeAdjustment ? { instruction: text.trim() } : null) {
     text = text.trim();
     if (!text || request.current || !history.data?.available || !history.data?.canSend) return;
     const controller = new window.AbortController();
@@ -49,12 +51,18 @@ function Conversation({ taskId, scope, nodeKey, nodeLabel, api, readOnly, quickP
     setError('');
     setReply('');
     setActivity(null);
-    setFailedMessage('');
+    setFailedSubmission(null);
     setMessage('');
     setPendingMessage(text);
     viewport.jumpToLatest();
     let accepted = false;
     try {
+      if (adjustment && routeAdjustment) {
+        const result = await routeAdjustment(adjustment, controller.signal);
+        setRecent(items => [...items, ...result.messages]);
+        accepted = true;
+        return;
+      }
       const stream = await api(endpoints.sendAgentMessage(taskId), {
         data: { scope, nodeKey, message: text }, stream: true, signal: controller.signal,
       });
@@ -86,7 +94,7 @@ function Conversation({ taskId, scope, nodeKey, nodeLabel, api, readOnly, quickP
     } finally {
       if (request.current === controller) {
         if (controller.signal.aborted) setError('已停止生成。');
-        if (!accepted) setFailedMessage(text);
+        if (!accepted) setFailedSubmission({ text, adjustment });
         setPendingMessage('');
         setSending(false);
         request.current = null;
@@ -104,6 +112,7 @@ function Conversation({ taskId, scope, nodeKey, nodeLabel, api, readOnly, quickP
       {children}
       <Resource resource={history}>{data => {
     const messages = [...new Map([...(data.messages ?? []), ...recent].map(item => [item.id, item])).values()];
+    const appliedSuggestions = new Set(messages.map(item => item.routeSuggestionId).filter(Boolean));
     return <Space direction="vertical" className="business-stack">
       {!children && nodeKey && <span className="muted">作用范围：{nodeLabel ?? nodeKey}</span>}
       {!children && data.agentName && <Tag color="blue">{data.agentName}</Tag>}
@@ -115,27 +124,36 @@ function Conversation({ taskId, scope, nodeKey, nodeLabel, api, readOnly, quickP
           <strong>{item.role === 'user' ? '工艺员' : '智能体'}</strong>
           {item.status === 'interrupted' && <Tag color="orange">回复中断</Tag>}
           {item.role === 'user' ? <p>{item.text}</p> : <AgentResponse text={item.text} />}
+          {!readOnly && routeAdjustment && item.role === 'assistant' && item.status === 'complete' && !item.routeSuggestionId
+            && /^\s*\|.+\|\s*$/m.test(item.text) && (appliedSuggestions.has(item.id) ? <Tag color="green">已应用到候选路线</Tag>
+              : <Button size="small" disabled={!data.canSend || !data.available || sending}
+                onClick={() => send('将这条建议应用到候选路线', { suggestionId: item.id })}>应用到候选路线</Button>)}
         </article>)}
-        {(pendingMessage || failedMessage) && <article className="agent-message agent-message-user">
-          <strong>工艺员</strong>{failedMessage && <Tag color="orange">未确认发送</Tag>}<p>{pendingMessage || failedMessage}</p>
+        {(pendingMessage || failedSubmission) && <article className="agent-message agent-message-user">
+          <strong>工艺员</strong>{failedSubmission && <Tag color="orange">未确认发送</Tag>}<p>{pendingMessage || failedSubmission?.text}</p>
         </article>}
         <AgentProcess activity={activity} waiting={sending && !reply} />
         {reply && <article className="agent-message agent-message-assistant"><strong>智能体</strong><AgentResponse text={reply} /></article>}
       </div>
       {error && <Alert type="error" showIcon message="工艺推理对话提示" description={error}
-        action={failedMessage && !readOnly && <Button size="small" onClick={() => send(failedMessage)}>重试</Button>} />}
+        action={failedSubmission && !readOnly && <Button size="small" onClick={() => send(failedSubmission.text, failedSubmission.adjustment)}>重试</Button>} />}
     </Space>;
   }}</Resource>
     </div>
       {viewport.showLatest && <LatestReplyButton onClick={viewport.jumpToLatest} />}
     </div>
       {!readOnly && <form className="workbench-composer" onSubmit={event => { event.preventDefault(); send(message); }}>
+        {routeAdjustment && <Space wrap>
+          <Button size="small" type={adjustingRoute ? 'primary' : 'default'} aria-pressed={adjustingRoute} disabled={sending}
+            onClick={() => setAdjustingRoute(value => !value)}>用对话调整路线</Button>
+        </Space>}
         {quickPrompts?.length > 0 && <div className="workbench-quick-prompts">
           {quickPrompts.map(prompt => <Button key={prompt} size="small" shape="round" disabled={!data?.canSend || !data.available || sending}
             onClick={() => setMessage(prompt)}>{prompt}</Button>)}
         </div>}
-        <ChatInput aria-label="智能体消息" value={message} autoSize={{ minRows: 2, maxRows: 6 }}
-          placeholder="描述要核对的工艺问题" onChange={event => setMessage(event.target.value)} disabled={!data?.canSend || !data.available || sending}
+        <ChatInput aria-label="智能体消息" value={message} autoSize={{ minRows: 1, maxRows: 5 }}
+          placeholder={adjustingRoute && routeAdjustment ? '描述要调整的加工阶段或顺序' : '描述要核对的工艺问题'}
+          onChange={event => setMessage(event.target.value)} disabled={!data?.canSend || !data.available || sending}
           sending={sending} sendLabel="发送消息" onStop={() => request.current?.abort()} />
         <span className="muted workbench-composer-hint">{data && !data.canSend
           ? '发送消息需要任务创建人权限。' : 'Enter 发送 · Shift + Enter 换行'}</span>
@@ -144,20 +162,21 @@ function Conversation({ taskId, scope, nodeKey, nodeLabel, api, readOnly, quickP
 }
 
 export default function AgentConversation({ taskId, nodeKey, nodeLabel, api, readOnly = false, actions, subtitle,
-  quickPrompts, children, variant }) {
+  quickPrompts, children, variant, routeAdjustment }) {
   const [scope, setScope] = useState(nodeKey ? 'node' : 'task');
   const selected = scope === 'node' && nodeKey ? 'node' : 'task';
   const sidebar = variant === 'sidebar' && !children;
   const title = children ? <div className="workbench-stream-heading"><strong>当前推理展示</strong>
     {subtitle && <small className="muted">{subtitle}</small>}</div> : sidebar ? '工艺推理对话' : '节点会话历史';
   return <PageCard title={title}
-    actions={!readOnly && <>{!sidebar && actions}<Radio.Group aria-label="对话范围"
+    actions={!readOnly && <>{actions}<Radio.Group aria-label="对话范围"
       value={selected} onChange={event => setScope(event.target.value)}
       size="small" optionType="button" options={[
         { label: '整个任务', value: 'task' }, { label: '当前节点', value: 'node', disabled: !nodeKey },
       ]} /></>}>
     <Conversation taskId={taskId} scope={selected} sidebar={sidebar}
-      nodeKey={selected === 'node' ? nodeKey : undefined} api={api} readOnly={readOnly} nodeLabel={nodeLabel} quickPrompts={quickPrompts}>
+      nodeKey={selected === 'node' ? nodeKey : undefined} api={api} readOnly={readOnly} nodeLabel={nodeLabel} quickPrompts={quickPrompts}
+      routeAdjustment={selected === 'node' ? routeAdjustment : undefined}>
       {children}
     </Conversation>
   </PageCard>;

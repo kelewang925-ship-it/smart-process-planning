@@ -49,7 +49,13 @@ def same_value(a, b):
     return a == b
 
 
-def comparison(baseline, shadow, legacy_context=()):
+def comparison(baseline, shadow, legacy_context=(), shadow_context=()):
+    """Compare two recognition result sets.
+
+    ``shadow_context`` carries the remaining plan results so a composite feature can resolve the
+    identifiers of children that were produced by a JavaScript dependency rather than by the
+    matching legacy recognizer.
+    """
     def indexed(rows):
         grouped = defaultdict(list)
         for row in rows:
@@ -62,7 +68,7 @@ def comparison(baseline, shadow, legacy_context=()):
                 for row in rows if "id" in row}
 
     old_children = child_identity([*legacy_context, *baseline])
-    new_children = {**child_identity(legacy_context), **child_identity(shadow)}
+    new_children = {**child_identity(legacy_context), **child_identity(shadow_context), **child_identity(shadow)}
     differences = {"missing": [], "extra": [], "different": []}
     for key in sorted(old_groups.keys() | new_groups.keys()):
         old, new = old_groups[key], new_groups[key]

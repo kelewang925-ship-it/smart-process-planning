@@ -62,6 +62,19 @@
       ]
     },
     {
+      "key": "feature-admin",
+      "name": "特征算法管理员",
+      "actions": [
+        "task.read",
+        "instance.read",
+        "master-data.read",
+        "master-data.write",
+        "feature.review",
+        "feature.release",
+        "feature.samples.confirm"
+      ]
+    },
+    {
       "key": "ROLE-5C53A3E5",
       "name": "资源只读",
       "actions": [

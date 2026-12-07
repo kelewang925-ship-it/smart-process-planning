@@ -10,7 +10,7 @@ from uuid import uuid4
 import cadquery as cq
 
 from analyze import describe_faces, shaft_profile
-from feature_engine import ContainerWorker, GeometryContext, JavaScriptWorker, run_plan
+from feature_engine import ContainerSessionWorker, ContainerWorker, GeometryContext, JavaScriptWorker, run_plan
 from shaft_edges import edge_owners
 from topology import SharedEdges
 
@@ -19,6 +19,10 @@ SOURCE = """function recognize(ctx, config) {
   return {candidates: ctx.faces("plane").filter(face => face.areaMm2 >= config.minimum).map(face => ({
     faceRoles: {surface: [face.id]}, parameters: {area: face.areaMm2}
   }))};
+}"""
+
+EMPTY_SOURCE = """function recognize() {
+  return {candidates: []};
 }"""
 
 AREA_SOURCE = """async function recognize(ctx) {
@@ -41,8 +45,8 @@ def definition(code, source=SOURCE, **settings):
             **settings}
 
 
-def cylinder_context():
-    solid = cq.Workplane("XY").circle(5).extrude(40).val()
+def cylinder_context(radius=5):
+    solid = cq.Workplane("XY").circle(radius).extrude(40).val()
     faces = solid.Faces()
     owners = edge_owners(faces)
     topology = SharedEdges(faces, owners)
@@ -113,6 +117,25 @@ class FeatureEngineTest(unittest.TestCase):
         self.assertTrue(result["reviewRequired"])
         self.assertTrue(all(face_id not in row["faceIds"] for row in result["features"]))
         self.assertEqual(result["conflicts"][0]["otherId"], "F099")
+
+    def test_accepted_cutover_releases_the_retired_legacy_claims(self):
+        face_id = next(row["id"] for row in self.geometry.snapshot()["faces"] if row["kind"] == "plane")
+        existing = {"OLD_FACE": [{"id": "F099", "faceIds": [face_id]}]}
+        result = run_plan(self.geometry, [definition("OLD_FACE")], JavaScriptWorker(self.node),
+                          legacy_results=existing, protect_legacy_claims=True,
+                          retired_codes=("OLD_FACE",))
+        self.assertFalse(result["reviewRequired"])
+        self.assertEqual(result["conflicts"], [])
+        self.assertIn(face_id, {face for row in result["features"] for face in row["faceIds"]})
+
+    def test_retired_legacy_dependency_is_reported_instead_of_silently_dropped(self):
+        parent = definition("PARENT", execution={"dependencies": [{"code": "OLD_FACE", "implementation": "legacy"}]})
+        result = run_plan(self.geometry, [parent], JavaScriptWorker(self.node),
+                          legacy_results={"OLD_FACE": [{"id": "F099", "faceIds": ["S001-F000001"]}]},
+                          retired_codes=("OLD_FACE",))
+        self.assertEqual({row["code"]: row["status"] for row in result["executions"]},
+                         {"PARENT": "SKIPPED_DEPENDENCY"})
+        self.assertEqual(result["executions"][0]["dependencies"], ["OLD_FACE"])
 
     def test_worker_rejects_unsupported_source_and_invalid_face_ids(self):
         worker = JavaScriptWorker(self.node)
@@ -208,6 +231,7 @@ class DockerBoundaryTest(unittest.TestCase):
         image = os.environ.get("CAD_FEATURE_TEST_IMAGE")
         if not docker or not image:
             raise unittest.SkipTest("Set the trusted Docker path and worker image ID for container tests")
+        cls.docker, cls.image = docker, image
         cls.worker = ContainerWorker(docker, image)
 
     def test_configured_kernel_boundary_and_exact_geometry(self):
@@ -256,6 +280,53 @@ process.stdout.write(JSON.stringify({uid: process.getuid(), interfaces: Object.k
         inspect = subprocess.run([*worker.command, "inspect", worker.test_name], capture_output=True, timeout=5)
         self.assertNotEqual(inspect.returncode, 0)
 
+    def test_one_container_serves_every_algorithm_of_a_plan(self):
+        worker = ContainerSessionWorker(self.docker, self.image)
+        try:
+            plan = [definition("FIRST", EMPTY_SOURCE), definition("SECOND", EMPTY_SOURCE),
+                    definition("THIRD", EMPTY_SOURCE)]
+            result = run_plan(cylinder_context(), plan, worker)
+            self.assertEqual([row["status"] for row in result["executions"]], ["NO_MATCH"] * 3)
+            self.assertEqual(worker.starts, 1)
+            self.assertEqual(worker.requests, 3)
+        finally:
+            worker.close()
+        self.assertIsNone(worker._process)
+
+    def test_guest_timeout_keeps_the_container_for_the_next_algorithm(self):
+        loop = definition("A_LOOP", "function recognize() { while (true) {} }")
+        valid = definition("B_VALID")
+        worker = ContainerSessionWorker(self.docker, self.image, wall_seconds=6)
+        try:
+            result = run_plan(cylinder_context(), [loop, valid], worker)
+            self.assertEqual({row["code"]: row["status"] for row in result["executions"]},
+                             {"A_LOOP": "TIMEOUT", "B_VALID": "SUCCESS"})
+            self.assertEqual(worker.starts, 1)
+        finally:
+            worker.close()
+
+    def test_a_different_snapshot_is_never_answered_from_the_cached_geometry(self):
+        worker = ContainerSessionWorker(self.docker, self.image)
+        try:
+            self.assertEqual(run_plan(cylinder_context(5), [definition("SHARED")], worker)["executions"][0]["status"],
+                             "SUCCESS")
+            self.assertEqual(worker.starts, 1)
+            second = run_plan(cylinder_context(7), [definition("SHARED")], worker)
+            self.assertEqual(second["executions"][0]["status"], "SUCCESS")
+            self.assertAlmostEqual(second["features"][0]["parameters"]["area"], 3.141592653589793 * 49, places=6)
+            self.assertEqual(worker.starts, 2)
+        finally:
+            worker.close()
+
+    def test_session_cleanup_removes_its_container(self):
+        worker = ContainerSessionWorker(self.docker, self.image)
+        run_plan(cylinder_context(), [definition("ONLY")], worker)
+        name = worker.last_name
+        self.assertTrue(name)
+        worker.close()
+        inspect = subprocess.run([*worker.command, "inspect", name], capture_output=True, timeout=5)
+        self.assertNotEqual(inspect.returncode, 0)
+
     def test_guest_limits_allow_independent_algorithm_to_finish(self):
         loop = definition("A_LOOP", "function recognize() { while (true) {} }")
         memory = definition("B_MEMORY", "function recognize() { return new ArrayBuffer(64 * 1024 * 1024); }")
@@ -264,3 +335,44 @@ process.stdout.write(JSON.stringify({uid: process.getuid(), interfaces: Object.k
         self.assertEqual({row["code"]: row["status"] for row in result["executions"]},
                          {"A_LOOP": "TIMEOUT", "B_MEMORY": "RESOURCE_LIMIT", "C_VALID": "SUCCESS"})
         self.assertEqual(len(result["features"]), 2)
+
+
+class CutoverPlanTest(unittest.TestCase):
+    def test_cutover_requires_a_recorded_acceptance(self):
+        from published_recognition import cutover_codes
+
+        with self.assertRaises(ValueError):
+            cutover_codes([{"code": "OLD_FACE", "migration": {"cutover": True}}])
+        with self.assertRaises(ValueError):
+            cutover_codes([{"code": "OLD_FACE", "migration": {"cutover": True, "acceptanceId": ""}}])
+        self.assertEqual(cutover_codes([{"code": "OLD_FACE", "migration": {"cutover": True,
+                                                                          "acceptanceId": "A-1"}}]).keys(),
+                         {"OLD_FACE"})
+        self.assertEqual(cutover_codes([{"code": "OLD_FACE", "migration": {"cutover": False}}]), {})
+        self.assertEqual(cutover_codes([{"code": "OLD_FACE"}]), {})
+
+    def test_prefetch_failure_keeps_the_review_gate_closed(self):
+        from published_recognition import merge_prefetch
+
+        plan = {"reviewRequired": False, "executions": [{"code": "A", "status": "SUCCESS"}]}
+        merge_prefetch(plan, {"A": {"code": "A", "status": "TIMEOUT"}})
+        self.assertEqual(plan["executions"], [{"code": "A", "status": "TIMEOUT", "prefetched": True}])
+        self.assertTrue(plan["reviewRequired"])
+
+    def test_prefetch_success_does_not_raise_the_review_gate(self):
+        from published_recognition import merge_prefetch
+
+        plan = {"reviewRequired": False, "executions": [{"code": "A", "status": "SUCCESS"}]}
+        merge_prefetch(plan, {"A": {"code": "A", "status": "NO_MATCH"}})
+        self.assertEqual(plan["executions"], [{"code": "A", "status": "NO_MATCH", "prefetched": True}])
+        self.assertFalse(plan["reviewRequired"])
+
+    def test_legacy_recognition_skips_retired_codes(self):
+        from legacy_recognition import LegacyRecognition
+
+        legacy = LegacyRecognition({"OLD_FACE": {"roles": [], "outputs": []}, "OTHER": {"roles": [], "outputs": []}},
+                                   0, retired_codes=("OLD_FACE",))
+        legacy.recognize("OLD_FACE", lambda settings, skipped: [])
+        legacy.recognize("OTHER", lambda settings, skipped: [{"id": "F1", "faceIds": [], "definition": {}}])
+        self.assertEqual(legacy.retired_skipped, {"OLD_FACE"})
+        self.assertEqual(list(legacy.results_by_code), ["OTHER"])

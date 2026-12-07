@@ -35,10 +35,13 @@ def groove_faces(matches, *roles):
             for role in roles for face in item["faceRoles"].get(role, ())}
 
 
-def shaft_external_surfaces(matches, profile, definition, *, skipped, boss_supports=(), interrupted=False):
+def shaft_external_surfaces(matches, profile, definition, *, skipped, boss_supports=(), interrupted=False,
+                            groove_floors=()):
     if not profile:
         return []
-    assigned_cylinders = groove_faces(matches, "bottom") | {
+    # ``groove_floors`` carries the faces owned by closed grooves even when the groove
+    # recognizer has been retired, so this recognizer no longer depends on its result row.
+    assigned_cylinders = groove_faces(matches, "bottom") | set(groove_floors) | {
         face for row in matches if row["type"] == "rounded_opposed_flats_band" for face in row["faceRoles"]["arcs"]
     }
     result = []
@@ -64,7 +67,7 @@ def shaft_external_surfaces(matches, profile, definition, *, skipped, boss_suppo
     return result
 
 
-def shaft_planar_faces(faces, owners, matches, kind, profile, definition, *, skipped):
+def shaft_planar_faces(faces, owners, matches, kind, profile, definition, *, skipped, groove_walls=()):
     if not profile:
         return []
     from cadquery import Vector
@@ -79,7 +82,7 @@ def shaft_planar_faces(faces, owners, matches, kind, profile, definition, *, ski
     profile_runs = cylinders + cones
     first = min(row["from_mm"] for row in profile_runs)
     last = max(row["to_mm"] for row in profile_runs)
-    groove_walls = groove_faces(matches, "leftWall", "rightWall")
+    groove_walls = groove_faces(matches, "leftWall", "rightWall") | set(groove_walls)
     results = []
     for row in profile["segments"]:
         if row["type"] != "端面" or groove_walls.intersection(row["faceIds"]):

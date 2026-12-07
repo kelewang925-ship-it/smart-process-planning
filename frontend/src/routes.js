@@ -11,7 +11,7 @@ export const routes = [
   { path: '/workflows', title: '工作流管理', group: '工艺编制', icon: 'ApartmentOutlined', permission: 'workflow.edit' },
   { path: '/workflows/:id/versions/:versionId', title: '工作流编排', permission: 'workflow.edit', hidden: true, menuKey: '/workflows' },
   { path: '/knowledge', title: '知识库', group: '工艺数据', icon: 'BookOutlined', permission: 'knowledge.read', ownHeading: true },
-  { path: '/knowledge-reviews', title: '知识审核', group: '工艺数据', icon: 'AuditOutlined', permission: 'knowledge.review' },
+  { path: '/knowledge-reviews', title: '审核中心', group: '工艺数据', icon: 'AuditOutlined', permission: 'knowledge.review', ownHeading: true },
   { path: '/rules', title: '规则库', group: '工艺数据', icon: 'SafetyCertificateOutlined', permission: 'rule.read', ownHeading: true },
   { path: '/resources', title: '资源台账', group: '工艺数据', icon: 'DatabaseOutlined', permission: 'resource.read', ownHeading: true },
   { path: '/master-data', title: '工艺基础数据', group: '工艺数据', icon: 'DatabaseOutlined', permission: 'master-data.read' },

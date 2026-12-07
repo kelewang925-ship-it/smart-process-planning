@@ -9,7 +9,7 @@ const definition = {
 };
 
 function fixture(options) {
-  const actions = ['master-data.read', 'master-data.write', 'feature.review', 'feature.release'];
+  const actions = ['master-data.read', 'master-data.write', 'task.read', 'feature.review', 'feature.release'];
   const db = { users: ['author', 'reviewer'].map(id => ({ id, name: id, roleId: 'feature-admin', status: '启用' })),
     settings: { roles: [{ key: 'feature-admin', actions }] } };
   const store = { transaction: async handler => handler(db) };
@@ -112,4 +112,37 @@ test('rejects an automatic draft that overrides a legacy claim without cross-def
     algorithm: { source: 'function recognize() { return {candidates:[]}; }' } } });
   await expect(request('POST', '/drafts/' + row.id + '/validate', { expectedRevision: 1 }))
     .rejects.toMatchObject({ code: 'FEATURE_CONFLICT' });
+});
+
+test('publishes an accepted cutover only after equivalence evidence covers two models', async () => {
+  const runtimeId = `sha256:${'a'.repeat(64)}`;
+  const runs = [];
+  const runAcceptance = async (sample, plan, code) => {
+    const entry = plan.find(row => row.code === code);
+    runs.push({ model: sample.modelHash, cutover: entry.migration?.cutover, acceptanceId: entry.migration?.acceptanceId });
+    return { passed: true, code, runtimeId, legacyCandidateCount: 2, cutoverCandidateCount: 2,
+      checks: { candidateMatchesLegacy: true, candidatePresentAfterCutover: true, otherCodesUnchanged: true, noReviewRequired: true },
+      candidateDifference: { missing: [], extra: [], different: [] }, otherCodeChanges: {} };
+  };
+  const resolveSample = async (owner, jobId) => ({ modelHash: `model-${jobId}`, settingsHash: `settings-${jobId}`,
+    resultHash: `result-${jobId}`, faceIds: [] });
+  const { db, request } = fixture({ ...createLocalFeatureRuntime('.'), runAcceptance, runtimeId, resolveSample });
+  const code = 'SHAFT_EXTERNAL_CYLINDER';
+  const template = await request('GET', '/scripts/' + code);
+  const draft = await request('POST', '/scripts/' + code, { definition: template.definition, currentHash: null });
+  await request('POST', `/drafts/${draft.id}/validate`, { expectedRevision: 1 });
+  await expect(request('POST', '/acceptances', { draftId: draft.id, expectedRevision: 1, jobIds: ['job-1'] }))
+    .rejects.toMatchObject({ code: 'FEATURE_INVALID' });
+  const acceptance = await request('POST', '/acceptances', { draftId: draft.id, expectedRevision: 1,
+    jobIds: ['job-1', 'job-2'] });
+  expect(acceptance).toMatchObject({ code, status: 'RUNNING', revision: 1 });
+  for (let index = 0; index < 40; index += 1) await new Promise(resolve => setTimeout(resolve, 0));
+  expect((await request('GET', '')).drafts[0]).toMatchObject({ status: 'MIGRATION_ACCEPTED', acceptanceId: acceptance.id });
+  expect(runs.map(row => row.cutover)).toEqual([true, true]);
+  const review = await request('POST', `/drafts/${draft.id}/submit`, { expectedRevision: 1 });
+  const published = await request('POST', `/reviews/${review.id}/approve`, { expectedRevision: 1, note: '验收通过' }, 'reviewer');
+  expect(published).toMatchObject({ code, version: 1, migration: { cutover: true, acceptanceId: acceptance.id } });
+  const plan = activeFeaturePlan(db);
+  expect(plan).toHaveLength(1);
+  expect(plan[0]).toMatchObject({ code, status: 'PUBLISHED', migration: { cutover: true, acceptanceId: acceptance.id } });
 });

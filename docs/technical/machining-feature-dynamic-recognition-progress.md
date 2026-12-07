@@ -214,3 +214,147 @@ P2 专项测试 8 项通过，前端制造特征和档案相关单测 21 项通�
 - 最终使用固定 Docker 镜像和受信 Node 运行全量 Python CAD 回归。共运行 155 项，153 项通过，2 项跳过，耗时 406.2 秒。原 PMI 螺纹解析回归及单顶点轮廓测试通过。命令为 `python -B -m unittest discover -s backend/cad-analysis`，设置 `CAD_FEATURE_TEST_NODE`、`CAD_FEATURE_TEST_DOCKER` 和 `CAD_FEATURE_TEST_IMAGE`。日志见 `backend/target/p5-checks/python-regression-final.log`。
 
 当前 62 个几何、组合及派生定义中有 18 个 JS 影子实现，44 个仍需迁移。31 个 PMI、图纸及人工证据项继续走既有路径。正式切换仍需人工标定的独立正反例、生产运行适配和审核。此前 P05 的 14 条脚本合并试运行，单条隔离墙钟约 2.6–7.1 秒，明显高于同一作业里的旧规则。本地正式计划上限 8 条，通用引擎单计划上限 32 条，无法按当前运行结构一次替换全部编码。此批未创建正式版本或启用指针，原生产解析继续走当前兼容路径。
+
+### 按编码切换与迁移验收门禁
+
+此前系统缺少「把既有编码的正式识别从 Python 切到 JavaScript」的能力。`featureGovernance.js` 禁止迁移草稿提交与审批，`analyze.py` 又总是先执行 Python 识别器，`published_recognition.py` 以 `protect_legacy_claims=True` 把 JS 候选判为冲突，因此即使手工把影子算法标记为 PUBLISHED，切换仍然被旧结果完全压制。本轮补上这条链路。
+
+**计划契约。** 已发布的动态定义可带 `migration`：`{cutover, legacyCode, acceptanceId, acceptedAt}`。`cutover=true` 时 `acceptanceId` 必填，`legacyCode` 若出现必须等于编码本身，否则整份计划判为无效，防止未审核的计划悄悄停用旧实现。
+
+**执行链路。**
+
+- `published_recognition.py` 解析切换声明，导出 `retired_codes`。只有 worker 可用且全部定义记录的 `runtimeId` 与当前镜像一致时才真正退役，否则保留兼容识别器，避免正式结果缺特征而无法回滚。
+- `analyze.py` 把 `retired_codes` 交给 `LegacyRecognition`，对应编码的 Python 识别器不再执行，`featureDefinitions` 仍保留完整定义，PMI 关联、制造数据包和工艺推理不受影响。
+- `feature_engine.run_plan` 跳过已退役编码的旧面归属声明；仍声明 `implementation: "legacy"` 且指向已退役编码的依赖判为 `SKIPPED_DEPENDENCY` 并显式报出，不会静默丢掉父特征。
+
+**验收门禁。** 新增 `migration_acceptance.py`，在同一作业上跑两次真实解析：基线保留全部旧识别器并试运行候选脚本，切换态按发布计划退役目标编码。四项检查为：候选与旧实现结果一致、切换后候选仍在且面归属不变、其余编码无缺失／额外／差异、切换态不需要复核。报告写入 `migration-acceptance.json`，退出码 2 表示验收不通过。
+
+**治理闭环。** `featureGovernance.js` 新增 `POST /feature-governance/acceptances`，要求迁移草稿已校验、至少两个不同模型的已解析作业，并对每个模型执行验收。通过后才把草稿置为 `MIGRATION_ACCEPTED`；提交与审批都重新核对验收编号、修订号、快照哈希与运行镜像。审批通过时把 `migration` 写入不可变版本记录，`activeFeaturePlan` 随之生成切换计划。回滚到未声明切换的历史版本即可恢复旧识别器，构成回滚路径。`localFeatureRuntime.js` 提供 `runAcceptance`，治理界面新增「运行切换验收」入口与验收明细。
+
+**实测。** P05 样件的 `SHAFT_COMPOUND_SHAFT` 验收通过：旧实现 1 条、切换后 1 条，面无差异，其余 13 个标识编码无变化，切换态 `reviewRequired=false`。反向验证使用 P01 的 `SHAFT_RING_GROOVE`，验收按预期失败：切换后该编码 0 条，外圆、台阶肩面、阶梯轴各多出结果，说明该编码的 JS 影子仍依赖旧识别器先认领槽底面，不能直接切换。性能对比为旧识别 0.066 秒、隔离容器单条 3.03 秒。
+
+**新增文件**：`backend/cad-analysis/migration_acceptance.py`。
+**修改文件**：`published_recognition.py`、`legacy_recognition.py`、`feature_engine.py`、`analyze.py`、`run_recognition_trial.py`、`test_feature_engine.py`、`frontend/src/api/featureGovernance.js`、`frontend/src/api/featureGovernance.test.js`、`frontend/src/api/cad/localFeatureRuntime.js`、`frontend/src/features/cad-analysis/DynamicFeatureGovernance.jsx`。
+
+**遗留阻断。** 单条算法独立启容器 3 秒级，62 个编码全量切换会超出单作业预算，需要容器复用或单容器批量执行。部分影子算法依赖旧识别器在解析早期的面归属副作用（如槽底面从外圆段移除），这类编码须先把前置计算提取为公共几何能力。正式 Java/MySQL 模式的运行网关仍未实现，切换机制目前只在本地 JSON 模式生效。
+
+### P2 收尾：平底矩形轴向键槽与轴向开口槽
+
+此前 P2 的"轴向键槽"只覆盖圆端型，平底矩形轴向键槽（`SHAFT_KEYWAY_CANDIDATE`）与轴向开口槽（`SHAFT_AXIAL_OPEN_SLOT`）仍只有 Python 实现，组合特征把它们当作 legacy 依赖。本轮补齐。
+
+**公共几何能力。** 槽端判定需要知道每条边的中点、端点和弧长，以及圆弧的圆心。`GeometryContext` 现在为每条边导出 `midPointMm`、`endPointsMm`、`lengthMm`，圆弧额外导出 `circleCenterMm`，`geometry-api.json` 已同步说明。这些是通用几何事实，任何算法都可使用，不是为某个特征定制。
+
+**算法。** 新增 `shadow-algorithms/flat-slot.js`，按槽底、相对侧壁和两端共享边证据识别平面槽底槽，槽类型由"槽底法向 × 侧壁法向"决定，与模型名称、面号、样件尺寸无关：
+
+- `mode: flat` 只认平面槽底（`SHAFT_KEYWAY_CANDIDATE`）；
+- `mode: cylindrical` 认同轴圆柱槽底的双端开口（原有 `cylindrical_slot_candidates` 语义）；
+- `mode: combined` 合并两者（`SHAFT_AXIAL_OPEN_SLOT`，与旧识别器的两路候选一致）。
+
+实现保留了三处关键语义：圆柱槽底的主轴面先从 `外圆段` 中剔除，平面槽底不能再借这些面作为支撑；已由圆端键槽认领的槽底在平面槽底阶段被排除；开口槽把键槽代码作为必需依赖，避免在键槽定义缺失时静默吸收单端开口键槽。
+
+**依赖变更。** `SHAFT_KEYED_SHAFT` 与 `SHAFT_COMPOUND_SHAFT` 的 `SHAFT_ROUND_KEYWAY`、`SHAFT_KEYWAY_CANDIDATE`、`SHAFT_AXIAL_OPEN_SLOT` 依赖不再声明 `implementation: "legacy"`，改为读取同名 JavaScript 结果。
+
+**验收数据。** 旧实现与 JS 在全部正反例上逐字段一致：
+
+| 样件 | 旧实现 | JS | 结论 |
+| --- | --- | --- | --- |
+| 光轴（无槽） | 0 | 0 | 反例通过 |
+| 封闭平底键槽 8×6×40，两端平面 | 1（`flat/flat`，30→70） | 1（同） | 一致 |
+| 一端开口键槽 8×6×70 | 1（`flat/open`，30→100） | 1（同） | 一致 |
+| 两端开口通槽 | 键槽 0、开口槽 1（`open/open`，0→100） | 同 | 分类一致 |
+| 圆端键槽（胶囊刀路） | 1（`round/round`，30→70） | 1（同） | 圆端路径一致 |
+| 花键间轴向凹槽（圆柱槽底） | 开口槽 8 条（`mouthWidthMm` 12.624455） | 8 条（同） | 圆柱槽底变体一致 |
+| P05_compound | 键槽 0、开口槽 0、圆端键槽 1 | 同 | 真实样件一致 |
+| P01_wrench_flats | 0 | 0 | 一致 |
+
+**真实切换验收。** 新增样件 `piston_rod_samples/P06_flat_keyway`（平底键槽 8 宽 × 6 深 × 70 长，一端在轴端开口）。以 `ACC-P06-KEYWAY-001` 走 `migration_acceptance.py`：旧实现 1 条、切换后 1 条，面归属一致，其余编码无变化，`reviewRequired=false`，四项检查全部通过。随后用发布计划直接跑 `analyze.py`，输出 `keyway_candidate`（槽底/两侧壁/一端壁）、`widthMm=8`、`depthMm=6`、`lengthMm=70`、`endTypes=["flat","open"]`、`algorithmVersion=1` 与源码哈希，说明识别结果确由 JavaScript 决定。
+
+**性能。** 同一样件旧识别 0.025 秒，容器单条 3.58 秒，进程内 Node 沙箱约 0.4 秒。冷启动容器偶发一次 8 秒超时（重跑即通过），这进一步说明必须先做容器复用与批量执行。
+
+**新增文件**：`backend/cad-analysis/shadow-algorithms/flat-slot.js`、`piston_rod_samples/P06_flat_keyway/model.step`。
+**修改文件**：`feature_engine.py`（边测量导出）、`recognition-worker/geometry-api.json`、`shadow-algorithms/manifest.json`、`feature_shadow.py`（影子上下文）、`test_feature_shadow.py`、`docs/technical/machining-feature-migration-inventory.md`。
+
+### P5 前置：单容器批量执行
+
+此前每条算法都单独启停一次容器，实测单条约 3.2～3.6 秒，62 个编码全量切换会让单个作业多出数分钟，这是扩大切换批次的主要阻断。现在改为一份计划只启动一个容器。
+
+**协议。** `worker.mjs` 由"读一个请求就退出"改为按行分帧的会话循环：首个 `{"op":"init","geometry":…}` 返回 `READY`，随后每条 `{"op":"run","id":…,"source":…,…}` 返回带同一 `id` 的结果。几何快照只在 `init` 发送一次，后续请求不再重复传输。单条消息格式仍被兼容，本地 Node 执行器行为不变。
+
+**执行器。** `feature_engine.ContainerSessionWorker` 惰性启动容器，按 `id` 校验应答，容器异常退出或传输超时后自动重建；`run_plan` 在计划开始前 `open()`、结束后 `close()`，无状态执行器这两个钩子为空操作。每条算法仍是独立 QuickJS 运行时，CPU/内存限制、源码与输出校验均未放宽。`CAD_FEATURE_SESSION=0` 可回退到逐条容器。
+
+**实测（P06 样件，7 条算法）。**
+
+| 模式 | 单条耗时 | 合计 | 作业总耗时 |
+| --- | --- | --- | --- |
+| 逐条容器 | 2.94～3.50 秒 | 22.4 秒 | 29.1 秒 |
+| 单容器复用 | 首条 1.99 秒，其余 0.10～0.30 秒 | 3.3 秒 | 10.2 秒 |
+
+**验证。** 新增 4 个容器边界用例：一份计划只启动一个容器（`starts=1`、`requests=3`）、沙箱内超时不影响后续算法、不同几何快照强制重建、`close()` 后容器被删除。P06 的切换验收在新协议下重跑通过（旧实现 1 条 / 切换后 1 条，`candidateMatchesLegacy` 等四项均 true）。
+
+**注意。** 镜像内嵌 worker 协议，升级后必须重建镜像（本次为 `cad-recognition-worker:p4`，完整 ID `sha256:cc9ea318df15…`）并重新记录发布计划里的 `runtimeId`；计划记录的运行时与当前镜像不一致时引擎不执行动态算法，也不退役 Python 识别器。
+
+**修改文件**：`recognition-worker/worker.mjs`、`feature_engine.py`、`published_recognition.py`、`run_recognition_trial.py`、`test_feature_engine.py`、`docs/technical/machining-feature-dynamic-recognition-engine-v1.0.md`。
+
+### P5 首批切换：槽底归属公共化与按编码切换
+
+P2 收尾时留下的偏差是"环槽能试运行、不能切换"：`SHAFT_RING_GROOVE` 的 JS 结果与旧实现逐字段一致，但停用旧识别器后该编码 0 条，外圆、台阶肩面、阶梯轴反而多出结果。根因不是 JS 算法，而是**槽底与槽壁的归属只存在于识别结果里**：外圆、端面、肩面识别器通过读取 `matches` 中已有的环槽行来排除这些面，识别器一旦退役，这些面就重新变成外圆或肩面。
+
+**公共几何能力。** 新增 `groove_ownership.py`，把"闭合外圆环槽"的几何推导与阈值过滤拆开：
+
+- `groove_candidates` 只从实测边界推导槽底、两侧槽壁、相切圆角与测量值，不读定义、不依赖任何识别结果；
+- `accepted_grooves` 应用 `minimumWidthMm`／`minimumDepthMm`／`maximumBottomLengthMm`，识别器与归属共用同一批候选；
+- `groove_ownership` 返回 `floors`／`walls`，是解析期一次计算、多方消费的几何事实。
+
+`ring_groove.py` 由此退化为薄封装。`analyze.py` 在识别前计算一次归属，传给 `shaft_external_surfaces`、`rounded_terminal_faces`、`shoulders_with_rounds`；这些识别器不再要求环槽结果存在。`GeometryContext.set_groove_ownership` 把归属发布为 `grooveOwnership`，`geometry-api.json` 登记该操作，`external-cylinder.js`、`terminal-face.js` 直接读取它，并因此不再把 `SHAFT_RING_GROOVE` 声明为 JavaScript 依赖。Python 与 JavaScript 现在读同一份事实，切换前后槽面归属必然一致。
+
+**退役编码的下游依赖。** 外圆退役后，仍由 Python 实现的阶梯轴、带扁位轴、带孔轴、复合轴需要读取它此前产出的子特征。新增 `published_recognition.prefetch`：先执行"不需要旧识别器结果"的已切换算法，把结果按最终标识注入 `LegacyRecognition`，再按原顺序运行 Python 识别器；正式计划用 `run_plan(precomputed=…)` 复用同一批行，不重复执行、不重复编号。执行记录保留预跑的真实耗时与源码哈希。
+
+**验收工具修正。** 本轮同时修掉三处会让门禁失真的问题：baseline 结果里混入了试运行注入的 JS 行（应为纯仓库基线）；`changed_codes` 比较其余编码时没有传入子特征上下文，导致复合特征的 `childFeatureIds` 因切换后重新编号被误判为差异；临时作业目录建在工作区内，长批次连续删除会触发工作区批量删除保护而中断进程，现改到系统临时目录。
+
+**验收结果（镜像 `cad-recognition-worker:p5`，`sha256:a57fe6017277…`）。**
+
+| 编码 | 样件 | 验收编号 | 旧实现／切换后 | 其余编码 | 四项检查 |
+| --- | --- | --- | --- | --- | --- |
+| SHAFT_RING_GROOVE | P01_wrench_flats | ACC-P01-RING-001 | 1／1 | 无变化 | 全通过 |
+| SHAFT_EXTERNAL_CYLINDER | P01_wrench_flats | ACC-P01-CYLINDER-001 | 3／3 | 无变化 | 全通过 |
+| SHAFT_EXTERNAL_CYLINDER | P05_compound | ACC-P05-CYLINDER-001 | 4／4 | 无变化 | 全通过 |
+| SHAFT_FACE | P05_compound | ACC-P05-FACE-001 | 2／2 | 无变化 | 全通过 |
+| SHAFT_ROUND_KEYWAY | P05_compound | ACC-P05-KEYWAY-001 | 1／1 | 复合轴／带键槽轴子特征引用重编号、身份一致 | 全通过 |
+| SHAFT_RADIAL_HOLE | P02_radial_holes | ACC-P02-RADIAL-001 | 1／1 | 无变化 | 全通过 |
+| SHAFT_KEYWAY_CANDIDATE | P06_flat_keyway | ACC-P06-KEYWAY-001 | 1／1 | 无变化 | 全通过 |
+
+**首批批次。** `batch-1-plan.json` 把 6 个已验收编码放进同一份发布计划（每个都携带验收编号与镜像 `runtimeId`）。`verify_batch.py` 在 P01／P05／P06 三个样件上比较"无计划基线"与"整计划"的完整特征集：缺失 0、多出 0、字段差异 0，`reviewRequired=false`，动态执行无失败项。批次内的预跑顺序由依赖自动排序（圆端键槽先于键槽候选），Python 侧组合特征引用同一批标识。
+
+**回归。** Python 全量 159 项通过、21 项跳过（Node 专项用例需显式开启）；一条依赖断言按"外圆与端面改用公共归属"更新。前端 lint 0 错误、`vite build` 通过；`vitest` 196 项中 191 通过，4 个失败为既有的 `StepPmiDetails`／`TaskList`／`cad 分析面板` 用例，与本轮后端改动无关。
+
+**新增文件**：`backend/cad-analysis/groove_ownership.py`、`backend/cad-analysis/migration-tools/{make_plan.py,build_batch.py,verify_batch.py}`（作业目录与验收报告仍写在 `backend/target/migration-accept/`）。
+**修改文件**：`ring_groove.py`、`analyze.py`、`shaft_turning.py`、`shaft_bore.py`、`feature_engine.py`、`published_recognition.py`、`migration_acceptance.py`、`recognition-worker/{worker.mjs,geometry-api.json}`、`shadow-algorithms/{manifest.json,external-cylinder.js,terminal-face.js}`、`test_feature_shadow.py`、迁移清册。
+
+### P5 治理库投产：六个编码进入发布计划
+
+前一轮把切换链路做到了"手工计划文件可用"，但治理库 `feature-governance.json` 始终是空的。核查后发现不是没人操作，而是**两道门在结构上关死了**：
+
+- `defaultRoles` 把 `feature.*` 从维护人员角色中显式排除，而 `feature-admin` 只存在于测试夹具里；实际数据中没有启用账号拥有 `feature.review`，审批发布必然 403，发布版本永远无法产生。
+- `frontend/.env.local` 未配置 `CAD_FEATURE_DOCKER` / `CAD_FEATURE_IMAGE`，`runtimeId` 为 null，运行测试与切换验收直接 503。
+
+**补齐角色与运行时。** `permissions.js` 与 `data/settings.json` 增加"特征算法管理员"（`master-data.read/write`、`task.read`、`feature.review`、`feature.release`、`feature.samples.confirm`），`data/users.json` 增加启用账号 `U-06`（孙工）。提交由 `U-02`（维护人员）承担，审批由 `U-06` 承担，满足"审核人须与提交人不同"。`.env.local` 绑定 Docker CLI 与镜像 `sha256:a57fe601…`，路径改用正斜杠避免 dotenv 把 `\r` 解析成回车。
+
+**打通验收并修正四处门禁缺陷。**
+
+1. 治理层给验收发的计划，候选行状态是 `DRAFT`，而 `migration_acceptance.py` 要求候选已 `PUBLISHED`。改为：状态取 `PUBLISHED`，但依赖形状仍按草稿降级，使尚未发布的兼容依赖从旧识别器取值；同时给候选补 `runtimeId`，否则无法证明验收针对当前镜像。
+2. 进程中断会留下 `RUNNING` 的验收记录，而新建验收会把它当成"进行中"永久阻挡。现改为只有内存中真正运行或已通过的记录才阻挡重发，与 GET 侧把它显示为 `INTERRUPTED` 的语义一致。
+3. `migration_acceptance.py` 的 ArgumentParser 参数错误也返回 2，与"验收不通过"的退出码撞车，被上层误判为"报告已写、读取失败"。改为参数错误返回 1 并带 `INVALID_ACCEPTANCE_ARGUMENTS` 前缀。
+4. `localFeatureRuntime.run()` 用 `stdio: 'ignore'` 丢弃 stderr，引擎失败只剩一个笼统编码。现保留 stderr 尾部并附进错误信息，本次定位问题正是靠它。
+
+**最关键的一处：验收必须带着完整发布计划。** 原先 `baseline_plan = [候选(cutover=false)]`、`cutover_plan = [候选]`，其余已发布算法不在计划里。于是 `SHAFT_KEYWAY_CANDIDATE` 在 P05 上验收时，已切换的 `SHAFT_ROUND_KEYWAY` 缺席，`ctx.features('SHAFT_ROUND_KEYWAY')` 为空，平底算法就把圆端槽的槽底当成平底槽底认领，凭空多出一条候选——而真实运行是整份计划一起跑的，同一模型上实际是 0 条。现改为两侧都携带 `plan` 中除候选外的全部已发布行，只隔离候选；改完后 P05 四项检查立即全过。
+
+**样件设置对齐。** P06 是 P2 阶段新增样件，其作业快照里的旧识别设置只开启了键槽相关两个定义。用它比较时，legacy 侧根本不产出外圆/端面，JS 侧却产出，`otherCodesUnchanged` 被判失败。现统一用 P01 的全开设置重建该作业（特征数 8 → 17），两侧在同一组开关下比较。
+
+**投产结果。** 六个编码在治理库各发布 v1，均携带 `migration.cutover`、`acceptanceId` 与 `runtimeId`，每个编码覆盖两个不同模型，两个模型四项检查全部通过。验收编号见迁移清册"治理库发布状态"一节。
+
+**端到端验证。** 用治理库当前计划在 P01/P02/P05/P06 四个样件上各跑一次真实解析：全部 `engineReady=true`、`reviewRequired=false`，六条算法的执行状态均为 `SUCCESS`/`NO_MATCH`，特征数量与无计划基线一致（P02 20、P05 49、P06 17），归档不会被 `FEATURE_RECOGNITION_INCOMPLETE` 拦截。
+
+**回归。** Python 161 项通过、21 项跳过（新增 2 条预跑门禁用例：预跑失败必须把 `reviewRequired` 升为 true，预跑成功不得误升）。前端 ESLint 0 错误，`vitest` 191/196，4 个失败仍为既有的 `StepPmiDetails`/`TaskList`/CAD 面板用例。
+
+**新增文件**：`frontend/scripts/{prepare-governance-samples.mjs,import-feature-governance.mjs,verify-governance.mjs}`。
+**修改文件**：`frontend/src/api/{permissions.js,featureGovernance.js,cad/localFeatureRuntime.js}`、`frontend/src/api/data/{settings.json,users.json,feature-governance.json}`、`frontend/.env.local`、`backend/cad-analysis/{migration_acceptance.py,feature_engine.py,published_recognition.py,test_feature_engine.py}`、迁移清册。

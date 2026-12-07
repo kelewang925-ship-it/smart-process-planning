@@ -6,21 +6,26 @@ import { fileURLToPath } from 'node:url';
 import { LocalApiError } from '../demoTransport.js';
 
 const trial = fileURLToPath(new URL('../../../../backend/cad-analysis/run_recognition_trial.py', import.meta.url));
+const acceptance = fileURLToPath(new URL('../../../../backend/cad-analysis/migration_acceptance.py', import.meta.url));
 const schema = new URL('../../../../backend/cad-analysis/recognition-worker/geometry-api.json', import.meta.url);
 const shadowManifest = new URL('../../../../backend/cad-analysis/shadow-algorithms/manifest.json', import.meta.url);
 const validId = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const hash = input => createHash('sha256').update(input).digest('hex');
 const issue = (status, code, message) => new LocalApiError(status, code, message);
 
-function run(python, args) {
+function run(python, args, milliseconds = 420_000) {
   return new Promise((resolve, reject) => {
-    const child = spawn(python, args, { windowsHide: true, stdio: 'ignore' });
-    const timeout = setTimeout(() => child.kill(), 420_000);
+    // 保留 stderr：否则引擎侧失败只剩一个笼统的 FEATURE_TEST_FAILED，无法判断是容器、
+    // 参数还是算法本身的问题。
+    const child = spawn(python, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+    const timeout = setTimeout(() => child.kill(), milliseconds);
+    let stderr = '';
+    child.stderr?.on('data', chunk => { if (stderr.length < 4096) stderr += chunk.toString(); });
     child.once('error', () => reject(issue(503, 'FEATURE_RUNTIME_UNAVAILABLE', '无法启动 CAD Python 环境。')));
     child.once('close', code => {
       clearTimeout(timeout);
       if (code === 0 || code === 2) resolve();
-      else reject(issue(503, 'FEATURE_TEST_FAILED', '容器试运行未生成有效报告。'));
+      else reject(issue(503, 'FEATURE_TEST_FAILED', `容器试运行未生成有效报告${stderr ? `：${stderr.trim().split('\n').at(-1).slice(0, 300)}` : '。'}`));
     });
   });
 }
@@ -74,6 +79,32 @@ export function createLocalFeatureRuntime(directory, { python = 'python', featur
       await rm(scratch, { recursive: true, force: true });
     }
   }
-  return { resolveSample, readShadowSource, runTest: configured ? runTest : undefined, runtimeId: configured ? featureImage : null,
+  async function runAcceptance(sample, plan, code) {
+    const folder = await jobFolder(sample.ownerId, sample.jobId);
+    await mkdir(join(directory, 'feature-tests'), { recursive: true });
+    const scratch = await mkdtemp(join(directory, 'feature-tests', 'accept-'));
+    try {
+      const [input, settings] = await Promise.all([readFile(join(folder, 'input.step')),
+        readFile(join(folder, 'feature-definitions.json'))]);
+      if (hash(input) !== sample.modelHash || hash(settings) !== sample.settingsHash) {
+        throw issue(409, 'FEATURE_SAMPLE_CHANGED', '样件几何或旧识别设置已变化。');
+      }
+      await Promise.all([writeFile(join(scratch, 'input.step'), input), writeFile(join(scratch, 'feature-definitions.json'), settings)]);
+      const planPath = join(scratch, 'cutover-plan.json');
+      const reportPath = join(scratch, 'migration-acceptance.json');
+      await writeFile(planPath, JSON.stringify(plan), { flag: 'wx' });
+      await run(python, ['-B', acceptance, scratch, planPath, '--code', code, '--docker', featureDocker,
+        '--image', featureImage, '--report', reportPath], 1_800_000);
+      const report = JSON.parse(await readFile(reportPath, 'utf8'));
+      return { ...report, modelHash: sample.modelHash, settingsHash: sample.settingsHash };
+    } catch (cause) {
+      if (cause instanceof LocalApiError) throw cause;
+      throw issue(503, 'FEATURE_ACCEPTANCE_FAILED', '切换验收未生成有效报告。');
+    } finally {
+      await rm(scratch, { recursive: true, force: true });
+    }
+  }
+  return { resolveSample, readShadowSource, runTest: configured ? runTest : undefined,
+    runAcceptance: configured ? runAcceptance : undefined, runtimeId: configured ? featureImage : null,
     schema: () => readFile(schema, 'utf8').then(JSON.parse) };
 }

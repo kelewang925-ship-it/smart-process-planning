@@ -5,8 +5,7 @@ function recognize(ctx, config) {
   if (!runs.length) return { candidates: [] };
   const first = Math.min(...runs.map(row => row.from_mm));
   const last = Math.max(...runs.map(row => row.to_mm));
-  const grooveWalls = new Set(ctx.features('SHAFT_RING_GROOVE').flatMap(row =>
-    [...row.faceRoles.leftWall, ...row.faceRoles.rightWall]));
+  const grooveWalls = new Set(ctx.grooveOwnership().walls);
   const candidates = [];
   const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
   const stationOf = face => dot(face.centerMm.map((value, i) => value - origin[i]), direction);

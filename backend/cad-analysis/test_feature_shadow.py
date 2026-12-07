@@ -28,10 +28,12 @@ class FeatureShadowTest(unittest.TestCase):
             "SHAFT_CENTER_HOLE_CANDIDATE", "SHAFT_INTERNAL_SHOULDER_OR_FLOOR", "SHAFT_COMPOUND_SHAFT",
             "SHAFT_EXTERNAL_CONE", "SHAFT_ECCENTRIC_JOURNAL",
             "SHAFT_INTERNAL_ANNULAR_GROOVE", "SHAFT_COUNTERBORED_HOLE",
+            "SHAFT_KEYWAY_CANDIDATE", "SHAFT_AXIAL_OPEN_SLOT",
         })
         bore_variants = [row for row in plan if "variant" in row["config"]]
         self.assertEqual({row["config"]["variant"] for row in bore_variants}, {"annularGroove", "counterbore"})
-        self.assertEqual(len({row["algorithm"]["sourceHash"] for row in plan}), len(plan) - 1)
+        # one source serves the two bore variants and one serves the two flat slot entries
+        self.assertEqual(len({row["algorithm"]["sourceHash"] for row in plan}), len(plan) - 2)
         key = next(row for row in plan if row["code"] == "SHAFT_KEYED_SHAFT")
         self.assertEqual({item["code"] for item in key["execution"]["dependencies"] if not item.get("optional")},
                          {"SHAFT_EXTERNAL_CYLINDER", "SHAFT_ROUND_KEYWAY"})
@@ -61,9 +63,11 @@ class FeatureShadowTest(unittest.TestCase):
 
     def test_batch_pulls_in_required_javascript_dependencies(self):
         plan = load_shadow_plan(codes=["SHAFT_KEYED_SHAFT", "SHAFT_HOLE_PATTERN"])
+        # External cylinders and end faces read the shared groove ownership instead of the ring
+        # groove result, so the ring groove is no longer a JavaScript dependency of either.
         self.assertEqual({row["code"] for row in plan}, {
             "SHAFT_KEYED_SHAFT", "SHAFT_HOLE_PATTERN", "SHAFT_EXTERNAL_CYLINDER", "SHAFT_ROUND_KEYWAY",
-            "SHAFT_RING_GROOVE",
+            "SHAFT_KEYWAY_CANDIDATE",
         })
         with self.assertRaisesRegex(ValueError, "UNKNOWN"):
             load_shadow_plan(codes=["UNKNOWN"])
@@ -73,7 +77,7 @@ class FeatureShadowTest(unittest.TestCase):
 class FeatureVariantTest(unittest.TestCase):
     def compare_batch(self, code, solid, expected_count, *, protect_legacy_claims=True):
         plan = load_shadow_plan(codes=[code])
-        definition, = plan
+        definition = next(row for row in plan if row["code"] == code)
         codes = [code, *(row["code"] for row in definition["execution"].get("dependencies", ()))]
         definitions = {key: {"code": key, "name": key} for key in codes}
         definitions.get("SHAFT_RADIAL_HOLE", {}).update(maximumAngleDeviationDeg=5)
@@ -82,13 +86,17 @@ class FeatureVariantTest(unittest.TestCase):
 
         def compare(geometry, _, legacy):
             baseline = legacy.results_by_code.get(code, [])
+            # The plan replaces the legacy recognizer of every code it contains, so those rows must not
+            # keep claiming faces while the plan is compared to them.
             actual = run_plan(geometry, plan, worker, trial=True, legacy_results=legacy.results_by_code,
                               first_feature_number=legacy.primitive_count + len(legacy.matches) + 1,
-                              protect_legacy_claims=protect_legacy_claims)
+                              protect_legacy_claims=protect_legacy_claims,
+                              retired_codes=tuple(row["code"] for row in plan))
             self.assertEqual(len(baseline), expected_count)
             self.assertFalse(actual["reviewRequired"], actual["executions"])
-            self.assertEqual(len(actual["features"]), expected_count)
-            self.assertFalse(any(comparison(baseline, actual["features"], legacy.matches).values()))
+            rows = [row for row in actual["features"] if row["definition"]["code"] == code]
+            self.assertEqual(len(rows), expected_count)
+            self.assertFalse(any(comparison(baseline, rows, legacy.matches, actual["features"]).values()))
             result.update(actual)
 
         with TemporaryDirectory() as folder:
@@ -99,7 +107,7 @@ class FeatureVariantTest(unittest.TestCase):
                 solid.exportStep(str(directory / "input.step"))
             (directory / "feature-definitions.json").write_text(json.dumps({"definitions": definitions}), encoding="utf-8")
             analyze(directory, "STEP", recognition_trial=compare)
-        return result["features"]
+        return [row for row in result["features"] if row["definition"]["code"] == code]
 
     def test_equal_spacing_and_off_pitch_radial_holes(self):
         for stations, expected in [((20, 45, 70), 1), ((20, 45, 73), 0), ((20, 45), 0)]:
@@ -168,6 +176,48 @@ class FeatureVariantTest(unittest.TestCase):
         conical, = self.compare_batch("SHAFT_INTERNAL_SHOULDER_OR_FLOOR", stock.cut(bore.fuse(tip)), 1)
         self.assertEqual(conical["parameters"]["floorType"], "cone")
         self.assertTrue(conical["faceRoles"]["conicalFloor"])
+
+    def test_flat_bottom_keyway_distinguishes_closed_open_and_round_ended_slots(self):
+        shaft = cq.Solid.makeCylinder(15, 100)
+        closed = shaft.cut(cq.Solid.makeBox(8, 7, 40, cq.Vector(-4, 9, 30)))
+        row, = self.compare_batch("SHAFT_KEYWAY_CANDIDATE", closed, 1, protect_legacy_claims=False)
+        self.assertEqual(row["parameters"]["endTypes"], ["flat", "flat"])
+        self.assertEqual((row["parameters"]["widthMm"], row["parameters"]["depthMm"],
+                          row["parameters"]["lengthMm"]), (8, 6, 40))
+        self.assertEqual((row["parameters"]["startMm"], row["parameters"]["endMm"]), (30, 70))
+        self.assertEqual(len(row["faceRoles"]["walls"]), 2)
+        self.assertEqual(len(row["faceRoles"]["ends"]), 2)
+
+        single = shaft.cut(cq.Solid.makeBox(8, 7, 80, cq.Vector(-4, 9, 30)))
+        row, = self.compare_batch("SHAFT_KEYWAY_CANDIDATE", single, 1, protect_legacy_claims=False)
+        self.assertEqual(row["parameters"]["endTypes"], ["flat", "open"])
+        self.assertEqual((row["parameters"]["openings"], row["parameters"]["lengthMm"]), (1, 70))
+
+        capsule = cq.Solid.makeBox(8, 7, 32, cq.Vector(-4, 9, 34)).fuse(
+            cq.Solid.makeCylinder(4, 7, cq.Vector(0, 9, 34), cq.Vector(0, 1, 0)),
+            cq.Solid.makeCylinder(4, 7, cq.Vector(0, 9, 66), cq.Vector(0, 1, 0)))
+        row, = self.compare_batch("SHAFT_KEYWAY_CANDIDATE", shaft.cut(capsule), 1, protect_legacy_claims=False)
+        self.assertEqual(row["parameters"]["endTypes"], ["round", "round"])
+        self.assertAlmostEqual(row["parameters"]["lengthMm"], 40)
+
+    def test_flat_keyway_rejects_plain_and_through_slots_and_keeps_open_slots(self):
+        shaft = cq.Solid.makeCylinder(15, 100)
+        self.compare_batch("SHAFT_KEYWAY_CANDIDATE", shaft, 0)
+        through = shaft.cut(cq.Solid.makeBox(8, 7, 120, cq.Vector(-4, 9, -10)))
+        self.compare_batch("SHAFT_KEYWAY_CANDIDATE", through, 0)
+        row, = self.compare_batch("SHAFT_AXIAL_OPEN_SLOT", through, 1, protect_legacy_claims=False)
+        self.assertEqual(row["parameters"]["endTypes"], ["open", "open"])
+        self.assertEqual((row["parameters"]["openings"], row["parameters"]["lengthMm"]), (2, 100))
+
+    def test_cylindrical_floor_recesses_stay_axial_open_slots(self):
+        outer = cq.Solid.makeCylinder(29, 80)
+        tooth = cq.Solid.makeBox(12, 10, 80, cq.Vector(23, -5, 0)).intersect(outer)
+        spline = cq.Solid.makeCylinder(26, 80).fuse(*(tooth.rotate(cq.Vector(), cq.Vector(0, 0, 1), angle)
+                                                     for angle in range(0, 360, 45))).clean()
+        rows = self.compare_batch("SHAFT_AXIAL_OPEN_SLOT", spline, 8, protect_legacy_claims=False)
+        self.assertTrue(all(row["parameters"]["floorKind"] == "cylinder" for row in rows))
+        self.assertEqual({round(row["parameters"]["mouthWidthMm"], 6) for row in rows}, {12.624455})
+        self.compare_batch("SHAFT_KEYWAY_CANDIDATE", spline, 0)
 
     def test_compound_shaft_requires_multiple_categories_and_preserves_body_references(self):
         samples = Path(__file__).resolve().parents[2] / "piston_rod_samples"

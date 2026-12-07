@@ -255,7 +255,9 @@ def generate(source, previous, folder, manifest):
     if manifest["method"] == "SURFACE" and any(row.get("kind") == "surface_treatment" and
             (row.get("normalizedValue", {}).get("coatingThickness") or 0) > 0 for row in manifest.get("requirements", [])):
         raise ValueError("当前几何算子尚不支持有厚度的表面涂层")
-    if manifest["method"] not in {"HEAT", "SURFACE", "INSPECT"}:
+    if manifest["method"] == "STOCK_CUT":
+        notes.append({"featureId": "毛坯", "label": f"Φ{diameter:g} × {length:g} mm"})
+    if manifest["method"] not in {"STOCK_CUT", "HEAT", "SURFACE", "INSPECT"}:
         if not manifest["features"]:
             raise ValueError("本工序缺少几何加工特征")
         source_faces = final.Faces()

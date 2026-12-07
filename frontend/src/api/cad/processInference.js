@@ -5,7 +5,7 @@ import { releaseIssues, verifyReleaseApproval } from './processRelease.js';
 import { inferenceConfig } from './processExecutionConfig.js';
 
 const methods = {
-  FACE: ['端面加工', 10], TURN: ['车削外圆与台阶', 20], BORE: ['内孔加工', 30],
+  STOCK_CUT: ['下料', 0], FACE: ['端面加工', 10], TURN: ['车削外圆与台阶', 20], BORE: ['内孔加工', 30],
   MILL: ['铣削平面与槽', 40], DRILL: ['钻孔', 50], GROOVE: ['切槽', 60],
   CHAMFER: ['倒角', 70], THREAD: ['螺纹加工', 80], MANUAL: ['待定加工方法', 90],
   HEAT: ['热处理', 95], SURFACE: ['表面处理', 96], INSPECT: ['检验', 100],
@@ -16,7 +16,7 @@ const key = (prefix, value) => `${prefix}-${jsonSha256(value).slice(0, 24)}`;
 const text = value => typeof value === 'string' ? value.trim().slice(0, 400) : '';
 const cleanIds = values => Array.isArray(values) && values.every(value => typeof value === 'string') ? [...new Set(values)] : [];
 const issue = (code, message, ref, severity = 'error') => ({ code, message, ref, severity });
-const equipmentFamilies = { FACE: '车床', TURN: '车床', BORE: '镗削设备', MILL: '铣削设备', DRILL: '钻削设备',
+const equipmentFamilies = { STOCK_CUT: '下料设备', FACE: '车床', TURN: '车床', BORE: '镗削设备', MILL: '铣削设备', DRILL: '钻削设备',
   GROOVE: '切槽设备', CHAMFER: '倒角设备', THREAD: '螺纹加工设备', INSPECT: '检验设备' };
 
 function candidateMethods(feature) {
@@ -97,11 +97,27 @@ function normalizedRoute(operations) {
     }
     return { id: row.id, number: text(row.number), name: text(row.name), method: row.method, stage: row.stage,
       featureIds: cleanIds(row.featureIds), requirementIds: cleanIds(row.requirementIds),
-      datumIds: cleanIds(row.datumIds), retainedFeatureIds: cleanIds(row.retainedFeatureIds) };
+      datumIds: cleanIds(row.datumIds), retainedFeatureIds: cleanIds(row.retainedFeatureIds),
+      ...(text(row.phaseId) && { phaseId: text(row.phaseId) }), ...(text(row.reason) && { reason: text(row.reason) }),
+      ...(Array.isArray(row.catalogRefs) && { catalogRefs: row.catalogRefs.slice(0, 40).map(ref => ({
+        catalog: text(ref?.catalog), id: text(ref?.id),
+      })).filter(ref => ['knowledge', 'rules', 'resources'].includes(ref.catalog) && ref.id) }),
+      ...(Array.isArray(row.plannedSteps) && { plannedSteps: row.plannedSteps.slice(0, 100).map(step => ({
+        featureId: text(step?.featureId) || null, name: text(step?.name),
+      })) }) };
   });
   if (rows.some(row => !row.number) || new Set(rows.map(row => row.id)).size !== rows.length
     || new Set(rows.map(row => row.number)).size !== rows.length) throw fail('INVALID_OPERATION', '工序标识和显示编号必须唯一。', 422);
   return rows;
+}
+
+function aiRows(input, operations, detail = false) {
+  const rows = normalizedRoute(operations).filter(row => row.method !== 'STOCK_CUT');
+  if (!rows.length || rows.some(row => row.id === 'OP-STOCK_CUT')) throw fail('INVALID_OPERATION', '请提供有效的加工阶段。', 422);
+  if (!detail) for (const row of rows) { delete row.plannedSteps; delete row.phaseId; }
+  if (input.blank.includeStockCut !== false) rows.unshift({ id: 'OP-STOCK_CUT', name: '下料', method: 'STOCK_CUT',
+    stage: 'FINAL_FORM', featureIds: [], requirementIds: [], datumIds: [], retainedFeatureIds: [] });
+  return rows.map((row, index) => ({ ...row, number: String((index + 1) * 10) }));
 }
 
 function inspectRoute(run, rows, dependencies = run.route?.orderBindings ?? []) {
@@ -156,8 +172,7 @@ function inspectRoute(run, rows, dependencies = run.route?.orderBindings ?? []) 
   return issueList;
 }
 
-function makeRoute(run, operations, actor = null) {
-  const sequence = run.routes.length + 1;
+function makeRoute(run, operations, actor = null, sequence = (run.routes.at(-1)?.sequence ?? 0) + 1) {
   const ids = new Set(operations.map(row => row.id));
   const links = [...(run.route?.orderBindings ?? []).filter(edge => ids.has(edge.before) && ids.has(edge.after)),
     ...ruleDependencies(run.context.rules, operations)];
@@ -167,10 +182,14 @@ function makeRoute(run, operations, actor = null) {
     confirmedBy: actor, createdAt: localTime() };
 }
 
-function start(input, previous, geometryMode) {
+function validateInferenceInput(input, geometryMode) {
   if (input.validation.readiness === 'draft') throw fail('PLANNING_INPUT_BLOCKED', '请先处理制造输入阻断项。');
   if (geometryMode === 'L2' && (!Array.isArray(input.blank.dimensionsMm) || input.blank.dimensionsMm.length !== 2
     || !/棒料|bar|round.?stock/i.test(input.blank.type ?? ''))) throw fail('ROUND_STOCK_REQUIRED', '工序级三维试验需要有依据的棒料直径和长度。');
+}
+
+function start(input, previous, geometryMode) {
+  validateInferenceInput(input, geometryMode);
   const context = manufacturingRequirements(input);
   const catalogKnowledge = input.catalogVersions.knowledge?.snapshot ?? [];
   context.features = context.features.map(feature => ({ ...feature,
@@ -194,14 +213,18 @@ function checkpoint(run, operation, input) {
   const before = run.checkpoints.at(-1)?.state ?? run.startState;
   const amendment = run.amendments[operation.id] ?? {};
   const assigned = run.context.features.filter(feature => operation.featureIds.includes(feature.id));
-  const manufacturing = !['INSPECT', 'HEAT', 'SURFACE'].includes(operation.method);
+  const manufacturing = !['STOCK_CUT', 'INSPECT', 'HEAT', 'SURFACE'].includes(operation.method);
   const inputs = { ...before.features };
-  const steps = (assigned.length ? assigned : [null]).map((feature, index) => ({
-    id: `${operation.id}-${index + 1}`, featureId: feature?.id ?? null, method: operation.method,
-    target: manufacturing && operation.stage === 'FINAL_FORM' ? { ...feature?.parameters, ...amendment.targets?.[feature?.id] }
-      : manufacturing ? amendment.targets?.[feature?.id] ?? {} : {},
-    status: operation.method === 'MANUAL' ? 'PENDING_METHOD' : 'PLANNED',
-  }));
+  const plannedSteps = operation.plannedSteps ?? (assigned.length ? assigned : [null]).map(feature => ({ featureId: feature?.id ?? null }));
+  const [diameterMm, lengthMm] = run.blank.dimensionsMm ?? [];
+  const steps = plannedSteps.map(({ featureId, name }, index) => {
+    const feature = assigned.find(row => row.id === featureId);
+    const target = operation.method === 'STOCK_CUT' ? { diameterMm, lengthMm }
+      : manufacturing && operation.stage === 'FINAL_FORM' ? { ...feature?.parameters, ...amendment.targets?.[feature?.id] }
+      : manufacturing ? amendment.targets?.[feature?.id] ?? {} : {};
+    return { id: `${operation.id}-${index + 1}`, featureId, method: operation.method, ...(name && { name }), target,
+      status: operation.method === 'MANUAL' ? 'PENDING_METHOD' : 'PLANNED' };
+  });
   if (operation.stage === 'INTERMEDIATE' && steps.some(step => !Object.keys(step.target).length &&
     !assigned.some(feature => feature.id === step.featureId && feature.code === 'SHAFT_SHOULDER_FACE'))) {
     throw fail('INTERMEDIATE_TARGET_REQUIRED', '中间加工工序须逐个特征明确计划尺寸或加工余量。');
@@ -214,7 +237,8 @@ function checkpoint(run, operation, input) {
     ...(operation.method === 'HEAT' ? { heatTreatmentRequirementIds: operation.requirementIds } : {}),
     ...(operation.method === 'SURFACE' ? { surfaceTreatmentRequirementIds: operation.requirementIds } : {}) };
   const after = run.route.operations.slice(run.checkpoints.length + 1);
-  const resources = input.catalogVersions.resources?.snapshot ?? [];
+  const resources = run.operationSource?.catalogVersions && !Object.hasOwn(run.operationSource.catalogVersions, 'resources')
+    ? [] : input.catalogVersions.resources?.snapshot ?? [];
   const matches = resources.length && operation.method !== 'MANUAL' ? (assigned.length ? assigned : [null]).map(feature => matchResources({ resources }, {
     methodCode: operation.method, featureCode: feature?.code ?? undefined, materialCode: input.material.grade ?? undefined,
     resourceIds: input.production.equipmentScopeIds.length ? input.production.equipmentScopeIds : undefined,
@@ -253,6 +277,18 @@ function finishOperations(run, input, release, liveResources) {
 function requireRoute(run, routeRevisionId) {
   if (!run.route.confirmedBy) throw fail('ROUTE_NOT_CONFIRMED', '请先确认工艺路线及特征分配。');
   if (routeRevisionId !== run.route.id) throw fail('STALE_ROUTE', '当前路线版本已变化。');
+}
+
+function pruneAmendments(run, previousRows, nextRows, actor) {
+  for (const [operationId, previous] of Object.entries(run.amendments)) {
+    const before = previousRows.find(row => row.id === operationId);
+    const after = nextRows.find(row => row.id === operationId);
+    if (!before || !after || before.method !== after.method || before.stage !== after.stage || before.phaseId !== after.phaseId
+      || JSON.stringify([...before.featureIds].sort()) !== JSON.stringify([...after.featureIds].sort())) {
+      delete run.amendments[operationId];
+      run.changes.push({ operationId, previous, actor, at: localTime(), reason: '路线职责已变更，原手工修改需重新核对。' });
+    }
+  }
 }
 
 function reuseRoutePrefix(run, route, previous) {
@@ -299,7 +335,21 @@ export function previewInference(run, input, data, revision) {
   return { ...value, id: key('preview', value) };
 }
 
-export function changeInference(current, input, command, data, actor, trustedGeometry, release, liveResources) {
+export function changeInference(current, input, command, data, actor, trustedGeometry, release, liveResources, agentPlan) {
+  if (['ai-draft', 'ai-revise', 'ai-review'].includes(command) && !agentPlan) throw fail('AGENT_PLAN_REQUIRED', '请使用当前节点的智能体。');
+  if (command === 'ai-draft') {
+    const { geometryModes } = input.workflowExecution ?? inferenceConfig();
+    const mode = data.geometryMode ?? geometryModes[0];
+    if (!geometryModes.includes(mode)) throw fail('INVALID_GEOMETRY_MODE', '所选验证范围不适用于当前工作流版本。', 422);
+    if (current?.inputSha256 === input.sha256 && current.route.confirmedBy) throw fail('INFERENCE_MODE_FROZEN', '请先发起路线变更。');
+    const run = start(input, current, mode);
+    run.route = makeRoute(run, aiRows(input, agentPlan.operations), null,
+      agentPlan.regenerating ? current.route.sequence + 1 : 1);
+    run.routes = [run.route];
+    run.outline = { ...run.route, source: agentPlan.source };
+    if (run.route.issues.some(row => row.code === 'INVALID_REFERENCE')) throw fail('INVALID_REFERENCE', '智能体路线引用了不存在的特征或制造要求。', 422);
+    return run;
+  }
   if (command === 'draft') {
     const { geometryModes } = input.workflowExecution ?? inferenceConfig();
     const mode = data.geometryMode ?? geometryModes[0];
@@ -310,7 +360,8 @@ export function changeInference(current, input, command, data, actor, trustedGeo
         throw fail('INFERENCE_MODE_FROZEN', '已确认路线的推理范围已冻结。');
       }
       const trial = start(input, current, mode);
-      trial.route = makeRoute(trial, current.route.operations);
+      trial.route = makeRoute(trial, current.outline?.operations ?? current.route.operations);
+      if (current.outline) trial.outline = { ...trial.route, source: current.outline.source };
       trial.routes = [trial.route];
       trial.amendments = structuredClone(current.amendments ?? {});
       return trial;
@@ -320,21 +371,73 @@ export function changeInference(current, input, command, data, actor, trustedGeo
   if (current?.snapshot) throw fail('INFERENCE_READ_ONLY', '工艺快照已经锁定。');
   if (!current || current.inputSha256 !== input.sha256) throw fail('INFERENCE_INPUT_CHANGED', '请先根据当前冻结输入生成路线。');
   const run = structuredClone(current);
-  if (command === 'review') {
+  if (command === 'enable-geometry') {
+    requireRoute(run, data.routeRevisionId);
+    if (run.geometryMode !== 'STRUCTURED' || run.status !== 'WAITING_FINAL_REVIEW' || !run.report || run.report.id !== data.reportId
+      || run.checkpoints.length !== run.route.operations.length) {
+      throw fail('INFERENCE_REVIEW_REQUIRED', '请从当前待最终确认的无图方案开启工序图模。');
+    }
+    if (!(input.workflowExecution ?? inferenceConfig()).geometryModes.includes('L2')) {
+      throw fail('INVALID_GEOMETRY_MODE', '当前工作流版本未开启工序图模试验。', 422);
+    }
+    validateInferenceInput(input, 'L2');
+    run.id = key('run', [input.inputId, current.id]);
+    run.geometryMode = 'L2';
+    run.status = 'RUNNING';
+    run.report = null;
+    run.checkpoints.forEach(row => { row.geometry = { status: 'PENDING' }; });
+  } else if (['ai-revise', 'edit-outline', 'ai-review'].includes(command)) {
+    if (!run.outline || run.status !== 'WAITING_ROUTE_REVIEW' || data.routeRevisionId !== run.route.id) {
+      throw fail('STALE_ROUTE', '当前候选路线版本已变化。');
+    }
+    const outlineRows = aiRows(input, command === 'ai-revise' ? agentPlan.operations : data.operations ?? run.route.operations);
+    const outline = makeRoute(run, outlineRows, command === 'ai-review' ? actor : null);
+    const badReferences = outline.issues.some(row => row.code === 'INVALID_REFERENCE');
+    if (badReferences) throw fail('INVALID_REFERENCE', '路线引用了不存在的特征、制造要求或基准。', 422);
+    run.outline = { ...outline, source: command === 'ai-revise' ? agentPlan.source : run.outline.source,
+      ...(command !== 'ai-revise' && (command === 'edit-outline' || run.outline.editedBy) && { editedBy: actor }) };
+    if (command !== 'ai-review') {
+      run.route = outline;
+      run.routes.push(outline);
+      return run;
+    }
+    const detailed = aiRows(input, agentPlan.operations, true);
+    const phases = new Map(outlineRows.map((row, index) => [row.id, { row, index }]));
+    const expansion = detailed.filter(row => row.method !== 'STOCK_CUT');
+    const distinctMethods = new Set(['STOCK_CUT', 'INSPECT', 'HEAT', 'SURFACE']);
+    if (expansion.some((row, index) => {
+      const phase = phases.get(row.phaseId);
+      return !phase || ((distinctMethods.has(phase.row.method) || distinctMethods.has(row.method)) && phase.row.method !== row.method)
+        || row.featureIds.some(id => !phase.row.featureIds.includes(id))
+        || row.requirementIds.some(id => !phase.row.requirementIds.includes(id))
+        || (index > 0 && phase.index < phases.get(expansion[index - 1].phaseId)?.index);
+    })
+      || outlineRows.some(row => row.method !== 'STOCK_CUT' && !expansion.some(detail => detail.phaseId === row.id))) {
+      throw fail('INVALID_AGENT_EXPANSION', '详细工序必须按已确认的路线阶段展开。请重试工序推理。', 422);
+    }
+    if (expansion.some(row => row.stage === 'INTERMEDIATE' || !row.plannedSteps?.length
+      || row.plannedSteps.some(step => !step.name || (step.featureId ? !row.featureIds.includes(step.featureId) : row.featureIds.length > 0))
+      || row.featureIds.some(id => !row.plannedSteps.some(step => step.featureId === id)))) {
+      throw fail('INVALID_AGENT_STEPS', '工步须说明加工内容，并覆盖工序分配的已确认特征。请重试工序推理。', 422);
+    }
+    pruneAmendments(run, run.routes.findLast(row => row.confirmedBy)?.operations ?? [], detailed, actor);
+    run.routes.push(outline);
+    run.route = makeRoute(run, detailed, actor);
+    if (run.route.issues.some(row => row.severity === 'error')) {
+      throw fail('ROUTE_BLOCKED', run.route.issues.filter(row => row.severity === 'error').map(row => row.message).join(' / '), 422);
+    }
+    run.routes.push(run.route);
+    run.operationSource = agentPlan.source;
+    run.checkpoints = [];
+    run.status = 'READY';
+  } else if (command === 'review') {
+    if (run.outline) throw fail('AGENT_PLAN_REQUIRED', '请使用工序节点的智能体展开已核对的路线。');
     if (run.status !== 'WAITING_ROUTE_REVIEW' || data.routeRevisionId !== run.route.id) throw fail('STALE_ROUTE', '当前路线待审版本已变化。');
     const operations = normalizedRoute(data.operations ?? run.route.operations);
     const route = makeRoute(run, operations, actor);
     const blocked = route.issues.filter(entry => entry.severity === 'error');
     if (blocked.length) throw fail('ROUTE_BLOCKED', blocked.map(entry => entry.message).join(' / '), 422);
-    for (const [operationId, previous] of Object.entries(run.amendments)) {
-      const before = run.route.operations.find(row => row.id === operationId);
-      const after = route.operations.find(row => row.id === operationId);
-      if (!before || !after || before.method !== after.method || before.stage !== after.stage
-        || JSON.stringify([...before.featureIds].sort()) !== JSON.stringify([...after.featureIds].sort())) {
-        delete run.amendments[operationId];
-        run.changes.push({ operationId, previous, actor, at: localTime(), reason: '路线职责已变更，原手工修改需重新核对。' });
-      }
-    }
+    pruneAmendments(run, run.route.operations, route.operations, actor);
     const prior = run.routes.findLast(row => row.confirmedBy);
     run.checkpoints = reuseRoutePrefix(run, route, prior);
     delete run.reopenCheckpointIds;
@@ -371,7 +474,8 @@ export function changeInference(current, input, command, data, actor, trustedGeo
     finishOperations(run, input, release, liveResources);
   } else if (command === 'reopen') {
     requireRoute(run, data.routeRevisionId);
-    run.route = makeRoute(run, run.route.operations);
+    run.route = makeRoute(run, run.outline?.operations ?? run.route.operations);
+    if (run.outline) run.outline = { ...run.route, source: run.outline.source };
     run.routes.push(run.route);
     run.reopenCheckpointIds = run.checkpoints.map(row => row.id);
     run.checkpointHistory.push(...run.checkpoints);

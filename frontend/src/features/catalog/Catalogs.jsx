@@ -1,5 +1,5 @@
 import { endpoints } from '../../api/endpoints';
-import { filterCatalogRows, knowledgeValidity } from '../../api/catalogSearch';
+import { catalogPartTypes, filterCatalogRows, knowledgeValidity } from '../../api/catalogSearch';
 import { actionTypes, availabilityLabels, defaultCatalogCategories, resourceTemplate, reviewLabels } from '../../api/catalogSchema';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -35,7 +35,8 @@ const CATALOG = {
     name: '规则库', permission: 'rule.write', title: 'title',
     description: '按范围、装配场景和要求程度检索规则，查阅规则原文与引用记录。',
     listFields: ['id', 'title', 'scope', 'requirementLevel', 'status'],
-    columns: fields(['规则编号', 'id'], ['规则名称', 'title'], ['范围', 'scope'], ['装配场景', 'scene'], ['适用零件', 'partType'],
+    columns: fields(['规则编号', 'id'], ['规则名称', 'title'], ['范围', 'scope'], ['装配场景', 'scene'],
+      ['适用零件', 'partType', (_, row) => catalogPartTypes(row).join('、') || '—'],
       ['要求程度', 'requirementLevel', value => value ? <Tag color={value === '强制' ? 'orange' : undefined}>{value}</Tag> : '—'],
       ['状态', 'status', value => <StateTag value={value} />], ['适用条件', 'condition'], ['厂内依据', 'sourceClause']),
     definition: [
@@ -308,7 +309,7 @@ function CatalogPage({ area, business }) {
             <Select aria-label="筛选规则要求程度" allowClear placeholder="全部要求程度" value={filter.requirementLevel}
               options={selectOptions(['强制', '建议', '参考'])} onChange={value => changeFilter('requirementLevel', value)} />
             <Select aria-label="筛选规则适用零件" allowClear placeholder="全部零件" value={filter.partType}
-              options={selectOptions(rows.map(row => row.partType))} onChange={value => changeFilter('partType', value)} />
+              options={selectOptions(rows.flatMap(row => catalogPartTypes(row)))} onChange={value => changeFilter('partType', value)} />
           </>}
           {area === 'resources' && <Select aria-label="筛选资源状态" allowClear placeholder="全部状态" value={filter.availabilityStatus}
             options={Object.entries(availabilityLabels).map(([value, label]) => ({ label, value }))}

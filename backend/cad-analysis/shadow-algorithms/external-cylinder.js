@@ -2,7 +2,7 @@ function recognize(ctx, config) {
   const tolerance = 1e-5;
   const { direction: axis, origin } = ctx.mainAxis().value;
   const excluded = new Set([
-    ...ctx.features('SHAFT_RING_GROOVE').flatMap(row => row.faceRoles.bottom),
+    ...ctx.grooveOwnership().floors,
     ...ctx.features('SHAFT_ROUNDED_FLATS_BAND').flatMap(row => row.faceRoles.arcs),
     ...ctx.features('SHAFT_BOSS_INTERRUPTED_CYLINDER').flatMap(row => row.faceIds),
   ]);

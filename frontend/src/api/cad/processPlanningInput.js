@@ -6,6 +6,8 @@ import { canDeferForForcedTrial } from './cadPublication.js';
 const fail = (code, message) => new LocalApiError(409, code, message);
 const cleanText = value => typeof value === 'string' ? value.trim().slice(0, 400) || null : null;
 const emptyFacts = () => ({ geometrySummary: null, features: [], requirements: [], datums: [], relations: [], globalRequirements: [], unresolved: [] });
+const businessCatalogs = ['knowledge', 'rules', 'resources'];
+const freeze = snapshot => snapshot?.length ? { sha256: jsonSha256(snapshot), snapshot: structuredClone(snapshot) } : null;
 
 export function verifyManufacturingArchive(entry) {
   if (entry?.payload?.schemaVersion === 1 && !entry.modelSha256) return null;
@@ -46,6 +48,9 @@ export function preparePlanningConditions(input = {}, catalog = {}) {
   if (input.externalProcessingAllowed != null && typeof input.externalProcessingAllowed !== 'boolean') {
     throw new LocalApiError(422, 'INVALID_EXTERNAL_PROCESSING', '外协许可必须为布尔值。');
   }
+  if (input.includeStockCut != null && typeof input.includeStockCut !== 'boolean') {
+    throw new LocalApiError(422, 'INVALID_PLANNING_CONDITION', '下料选项必须为布尔值。');
+  }
   const requiredMethodCodes = stringList(input.requiredMethodCodes, 'requiredMethodCodes');
   const excludedMethodCodes = stringList(input.excludedMethodCodes, 'excludedMethodCodes');
   if (requiredMethodCodes.some(code => excludedMethodCodes.includes(code))) {
@@ -57,7 +62,7 @@ export function preparePlanningConditions(input = {}, catalog = {}) {
   return {
     material: { grade: materialGrade, condition: materialGrade ? cleanText(input.materialCondition) : null, evidence: materialGrade ? materialEvidence : null,
       ...(catalog.material && { masterRecord: catalog.material }) },
-    blank: { type: blankType, dimensionsMm, source: blankSource, allowance: input.blankAllowance ?? null,
+    blank: { type: blankType, dimensionsMm, source: blankSource, allowance: input.blankAllowance ?? null, includeStockCut: input.includeStockCut ?? true,
       ...(catalog.blank && { masterRecord: catalog.blank }) },
     production: { batchSize, productionType: cleanText(input.productionType), equipmentScopeIds: stringList(input.equipmentScopeIds, 'equipmentScopeIds') },
     constraints: { requiredMethodCodes, excludedMethodCodes, externalProcessingAllowed: input.externalProcessingAllowed ?? null },
@@ -78,7 +83,6 @@ export function assemblePlanningInput({ task, entry, conditions, masterRows = nu
     evidenceRefs: model?.part.material ? materialEvidence : conditions.material.evidence ? [task.id + ':material-review:' + version] : [],
     review: model?.part.material || !conditions.material.evidence ? null : { reason: conditions.material.evidence, reviewerId: actor, reviewedAt: createdAt } };
   if (material.grade) facts.unresolved = facts.unresolved.filter(issue => issue.code !== 'MATERIAL_UNKNOWN');
-  const freeze = snapshot => snapshot?.length ? { sha256: jsonSha256(snapshot), snapshot: structuredClone(snapshot) } : null;
   const catalogVersions = { knowledge: freeze(catalogs.knowledge), rules: freeze(catalogs.rules), resources: freeze(catalogs.resources),
     masterData: masterRows ? { sha256: jsonSha256(masterRows), snapshot: masterRows } : null };
   const blockingIssues = [...new Set([
@@ -99,6 +103,21 @@ export function assemblePlanningInput({ task, entry, conditions, masterRows = nu
       assumptions: conditions.blank.type ? [] : ['BLANK_UNKNOWN'] },
   };
   return { ...input, sha256: jsonSha256(input) };
+}
+
+export function refreshPlanningCatalogs(input, catalogs, actor, createdAt) {
+  const versions = Object.fromEntries(businessCatalogs.map(name => [name, freeze(catalogs[name])]));
+  if (businessCatalogs.every(name => versions[name]?.sha256 === input.catalogVersions[name]?.sha256)) return input;
+  const { sha256: _oldHash, ...previous } = input;
+  const inputVersion = input.inputVersion + 1;
+  const finalBlockingIssues = input.validation.finalBlockingIssues.filter(code => code !== 'CATALOG_UNVERIFIED');
+  if (businessCatalogs.some(name => !versions[name])) finalBlockingIssues.push('CATALOG_UNVERIFIED');
+  const readiness = input.validation.blockingIssues.length ? 'draft'
+    : finalBlockingIssues.length ? 'ready_for_candidate_planning' : 'ready_for_final_planning';
+  const payload = { ...previous, inputVersion, inputId: input.taskId + ':planning:' + inputVersion,
+    catalogVersions: { ...input.catalogVersions, ...versions }, createdBy: actor, createdAt,
+    validation: { ...input.validation, finalBlockingIssues, readiness } };
+  return { ...payload, sha256: jsonSha256(payload) };
 }
 
 export function verifiedPlanningInput(details, entry, inputId) {

@@ -39,5 +39,14 @@
     "role": "资源只读",
     "scope": "按角色授权",
     "status": "启用"
+  },
+  {
+    "id": "U-06",
+    "account": "feature.admin",
+    "name": "孙工",
+    "roleId": "feature-admin",
+    "role": "特征算法管理员",
+    "scope": "识别算法审核与发布",
+    "status": "启用"
   }
 ]

@@ -8,8 +8,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A6:F6",
     "content": "工作簿特征：外圆\n制造表面域：outer\n定位特征：否\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -37,7 +37,10 @@
       "manufacturingDomain": "outer",
       "locatingFeature": false,
       "cavityFeature": false
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-07",
@@ -48,8 +51,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A7:F7",
     "content": "工作簿特征：端面\n制造表面域：outer\n定位特征：否\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -77,7 +80,10 @@
       "manufacturingDomain": "outer",
       "locatingFeature": false,
       "cavityFeature": false
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-08",
@@ -88,8 +94,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A8:F8",
     "content": "工作簿特征：倒角\n制造表面域：outer\n定位特征：否\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -114,7 +120,10 @@
       "manufacturingDomain": "outer",
       "locatingFeature": false,
       "cavityFeature": false
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-09",
@@ -125,8 +134,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A9:F9",
     "content": "工作簿特征：退刀槽\n制造表面域：outer\n定位特征：否\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -154,7 +163,10 @@
       "manufacturingDomain": "outer",
       "locatingFeature": false,
       "cavityFeature": false
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-10",
@@ -165,8 +177,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A10:F10",
     "content": "工作簿特征：旋转槽\n制造表面域：outer\n定位特征：否\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -194,7 +206,10 @@
       "manufacturingDomain": "outer",
       "locatingFeature": false,
       "cavityFeature": false
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-11",
@@ -205,8 +220,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A11:F11",
     "content": "工作簿特征：锥面\n制造表面域：outer\n定位特征：否\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -242,8 +257,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A12:F12",
     "content": "工作簿特征：凹槽\n制造表面域：outer\n定位特征：否\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -268,7 +283,10 @@
       "manufacturingDomain": "outer",
       "locatingFeature": false,
       "cavityFeature": false
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-13",
@@ -279,8 +297,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A13:F13",
     "content": "工作簿特征：键槽\n制造表面域：outer\n定位特征：否\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -305,7 +323,10 @@
       "manufacturingDomain": "outer",
       "locatingFeature": false,
       "cavityFeature": false
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-14",
@@ -316,8 +337,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A14:F14",
     "content": "工作簿特征：外螺纹\n制造表面域：outer\n定位特征：否\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -345,7 +366,10 @@
       "manufacturingDomain": "outer",
       "locatingFeature": false,
       "cavityFeature": false
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-15",
@@ -356,8 +380,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A15:F15",
     "content": "工作簿特征：孔\n制造表面域：inner\n定位特征：否\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -382,7 +406,10 @@
       "manufacturingDomain": "inner",
       "locatingFeature": false,
       "cavityFeature": false
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-16",
@@ -393,8 +420,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A16:F16",
     "content": "工作簿特征：内孔\n制造表面域：inner\n定位特征：否\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -419,7 +446,10 @@
       "manufacturingDomain": "inner",
       "locatingFeature": false,
       "cavityFeature": false
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-17",
@@ -430,8 +460,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A17:F17",
     "content": "工作簿特征：内螺纹\n制造表面域：inner\n定位特征：否\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -459,7 +489,10 @@
       "manufacturingDomain": "inner",
       "locatingFeature": false,
       "cavityFeature": false
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-18",
@@ -470,8 +503,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A18:F18",
     "content": "工作簿特征：内锥面\n制造表面域：inner\n定位特征：否\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -510,8 +543,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A19:F19",
     "content": "工作簿特征：内圆\n制造表面域：inner\n定位特征：否\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -536,7 +569,10 @@
       "manufacturingDomain": "inner",
       "locatingFeature": false,
       "cavityFeature": false
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-20",
@@ -547,8 +583,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A20:F20",
     "content": "工作簿特征：内腔\n制造表面域：inner\n定位特征：否\n腔体特征：是",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -584,8 +620,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A21:F21",
     "content": "工作簿特征：型腔\n制造表面域：inner\n定位特征：否\n腔体特征：是",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -610,7 +646,10 @@
       "manufacturingDomain": "inner",
       "locatingFeature": false,
       "cavityFeature": true
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-22",
@@ -621,8 +660,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A22:F22",
     "content": "工作簿特征：贯通内腔\n制造表面域：inner\n定位特征：否\n腔体特征：是",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -647,7 +686,10 @@
       "manufacturingDomain": "inner",
       "locatingFeature": false,
       "cavityFeature": true
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-23",
@@ -658,8 +700,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A23:F23",
     "content": "工作簿特征：开放型腔\n制造表面域：inner\n定位特征：否\n腔体特征：是",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -684,7 +726,10 @@
       "manufacturingDomain": "inner",
       "locatingFeature": false,
       "cavityFeature": true
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-24",
@@ -695,8 +740,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A24:F24",
     "content": "工作簿特征：中心孔\n制造表面域：locating\n定位特征：是\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -721,7 +766,10 @@
       "manufacturingDomain": "locating",
       "locatingFeature": true,
       "cavityFeature": false
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-25",
@@ -732,8 +780,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A25:F25",
     "content": "工作簿特征：基准孔\n制造表面域：locating\n定位特征：是\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -758,7 +806,10 @@
       "manufacturingDomain": "locating",
       "locatingFeature": true,
       "cavityFeature": false
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-26",
@@ -769,8 +820,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A26:F26",
     "content": "工作簿特征：定位孔\n制造表面域：locating\n定位特征：是\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -795,7 +846,10 @@
       "manufacturingDomain": "locating",
       "locatingFeature": true,
       "cavityFeature": false
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-27",
@@ -806,8 +860,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A27:F27",
     "content": "工作簿特征：基准面\n制造表面域：locating\n定位特征：是\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -832,7 +886,10 @@
       "manufacturingDomain": "locating",
       "locatingFeature": true,
       "cavityFeature": false
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-FEATURE-28",
@@ -843,8 +900,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!A28:F28",
     "content": "工作簿特征：定位面\n制造表面域：locating\n定位特征：是\n腔体特征：否",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -869,7 +926,10 @@
       "manufacturingDomain": "locating",
       "locatingFeature": true,
       "cavityFeature": false
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-METHOD-BORE",
@@ -880,8 +940,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P0-03!D22:AN22、P0-03!D25:AN25、P0-09!D15:D15、P0-09!D17:D17、P0-09!D18:D18、P0-09!D19:D19",
     "content": "工作簿列出钻、扩、铰、镗、内磨、珩磨与研磨等候选，并区分轴向孔和非轴向孔。孔径 10 mm 的分段、长径比和精度边界仍待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -993,6 +1053,9 @@
       "内磨",
       "珩磨",
       "研磨"
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -1004,8 +1067,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P0-03!D17:AN17、P0-03!D18:D18、P0-03!D19:AN19、P0-03!D27:D27",
     "content": "工作簿将铣削、线切割、电火花及处理后磨削列入不同特征情形。槽所在表面、精度、刀具可达性和表面处理前后状态影响方法选择。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -1063,6 +1126,9 @@
       "线切割",
       "电火花",
       "磨削"
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -1074,8 +1140,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P0-03!D6:AN6、P0-03!D10:AN10、P0-03!D14:AN14、P0-03!D15:AN15、P0-03!D16:AN16",
     "content": "工作簿列出粗车、半精车、精车，以及按材料、长径比和制造要求考虑的磨削等候选。具体路线需读取相应规则及图纸要求。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -1136,6 +1202,9 @@
       "半精车",
       "精车",
       "磨削"
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -1147,8 +1216,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-21!A6:M6",
     "content": "材料牌号：15-5PH\n材料类别：沉淀硬化不锈钢\n力学性能原表记载：H900 时效状态下抗拉强度≥1310 MPa，硬度可达 HRC40-47\n热处理状态：H900\n来源说明：原文表1（第6-7页）第2行\n来源备注：由大模型根据牌号推理\n工作簿将部分材料信息标为大模型推理，力学性能及适用状态待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -1193,8 +1262,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-21!A7:L7",
     "content": "材料牌号：12CrNi3A\n材料类别：高级优质合金结构钢\n执行标准原表记载：GB/T 3077、GJB1220A-2008、GJB 1951-1994（航空）\n力学性能原表记载：抗拉强度≥930MPa，屈服强度≥685MPa。‌‌ 伸长率≥11%，断面收缩率≥50%。‌‌‌\n来源说明：原文表1（第6-7页）第3行",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -1238,8 +1307,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-21!A8:L8",
     "content": "材料牌号：18Cr2Ni4WA\n材料类别：合金结构钢\n执行标准原表记载：GB/T3077-2012 和GJB1951-94\n力学性能原表记载：力学性能：抗拉强度≥1180MPa，屈服强度≥835MPa，硬度≤269HB，渗碳后表面硬度达HRC58-63。\n来源说明：原文表1（第6-7页）第4行",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -1283,8 +1352,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-21!E9:E9",
     "content": "材料牌号：30CrMnSiA。\n材料类别、执行标准及性能数据待补。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -1315,8 +1384,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-21!A10:J10",
     "content": "材料牌号：TC4\n工作簿分组：钛合金\n关联事项：磨削、电加工与淬火余量建议见同表对应规则候选，需核对适用工艺。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -1351,8 +1420,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-21!A11:J11",
     "content": "材料牌号：TC6\n工作簿分组：钛合金\n关联事项：磨削、电加工与淬火余量建议见同表对应规则候选，需核对适用工艺。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -1387,8 +1456,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-21!A12:J12",
     "content": "表中记录名称为 TC21，牌号列为铝合金，适用说明同时出现钛合金和双重淬火。牌号、材料类别和说明的归属待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -1420,8 +1489,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-21!A13:J13",
     "content": "原表以铝合金分组记录，具体牌号未填。粗加工后的去应力时效说明与热处理规则关联，适用牌号需核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -1452,8 +1521,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-21!A15:J15",
     "content": "原表登记牌号 1Cr11Ni2W2MoVA，并标注由大模型根据牌号推理。抗拉强度、时效条件和镀层适用性需由材料及热处理人员复核。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -1484,8 +1553,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P0-03!D22:D22、P0-04!D6:AF6、P0-04!D8:AF8、P0-04!D14:AF14、P0-04!D16:AF16、P0-04!D21:AF21、P0-04!D22:AF22、P0-04!D25:D25、待明确问题!A10:D10、待明确问题!A11:D11",
     "content": "加工余量表和特征方法表中的可达 IT 等级按工序及表面域记录。孔的钻、扩、铰、镗参考等级写在 P0-03 D22。标称或参考等级需再用机床、刀具、尺寸及实际验证条件核对，IT 等级比较方向见待明确问题。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -1587,6 +1656,9 @@
           "D": "批注3"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -1598,8 +1670,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P0-03!D7:AG7、P0-03!D10:AG10、P0-03!D18:D18、P0-09!D17:D17、P0-09!D18:D18、P0-09!D19:D19",
     "content": "模板以 Ra 表达粗糙度。外圆方法表同时考虑材料、尺寸、IT 和 Ra，内孔珩磨／研磨工步还区分孔径及粗糙度。相同 Ra 目标下仍需分别核对形位、工艺阶段、设备和试切结果。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -1689,6 +1761,9 @@
           ]
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -1700,8 +1775,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P1-13!D6:AP6、P1-13!D7:AL7、P1-13!D8:AL8",
     "content": "模板区分棒料、板料、管料、锻件和半成品。下料尺寸表达涉及外径增量、长度增量及单边余量，管料、锻件和焊接组合另有特殊情形。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -1747,6 +1822,9 @@
           "AL": "半成品下料"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -1758,8 +1836,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P0-04!D7:AR7、P0-04!D10:AR10、P0-04!D11:AR11、P0-04!D14:AR14、P0-04!D17:AR17、P1-16!D6:D6",
     "content": "工作簿的余量按工序、内外表面和基体／镀层分别记录。单边去除量、工序后留量和直径补偿需要分开表达。半精车、粗铣、精铣及部分磨削行的正文与结构化数值需核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -1878,6 +1956,9 @@
           "D6"
         ]
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -1889,8 +1970,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P1-16!D9:D9、P1-16!D10:D10、待明确问题!A19:D19、待明确问题!A20:D20、待明确问题!A21:D21",
     "content": "以下是模板中的 φ20f7 镀前尺寸算例，源表中的尺寸和偏差需结合单边镀层厚度、图纸要求及后续磨削量复核。\n\nφ20f7(-0.02~-0.041) 标注：镀前尺寸标注；参考示例：\n镀薄铬：镀层厚度0.01-0.015（单边），镀前尺寸φ20(-0.05~-0.061)  \n镀厚铬：0.02-0.04（单边），镀前尺寸φ20（-0.07~-0.08），镀后加工尺寸保证在（-0.02~0.03）\n\nφ20f7(-0.02~-0.041) 标注：镀前尺寸标注；参考示例：\n镀镉：镀层厚度0.008-0.012（单边），镀前尺寸φ20(-0.044~-0.057)  \n\n咨询军品分厂",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -1958,8 +2039,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P0-01!D6:AS6、P0-01!D16:AO16、P1-15!D6:AR6、P1-15!D15:AR15、P1-15!D16:D16",
     "content": "基准表区分可用定位特征、主次基准、轴向止推及测量基准，并记录基准转换。中心孔、外圆、端面、内孔以及孔口倒角需按当前装夹和设计要求核对。工序换基准时保留前后关联。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -2014,6 +2095,9 @@
           "D": "以一夹一支定位时，内孔与外圆有同轴度要求时，找正外圆应不大于同轴度要求的1/3"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -2025,8 +2109,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P0-08!D6:AR6、P0-08!D7:AR7、P0-08!D8:AR8、P0-08!D9:AR9、P0-08!D16:AR16、P1-15!D6:AM6、P1-15!D7:AM7、P1-15!D8:AM8",
     "content": "工作簿区分一夹一顶、中心架支承的一夹一支、两顶及直接夹持。方案适用性随受力、是否加工内部特征和工件尺寸改变，长径比分界及专用工装待按实际条件核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -2135,6 +2219,9 @@
           "AM": "两顶"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -2146,8 +2233,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P1-10!D6:AN6、P1-10!D8:AN8、P1-10!D9:AN9、P1-10!D10:AN10、P1-10!D11:AP11、P1-10!D14:D14、P1-10!D17:D17、P1-17!D7:D7、P1-17!D8:D8、P1-17!D13:D13、P1-17!D14:D14",
     "content": "工作簿把渗碳、淬火、强化时效、去应力时效列为不同热处理行为。牌号、组织和性能要求、粗加工或磨削状态、预留余量及随炉试样共同决定工序语境。试片数量和插入位置需按外圆、内孔和试片类型核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -2303,8 +2390,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P1-11!D6:AV6、P1-11!D8:AV8、P1-11!D11:AV11、P1-11!D25:D25、P1-11!D28:D28、待明确问题!A20:D20、待明确问题!A21:D21",
     "content": "模板区分耐磨厚铬、薄铬，防腐装饰铬，以及钝化、火焰喷涂、硬质阳极化等处理。按材料和用途分别记录镀前、主处理、镀后和检验阶段。厚薄铬端点及装饰铬转检安排尚待确认。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -2399,6 +2486,9 @@
           "D": "表19"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -2410,8 +2500,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P0-06!D17:AM17、P0-06!D18:AM18、P0-06!D20:AL20、P0-06!D21:AL21、P0-06!D22:AL22、P0-06!D26:AL26",
     "content": "模板列举白刚玉／金刚石、绿色碳化硅砂轮、油石／抛光纸、立铣刀／球头刀及线切割用钼丝／铜丝。材料适用性和厂内规格以维护确认及资源能力为依据。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -2468,6 +2558,9 @@
           "AL": "钼丝/铜丝"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -2479,8 +2572,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P0-06!D6:AM6、P0-06!D7:AM7、P0-06!D8:AM8、P0-06!D10:AM10、P0-06!D12:AM12、P0-06!D14:AM14、P0-06!D15:AM15",
     "content": "模板列有硬质合金外圆车刀、槽刀、镗刀、螺纹车刀以及高速钢钻头。带涂层、切深和可达限制按工序保留，实物规格与能力需通过资源台账核验。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -2554,6 +2647,9 @@
     "applicableFeatureCodes": [
       "SHAFT_EXTERNAL_CYLINDER",
       "SHAFT_RING_GROOVE"
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -2565,8 +2661,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P0-07!D6:AL6、P0-07!D9:AL9、P0-07!D13:AL13、P0-07!D15:AL15、P0-07!D16:AL16、P0-07!D18:AL18、P1-12!D8:D8、P1-12!D9:D9、P1-12!D11:D11、P1-12!D12:D12",
     "content": "终检覆盖设计尺寸、公差和表面粗糙度。量具表按外圆、孔、螺纹、槽等分别记录候选量具。量程、分辨力、测量不确定度和校准状态需与检验要求对应。三坐标专用条款在检验表有删除线，待核对其适用范围。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -2663,6 +2759,9 @@
           "D12"
         ]
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -2674,8 +2773,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P1-12!D6:AS6、P1-12!D7:AS7、待明确问题!A25:D25",
     "content": "模板分别描述磁粉探伤和荧光探伤在材料、表面处理与工序阶段上的触发条件。频次中出现“通常”，需与图纸要求和必须经过的检验工序分别维护。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -2730,8 +2829,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A6:N6、P1-14!A6:AU6",
     "content": "主题：尺寸公差带-代号换算\n名称：基础总则：公差等级IT、基本偏差、代号规则\n中国标准原表记载：GB/T 1800.1~1800.4-2020\n国际标准原表记载：ISO 286-1/2\n换算性质：精确\n原表版本标注：现行\n原表来源：现行有效版本\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -2781,7 +2880,10 @@
       "conversion": "精确",
       "sourceVersionStatus": "现行",
       "originalSource": "现行有效版本"
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-STD-007",
@@ -2792,8 +2894,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A7:M7、P1-14!A7:AU7",
     "content": "主题：尺寸公差带-代号换算\n名称：公差带和配合的选择\n中国标准原表记载：GB/T 1801-2020\n国际标准原表记载：(同 ISO 286-2 附录)\n换算性质：精确\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -2842,7 +2944,10 @@
       "conversion": "精确",
       "sourceVersionStatus": "现行",
       "originalSource": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx"
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-STD-008",
@@ -2853,8 +2958,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A8:M8、P1-14!A8:AU8",
     "content": "主题：尺寸公差带-代号换算\n名称：小尺寸公差带(尺寸≤18mm)\n中国标准原表记载：GB/T 1803-2003\n换算性质：精确\n尺寸范围：≤18mm\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -2903,7 +3008,10 @@
       "sourceVersionStatus": "现行",
       "sizeScope": "≤18mm",
       "originalSource": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx"
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-STD-009",
@@ -2914,8 +3022,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A9:N9、P1-14!A9:AU9",
     "content": "主题：尺寸公差带-基孔基轴\n名称：基孔制↔基轴制等价配合转换\n中国标准原表记载：GB/T 1801 配合表\n换算性质：精确\n原表版本标注：现行\n原表来源：保持配合性质不变\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -2963,7 +3071,10 @@
       "conversion": "精确",
       "sourceVersionStatus": "现行",
       "originalSource": "保持配合性质不变"
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-STD-010",
@@ -2974,8 +3085,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A10:N10、P1-14!A10:AU10",
     "content": "主题：尺寸公差带-新旧国标\n名称：旧国标(1959)→现行国标过渡\n中国标准原表记载：GB 159-59 / GB 164-59 → GB/T 1800\n换算性质：近似\n原表版本标注：现行\n原表来源：需查《新旧国标对照表》手册\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -3034,8 +3145,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A11:N11、P1-14!A11:AU11",
     "content": "主题：尺寸公差带-中外对照\n名称：ISO体系(国际通用)\n中国标准原表记载：GB/T 1800\n国际标准原表记载：ISO 286\n换算性质：精确\n原表版本标注：现行\n原表来源：同体系直接对应\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -3096,8 +3207,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A12:N12、P1-14!A12:AU12",
     "content": "主题：尺寸公差带-中外对照\n名称：美国体系\n原表版本标注：现行\n原表来源：美标用小数/分数公差\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -3150,8 +3261,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A13:N13、P1-14!A13:AU13",
     "content": "主题：尺寸公差带-中外对照\n名称：日本体系\n换算性质：近似\n原表版本标注：现行\n原表来源：多同 ISO 体系\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -3206,8 +3317,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A14:M14、P1-14!A14:AU14",
     "content": "主题：尺寸公差带-中外对照\n名称：俄罗斯体系\n换算性质：近似\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -3261,8 +3372,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A15:M15、P1-14!A15:AU15、P1-14!D31:D31",
     "content": "主题：尺寸公差带-一般公差\n名称：未注线性尺寸/角度一般公差\n中国标准原表记载：GB/T 1804-2000\n国际标准原表记载：ISO 2768-1\n换算性质：精确\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。 未注公差候选还引用 HB5800-2021，需核对图纸优先级、标准版本及适用范围。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -3334,7 +3445,10 @@
       "conversion": "精确",
       "sourceVersionStatus": "现行",
       "originalSource": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx"
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-STD-016",
@@ -3345,8 +3459,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A16:M16、P1-14!A16:AU16",
     "content": "主题：几何公差带\n名称：几何公差标注(形状/方向/位置/跳动)\n中国标准原表记载：GB/T 1182-2018\n国际标准原表记载：ISO 1101\n换算性质：精确\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -3395,7 +3509,10 @@
       "conversion": "精确",
       "sourceVersionStatus": "现行",
       "originalSource": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx"
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-STD-017",
@@ -3406,8 +3523,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A17:M17、P1-14!A17:AU17",
     "content": "主题：几何公差带\n名称：未注几何公差值\n中国标准原表记载：GB/T 1184-1996\n国际标准原表记载：ISO 2768-2\n换算性质：精确\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -3456,7 +3573,10 @@
       "conversion": "精确",
       "sourceVersionStatus": "现行",
       "originalSource": "机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx"
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-STD-018",
@@ -3467,8 +3587,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A18:N18、P1-14!A18:AU18、P1-14!D31:D31",
     "content": "主题：航空行业标准\n名称：航空一般公差(线性/角度/形位未注)\n中国标准原表记载：HB 5800-1999\n原表版本标注：待核验\n原表来源：航空常用未注公差，核验最新版\n以工作簿登记为线索，标准号、版本和适用范围待核对。 未注公差候选还引用 HB5800-2021，需核对图纸优先级、标准版本及适用范围。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -3524,7 +3644,10 @@
       "chineseStandard": "HB 5800-1999",
       "sourceVersionStatus": "待核验",
       "originalSource": "航空常用未注公差，核验最新版"
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-STD-019",
@@ -3535,8 +3658,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A19:N19、P1-14!A19:AU19",
     "content": "主题：航空行业标准\n名称：航空公差与配合(尺寸≤500mm孔轴)\n中国标准原表记载：HB 5614\n尺寸范围：≤500mm\n原表版本标注：待核验\n原表来源：⚠核验最新有效版本号\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -3584,7 +3707,10 @@
       "sourceVersionStatus": "待核验",
       "sizeScope": "≤500mm",
       "originalSource": "⚠核验最新有效版本号"
-    }
+    },
+    "additionalPartTypes": [
+      "非回转体活塞杆"
+    ]
   },
   {
     "id": "K-V31-STD-020",
@@ -3595,8 +3721,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A20:M20、P1-14!A20:AU20",
     "content": "主题：航空行业标准\n名称：航空熔模铸件尺寸公差\n中国标准原表记载：HB 7597\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -3652,8 +3778,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A21:M21、P1-14!A21:AU21",
     "content": "主题：航空行业标准\n名称：航空铝合金铸件尺寸公差\n中国标准原表记载：HB 7596\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -3709,8 +3835,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A22:M22、P1-14!A22:AU22",
     "content": "主题：航空行业标准\n名称：航空压铸件尺寸公差\n中国标准原表记载：HB 7795\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -3766,8 +3892,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A23:N23、P1-14!A23:AU23",
     "content": "主题：航空行业标准\n名称：航空钣金件公差与成形\n中国标准原表记载：HB/Z 系列(指导性技术文件)\n原表版本标注：待核验\n原表来源：具体号需核验\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -3824,8 +3950,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A24:N24、P1-14!A24:AU24",
     "content": "主题：航空行业标准\n名称：国际航空材料规范(常含公差)\n原表版本标注：现行\n原表来源：材料与工艺规范\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -3878,8 +4004,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A25:M25、P1-14!A25:AU25",
     "content": "主题：航空行业标准\n名称：航空推荐工艺/尺寸实践\n原表版本标注：现行\n原表来源：机加工艺知识模型及基础知识构建方案9月V0.1（批注版）.docx\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -3931,8 +4057,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A26:N26、P1-14!A26:AU26",
     "content": "主题：航空行业标准\n名称：波音企业公差与配合/标注标准\n原表版本标注：现行\n原表来源：企业标准\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -3985,8 +4111,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A27:N27、P1-14!A27:AU27",
     "content": "主题：航空行业标准\n名称：空客工艺规范(公差相关)\n原表版本标注：现行\n原表来源：企业标准\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -4039,8 +4165,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A28:N28、P1-14!A28:AU28",
     "content": "主题：航空行业标准\n名称：欧洲航空材料/尺寸标准\n国际标准原表记载：EN 2000 系列\n原表版本标注：现行\n原表来源：欧洲航空通用\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -4097,8 +4223,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-22!A29:N29、P1-14!A29:AU29",
     "content": "主题：航空行业标准\n名称：航空质量体系(首件/特殊过程,关联合格判定)\n原表版本标注：现行\n原表来源：非公差本身但关联检验判定\n以工作簿登记为线索，标准号、版本和适用范围待核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -4151,8 +4277,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 174补充规则!A5:G5、174补充规则!A6:G6、174补充规则!A7:G7、174补充规则!A9:G9、174补充规则!A17:G17、174补充规则!A18:G18",
     "content": "174 补充表汇总样本中的特征加工方法与检验候选。主模板里部分行已修订或划删，两处来源需一起核对。样本结论的零件、尺寸和材料适用范围待确认。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -4248,8 +4374,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 录入示例!A6:H6、录入示例!A7:H7、录入示例!A8:H8、录入示例!A9:H9、录入示例!A10:H10、录入示例!A11:H11、录入示例!A12:H12、录入示例!A13:H13、录入示例!A14:H14",
     "content": "工作簿示例用于核对规则表达和适用边界，涉及基准、镀层路线、外圆选法、设备量具、装夹、检验和渗碳试片。样例中的强度和阈值保留在源表以便审核。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -4393,8 +4519,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 基础-21!A14:J14",
     "content": "磨削之后要进行酸浸和除氢\n精度在IT7以下的，尽量在热处理之前完成加工，主外圆的余量不超过0.5\n热处理尽量采用真空淬火，变形量应控制在主外圆余量的1/2以内\n尽量不要采用电加工\n滚压强化后，去应力温度为190°\n表面处理之前要进行去应力\n该行缺少材料牌号，先核对牌号、工序和余量口径。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -4427,8 +4553,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P0-08!D6:AR6、P0-08!D7:AR7、P0-08!D9:AR9、P1-16!D6:D6、P1-16!D7:D7、P1-16!D11:D11、P1-19!D10:D10、P1-19!D11:D11、P1-19!D14:D14、基础-21!J14:J14",
     "content": "工作簿提示防止磨穿基体、装夹变形、镀前镀后尺寸不闭环，以及余量不足和基准更换时的定位风险。变形量控制或余量阈值按材料、加工阶段及审核结论逐项核对。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -4535,6 +4661,9 @@
           "D": "焊接在“未指定装夹”下加工相关特征，步骤为：（暂时不考虑，焊接是组件）\n(1) 按图纸要求或特殊情况处理。。"
         }
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -4546,8 +4675,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · 制造域参考!B6:F6、制造域参考!B15:F15、制造域参考!B20:F20、制造域参考!B24:F24、P0-09!D5:AT5、P0-09!D6:AT6、P0-09!D10:AT10",
     "content": "工作簿采用 outer、inner、locating 表示外表面、内表面和定位域，另标记腔体和定位属性。工艺路线由工序构成，工步模板在同一工序内表达找正、换刀、调头和特征加工顺序。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -4646,6 +4775,9 @@
           "D10"
         ]
       }
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   },
   {
@@ -4657,8 +4789,8 @@
     "parts": "轴类",
     "source": "轴类规则模板 V3.1 · P1-20!D5:AS5、P1-20!D6:AS6、P1-20!D7:AS7、P1-20!D8:AS8",
     "content": "工作簿将切削速度、进给量、主轴转速、切深、冷却方式和仿真要求列为参数字段。粗车、精车与车螺纹各有策略说明，三条记录的具体转速、切削速度、进给及切深栏为空，数值待由相应主数据与设备刀具能力提供。",
-    "status": "待核对",
-    "reviewStatus": "pending",
+    "status": "生效",
+    "reviewStatus": "approved",
     "updatedAt": "2026-12-02",
     "refs": [
       "机加工轴类规则模板录入_V3.1.xlsx",
@@ -4709,6 +4841,9 @@
     ],
     "applicableFeatureCodes": [
       "SHAFT_EXTERNAL_CYLINDER"
+    ],
+    "additionalPartTypes": [
+      "非回转体活塞杆"
     ]
   }
 ]

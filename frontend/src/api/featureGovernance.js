@@ -17,7 +17,7 @@ const now = () => new Date().toISOString();
 const object = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const digest = value => createHash('sha256').update(value).digest('hex');
 const fingerprint = value => digest(JSON.stringify(value));
-const blank = () => ({ drafts: [], versions: [], releases: {}, reviews: [], samples: [], tests: [], audit: [] });
+const blank = () => ({ drafts: [], versions: [], releases: {}, reviews: [], samples: [], tests: [], acceptances: [], audit: [] });
 const stateOf = db => db[area] ?? blank();
 const error = (status, code, message) => new LocalApiError(status, code, message);
 const invalid = message => error(422, 'FEATURE_INVALID', message);
@@ -126,15 +126,24 @@ function validAssistantSource(definition) {
 const releaseOf = (state, code) => Object.hasOwn(state.releases, code) ? state.releases[code] : null;
 const active = (state, row) => releaseOf(state, row.code)?.version === row.version && releaseOf(state, row.code).enabled;
 const engineDefinition = (row, status) => ({ ...row.definition, version: row.version, enabled: true, status,
-  ...(row.runtimeId && { runtimeId: row.runtimeId }) });
+  ...(row.runtimeId && { runtimeId: row.runtimeId }), ...(row.migration && { migration: row.migration }) });
 export const activeFeaturePlan = db => stateOf(db).versions.filter(row => active(stateOf(db), row)
   && row.definition.recognitionMode === 'AUTO').map(row => engineDefinition(row, 'PUBLISHED'));
 
 function checkDependencies(plan) {
-  if (plan.length > 8) throw conflict('本地识别计划最多启用 8 条动态算法。');
+  if (plan.length > 32) throw conflict('本地识别计划最多启用 32 条动态算法。');
   const byCode = new Map(plan.map(row => [row.code, row]));
   if (plan.some(row => row.ownership.excludes.some(code => byCode.has(code) || legacyCodes.has(code)))) {
     throw conflict('排除其他已启用算法需要跨定义回归证据，当前发布计划不允许该覆盖。');
+  }
+  for (const row of plan) {
+    if (!row.migration?.cutover) continue;
+    const consumers = plan.filter(other => other.code !== row.code && other.execution.dependencies
+      .some(dep => dep.implementation === 'legacy' && dep.code === row.code));
+    if (consumers.length) {
+      throw conflict(`${row.code} 切换后将停用原兼容识别器，${consumers.map(other => other.code).join('、')} `
+        + '仍以兼容结果作为输入，请先迁移这些消费方或改为算法依赖。');
+    }
   }
   const pending = new Set();
   const done = new Set();
@@ -193,8 +202,9 @@ function reviewedSamples(state, draft, sampleIds, user) {
   });
 }
 
-export function createFeatureGovernance({ store, resolveSample, readShadowSource, runTest, runtimeId, schema }) {
+export function createFeatureGovernance({ store, resolveSample, readShadowSource, runTest, runAcceptance, runtimeId, schema }) {
   const running = new Set();
+  const accepting = new Set();
 
   async function completeTest(test, samples, plan) {
     const results = [];
@@ -234,6 +244,56 @@ export function createFeatureGovernance({ store, resolveSample, readShadowSource
     }
   }
 
+  async function acceptanceSamples(state, draft, data, user) {
+    if (Array.isArray(data.jobIds) && data.jobIds.length) {
+      if (!resolveSample) throw unavailable();
+      if (data.jobIds.length > 8 || new Set(data.jobIds).size !== data.jobIds.length) {
+        throw invalid('请选择不超过 8 个互不相同的已解析作业。');
+      }
+      requireAction(user, 'task.read');
+      return Promise.all(data.jobIds.map(async jobId => {
+        const evidence = await resolveSample(user.person.id, jobId);
+        return { id: jobId, jobId, ownerId: user.person.id,
+          modelHash: evidence.modelHash, settingsHash: evidence.settingsHash };
+      }));
+    }
+    return reviewedSamples(state, draft, data.sampleIds, user);
+  }
+
+  async function completeAcceptance(record, draft, samples, plan) {
+    const results = [];
+    for (const sample of samples) {
+      try {
+        const report = await runAcceptance(sample, plan, draft.definition.code);
+        results.push({ sampleId: sample.id, jobId: sample.jobId, modelHash: sample.modelHash,
+          passed: report.passed === true && report.code === draft.definition.code && report.runtimeId === runtimeId,
+          checks: report.checks, candidateDifference: report.candidateDifference,
+          otherCodeChanges: report.otherCodeChanges, legacyCandidateCount: report.legacyCandidateCount,
+          cutoverCandidateCount: report.cutoverCandidateCount, performance: report.performance });
+      } catch (cause) {
+        results.push({ sampleId: sample.id, jobId: sample.jobId, modelHash: sample.modelHash, passed: false,
+          error: cause instanceof LocalApiError ? cause.code : 'FEATURE_ACCEPTANCE_FAILED' });
+      }
+    }
+    try {
+      await store.transaction(db => {
+        const state = stateOf(db);
+        const target = find(state.acceptances, record.id);
+        const owner = find(state.drafts, record.draftId);
+        target.status = results.every(row => row.passed) ? 'PASSED' : 'FAILED';
+        target.results = results;
+        target.completedAt = now();
+        if (target.status === 'PASSED' && owner.revision === target.revision
+          && owner.validationHash === target.snapshotHash) {
+          owner.status = 'MIGRATION_ACCEPTED';
+          owner.acceptanceId = target.id;
+        }
+      }, true);
+    } finally {
+      accepting.delete(record.id);
+    }
+  }
+
   return async ({ method, path, role, data = {}, assistantOrigin }) => {
     const [, resource, id, action] = path.split('/').filter(Boolean);
     let deferred;
@@ -242,21 +302,23 @@ export function createFeatureGovernance({ store, resolveSample, readShadowSource
       requireAction(user, 'master-data.read');
       const state = stateOf(db);
       const writable = method !== 'GET';
-      if (writable) db[area] = state;
+      if (writable) { state.acceptances ??= []; db[area] = state; }
       const edit = origin => requireAction(user, origin ? 'task.operate' : 'master-data.write');
       const own = draft => {
         if (draft.ownerId !== user.person.id) throw error(403, 'FORBIDDEN', '仅草稿所有人可以编辑和提交。');
       };
-      const planFor = (definition, version, status) => {
+      const planFor = (definition, version, status, migration = null, dependencyShape = status) => {
         const activePlan = activeFeaturePlan(db).filter(row => row.code !== definition.code);
         if (definition.recognitionMode !== 'AUTO') return activePlan;
-        if (status === 'DRAFT' && legacyCodes.has(definition.code)) {
+        // 验收要模拟「候选已发布」的正式计划，因此状态取 PUBLISHED；但依赖形状仍按草稿处理：
+        // 尚未发布的兼容编码必须降级为 legacy 依赖，运行时才会从旧识别器结果取值。
+        if (dependencyShape === 'DRAFT' && legacyCodes.has(definition.code)) {
           const dependencies = definition.execution.dependencies.map(dep =>
             dep.version == null && dep.implementation === 'javascript' && legacyCodes.has(dep.code)
               && !activePlan.some(row => row.code === dep.code) ? { ...dep, implementation: 'legacy' } : dep);
           definition = { ...definition, execution: { ...definition.execution, dependencies } };
         }
-        return [...activePlan, engineDefinition({ definition, version }, status)];
+        return [...activePlan, engineDefinition({ definition, version, migration }, status)];
       };
       const workingDraft = code => state.drafts.find(row => row.ownerId === user.person.id && row.definition.code === code
         && !['REJECTED', 'PUBLISHED'].includes(row.status));
@@ -286,6 +348,8 @@ export function createFeatureGovernance({ store, resolveSample, readShadowSource
         return { drafts, versions: state.versions.map(row => ({ ...row, active: Boolean(active(state, row)) })), releases: state.releases,
           reviews: state.reviews.filter(row => visibleDrafts.has(row.draftId)),
           samples: state.samples.filter(sample => canReadSample(sample, user, drafts.find(row => row.id === sample.assignedDraftId))),
+          acceptances: (state.acceptances ?? []).filter(row => visibleDrafts.has(row.draftId))
+            .map(row => ({ ...row, status: row.status === 'RUNNING' && !accepting.has(row.id) ? 'INTERRUPTED' : row.status })),
           tests: state.tests.filter(row => visibleDrafts.has(row.draftId)).map(row => ({
             ...row, status: row.status === 'RUNNING' && !running.has(row.id) ? 'INTERRUPTED' : row.status,
           })) };
@@ -385,13 +449,22 @@ export function createFeatureGovernance({ store, resolveSample, readShadowSource
           return record;
         }
         if (method === 'POST' && action === 'submit') {
-          if (draft.migrationPreview) throw conflict('既有编码须完成迁移发布验收后才能提交正式切换。');
+          if (draft.migrationPreview) {
+            const acceptance = (state.acceptances ?? []).find(row => row.id === draft.acceptanceId);
+            if (draft.status !== 'MIGRATION_ACCEPTED' || !acceptance || acceptance.status !== 'PASSED'
+              || acceptance.revision !== draft.revision || acceptance.snapshotHash !== draft.validationHash
+              || acceptance.runtimeId !== runtimeId) {
+              throw conflict('既有编码须完成当前修订的切换验收后才能提交正式切换。');
+            }
+          }
           const automatic = draft.definition.recognitionMode === 'AUTO';
           if (draft.baseVersion !== activeVersion(state, draft.definition.code)) throw conflict('正式基准已变化，请重新创建修订。');
-          if (draft.validationHash !== fingerprint(draft.definition) || draft.status !== (automatic ? 'TESTED' : 'VALIDATED')) {
+          const expectedStatus = draft.migrationPreview ? 'MIGRATION_ACCEPTED'
+            : automatic ? 'TESTED' : 'VALIDATED';
+          if (draft.validationHash !== fingerprint(draft.definition) || draft.status !== expectedStatus) {
             throw conflict('请先完成当前修订的校验及所需的正反例回归。');
           }
-          if (automatic) {
+          if (automatic && !draft.migrationPreview) {
             const test = find(state.tests, draft.testId);
             if (test.status !== 'PASSED' || test.revision !== draft.revision || test.snapshotHash !== draft.validationHash ||
               test.runtimeId !== runtimeId ||
@@ -412,6 +485,47 @@ export function createFeatureGovernance({ store, resolveSample, readShadowSource
           audit(state, 'SUBMIT', user, { reviewId: review.id });
           return review;
         }
+      }
+      if (method === 'POST' && resource === 'acceptances' && !id) {
+        requireAction(user, 'master-data.write');
+        if (!runAcceptance || !runtimeId) throw unavailable();
+        const draft = find(state.drafts, data.draftId);
+        if (draft.ownerId !== user.person.id && !user.allowedActions.includes('feature.review')) {
+          throw error(403, 'FORBIDDEN', '仅草稿所有人或审核人可以发起切换验收。');
+        }
+        expectedRevision(draft, data);
+        if (!draft.migrationPreview || !legacyCodes.has(draft.definition.code)) {
+          throw conflict('只有既有编码的迁移草稿需要切换验收。');
+        }
+        if (draft.definition.recognitionMode !== 'AUTO') throw invalid('迁移草稿须保留自动识别方式。');
+        if (draft.validationHash !== fingerprint(draft.definition)
+          || !['VALIDATED', 'TESTED', 'MIGRATION_ACCEPTED'].includes(draft.status)) {
+          throw conflict('请先校验当前修订再发起切换验收。');
+        }
+        if (accepting.size >= 1) throw error(429, 'FEATURE_ACCEPTANCE_BUSY', '已有一个切换验收作业运行中。');
+        // 只有真正在跑的作业和已通过的记录才阻挡重发；进程中断留下的 RUNNING 记录必须放行，
+        // 否则同一修订再也无法重新验收（GET 已把这类记录显示为 INTERRUPTED）。
+        if ((state.acceptances ?? []).some(row => row.draftId === draft.id && row.revision === draft.revision
+          && (row.status === 'PASSED' || row.status === 'RUNNING' && accepting.has(row.id)))) {
+          throw conflict('当前修订已有进行中或已通过的切换验收。');
+        }
+        const samples = await acceptanceSamples(state, draft, data, user);
+        if (samples.length < 2 || new Set(samples.map(row => row.modelHash)).size < 2) {
+          throw invalid('切换验收至少需要两个不同模型的已解析作业。');
+        }
+        const version = Math.max(0, ...state.versions.filter(row => row.code === draft.definition.code).map(row => row.version)) + 1;
+        const record = { id: randomUUID(), code: draft.definition.code, draftId: draft.id, revision: draft.revision,
+          snapshotHash: draft.validationHash, version, runtimeId, sampleIds: samples.map(row => row.id),
+          status: 'RUNNING', results: [], createdAt: now() };
+        const plan = planFor(draft.definition, version, 'PUBLISHED',
+          { cutover: true, acceptanceId: record.id, acceptedAt: now() }, 'DRAFT')
+          // 验收工具要求候选行带当前镜像，否则无法证明这次验收针对的运行时。
+          .map(row => (row.code === draft.definition.code ? { ...row, runtimeId } : row));
+        checkDependencies(plan);
+        state.acceptances.push(record);
+        audit(state, 'ACCEPTANCE_START', user, { acceptanceId: record.id, code: record.code });
+        deferred = { acceptance: record, draft, samples, plan };
+        return record;
       }
       if (method === 'POST' && resource === 'samples' && !id) {
         requireAction(user, 'feature.samples.confirm');
@@ -455,13 +569,22 @@ export function createFeatureGovernance({ store, resolveSample, readShadowSource
           return review;
         }
         const code = draft.definition.code;
-        if (legacyCodes.has(code)) throw conflict('既有编码须完成迁移发布验收后才能替换兼容识别器。');
+        let migration = null;
+        if (legacyCodes.has(code)) {
+          if (!draft.migrationPreview) throw conflict('既有编码只能通过迁移草稿替换兼容识别器。');
+          const acceptance = (state.acceptances ?? []).find(row => row.id === draft.acceptanceId);
+          if (!acceptance || acceptance.status !== 'PASSED' || acceptance.revision !== draft.revision ||
+            acceptance.snapshotHash !== review.snapshotHash || acceptance.runtimeId !== runtimeId) {
+            throw conflict('切换验收记录对当前修订已失效，请重新运行迁移验收。');
+          }
+          migration = { cutover: true, acceptanceId: acceptance.id, acceptedAt: acceptance.completedAt };
+        }
         if (draft.baseVersion !== activeVersion(state, code)) throw conflict('正式基准已变化，请重新创建修订。');
         const version = Math.max(0, ...state.versions.filter(row => row.code === code).map(row => row.version)) + 1;
         validateSource(draft.definition);
-        const plan = planFor(draft.definition, version, 'PUBLISHED');
+        const plan = planFor(draft.definition, version, 'PUBLISHED', migration);
         checkDependencies(plan);
-        if (draft.definition.recognitionMode === 'AUTO') {
+        if (draft.definition.recognitionMode === 'AUTO' && !migration) {
           if (!runTest || !runtimeId) throw unavailable();
           const test = find(state.tests, review.testId);
           if (test.status !== 'PASSED' || test.revision !== draft.revision || test.candidateVersion !== version ||
@@ -470,7 +593,7 @@ export function createFeatureGovernance({ store, resolveSample, readShadowSource
         }
         const published = { code, version, definition: structuredClone(draft.definition), snapshotHash: review.snapshotHash,
           reviewId: id, testId: review.testId, publishedAt: now(), publishedBy: user.person.id,
-          ...(draft.definition.recognitionMode === 'AUTO' && { runtimeId }) };
+          ...(migration && { migration }), ...(draft.definition.recognitionMode === 'AUTO' && { runtimeId }) };
         state.versions.push(published);
         state.releases[code] = { version, enabled: true };
         Object.assign(review, { status: 'APPROVED', reviewedBy: user.person.id, reviewedAt: now(), note });
@@ -489,7 +612,8 @@ export function createFeatureGovernance({ store, resolveSample, readShadowSource
           validateSource(target.definition);
           if (target.definition.recognitionMode === 'AUTO' && (!runTest || target.runtimeId !== runtimeId)) throw unavailable();
         }
-        const plan = target ? planFor(target.definition, target.version, 'PUBLISHED') : activeFeaturePlan(db).filter(row => row.code !== id);
+        const plan = target ? planFor(target.definition, target.version, 'PUBLISHED', target.migration ?? null)
+          : activeFeaturePlan(db).filter(row => row.code !== id);
         checkDependencies(plan);
         if (target?.definition.recognitionMode === 'AUTO') {
           const test = find(state.tests, target.testId);
@@ -501,7 +625,11 @@ export function createFeatureGovernance({ store, resolveSample, readShadowSource
       }
       throw error(405, 'FEATURE_METHOD', '不支持该特征治理操作。');
     }, method !== 'GET');
-    if (deferred) {
+    if (deferred?.acceptance) {
+      accepting.add(deferred.acceptance.id);
+      void completeAcceptance(deferred.acceptance, deferred.draft, deferred.samples, deferred.plan).catch(() => {});
+    }
+    if (deferred?.record) {
       running.add(deferred.record.id);
       void completeTest(deferred.record, deferred.samples, deferred.plan).catch(() => {});
     }

@@ -3,7 +3,7 @@ import { businessRequest, itemsOf, subscribeBusinessChanges } from '../api/busin
 import { endpoints } from '../api/endpoints';
 
 const taskChanges = /^\/tasks(?:\/|$)/;
-const reviewChanges = /^\/(?:knowledge|knowledge-reviews|intake-drafts)(?:\/|$)/;
+const reviewChanges = /^\/(?:knowledge|knowledge-reviews|resources|intake-drafts)(?:\/|$)/;
 
 function countTaskTodos(rows) {
   return rows.reduce((total, row) => {
@@ -14,6 +14,10 @@ function countTaskTodos(rows) {
 
 function countPendingReviews(rows) {
   return rows.filter(row => row.status === 'PENDING' || row.status === '待审核').length;
+}
+
+function countPendingResources(rows) {
+  return rows.filter(row => row.reviewStatus === 'pending').length;
 }
 
 function useMenuCount(endpoint, role, countRows, changes) {
@@ -48,5 +52,7 @@ export function useMenuCounts(user, role) {
   const actions = user?.allowedActions;
   const tasks = useMenuCount(actions?.includes('task.read') ? endpoints.tasks : null, role, countTaskTodos, taskChanges);
   const reviews = useMenuCount(actions?.includes('knowledge.review') ? endpoints.knowledgeReviews : null, role, countPendingReviews, reviewChanges);
-  return { '/tasks': tasks, '/knowledge-reviews': reviews };
+  const resources = useMenuCount(actions?.includes('resource.write') ? endpoints.records('resources') : null,
+    role, countPendingResources, reviewChanges);
+  return { '/tasks': tasks, '/knowledge-reviews': reviews + resources };
 }

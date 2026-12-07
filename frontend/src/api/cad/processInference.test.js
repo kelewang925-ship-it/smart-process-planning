@@ -41,6 +41,56 @@ test('does not require batch size for new or previously frozen CAD planning inpu
   expect(frozen.validation.finalBlockingIssues).toContain('PRODUCTION_BATCH_UNKNOWN');
 });
 
+test('freezes records shared with a specific part type without broadening unrelated records', () => {
+  const { task, db } = publishedTask();
+  task.part = '非回转体活塞杆';
+  const active = { status: '生效', reviewStatus: 'approved', scope: '企业级' };
+  const additionalPartTypes = [task.part];
+  db.knowledge = [{ ...active, id: 'K-SHARED', parts: '轴类', additionalPartTypes }, { ...active, id: 'K-OTHER', parts: '轴类' }];
+  db.rules = [{ ...active, id: 'R-SHARED', partType: '活塞杆', additionalPartTypes }, { ...active, id: 'R-OTHER', partType: '活塞杆' }];
+  const operator = { ...user, allowedActions: [...user.allowedActions, 'knowledge.read', 'rule.read'] };
+  taskRequest(db, ['tasks', 'P', 'planning-input'], 'POST', { expectedRevision: task.revision,
+    conditions: { blank: '棒料', blankSource: '试验棒料', blankDimensionsMm: [50, 100] } }, operator);
+  const selected = db['task-details'][0].planningInputs.at(-1).catalogVersions;
+  expect(selected.knowledge?.snapshot.map(row => row.id)).toEqual(['K-SHARED']);
+  expect(selected.rules?.snapshot.map(row => row.id)).toEqual(['R-SHARED']);
+});
+
+test('keeps the AI outline separate from detailed operations and inserts the selected stock preparation first', () => {
+  const { task, db } = publishedTask();
+  const stage = (id, name, method, featureIds = []) => ({ id, name, method, number: id === 'S1' ? '10' : '20',
+    stage: method === 'INSPECT' ? 'INSPECTION' : 'FINAL_FORM', featureIds, requirementIds: [] });
+  const outline = [stage('S1', '轴身及孔加工', 'TURN', ['F1', 'F2']), stage('S2', '检验', 'INSPECT', ['F1', 'F2'])];
+  const apply = (action, data, result) => taskRequest(db, ['tasks', 'P', 'inference', action], 'POST',
+    { expectedRevision: task.revision, ...data }, user, undefined, undefined, undefined, undefined, undefined, false, result);
+  const draft = apply('ai-draft', {}, { operations: outline, source: { type: 'AI' } });
+  expect(draft.route.operations.map(row => row.name)).toEqual(['下料', '轴身及孔加工', '检验']);
+  expect(draft.checkpoints).toEqual([]);
+  const detailed = [stage('turn', '精车', 'TURN', ['F1']), stage('drill', '钻孔', 'DRILL', ['F2']), stage('qc', '成品检验', 'INSPECT', ['F1', 'F2'])]
+    .map((row, index) => ({ ...row, number: String(index * 10 + 10), phaseId: index === 2 ? 'S2' : 'S1',
+      plannedSteps: row.featureIds.map(featureId => ({ featureId, name: row.name })) }));
+  const confirmed = apply('ai-review', { routeRevisionId: draft.route.id, operations: draft.route.operations }, { operations: detailed, source: { type: 'AI' } });
+  expect(confirmed.outline.operations.map(row => row.name)).toEqual(['下料', '轴身及孔加工', '检验']);
+  expect(confirmed.route.operations.map(row => row.name)).toEqual(['下料', '精车', '钻孔', '成品检验']);
+  const executed = apply('execute-all', { routeRevisionId: confirmed.route.id });
+  expect(executed.checkpoints[1].steps[0]).toMatchObject({ name: '精车', featureId: 'F1', target: { diameterMm: 40 } });
+});
+
+test('starts a drawing trial from an unlocked final review while retaining the reviewed process and prior report', () => {
+  const { run, db } = publishedTask();
+  const draft = run('draft');
+  const { route } = run('review', { routeRevisionId: draft.route.id });
+  const prior = run('execute-all', { routeRevisionId: route.id });
+  expect(prior.status).toBe('WAITING_FINAL_REVIEW');
+
+  const drawing = run('enable-geometry', { routeRevisionId: route.id, reportId: prior.report.id });
+  expect(drawing).toMatchObject({ geometryMode: 'L2', route: prior.route, report: null, snapshot: null, status: 'RUNNING' });
+  expect(drawing.id).not.toBe(prior.id);
+  expect(drawing.checkpoints).toEqual(prior.checkpoints.map(row => ({ ...row, geometry: { status: 'PENDING' } })));
+  expect(db['task-details'][0].inferenceHistory).toContainEqual(prior);
+  expect(() => run('finalize', { reportId: prior.report.id })).toThrow(expect.objectContaining({ code: 'INFERENCE_REVIEW_REQUIRED' }));
+});
+
 test('freezes feature assignments before stepping through versioned workpiece checkpoints and confirming a trial', () => {
   const { run, post, db } = publishedTask();
   const draft = run('draft');

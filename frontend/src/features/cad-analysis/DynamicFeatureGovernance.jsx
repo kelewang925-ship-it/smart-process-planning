@@ -10,10 +10,10 @@ const modes = [
   { value: 'EVIDENCE_REQUIRED', label: '证据核对' },
   { value: 'MANUAL_REFERENCE', label: '图纸或人工核对' },
 ];
-const statuses = { VALIDATED: '已校验', TESTED: '已测试', SUBMITTED: '待审核', PASSED: '通过',
-  DISABLED: '已停用', INTERRUPTED: '已中断' };
+const statuses = { VALIDATED: '已校验', TESTED: '已测试', MIGRATION_ACCEPTED: '切换验收通过',
+  SUBMITTED: '待审核', PASSED: '通过', DISABLED: '已停用', INTERRUPTED: '已中断' };
 const state = row => <StateTag value={row.status} label={statuses[row.status]} />;
-const editableStates = new Set(['DRAFT', 'VALIDATED', 'TESTED', 'REJECTED']);
+const editableStates = new Set(['DRAFT', 'VALIDATED', 'TESTED', 'MIGRATION_ACCEPTED', 'REJECTED']);
 const runningStates = new Set(['RUNNING', 'QUEUED']);
 const emptyDefinition = {
   code: '', name: '', type: '', family: '', recognitionMode: 'AUTO', roles: [], outputs: [],
@@ -206,11 +206,13 @@ function ApiReference({ api, selected }) {
 function GovernanceWorkspace({ data, api, refresh, initial, capabilities }) {
   const { editable, creator = editable, runner = editable, submitter = editable, reviewer,
     approver = reviewer, releaser, disabler = releaser, sampleConfirmer, userId, assistantAuthor } = capabilities;
-  const { drafts = [], versions = [], reviews = [], samples = [], tests = [], releases = {} } = data;
+  const { drafts = [], versions = [], reviews = [], samples = [], tests = [], acceptances = [], releases = {} } = data;
   const [tab, setTab] = useState('drafts');
   const [editor, setEditor] = useState(initial?.editor ?? null);
   const [selectedId, setSelectedId] = useState(initial?.draftId ?? null);
   const [sampleIds, setSampleIds] = useState([]);
+  const [acceptanceForm, setAcceptanceForm] = useState(false);
+  const [acceptanceJobs, setAcceptanceJobs] = useState('');
   const [sampleForm, setSampleForm] = useState(false);
   const [activeReport, setActiveReport] = useState(null);
   const [compared, setCompared] = useState(null);
@@ -223,10 +225,12 @@ function GovernanceWorkspace({ data, api, refresh, initial, capabilities }) {
   const canAuthorSelection = Boolean(assistantAuthor && origin);
   const currentTests = tests.filter(row => row.draftId === selectedId && row.revision === selected?.revision);
   const selectionPassed = currentTests.some(row => row.kind === 'SELECTION' && row.status === 'PASSED');
-  const canSubmit = !selected?.migrationPreview && (selected?.definition.recognitionMode === 'AUTO'
-    ? selected?.status === 'TESTED' && (!origin || selectionPassed)
-    : selected?.status === 'VALIDATED');
-  const canRunTests = ['VALIDATED', 'TESTED'].includes(selected?.status);
+  const canSubmit = selected?.migrationPreview ? selected?.status === 'MIGRATION_ACCEPTED'
+    : (selected?.definition.recognitionMode === 'AUTO'
+      ? selected?.status === 'TESTED' && (!origin || selectionPassed)
+      : selected?.status === 'VALIDATED');
+  const canRunTests = ['VALIDATED', 'TESTED', 'MIGRATION_ACCEPTED'].includes(selected?.status);
+  const currentAcceptance = acceptances.find(row => row.draftId === selectedId && row.revision === selected?.revision);
   const hasRunning = tests.some(row => runningStates.has(row.status));
   const report = tests.find(row => row.id === activeReport) ?? currentTests.at(-1);
 
@@ -333,8 +337,14 @@ function GovernanceWorkspace({ data, api, refresh, initial, capabilities }) {
     {selected && !editor && <section className="feature-governance-section">
       <h3><Summary definition={selected.definition} /></h3>
       <p>{state(selected)}</p>
-      {selected.migrationPreview && <Alert showIcon type="info" message="迁移试验脚本"
-        description="可以保存、校验和试运行。正式切换须通过既有编码的迁移验收。" />}
+      {selected.migrationPreview && <Alert showIcon type={currentAcceptance?.status === 'PASSED' ? 'success' : 'info'}
+        message={currentAcceptance ? `切换验收：${currentAcceptance.status}` : '迁移试验脚本'}
+        description={currentAcceptance
+          ? '验收会在同一模型上分别运行兼容识别器与当前脚本，并要求其余特征完全不变。审核通过后该编码的兼容识别器停止参与正式识别，回滚到上一版本即可恢复。'
+          : '可以保存、校验和试运行。正式切换须先通过既有编码的迁移验收。'} />}
+      {currentAcceptance && <details><summary>查看切换验收明细</summary>
+        <pre className="feature-governance-json">{json(currentAcceptance)}</pre>
+      </details>}
       {origin && <details><summary>查看解析助手来源与选面预期</summary>
         <p>草稿编号 <code>{selected.id}</code></p>
         <pre className="feature-governance-json">{json(origin)}</pre>
@@ -342,10 +352,23 @@ function GovernanceWorkspace({ data, api, refresh, initial, capabilities }) {
       {ownsSelected && editableStates.has(selected.status) && <Space wrap className="feature-governance-toolbar">
         {(editable || canAuthorSelection) && <><Button disabled={busy} onClick={() => setEditor({ draft: selected })}>编辑草稿</Button>
           <Button disabled={busy || selected.status === 'REJECTED'} onClick={() => draftAction('validate')}>校验草稿</Button></>}
+        {selected.migrationPreview && (editable || runner) && <Button disabled={busy || selected.status === 'REJECTED'}
+          onClick={() => setAcceptanceForm(true)}>运行切换验收</Button>}
         {(submitter || canAuthorSelection) && <Button type="primary" disabled={busy || !canSubmit} onClick={() =>
           origin ? confirmAction({ label: '提交审核', path: `/drafts/${encode(selected.id)}/submit`,
             payload: { expectedRevision: selected.revision } }) : draftAction('submit')}>提交审核</Button>}
       </Space>}
+      {acceptanceForm && <Modal open title="运行切换验收" confirmLoading={busy} okText="开始验收"
+        onCancel={() => setAcceptanceForm(false)}
+        onOk={() => submitRequest('POST', '/acceptances', { draftId: selected.id, expectedRevision: selected.revision,
+          ...(acceptanceJobs.trim()
+            ? { jobIds: acceptanceJobs.split(/[\s,]+/).filter(Boolean) }
+            : { sampleIds }) }, () => { setAcceptanceForm(false); setAcceptanceJobs(''); })}>
+        <p>验收会用同一模型分别运行兼容识别器与当前脚本，只有该特征结果一致、其余特征完全不变时才判定通过。
+          至少需要两个不同模型的已解析作业；作业编号可在三维模型解析页面获取。</p>
+        <Input.TextArea rows={4} value={acceptanceJobs} onChange={event => setAcceptanceJobs(event.target.value)}
+          placeholder="作业编号，每行一个。留空则使用已确认样件。" />
+      </Modal>}
       <pre className="feature-governance-json">{selected.definition.algorithm?.source || json(selected.definition)}</pre>
       {selected.definition.algorithm?.source && <details><summary>查看几何角色、参数和依赖</summary>
         <pre className="feature-governance-json">{json(Object.fromEntries(

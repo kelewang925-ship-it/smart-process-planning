@@ -3,7 +3,7 @@ from time import perf_counter
 
 
 class LegacyRecognition:
-    def __init__(self, definitions, primitive_count, *, measure_time=False):
+    def __init__(self, definitions, primitive_count, *, measure_time=False, retired_codes=()):
         self.definitions = definitions
         self.primitive_count = primitive_count
         self.matches = []
@@ -11,10 +11,15 @@ class LegacyRecognition:
         self.results_by_code = {}
         self.elapsed_ms = {}
         self.measure_time = measure_time
+        self.retired_codes = frozenset(retired_codes or ())
+        self.retired_skipped = set()
 
     def recognize(self, code, recognizer):
         definition = self.definitions.get(code)
         if not definition:
+            return
+        if code in self.retired_codes:
+            self.retired_skipped.add(code)
             return
         parameters = {field["key"]: field["value"] for field in definition.get("basicInfo", [])}
         first_skipped = len(self.skipped)

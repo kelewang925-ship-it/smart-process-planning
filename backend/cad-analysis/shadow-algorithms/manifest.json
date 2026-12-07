@@ -23,7 +23,6 @@
     "code": "SHAFT_EXTERNAL_CYLINDER", "name": "外圆", "type": "shaft_external_surface", "file": "external-cylinder.js",
     "config": {"minimumDiameterMm": 1, "maximumDiameterMm": 3000, "minimumLengthMm": 0.5},
     "execution": {"requiresMainAxis": true, "dependencies": [
-      {"code": "SHAFT_RING_GROOVE", "optional": true},
       {"code": "SHAFT_ROUNDED_FLATS_BAND", "implementation": "legacy", "optional": true},
       {"code": "SHAFT_BOSS_INTERRUPTED_CYLINDER", "implementation": "legacy", "optional": true}
     ]},
@@ -39,7 +38,7 @@
   {
     "code": "SHAFT_FACE", "name": "端面", "type": "shaft_end_face", "file": "terminal-face.js",
     "config": {"minimumDiameterMm": 1, "maximumDiameterMm": 3000},
-    "execution": {"requiresMainAxis": true, "dependencies": [{"code": "SHAFT_RING_GROOVE", "optional": true}]},
+    "execution": {"requiresMainAxis": true},
     "roles": [
       {"key": "surface", "label": "端面", "acceptedKinds": ["plane"], "minCount": 1, "maxCount": 32, "ownership": "PRIMARY"},
       {"key": "rounds", "label": "过渡圆角", "acceptedKinds": ["torus"], "minCount": 0, "maxCount": 32, "ownership": "PRIMARY"},
@@ -84,10 +83,59 @@
     ]
   },
   {
+    "code": "SHAFT_KEYWAY_CANDIDATE", "name": "轴向键槽候选", "type": "keyway_candidate", "file": "flat-slot.js",
+    "config": {"mode": "flat", "kind": "keyway_candidate"},
+    "execution": {"stage": "SPECIALIZED", "requiresMainAxis": true, "dependencies": [
+      {"code": "SHAFT_ROUND_KEYWAY", "optional": true}
+    ]},
+    "roles": [
+      {"key": "walls", "label": "相对槽壁", "acceptedKinds": ["plane"], "minCount": 2, "maxCount": 2, "ownership": "PRIMARY"},
+      {"key": "floor", "label": "槽底", "acceptedKinds": ["plane"], "minCount": 1, "maxCount": 8, "ownership": "PRIMARY"},
+      {"key": "ends", "label": "封闭端壁", "acceptedKinds": ["plane", "cylinder"], "minCount": 0, "maxCount": 8, "ownership": "PRIMARY"}
+    ],
+    "outputs": [
+      {"key": "widthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "depthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "lengthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "startMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "endMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "openings", "type": "number", "required": true},
+      {"key": "endTypes", "type": "string[]", "required": true},
+      {"key": "direction", "type": "vector3", "required": true}
+    ]
+  },
+  {
+    "code": "SHAFT_AXIAL_OPEN_SLOT", "name": "轴向开口槽", "type": "axial_open_slot", "file": "flat-slot.js",
+    "config": {"mode": "combined", "kind": "axial_open_slot"},
+    "execution": {"stage": "SPECIALIZED", "requiresMainAxis": true, "dependencies": [
+      {"code": "SHAFT_KEYWAY_CANDIDATE"}, {"code": "SHAFT_ROUND_KEYWAY", "optional": true}
+    ]},
+    "roles": [
+      {"key": "walls", "label": "相对槽壁", "acceptedKinds": ["plane"], "minCount": 2, "maxCount": 8, "ownership": "PRIMARY"},
+      {"key": "floor", "label": "槽底", "acceptedKinds": ["plane", "cylinder"], "minCount": 1, "maxCount": 8, "ownership": "PRIMARY"},
+      {"key": "ends", "label": "封闭端壁", "acceptedKinds": ["plane", "cylinder"], "minCount": 0, "maxCount": 8, "ownership": "PRIMARY"}
+    ],
+    "outputs": [
+      {"key": "widthMm", "type": "number", "unit": "mm", "required": false},
+      {"key": "mouthWidthMm", "type": "number", "unit": "mm", "required": false},
+      {"key": "bottomWidthMm", "type": "number", "unit": "mm", "required": false},
+      {"key": "depthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "lengthMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "floorKind", "type": "string", "required": false},
+      {"key": "bottomDiameterMm", "type": "number", "unit": "mm", "required": false},
+      {"key": "referenceDiameterMm", "type": "number", "unit": "mm", "required": false},
+      {"key": "openings", "type": "number", "required": true},
+      {"key": "startMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "endMm", "type": "number", "unit": "mm", "required": true},
+      {"key": "endTypes", "type": "string[]", "required": true},
+      {"key": "direction", "type": "vector3", "required": true}
+    ]
+  },
+  {
     "code": "SHAFT_KEYED_SHAFT", "name": "带键槽轴", "type": "keyed_shaft", "file": "keyed-shaft.js",
     "execution": {"stage": "COMPOSITE", "dependencies": [
       {"code": "SHAFT_EXTERNAL_CYLINDER"}, {"code": "SHAFT_ROUND_KEYWAY"},
-      {"code": "SHAFT_KEYWAY_CANDIDATE", "implementation": "legacy", "optional": true}
+      {"code": "SHAFT_KEYWAY_CANDIDATE", "optional": true}
     ]},
     "roles": [
       {"key": "body", "label": "轴身外圆", "acceptedKinds": ["cylinder"], "minCount": 1, "maxCount": 128, "ownership": "CHILD_REFERENCE"},
@@ -169,10 +217,10 @@
       {"code": "SHAFT_FLAT", "implementation": "legacy", "optional": true},
       {"code": "PISTON_ROD_OPPOSED_WRENCH_FLATS", "implementation": "legacy", "optional": true},
       {"code": "SHAFT_SHAFT_WITH_FLATS", "implementation": "legacy", "optional": true},
-      {"code": "SHAFT_AXIAL_OPEN_SLOT", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_AXIAL_OPEN_SLOT", "optional": true},
       {"code": "SHAFT_TRANSVERSE_SLOT", "implementation": "legacy", "optional": true},
-      {"code": "SHAFT_KEYWAY_CANDIDATE", "implementation": "legacy", "optional": true},
-      {"code": "SHAFT_ROUND_KEYWAY", "implementation": "legacy", "optional": true},
+      {"code": "SHAFT_KEYWAY_CANDIDATE", "optional": true},
+      {"code": "SHAFT_ROUND_KEYWAY", "optional": true},
       {"code": "SHAFT_AXIAL_THROUGH_HOLE", "implementation": "legacy", "optional": true},
       {"code": "SHAFT_OFFSET_TRANSVERSE_HOLE", "implementation": "legacy", "optional": true},
       {"code": "SHAFT_INCLINED_HOLE", "implementation": "legacy", "optional": true},

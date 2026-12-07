@@ -22,8 +22,27 @@ export function createPmiAgentGateway(options = {}) {
   return createAgentGateway(options);
 }
 
+function upstreamFailure(status, contentType, host) {
+  const target = host || '智能体服务';
+  if (status === 401 || status === 403) {
+    return `智能体平台拒绝了本次调用（HTTP ${status}），请检查 .env.local 中的智能体令牌是否有效或已过期。`;
+  }
+  if (status === 404) {
+    return `智能体执行接口不存在（HTTP 404），请确认 ${target} 暴露了 /api/agent/executions。`;
+  }
+  if (status >= 500) {
+    return `智能体服务不可用（HTTP ${status}）：${target} 没有返回流式响应。常见原因是上游服务未启动、`
+      + '网络或代理无法访问该地址，或本地代理转发失败。请先确认该地址可访问，再点「重试」。';
+  }
+  if (contentType && !contentType.includes('text/event-stream')) {
+    return `智能体服务返回了非流式内容（HTTP ${status}，${contentType}），请确认 ${target} 指向的是智能体网关而不是普通网页服务。`;
+  }
+  return `智能体服务未返回有效流式响应（HTTP ${status}）。`;
+}
+
 export function createAgentGateway({ baseUrl, token, proxyTarget } = {}) {
   let trusted;
+  let lastFailure = null;
   const local = cleanHttpUrl(baseUrl);
   if (local && ['127.0.0.1', 'localhost', '[::1]'].includes(local.hostname)) trusted = local;
   const upstream = cleanHttpUrl(proxyTarget);
@@ -51,8 +70,11 @@ export function createAgentGateway({ baseUrl, token, proxyTarget } = {}) {
         body: JSON.stringify({ agentId: definitionId, sessionId, prompt }),
       });
       if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
+        const contentType = response.headers.get('content-type');
         await response.body?.cancel();
-        throw new LocalApiError(502, 'AGENT_UPSTREAM_ERROR', `智能体服务未返回有效流式响应（HTTP ${response.status}）`);
+        const message = upstreamFailure(response.status, contentType, upstream?.host);
+        lastFailure = { message, at: new Date().toISOString() };
+        throw new LocalApiError(502, 'AGENT_UPSTREAM_ERROR', message);
       }
       let answer = '';
       let final = '';
@@ -87,13 +109,20 @@ export function createAgentGateway({ baseUrl, token, proxyTarget } = {}) {
       if (final) yield { type: 'final', text: final };
       else if (!ended || !answer) throw new LocalApiError(502, 'AGENT_INCOMPLETE_RESPONSE',
         answer ? '智能体响应未正常结束' : '智能体未返回可显示的文本');
+      lastFailure = null;
     } catch (error) {
       if (signal?.aborted || error instanceof LocalApiError) throw error;
-      if (limit.aborted) throw new LocalApiError(504, 'AGENT_TIMEOUT', '智能体响应超时');
+      if (limit.aborted) {
+        lastFailure = { message: '智能体响应超时，请确认上游服务健康后重试。', at: new Date().toISOString() };
+        throw new LocalApiError(504, 'AGENT_TIMEOUT', '智能体响应超时');
+      }
+      lastFailure = { message: `无法连接 ${upstream?.host ?? trusted?.host ?? '智能体服务'}，请检查该地址是否可访问。`,
+        at: new Date().toISOString() };
       throw new LocalApiError(502, 'AGENT_UNREACHABLE', '无法读取智能体响应，请检查参考服务是否运行');
     }
   }
 
-  return { baseUrl: trusted?.href, ready: Boolean(trusted && token), execute };
+  return { baseUrl: trusted?.href, ready: Boolean(trusted && token), execute,
+    takeFailure: () => { const failure = lastFailure; lastFailure = null; return failure; } };
 }
 

@@ -1,5 +1,6 @@
 import { LocalApiError, localTime, requireAction, requiredRow } from './demoTransport.js';
 import { activeMasterRows } from './localMasterData.js';
+import { catalogAppliesToPart } from './catalogSearch.js';
 
 export function similarInstances(rows, task) {
   return (rows ?? []).filter(row => row.part === task.part && row.scene === task.scene
@@ -40,7 +41,7 @@ export function routeOrderWarnings(db, task, route) {
     return route.findIndex(operation => operation.name.includes(text));
   };
   return db.rules.filter(rule => rule.status === '生效' && rule.ruleType === 'order' && rule.order?.before && rule.order?.after
-      && (rule.scope === '企业级' || rule.scene === task.scene) && (rule.partType === '全部' || rule.partType === task.part))
+      && (rule.scope === '企业级' || rule.scene === task.scene) && catalogAppliesToPart(rule, task.part))
     .flatMap(rule => {
       const before = position(rule.order.before);
       const after = position(rule.order.after);

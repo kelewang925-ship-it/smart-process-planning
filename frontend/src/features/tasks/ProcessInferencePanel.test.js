@@ -1,5 +1,5 @@
 import { createElement, useState } from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, test, vi } from 'vitest';
 import ProcessInferencePanel from './ProcessInferencePanel';
@@ -102,11 +102,62 @@ test('keeps unfinished steps disabled until business results are available', () 
   render(createElement(MemoryRouter, {}, createElement(ProcessInferencePanel, {
     model: { input }, task: { id: 'GY-1' }, api: vi.fn(),
   })));
-  expect(screen.getByRole('button', { name: /工艺路线/ }).getAttribute('aria-current')).toBe('step');
+  const steps = within(screen.getByRole('navigation', { name: '工艺推理步骤' }));
+  expect(steps.getByRole('button', { name: /工艺路线/ }).getAttribute('aria-current')).toBe('step');
   expect(screen.getByRole('button', { name: /最终确认/ }).disabled).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: /制造信息/ }));
   expect(screen.getByRole('heading', { name: '制造信息与毛坯条件' })).toBeTruthy();
   expect(screen.getByRole('button', { name: '回到当前步骤' })).toBeTruthy();
+});
+
+test('shows candidate catalog evidence and starts regeneration for that route revision', async () => {
+  const computedStyle = window.getComputedStyle.bind(window);
+  vi.spyOn(window, 'getComputedStyle').mockImplementation(element => computedStyle(element));
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addListener() {}, removeListener() {} }));
+  const operation = { id: 'PHASE-1', number: '10', name: '粗车', method: 'TURN', stage: 'FINAL_FORM',
+    featureIds: [], requirementIds: [], datumIds: [], retainedFeatureIds: [], catalogRefs: [{ catalog: 'rules', id: 'R-23' }] };
+  const route = { id: 'route', sequence: 2, operations: [operation], issues: [] };
+  const run = { id: 'run', status: 'WAITING_ROUTE_REVIEW', geometryMode: 'STRUCTURED', route, checkpoints: [],
+    context: { features: [], requirements: [], datums: [] },
+    outline: { ...route, source: { inputVersion: 3, catalogCounts: { knowledge: 4, rules: 2 },
+      references: [{ catalog: 'rules', id: 'R-23', title: '粗车规则' }] } } };
+  const api = vi.fn().mockResolvedValue({});
+  const refresh = vi.fn();
+  render(createElement(MemoryRouter, {}, createElement(ProcessInferencePanel, { task: { id: 'GY-1' }, api, editable: true, refresh,
+    model: { run, revision: 8, input: { inputVersion: 3, blank: {}, material: {}, validation: { blockingIssues: [] } } } })));
+  expect(screen.getByText('知识库读取 4 条')).toBeTruthy();
+  expect(screen.getByText('规则库读取 2 条')).toBeTruthy();
+  fireEvent.click(screen.getByText('智能体引用的库条目 · 1 条'));
+  expect(screen.getByText('规则库 · R-23 · 粗车规则')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '重新推理', exact: true }));
+  await waitFor(() => expect(refresh).toHaveBeenCalled());
+  expect(api).toHaveBeenCalledWith('POST /tasks/GY-1/inference/ai-regenerate', { data: { expectedRevision: 8, routeRevisionId: 'route' } });
+});
+
+test('enables geometry from final review and immediately queues the first drawing', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addListener() {}, removeListener() {} }));
+  const input = { inputVersion: 1, material: {}, blank: {}, validation: { readiness: 'ready_for_candidate_planning', blockingIssues: [] } };
+  const run = { id: 'review', status: 'WAITING_FINAL_REVIEW', geometryMode: 'STRUCTURED', report: { id: 'report', blockerCount: 0, issues: [] },
+    context: { features: [], requirements: [], datums: [] }, route: { id: 'route', sequence: 1, confirmedBy: 'planner', issues: [],
+      operations: [{ id: 'TURN', name: '车削', number: '10', method: 'TURN', stage: 'FINAL_FORM' }] },
+    checkpoints: [{ id: 'checkpoint', operationId: 'TURN', steps: [], geometry: { status: 'NOT_CALCULATED' } }] };
+  const drawing = { ...run, id: 'drawing', status: 'RUNNING', report: null, geometryMode: 'L2',
+    checkpoints: [{ ...run.checkpoints[0], geometry: { status: 'PENDING' } }] };
+  const api = vi.fn(async endpoint => {
+    if (endpoint.endsWith('/enable-geometry')) return drawing;
+    if (endpoint.endsWith('/geometry')) return { ...drawing, checkpoints: [{ ...run.checkpoints[0], geometry: { status: 'READY' } }] };
+    return {};
+  });
+  render(createElement(MemoryRouter, {}, createElement(ProcessInferencePanel, { api, editable: true, refresh: vi.fn(),
+    task: { id: 'GY-1' }, model: { input, run, revision: 3 } })));
+  fireEvent.click(screen.getByRole('button', { name: /^最终确认/ }));
+  fireEvent.click(screen.getByRole('button', { name: '沿用方案生成工序图' }));
+  await waitFor(() => expect(api).toHaveBeenCalledWith('POST /tasks/GY-1/inference/geometry', {
+    data: { expectedRevision: 4, routeRevisionId: 'route', checkpointId: 'checkpoint' },
+  }));
+  expect(api).toHaveBeenCalledWith('POST /tasks/GY-1/inference/enable-geometry', {
+    data: { expectedRevision: 3, routeRevisionId: 'route', reportId: 'report' },
+  });
 });
 
 test('shows the updated attempt count and preserves the geometry failure reason after a retry', async () => {

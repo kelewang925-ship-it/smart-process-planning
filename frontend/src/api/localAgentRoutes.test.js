@@ -3,6 +3,95 @@
 import { EventEmitter } from 'node:events';
 import { expect, it, vi } from 'vitest';
 import { createLocalAgentRoutes } from './localAgentRoutes';
+import { taskRequest } from './localTasks';
+import { jsonSha256 } from './cad/manufacturingModel';
+
+it('uses each workflow node’s bound agent and sends only that node’s frozen catalogs', async () => {
+  const user = { person: { id: 'U-01' }, allowedActions: ['task.read', 'task.operate', 'knowledge.read', 'rule.read'] };
+  const model = { schemaVersion: 2, source: { jobId: 'J', lineageId: 'J', reviewRevision: 1 }, part: { material: '45' },
+    validation: { blockingIssues: [], issues: [] }, requirements: [], datums: [], relations: [], globalRequirements: [],
+    features: [{ id: 'F1', code: 'SHAFT_OUTER_CYLINDER', name: '主外圆', status: 'confirmed', childFeatureIds: [],
+      faceIds: ['S1'], parameters: { diameterMm: 40 } }] };
+  const payload = { schemaVersion: 2, manufacturingModel: model };
+  const task = { id: 'T1', ownerId: 'U-01', part: '轴类', analysisResultId: 'A', analysisResultVersion: 1,
+    revision: 1, workflowVersionId: 'W', nodeKey: 'input' };
+  const record = { status: '生效', reviewStatus: 'approved', scope: '企业级' };
+  const db = { tasks: [task], 'task-details': [{ taskId: task.id }],
+    'cad-results': [{ id: 'A', ownerId: 'U-01', taskId: task.id, version: 1, status: 'published', jobId: 'J',
+      lineageId: 'J', reviewRevision: 1, payload, modelSha256: jsonSha256(model), payloadSha256: jsonSha256(payload) }],
+    'workflow-versions': [{ id: 'W', nodes: [{ key: 'input', viewKey: 'features' },
+      { key: 'route', viewKey: 'routeProposal', executor: 'AI', agentConfigId: 'route', allowedCatalogs: ['knowledge'] },
+      { key: 'operations', viewKey: 'operations', executor: 'AI', agentConfigId: 'operations', allowedCatalogs: ['rules'] }] }],
+    settings: { agentConfigs: ['route', 'operations'].map(id => ({ id, name: id, enabled: true, kind: 'PROCESS_REASONING',
+      environment: 'dev', definitionId: id + '-definition', connectionKey: 'local' })), connections: [{ key: 'local', protocol: 'AGENT_API' }] },
+    knowledge: [{ ...record, id: 'K-ONLY', title: '路线知识' }], rules: [{ ...record, id: 'R-ONLY', title: '工序规则', partType: '全部' }] };
+  taskRequest(db, ['tasks', task.id, 'planning-input'], 'POST', { expectedRevision: 1,
+    conditions: { blank: '棒料', blankSource: '试验', blankDimensionsMm: [50, 100], includeStockCut: false } }, user);
+  const operation = (name, method, phaseId) => ({ name, method, phaseId, stage: method === 'INSPECT' ? 'INSPECTION' : 'FINAL_FORM',
+    featureIds: ['F1'], retainedFeatureIds: method === 'INSPECT' ? ['F1'] : [], plannedSteps: [{ featureId: 'F1', name }] });
+  const replies = [[operation('主轴身加工', 'TURN'), operation('检验', 'INSPECT')],
+    [operation('车削主轴身', 'TURN'), { ...operation('检验', 'INSPECT'), retainedFeatureIds: [] }],
+    [operation('精车外圆', 'TURN', 'PHASE-1'), operation('终检', 'INSPECT', 'PHASE-2')],
+    [{ ...operation('按更新规则车削', 'TURN'), catalogRefs: [{ catalog: 'knowledge', id: 'K-ONLY' },
+      { catalog: 'rules', id: 'R-ONLY' }, { catalog: 'knowledge', id: 'K-INVENTED' }] }, operation('检验', 'INSPECT')]];
+  const requests = [];
+  vi.stubGlobal('fetch', vi.fn(async (_, options) => {
+    requests.push(JSON.parse(options.body));
+    const event = { type: 'AGENT_RESULT', result: { content: [{ type: 'text', text: JSON.stringify({ operations: replies.shift() }) }] } };
+    return new Response(`data: ${JSON.stringify(event)}\n\n`, { headers: { 'Content-Type': 'text/event-stream' } });
+  }));
+  try {
+    const routes = createLocalAgentRoutes({ transaction: fn => fn(db) }, { baseUrl: 'http://localhost:33000', token: 'test' });
+    const run = (action, fields = {}) => {
+      const url = new URL(`http://local.invalid/tasks/T1/inference/${action}`);
+      return routes.match(url.pathname, 'POST')({ role: 'planner', url, data: { expectedRevision: task.revision, ...fields } }, new EventEmitter());
+    };
+    const draft = await run('ai-draft');
+    expect(draft.outline.operations.map(row => row.name)).toEqual(['主轴身加工', '检验']);
+    expect(draft.outline.issues).toEqual([]);
+    const inputId = db['task-details'][0].planningInputs.at(-1).inputId;
+    db['agent-conversations'] = [{ id: 'conversation', taskId: task.id, scope: 'node', nodeKey: 'route', workflowVersionId: 'W',
+      runEpoch: null, inputId, agentConfigId: 'route', definitionId: 'route-definition', configVersion: null, messages: [
+        { id: 'request', role: 'user', status: 'complete', text: '明确主轴身采用车削' },
+        { id: 'suggestion', role: 'assistant', status: 'complete', text: '建议将主轴身加工改为车削主轴身。' },
+      ] }];
+    const revised = await run('ai-revise', { routeRevisionId: draft.route.id, suggestionId: 'suggestion' });
+    expect(revised.outline.operations[0].name).toBe('车削主轴身');
+    expect(db['agent-conversations'][0].messages.slice(-2)).toEqual(revised.messages);
+    expect(revised.messages.at(-1).routeSuggestionId).toBe('suggestion');
+    const edited = taskRequest(db, ['tasks', task.id, 'inference', 'edit-outline'], 'POST', { expectedRevision: task.revision, routeRevisionId: revised.route.id,
+      operations: revised.outline.operations.map(row => row.id === 'PHASE-2' ? { ...row, name: '成品核查' } : row) }, user);
+    expect(edited.outline.editedBy).toBe('U-01');
+    const full = await run('ai-review', { routeRevisionId: edited.route.id });
+    expect(full.route.operations.map(row => row.name)).toEqual(['精车外圆', '终检']);
+    expect(requests.map(row => row.agentId)).toEqual(['route-definition', 'route-definition', 'operations-definition']);
+    const context = requests.map(row => JSON.parse(row.prompt.split('\n').at(-1)));
+    expect(context[0].catalogs).toEqual({ knowledge: [db.knowledge[0]] });
+    expect(context[2].catalogs).toEqual({ rules: [db.rules[0]] });
+    expect(context[0].facts.features[0]).toMatchObject({ id: 'F1', parameters: { diameterMm: 40 } });
+    expect(context[1].instruction).toBe('明确主轴身采用车削');
+    expect(context[1].suggestion).toBe('建议将主轴身加工改为车削主轴身。');
+    expect(context[2].route.map(row => row.name)).toEqual(['车削主轴身', '成品核查']);
+    const reopened = taskRequest(db, ['tasks', task.id, 'inference', 'reopen'], 'POST', {
+      expectedRevision: task.revision, routeRevisionId: full.route.id,
+    }, user);
+    db.knowledge[0].title = '更新后的路线知识';
+    const oldInputId = db['task-details'][0].planningInputs.at(-1).inputId;
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }));
+    await expect(run('ai-regenerate', { routeRevisionId: reopened.route.id })).rejects.toMatchObject({ code: 'AGENT_UPSTREAM_ERROR' });
+    expect(db['task-details'][0].planningInputs.at(-1).inputId).toBe(oldInputId);
+    expect(db['task-details'][0].inference).toEqual(reopened);
+    const regenerated = await run('ai-regenerate', { routeRevisionId: reopened.route.id });
+    expect(regenerated.route.sequence).toBe(reopened.route.sequence + 1);
+    expect(regenerated.outline.operations[0].catalogRefs).toEqual([{ catalog: 'knowledge', id: 'K-ONLY' }]);
+    expect(regenerated.outline.source.references).toEqual([{ catalog: 'knowledge', id: 'K-ONLY', title: '更新后的路线知识' }]);
+    expect(regenerated.outline.source.catalogCounts).toEqual({ knowledge: 1 });
+    expect(db['task-details'][0].planningInputs.at(-1)).toMatchObject({ inputVersion: 2,
+      blank: db['task-details'][0].planningInputs[0].blank });
+    expect(db['task-details'][0].inferenceHistory).toContainEqual(reopened);
+    expect(JSON.parse(requests[3].prompt.split('\n').at(-1)).catalogs.knowledge[0].title).toBe('更新后的路线知识');
+  } finally { vi.unstubAllGlobals(); }
+});
 
 it('streams CAD answer text before the agent finishes and validates operations only afterward', async () => {
   const jobId = '00000000-0000-4000-8000-000000000001';
