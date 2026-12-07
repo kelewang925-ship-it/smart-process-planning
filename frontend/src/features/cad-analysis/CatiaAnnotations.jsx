@@ -8,7 +8,12 @@ export const catiaKindLabels = { dimension: '尺寸', surface_roughness: '粗糙
 export function catiaAnnotationText(row) {
   const tolerance = row.tolerance?.value;
   if (row.kind === 'dimension' && Number.isFinite(row.value)) {
-    return `${row.value}${row.unit ? ` ${row.unit}` : ''}${tolerance ? ` · ${tolerance}` : row.tolerance?.unspecified ? ' · 未注公差' : ''}`;
+    // 尺寸读到的上下限单独展示，不擅自解释成偏差或绝对极限。
+    const limits = row.limits;
+    const limitsText = limits?.specified
+      ? ` · 上限 ${limits.upper ?? '—'} / 下限 ${limits.lower ?? '—'}`
+      : row.tolerance?.unspecified === true ? ' · 未注公差' : '';
+    return `${row.value}${row.unit ? ` ${row.unit}` : ''}${tolerance ? ` · ${tolerance}` : ''}${limitsText}`;
   }
   if (row.kind === 'surface_roughness') {
     const raw = row.prefix_suffix ?? (Number.isFinite(row.value) ? String(row.value) : null);

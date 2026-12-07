@@ -9,7 +9,7 @@ import { localIdentity } from '../localAccounts.js';
 import { CAD_FEATURE_CONFIRM_ALL } from '../permissions.js';
 import { createCatpartConverter } from './catpartConverter.js';
 import { createNativeCatiaClient } from './nativeCatiaClient.js';
-import { nativeRecognition } from './nativeRecognition.js';
+import { cadEvidenceFiles, copyCadEvidence, loadCadEvidence } from './cadEvidence.js';
 import { maxCadBytes } from './localCadPreview.js';
 import { readRecognitionFolder } from './recognitionFolder.js';
 import { reviewPmiFrames } from './pmiFrameAssist.js';
@@ -33,6 +33,7 @@ const failureMessages = {
   CATIA_NATIVE_FAILED: 'CATIA 原生解析服务不可用或未能在时限内完成，请检查 8710 服务与 CATIA 会话。',
   CATIA_SESSION_UNAVAILABLE: 'PyCATIA 无法连接 CATIA V5。请在解析服务的 Windows 会话中启动已授权的 CATIA。',
   CATIA_CONVERSION_FAILED: 'CATPart 转换失败，请检查 CATIA V5 会话或独立转换器、许可和输入文件。',
+  CATIA_STEP_EXPORT_FAILED: 'CATIA 原生数据已采集并保留，但 STEP 导出失败，无法进行几何解析与审核；请修复导出后重新解析。',
   INVALID_STEP: '文件不是可被 OCCT 导入的 STEP 模型。',
   UNSUPPORTED_MODEL: '仅支持一个有效闭合实体，请检查装配、多实体或曲面模型。',
   MODEL_LIMIT: '模型超过解析大小或网格限制。',
@@ -61,13 +62,26 @@ async function saveJson(path, value) {
   await rename(temporary, path);
 }
 
-export async function cadArtifactHashes(folder, job) {
-  const files = { original: job.inputKind === 'CATPART' ? 'source.CATPart' : 'input.step',
-    step: 'input.step', result: 'result.json', model: 'model.glb',
-    ...(job.inputKind === 'CATIA_FOLDER' && { recognitionFolder: 'recognition-folder.json' }) };
+// 作业证据清单：原件、派生 STEP、解析结果、显示网格，以及引擎专属证据（原生模型/识别包）。
+function artifactFiles(job) {
+  return { original: job.inputKind === 'CATPART' ? 'source.CATPart' : 'input.step',
+    step: 'input.step', result: 'result.json', model: 'model.glb', ...cadEvidenceFiles(job) };
+}
+
+export async function cadArtifactHashes(folder, job, { keys, requireAll = true } = {}) {
+  const files = artifactFiles(job);
+  // 引擎专属证据（原生模型/识别包）允许缺失：STEP 上传、纯几何降级作业本来就没有，
+  // 但原件、STEP、结果、网格缺失必须报错，不能被静默跳过。
+  const optional = new Set(['native-model.json', 'recognition-folder.json']);
+  const digest = async name => {
+    try { return createHash('sha256').update(await readFile(join(folder, name))).digest('hex'); }
+    catch (error) {
+      if (error.code === 'ENOENT' && (!requireAll || optional.has(name))) return null;
+      throw error;
+    }
+  };
   try {
-    const digests = new Map(await Promise.all([...new Set(Object.values(files))].map(async name =>
-      [name, createHash('sha256').update(await readFile(join(folder, name))).digest('hex')])));
+    const digests = new Map(await Promise.all([...new Set(Object.values(files))].map(async name => [name, await digest(name)])));
     if (job.inputKind === 'CATIA_FOLDER') {
       const pack = await readJson(join(folder, 'recognition-folder.json'));
       if (pack?.checksums) {
@@ -86,7 +100,10 @@ export async function cadArtifactHashes(folder, job) {
         }
       }
     }
-    return Object.fromEntries(Object.entries(files).map(([key, name]) => [key, digests.get(name)]));
+    return Object.fromEntries(Object.entries(files)
+      .filter(([key]) => !keys || keys.includes(key))
+      .map(([key, name]) => [key, digests.get(name)])
+      .filter(([, value]) => value != null));
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
     throw serviceError(409, 'CAD_ASSET_MISSING', 'CAD 作业的原始证据或解析产物已缺失。');
@@ -99,11 +116,14 @@ export function createCadAssetVerifier(directory) {
     if (!uuid.test(entry.jobId)) throw serviceError(409, 'CAD_INVALID_SOURCE', 'CAD 档案含无效作业引用。');
     const folder = join(directory, createHash('sha256').update(entry.ownerId).digest('hex'), entry.jobId);
     const assets = entry.payload.manufacturingModel.assets;
-    const digests = await cadArtifactHashes(folder, { inputKind: entry.payload.manufacturingModel.source.format });
     const expected = { original: assets.source?.sha256, step: assets.step?.sha256, result: assets.result?.sha256,
-      model: assets.model?.sha256, recognitionFolder: assets.recognitionFolder?.sha256,
-      recognitionChecksums: assets.recognitionChecksums?.sha256 };
-    if (Object.entries(digests).some(([key, digest]) => expected[key] !== digest)) {
+      model: assets.model?.sha256, native: assets.native?.sha256,
+      recognitionFolder: assets.recognitionFolder?.sha256, recognitionChecksums: assets.recognitionChecksums?.sha256 };
+    // 只校验档案自己声明过证据的文件：旧档案没有登记原生证据时不会被误判为篡改。
+    const declared = Object.entries(expected).filter(([, hash]) => hash != null).map(([key]) => key);
+    const digests = await cadArtifactHashes(folder, { inputKind: entry.payload.manufacturingModel.source.format },
+      { keys: declared });
+    if (declared.some(key => expected[key] !== digests[key])) {
       throw serviceError(409, 'CAD_ASSET_HASH_MISMATCH', 'CAD 作业的原始证据或解析产物校验失败。');
     }
   };
@@ -111,6 +131,19 @@ export function createCadAssetVerifier(directory) {
 
 function serviceError(status, code, message) {
   return new LocalApiError(status, code, message);
+}
+
+// 唯一证据入口：查询、审核、快照、归档、重解析都经这里，CATPart 与识别文件夹不再各走一套。
+// 作业登记了原生证据摘要时，读取前必须校验文件未被改写。
+async function evidenceFor(folder, job) {
+  const evidence = await loadCadEvidence(folder, job);
+  if (evidence && job.artifactHashes?.native) {
+    const bytes = await readFile(join(folder, 'native-model.json')).catch(() => null);
+    if (!bytes || createHash('sha256').update(bytes).digest('hex') !== job.artifactHashes.native) {
+      throw serviceError(409, 'CAD_ASSET_HASH_MISMATCH', '解析作业的原生证据已变化，请重新解析并核对。');
+    }
+  }
+  return evidence;
 }
 
 function intakeText(data, field, label, maxLength) {
@@ -169,25 +202,53 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     };
     let failure;
     let native = null;
+    let stepAvailable = inputKind !== 'CATPART';
+    let stepSource = inputKind === 'CATPART' ? null : 'UPLOAD';
+    let nativeError = null;
+    const diagnostics = [];
     try {
-      if (inputKind === 'CATPART' && nativeClient) {
-        advance('CONVERTING');
-        try { native = await nativeClient(folder, advance); }
-        catch (error) {
-          console.warn('native CATIA parse failed:', error?.message);
-          failure = 'CATIA_NATIVE_FAILED';
+      if (inputKind === 'CATPART') {
+        if (nativeClient) {
+          advance('CONVERTING');
+          try {
+            const parsed = await nativeClient(folder, advance);
+            native = parsed.native;
+            stepAvailable = parsed.stepExported;
+            if (stepAvailable) stepSource = 'CATIA_EXPORT';
+            else diagnostics.push({ code: 'STEP_EXPORT_FAILED', engine: 'CATIA_COM',
+              message: 'CATIA 原生采集成功但 STEP 导出失败：原生证据保留，几何链路不可用。' });
+          } catch (error) {
+            nativeError = error;
+            console.warn('native CATIA parse failed:', error?.message);
+            diagnostics.push({ code: 'NATIVE_PARSE_FAILED', engine: 'CATIA_COM', message: String(error?.message ?? error) });
+          }
         }
-      } else if (inputKind === 'CATPART' && externalConverter) {
-        advance('CONVERTING');
-        try { await externalConverter(folder, { windowsHide: true, timeout: 120_000, maxBuffer: 64 * 1024 }); }
-        catch { failure = 'CATIA_CONVERSION_FAILED'; }
+        // 原生服务不可用，或原生成功但未导出 STEP 时，只有另一个真实可用的转换器才能降级为几何模式。
+        if (!stepAvailable && externalConverter) {
+          advance('CONVERTING');
+          try {
+            await externalConverter(folder, { windowsHide: true, timeout: 120_000, maxBuffer: 64 * 1024 });
+            stepAvailable = true;
+            stepSource = stepSource ?? 'EXTERNAL_CONVERTER';
+            diagnostics.push({ code: 'GEOMETRY_DEGRADED', engine: 'CATPart_CONVERTER',
+              message: '本次几何来自独立转换器导出的 STEP，不包含 CATIA 原生语义。' });
+          } catch (error) {
+            diagnostics.push({ code: 'CONVERTER_FAILED', engine: 'CATPart_CONVERTER', message: String(error?.message ?? error) });
+          }
+        }
+        if (!stepAvailable) {
+          // 没有几何就不能进入几何依赖流程；原生成功时按"部分完成"保留证据，但不冒充成功。
+          failure = native ? 'CATIA_STEP_EXPORT_FAILED'
+            : nativeError ? 'CATIA_NATIVE_FAILED' : 'CATIA_CONVERSION_FAILED';
+          job.engineMode = native ? 'NATIVE_ONLY' : 'FAILED';
+          job.completion = native ? 'PARTIAL' : 'FAILED';
+        }
       }
-      const geometryInput = inputKind === 'CATPART' && (nativeClient || externalConverter) ? 'STEP' : inputKind;
       // 重解析时输入已是 STEP，复用作业目录里已存的原生模型，避免二次调用 CATIA。
-      if (!failure && !native && geometryInput === 'STEP') {
+      if (!failure && !native) {
         native = await readJson(join(folder, 'native-model.json')).catch(() => null);
       }
-      if (!failure) failure = await runPython(python, folder, geometryInput,
+      if (!failure) failure = await runPython(python, folder, stepAvailable ? 'STEP' : inputKind,
         advance, environment, job.publishedAlgorithmCount ?? 0);
       const result = !failure && await readJson(join(folder, 'result.json'));
       if (!failure && !result) failure = 'PARSE_FAILED';
@@ -220,24 +281,28 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
           } catch { job.pmiIssue = 'PROGRAM_UNAVAILABLE'; }
         }
       }
-      // 原生数据挂载到结果快照，供审核界面读取；不改动 OCCT 几何判定。
-      if (!failure && native) {
-        result.catiaNative = {
-          schemaVersion: native.schemaVersion,
-          environment: native.environment,
-          document: native.document,
-          features: native.features,
-          designData: native.designData,
-          pmi: native.pmi,
-          manufacturingSemantics: native.manufacturingSemantics,
-          issues: native.issues,
-        };
-        await saveJson(join(folder, 'result.json'), result);
+      // 原生证据不复制进 result.json：单一来源留在 native-model.json，
+      // 查询/审核/归档统一经 cadEvidence 读取，避免两套事实。
+      if (!failure) {
+        job.engineMode = native ? 'FUSED' : 'GEOMETRY_ONLY';
+        job.completion = 'COMPLETE';
+        job.artifactHashes = await cadArtifactHashes(folder, job,
+          native ? {} : { keys: ['original', 'step', 'result', 'model'] });
+        job.nativeEvidence = { available: Boolean(native), sha256: job.artifactHashes.native ?? null,
+          originalSha256: native?.source?.sha256 ?? null, stepSource };
       }
-      if (!failure) job.artifactHashes = await cadArtifactHashes(folder, job);
     } catch {
       failure = 'PARSE_FAILED';
     }
+    if (failure) {
+      job.engineMode ??= 'FAILED';
+      job.completion ??= 'FAILED';
+      // 失败也要留下已产出文件的摘要，证明哪些原生证据还在、哪些缺失。
+      job.artifactHashes ??= await cadArtifactHashes(folder, job, { requireAll: false }).catch(() => null);
+      job.nativeEvidence ??= { available: Boolean(native), sha256: job.artifactHashes?.native ?? null,
+        originalSha256: native?.source?.sha256 ?? null, stepSource };
+    }
+    if (diagnostics.length) job.diagnostics = [...(job.diagnostics ?? []), ...diagnostics];
     const time = Date.now();
     job.stages.at(-1).elapsedMs = time - job.stages.at(-1).startedAt;
     const metadata = { ...job, status: failure ? 'FAILED' : 'SUCCEEDED', elapsedMs: time - job.stages[0].startedAt };
@@ -306,6 +371,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
           catch { throw serviceError(503, 'PMI_PREVIEW_UNAVAILABLE', '当前无法生成 STEP PMI 二维预览。'); }
         }
         if (!action || action === 'feature-evidence') {
+          const evidence = await evidenceFor(folder, job);
           let result = null;
           if (job.status === 'SUCCEEDED' && action === 'feature-evidence') {
             const bytes = await readFile(join(folder, 'result.json')).catch(() => null);
@@ -316,10 +382,10 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
           } else if (job.status === 'SUCCEEDED') {
             result = await readJson(join(folder, 'result.json'));
           }
-          const nativeFolder = nativeRecognition(await readJson(join(folder, 'native-model.json')).catch(() => null));
+          // 证据包与解析结果分开：即使几何失败（NATIVE_ONLY），已采集的原生证据仍要能看到，
+          // 但 result 为空，界面不能把它当成可审核作业。
           return { ...job, result, review: result ? await readJson(join(folder, 'review.json')) : null,
-            ...(job.inputKind === 'CATIA_FOLDER' && { recognitionFolder: await readJson(join(folder, 'recognition-folder.json')) }),
-            ...(nativeFolder && { recognitionFolder: nativeFolder }) };
+            ...(evidence && { recognitionFolder: evidence }) };
         }
       }
     }
@@ -354,7 +420,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       if (result.manufacturingPlan?.dynamic?.reviewRequired) {
         throw serviceError(409, 'FEATURE_RECOGNITION_INCOMPLETE', '动态加工特征识别存在异常或面归属冲突，请处理后重新解析再归档。');
       }
-      const recognition = job.inputKind === 'CATIA_FOLDER' ? await readJson(join(folder, 'recognition-folder.json')) : null;
+      const recognition = await evidenceFor(folder, job);
       const artifactHashes = await cadArtifactHashes(folder, job);
       if (job.artifactHashes && Object.entries(artifactHashes).some(([key, value]) => job.artifactHashes[key] !== value)) {
         throw serviceError(409, 'CAD_ASSET_HASH_MISMATCH', 'CAD 作业证据已变化，请重新解析并核对。');
@@ -455,8 +521,16 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
         }
       }
       if (carry) {
-        // Reuse the same STEP conversion so job-local face IDs stay tied to the original topology.
-        if (inputKind === 'CATPART') await copyFile(join(folder, 'input.step'), join(destination, 'input.step'));
+        // Reuse the same STEP conversion so job-local face IDs stay tied to the original topology,
+        // 并同步复制原生证据：否则重解析后 PMI/材料会凭空消失（原生数据遗失）。
+        if (inputKind === 'CATPART') {
+          await copyFile(join(folder, 'input.step'), join(destination, 'input.step')).catch(error => {
+            if (error.code !== 'ENOENT') throw error;
+          });
+          await copyCadEvidence(folder, destination, job).catch(error => {
+            if (error.code !== 'ENOENT') throw error;
+          });
+        }
         await saveJson(join(destination, 'part-features.json'), carry);
       }
     } else {
@@ -541,7 +615,7 @@ async function review(folder, job, input, action, user) {
   const { operation, featureId, faceIds, type, note, tolerance, roughness } = input;
   if (operation === 'reviewManufacturingRequirement' || operation === 'confirmAllStepPmi') {
     requireCadResultSave(user);
-    const recognition = job.inputKind === 'CATIA_FOLDER' ? await readJson(join(folder, 'recognition-folder.json')) : null;
+    const recognition = await evidenceFor(folder, job);
     if (operation === 'confirmAllStepPmi') {
       const outcome = confirmAllStepPmi(result, current, user, recognition, job.jobId);
       if (outcome.confirmedCount) await saveJson(join(folder, 'review.json'), outcome.review);

@@ -1,8 +1,10 @@
 // 把 CATIA 原生模型适配成审核页认识的识别文件夹结构。
-// 只做格式映射，不改写语义：没有上下偏差就不填，参数名不开放就不猜 Ra/Rz。
+// 只做格式映射，不改写语义：读到什么就保留什么，读不到保持 null。
+// 不默认单位、不假设直径、不把特征级引用说成面级"确定"、不推断上下偏差。
 
 const NATIVE_KINDS = {
   FTA_NonSemanticDimension: 'dimension',
+  FTA_Dimension: 'dimension',
   FTA_Roughness: 'surface_roughness',
   FTA_DatumSimple: 'datum',
   FTA_ReferenceFrame: 'reference_frame',
@@ -42,16 +44,32 @@ function firstNumber(value) {
   return precise(number);
 }
 
+// 公差带与尺寸极限分开保存：
+// - tolerance_zone 是标注的公差带数值（GD&T）；
+// - dimension_limit.lower/upper 是尺寸标注自己带的上下限字段。
+// 原生没有给出"偏差/绝对极限"的语义声明，这里不做转换，只把原始字段交给审核人判断。
 function toTolerance(fields) {
   const zone = fields?.tolerance_zone;
   const limit = fields?.dimension_limit;
   const zoneValue = precise(zone?.value);
   return {
-    value: Number.isFinite(zoneValue) ? `${zoneValue} mm` : null,
+    value: Number.isFinite(zoneValue) ? String(zoneValue) : null,
+    unit: null,
     fit: null,
     upper: null,
     lower: null,
-    unspecified: limit ? !limit.limitsSpecified : true,
+    unspecified: limit ? !limit.limitsSpecified : null,
+  };
+}
+
+function toLimits(fields) {
+  const limit = fields?.dimension_limit;
+  if (!limit) return null;
+  return {
+    lower: precise(limit.lower),
+    upper: precise(limit.upper),
+    specified: limit.limitsSpecified === true,
+    modifier: limit.modifier ?? null,
   };
 }
 
@@ -62,6 +80,7 @@ function toPmiRow(annotation, index) {
   const roughness = fields.roughness;
   const kind = NATIVE_KINDS[annotation.type] ?? 'tolerance';
   const value = precise(limit?.nominalValue) ?? precise(zone?.value) ?? firstNumber(roughness?.fields);
+  const refs = annotation.geometryRefs ?? [];
   return {
     id: `N-${String(index + 1).padStart(3, '0')}`,
     nativeId: annotation.id,
@@ -71,26 +90,34 @@ function toPmiRow(annotation, index) {
     typeLabel: NATIVE_TYPE_LABELS[annotation.type] ?? annotation.type,
     text: fields.text?.text ?? annotation.name ?? annotation.id,
     value,
-    unit: kind === 'dimension' ? 'mm' : undefined,
+    // 原生没有给出单位与尺寸分类，保持 null，由审核人按原始图纸确认。
+    unit: null,
+    dimensionType: null,
+    is_diameter: null,
+    limits: toLimits(fields),
     tolerance: toTolerance(fields),
+    tps_status: annotation.tpsStatus ?? null,
+    representation: annotation.representation ?? null,
     prefix_suffix: roughness?.fields?.length ? roughness.fields.join('') : null,
-    associated_feature_ids: [...new Set((annotation.geometryRefs ?? [])
+    datum_label: fields.datum_simple?.label ?? null,
+    associated_feature_ids: [...new Set(refs
       .map(ref => (ref.body && ref.feature ? `${ref.body}/${ref.feature}` : null)).filter(Boolean))],
+    geometry_refs: refs,
     source: annotation.annotationSet ? `${annotation.annotationSet}.Annotations` : 'CATIA_COM',
     readability: 'metadata_only',
-    geometry_link: annotation.geometryRefs?.length ? '确定' : '未确定',
-    is_diameter: false,
+    // 原生引用只到设计特征级（如"零件几何体/旋转体.1"），不是面级证据。
+    geometry_link: refs.length ? '特征级引用' : '未确定',
+    native_fields: annotation.fields ?? null,
   };
 }
 
 function toRequirements(native) {
   const material = native.designData?.material ?? {};
-  const notes = [
-    ...(material.grade ? [material.grade] : []),
-    ...(material.specialInspection ?? []),
-  ];
+  const notes = [...(material.specialInspection ?? [])];
   return {
-    ...(material.type && { material: { name: material.type, source: 'CATIA_parameter' } }),
+    ...((material.grade || material.type) && { material: {
+      grade: material.grade ?? null, type: material.type ?? null, source: 'CATIA_parameter',
+    } }),
     heat_treatments: (material.heatTreatment ?? []).map(text => ({ text, source: 'CATIA_parameter' })),
     surface_treatments: (material.surfaceTreatment ?? []).map(text => ({ text, source: 'CATIA_parameter' })),
     technical_notes: notes.map(text => ({ text, source: 'CATIA_parameter' })),
@@ -106,6 +133,9 @@ export function nativeRecognition(native) {
     partName: attributes['零组件名称'] ?? native.features?.name ?? null,
     schemaVersion: 'CATIA_COM_NATIVE',
     source: 'CATIA_COM',
+    environment: native.environment ?? null,
+    counts: native.pmi?.counts ?? null,
+    originalSha256: native.source?.sha256 ?? null,
     features: bodies.flatMap(body => (body.shapes ?? []).map(shape => ({
       id: `${body.name}/${shape.name}`,
       name: shape.name,
@@ -115,6 +145,6 @@ export function nativeRecognition(native) {
     pmi: (native.pmi?.annotations ?? []).map(toPmiRow),
     profile: { usable: false, segments: [] },
     requirements: toRequirements(native),
-    diagnostics: [],
+    diagnostics: native.issues ?? [],
   };
 }

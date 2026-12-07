@@ -43,30 +43,77 @@ function stepRequirements(result, features, review, jobId) {
   });
 }
 
+// 原生标注的显示文本：只用读到的字段拼，读不到就不写。
+function catiaAnnotationText(row, kind) {
+  if (kind === 'dimension') {
+    const limits = row.limits;
+    const suffix = limits?.specified
+      ? `上限 ${limits.upper ?? '—'} / 下限 ${limits.lower ?? '—'}`
+      : row.tolerance?.unspecified === true ? '未注公差' : null;
+    return [row.value != null ? String(row.value) : null, suffix].filter(Boolean).join(' · ') || null;
+  }
+  if (kind === 'roughness') return row.prefix_suffix ?? (Number.isFinite(row.value) ? String(row.value) : null);
+  if (kind === 'tolerance') return row.tolerance?.value ?? null;
+  if (kind === 'datum') return row.datum_label ?? row.name ?? null;
+  return row.text ?? row.name ?? null;
+}
+
+// 原生候选：保留读到的字段，只有字段本身满足结构化契约时才给出 normalizedValue。
+// 候选一律 pending，采纳与绑定必须由审核人完成。
+function nativeCandidate(row, canonicalKind, fields, normalizedValue = null) {
+  return { candidateId: `catia:${row.id}:source`, kind: canonicalKind, recognizedFields: fields,
+    ...(normalizedValue && { normalizedValue }), recognitionMethod: 'CATIA_NATIVE', status: 'pending' };
+}
+
+function nativeAnnotationValues(row, kind, canonicalKind) {
+  if (canonicalKind === 'dimensional_size') {
+    const fields = { nominalValue: row.value ?? null, unit: row.unit ?? null,
+      dimensionType: row.dimensionType ?? null, ...(row.limits && { limits: row.limits }) };
+    return [fields, validManufacturingValue(canonicalKind, fields) ? fields : null];
+  }
+  if (canonicalKind === 'geometric_tolerance') {
+    return [{ toleranceType: null, value: row.value ?? null, unit: row.unit ?? null }, null];
+  }
+  if (canonicalKind === 'surface_roughness') {
+    // 参数名（Ra/Rz）没读到就保持未知，不按默认 Ra 解析。
+    const value = reviewedTextValue(canonicalKind, row.prefix_suffix ?? '');
+    return [{ parameter: value?.parameter ?? null, value: value?.value ?? row.value ?? null, unit: value?.unit ?? null }, value];
+  }
+  if (canonicalKind === 'datum') return [{ label: row.datum_label ?? null }, null];
+  return [null, null];
+}
+
 function catiaRequirements(folder) {
   const annotations = (folder?.pmi ?? []).filter(row => row.id).map(row => {
-    const kind = row.kind === 'surface_roughness' ? 'roughness' : row.kind === 'dimension' ? 'dimension'
-      : row.kind === 'datum' ? 'datum' : row.tolerance?.value ? 'tolerance' : 'other';
-    const canonicalKind = canonicalKinds[kind];
-    const unit = row.unit === '°' ? 'deg' : row.unit;
-    const value = kind === 'dimension' && Number.isFinite(row.value) && ['mm', 'deg'].includes(unit)
-      ? { dimensionType: unit === 'deg' ? 'angle' : row.is_diameter ? 'diameter' : 'linear',
-        nominalValue: row.value, unit, ...(row.tolerance?.fit && { fitDesignation: row.tolerance.fit }) }
-      : kind === 'roughness' ? reviewedTextValue(canonicalKind, row.prefix_suffix ?? '') : null;
+    const kind = row.kind === 'surface_roughness' ? 'roughness' : ['dimension', 'datum', 'text'].includes(row.kind) ? row.kind
+      : row.tolerance?.value ? 'tolerance' : 'other';
+    const canonicalKind = canonicalKinds[kind] ?? 'other';
+    const [fields, normalizedValue] = nativeAnnotationValues(row, kind, canonicalKind);
     return { id: 'catia:' + row.id, kind, canonicalKind, name: row.name ?? row.id,
       source: 'CATIA', faceIds: [], featureIds: [], scopeType: 'unresolved', sourceFeatureIds: row.associated_feature_ids ?? [],
-      rawText: row.prefix_suffix || row.name || null, evidence: [{ source: 'CATIA', annotationId: row.id, ref: 'pmi.json', raw: row }],
-      candidates: validManufacturingValue(canonicalKind, value) ? [{ candidateId: 'catia:' + row.id + ':source', kind: canonicalKind,
-        normalizedValue: value, recognitionMethod: 'CATIA_FOLDER', status: 'pending' }] : [] };
+      recognitionStatus: row.representation === 'semantic' ? 'native_semantic' : 'native_non_semantic',
+      rawText: catiaAnnotationText(row, kind),
+      evidence: [{ source: 'CATIA', annotationId: row.nativeId ?? row.id, ref: 'native-model.json',
+        method: row.representation === 'semantic' ? 'NATIVE_SEMANTIC' : 'NATIVE_NON_SEMANTIC',
+        ...(folder?.originalSha256 && { originalSha256: folder.originalSha256 }), raw: row }],
+      candidates: fields ? [nativeCandidate(row, canonicalKind, fields, normalizedValue)] : [] };
   });
   const global = { material: 'material', heat_treatments: 'heat_treatment', surface_treatments: 'surface_treatment',
     technical_notes: 'technical_note', general_tolerance: 'general_tolerance', general_roughness: 'general_roughness' };
   return [...annotations, ...Object.entries(folder?.requirements ?? {}).flatMap(([key, value]) =>
-    (Array.isArray(value) ? value : value == null ? [] : [value]).map((raw, index) => ({
-      id: ['catia', 'requirements', key, index].join(':'), source: 'CATIA', kind: 'other', canonicalKind: global[key] ?? 'other',
-      name: global[key] ?? key, scopeType: 'part', faceIds: [], featureIds: [], rawText: raw?.text ?? raw?.name ?? (typeof raw === 'string' ? raw : null),
-      evidence: [{ source: 'CATIA', ref: 'requirements.json', key, index, raw }],
-    })))];
+    (Array.isArray(value) ? value : value == null ? [] : [value]).map((raw, index) => {
+      const canonicalKind = global[key] ?? 'other';
+      // 只有真正读到牌号才生成材料候选；只有 type（如 Steel）不能当牌号。
+      const grade = key === 'material' && typeof raw?.grade === 'string' && raw.grade.trim() ? raw.grade.trim() : null;
+      const candidate = grade ? { candidateId: `catia:requirements:${key}:${index}:source`, kind: 'material',
+        recognizedFields: { grade, ...(raw.type && { type: raw.type }) }, normalizedValue: { grade },
+        recognitionMethod: 'CATIA_PARAMETER', status: 'pending' } : null;
+      return { id: ['catia', 'requirements', key, index].join(':'), source: 'CATIA', kind: 'other', canonicalKind,
+        name: global[key] ?? key, scopeType: 'part', faceIds: [], featureIds: [], recognitionStatus: 'native_parameter',
+        rawText: raw?.grade ?? raw?.text ?? raw?.name ?? (typeof raw === 'string' ? raw : null),
+        evidence: [{ source: 'CATIA', ref: 'native-model.json', key, index, raw }],
+        ...(candidate && { candidates: [candidate] }) };
+    }))];
 }
 
 // This is the integration boundary for job-scoped candidates produced by GPMI.

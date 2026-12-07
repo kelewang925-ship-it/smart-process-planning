@@ -46,8 +46,12 @@ function evidenceAssets(job, result, folder) {
     cavityConnectivity: asset('cavityConnectivity', 'result.json#/cavityConnectivity', result.cavityConnectivity),
     profile: asset('profile', 'result.json#/shaftProfile', result.shaftProfile),
     pmi: asset('pmi', 'result.json#/pmi', result.pmi),
-    recognitionFolder: asset('recognitionFolder', 'recognition-folder.json', folder, job.artifactHashes?.recognitionFolder),
+    // 识别包只属于 CATIA_FOLDER 作业；CATPart 的原生证据是独立文件，见 native。
+    recognitionFolder: job.inputKind === 'CATIA_FOLDER'
+      ? asset('recognitionFolder', 'recognition-folder.json', folder, job.artifactHashes?.recognitionFolder) : null,
     recognitionChecksums: asset('recognitionChecksums', 'recognition-original/checksums.sha256', null, job.artifactHashes?.recognitionChecksums),
+    // 原生证据是独立文件，不是 result.json 的一个字段：必须单独登记摘要，篡改才能被发现。
+    native: asset('native', 'native-model.json', null, job.artifactHashes?.native),
   };
 }
 
@@ -108,7 +112,13 @@ export function assembleManufacturingModel(job, result, review, features, requir
     schemaVersion: 2,
     source: { jobId: job.jobId, lineageId: job.analysisLineageId ?? job.jobId, reviewRevision: review.revision,
       format: job.inputKind, fileName: job.fileName, originalSha256: assets.source?.sha256 ?? null,
-      stepSha256: assets.step?.sha256 ?? null, parserVersion: result.pmi?.parserVersion ?? null },
+      stepSha256: assets.step?.sha256 ?? null, parserVersion: result.pmi?.parserVersion ?? null,
+      nativeSha256: assets.native?.sha256 ?? null, nativeOriginalSha256: job.nativeEvidence?.originalSha256 ?? null,
+      pmiSource: assets.native ? 'CATIA_COM' : result.pmi?.stepSha256 ? 'STEP' : 'UNKNOWN',
+      engineMode: job.engineMode ?? null },
+    // 采集状态独立记录，避免把"没读到"当成"没有"。
+    acquisition: { native: assets.native ? 'AVAILABLE' : job.inputKind === 'CATPART' ? 'UNAVAILABLE' : 'NOT_APPLICABLE',
+      geometry: 'AVAILABLE', stepSource: job.nativeEvidence?.stepSource ?? (job.inputKind === 'STEP' ? 'UPLOAD' : null) },
     part: { partNumber: job.partNumber ?? folder?.partNumber ?? null, partName: job.partName ?? folder?.partName ?? null, designRevision: null,
       partTypeId: null, material: null, materialState: null },
     units: { length: 'mm', angle: 'deg', roughness: 'um' },

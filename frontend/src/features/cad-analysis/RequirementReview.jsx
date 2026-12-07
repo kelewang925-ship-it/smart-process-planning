@@ -159,6 +159,8 @@ const requirementFields = {
     ['designation', '螺纹代号'], ['toleranceClass', '公差带代号'], ['diameter', '公称直径（mm）', 'number'],
     ['pitch', '螺距（mm）', 'number'], ['length', '有效长度（mm）', 'number'],
   ],
+  // 材料牌号是 CATIA 原生可直接读到的全局要求，必须能在审核界面确认，否则永远到不了工艺推理。
+  material: [['grade', '牌号'], ['standard', '标准'], ['condition', '状态']],
 };
 const fieldDefaults = {
   dimensional_size: { dimensionType: 'linear', unit: 'mm' },
@@ -178,10 +180,13 @@ function fieldValues(kind, value) {
 }
 
 function recognizedFieldsForReview(row) {
-  if (row.source !== 'STEP' || row.conflict || row.evidenceChanged) return undefined;
+  if (row.conflict || row.evidenceChanged) return undefined;
+  const native = row.source === 'CATIA';
+  if (!native && row.source !== 'STEP') return undefined;
   const keys = (requirementFields[row.canonicalKind] ?? []).map(([key]) => key === 'datumLabels' ? 'datumReferences' : key);
   const candidates = (row.candidates ?? []).filter(candidate =>
-    candidate.kind === row.canonicalKind && candidate.evidenceStatus === 'linked_to_job')
+    candidate.kind === row.canonicalKind
+    && (native ? Boolean(candidate.recognizedFields ?? candidate.normalizedValue) : candidate.evidenceStatus === 'linked_to_job'))
     .map(candidate => {
       const fields = candidate.normalizedValue ?? candidate.recognizedFields ?? {};
       return { ...fields, value: fields.value ?? recoverFrameMagnitude(candidate) };
@@ -214,6 +219,7 @@ function normalizedFields(kind, fields) {
 }
 
 function fieldDisplay(kind, value) {
+  if (kind === 'material') return [value.grade, value.standard, value.condition].filter(Boolean).join(' ');
   if (kind === 'thread') return [value.designation, value.length != null && `有效长度 ${value.length} mm`].filter(Boolean).join(' · ');
   if (kind === 'geometric_tolerance') {
     const { toleranceType, zoneShape, value: amount, unit, datumReferences } = value;
@@ -274,7 +280,10 @@ export function RequirementEditor({ row, busy, onClose, onSave, inline = false, 
     && canonicalJson(reviewedTextValue(row.canonicalKind, initialValue)) === canonicalJson(row.normalizedValue);
   const editableWithFields = Boolean(requirementFields[row.canonicalKind] && !row.normalizedValue?.frames?.length
     && row.normalizedValue?.datumType !== 'target');
-  const initialMode = suggested ? 'candidate' : fieldReviewFirst ? 'fields' : row.normalizedValue && !canEditAsText
+  // 材料没有文本解析器，原生读到牌号时直接进字段模式，避免审核人只能看到原文无法保存。
+  const nativeFieldsFirst = Boolean(row.source === 'CATIA' && !row.normalizedValue
+    && !row.conflict && ['material', 'datum'].includes(row.canonicalKind) && requirementFields[row.canonicalKind]);
+  const initialMode = suggested ? 'candidate' : fieldReviewFirst || nativeFieldsFirst ? 'fields' : row.normalizedValue && !canEditAsText
     ? (editableWithFields ? 'fields' : 'structured') : 'text';
   const status = Form.useWatch('status', form) ?? initialStatus;
   const kind = Form.useWatch('canonicalKind', form) ?? row.canonicalKind;

@@ -50,4 +50,9 @@ test('never invents roughness parameter names or tolerances', () => {
   expect(catiaAnnotationText({ kind: 'surface_roughness', value: 1.6, prefix_suffix: '1.6' })).toBe('1.6（参数名未开放）');
   expect(catiaAnnotationText({ kind: 'tolerance', name: '同轴度.1', tolerance: { value: null } })).toBe('未读取到公差带');
   expect(catiaAnnotationText({ kind: 'dimension', value: 15, unit: 'mm', tolerance: { value: null, unspecified: true } })).toBe('15 mm · 未注公差');
+  // 读到 dimension_limit 时按原始字段展示，不补单位、不转成偏差。
+  expect(catiaAnnotationText({ kind: 'dimension', value: 15, unit: null,
+    limits: { lower: 0, upper: 0.14, specified: true } })).toBe('15 · 上限 0.14 / 下限 0');
+  // 没读到 limitsSpecified 时不能声称"未注公差"。
+  expect(catiaAnnotationText({ kind: 'dimension', value: 15, unit: null, tolerance: { value: null, unspecified: null } })).toBe('15');
 });

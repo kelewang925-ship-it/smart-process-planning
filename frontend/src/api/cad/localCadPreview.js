@@ -45,7 +45,9 @@ async function processModel(directory, kind, state, convertCatpart, nativeClient
     if (catpart) {
       stage = convertCatpart ? 'converter' : 'native';
       if (convertCatpart) await convertCatpart(directory, options);
-      else await nativeClient(directory);
+      else if (!(await nativeClient(directory)).stepExported) {
+        throw new Error('CATIA 原生采集成功但 STEP 导出失败，无法生成三维预览。');
+      }
       stage = null;
       state.status = 'PARSING';
     }
