@@ -8,18 +8,21 @@ import os
 from pathlib import Path
 import re
 import subprocess
-from threading import BoundedSemaphore
+from queue import Empty, Queue
+from threading import BoundedSemaphore, Thread
 from time import perf_counter
 from uuid import uuid4
 
 from cadquery import Vector
-from OCP.BRepAdaptor import BRepAdaptor_Surface
+from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
 
 from shaft_edges import coaxial_arc
 
 
 API_VERSION = "1.0"
 STAGES = ("SPECIALIZED", "BASE", "RESIDUAL", "COMPOSITE")
+# Execution states that mean "the algorithm ran and produced a trustworthy answer".
+COMPLETE_STATES = frozenset({"SUCCESS", "NO_MATCH", "NOT_APPLICABLE", "DISABLED", "EVIDENCE_REQUIRED", "NOT_PUBLISHED"})
 LIMIT_INPUT = 4 * 1024 * 1024
 LIMIT_ALGORITHMS = 32
 LIMIT_SOURCE = 64 * 1024
@@ -44,7 +47,7 @@ def sha256(value):
 
 
 class GeometryContext:
-    def __init__(self, geometry, primitives, topology, profile, cavities, rounds, annotations):
+    def __init__(self, geometry, primitives, topology, profile, cavities, rounds, annotations, native_hints=None):
         primitive_by_face = {face: row for row in primitives for face in row["faceIds"]}
         self.face_kinds = {row["id"]: row["kind"] for row in geometry}
         self._faces = topology.faces
@@ -105,6 +108,13 @@ class GeometryContext:
                     cylinder_origins[face_id] = origin + radial
             for edge in edges:
                 edge_shape = topology.edges[edge["id"]][0]
+                # Any slot end or mouth check needs the mid-point of the boundary edge (the apex of a
+                # circular end) and the measured arc, so they are exposed as plain geometry facts.
+                edge["midPointMm"] = edge_shape.positionAt(0.5).toTuple()
+                edge["endPointsMm"] = [edge_shape.positionAt(t).toTuple() for t in (0, 1)]
+                edge["lengthMm"] = edge_shape.Length()
+                if edge["curve"] == "circle":
+                    edge["circleCenterMm"] = tuple(BRepAdaptor_Curve(edge_shape.wrapped).Circle().Location().Coord())
                 arc = coaxial_arc(edge_shape, origin, direction)
                 if arc is not None:
                     edge["coaxialArc"] = {"stationMm": arc[0], "radiusMm": arc[1], "sweepRad": arc[2]}
@@ -122,8 +132,14 @@ class GeometryContext:
                 if edge["curve"] == "line":
                     edge["vertexRadiiMm"] = sorted((vertex.Center() - origin).cross(direction).Length
                                                     for vertex in edge_shape.Vertices())
-                    edge["endPointsMm"] = [edge_shape.positionAt(t).toTuple() for t in (0, 1)]
         # Preserve the same face identifiers and derived measurements used by the CAD parser.
+        # Optional second-engine input: CATIA native design hints. Without a valid bundle
+        # this field is absent, so published plans and their snapshot hashes stay unchanged.
+        if (isinstance(native_hints, dict) and native_hints.get("schemaVersion") == "1.0"
+                and isinstance(native_hints.get("hints"), list)):
+            native_hints = {key: deepcopy(value) for key, value in native_hints.items()}
+        else:
+            native_hints = None
         self._snapshot = deepcopy({
             "schemaVersion": "1.0", "geometryApiVersion": API_VERSION, "lengthUnit": "mm", "angleUnit": "deg",
             "axis": axis, "faces": faces, "edges": edges, "profile": profile,
@@ -135,10 +151,19 @@ class GeometryContext:
                                "faceIds": sorted({face for reference in row["references"]
                                                   for face in reference["faceIds"]} & self.face_kinds.keys())}
                               for row in annotations],
+            **({"nativeDesignHints": native_hints} if native_hints is not None else {}),
         })
 
     def snapshot(self):
         return deepcopy(self._snapshot)
+
+    def set_groove_ownership(self, floors, walls):
+        """Publish groove ownership as a shared geometric fact.
+
+        A JavaScript algorithm reads the same floors and walls the repository recognizers use,
+        so a per-code cutover cannot change which faces a groove owns.
+        """
+        self._snapshot["grooveOwnership"] = {"floors": sorted(floors), "walls": sorted(walls)}
 
     def compute(self, operation, ids):
         self.computation_calls += 1
@@ -164,6 +189,13 @@ class JavaScriptWorker:
         self.node = str(node)
         self.wall_seconds = min(max(wall_seconds, 0.1), 15.0)
         self.cpu_milliseconds = min(max(cpu_milliseconds, 10), 1000)
+
+    def open(self):
+        """Prepare a transport that can serve one plan. Stateless workers do nothing."""
+        return self
+
+    def close(self):
+        """Release a prepared transport. Stateless workers do nothing."""
 
     def execute(self, source, geometry, config, upstream, cpu_milliseconds=None, *, compute):
         answers = []
@@ -270,6 +302,197 @@ class ContainerWorker(JavaScriptWorker):
                         raise OSError("Container cleanup failed")
                 except (subprocess.SubprocessError, OSError) as error:
                     raise OSError("Container cleanup failed") from error
+
+
+class ContainerSessionWorker(ContainerWorker):
+    """Serve a whole plan from one immutable container and send the geometry snapshot once.
+
+    Starting a container costs seconds, so a published plan with many algorithms cannot pay that
+    cost per algorithm. The worker keeps one read-only container alive, frames one request per
+    line, and reopens the container transparently after a timeout or crash so a single bad
+    algorithm cannot stop the rest of the plan. Algorithm isolation is unchanged: every request
+    still runs in a fresh QuickJS runtime with its own CPU and memory limits.
+    """
+
+    def __init__(self, docker, image, *, wall_seconds=12.0, cpu_milliseconds=1000):
+        super().__init__(docker, image, wall_seconds=wall_seconds, cpu_milliseconds=cpu_milliseconds)
+        self._process = None
+        self._name = None
+        self._geometry = None
+        self._geometry_hash = None
+        self._queue = None
+        self._slot = False
+        self.starts = 0
+        self.requests = 0
+        self.last_name = None
+
+    def open(self):
+        return self
+
+    def close(self):
+        self._stop()
+
+    def execute(self, source, geometry, config, upstream, cpu_milliseconds=None, *, compute):
+        answers = []
+        deadline = perf_counter() + self.wall_seconds
+        for _ in range(MAX_GEOMETRY_PASSES):
+            remaining = deadline - perf_counter()
+            if remaining <= 0:
+                self._stop()
+                return "TIMEOUT", None
+            status, output = self.execute_once(source, geometry, config, upstream, cpu_milliseconds,
+                                               answers, remaining)
+            if status != "GEOMETRY_REQUEST":
+                return status, output
+            if not isinstance(output, list) or not 1 <= len(output) <= MAX_GEOMETRY_CALLS - len(answers):
+                return "RESOURCE_LIMIT", None
+            if any(not isinstance(item, list) or len(item) != 2 for item in output):
+                return "INVALID_OUTPUT", None
+            answers.extend([item, compute(*item)] for item in output)
+        return "RESOURCE_LIMIT", None
+
+    def execute_once(self, source, geometry, config, upstream, cpu_milliseconds, answers, timeout):
+        try:
+            request = json_data({
+                "op": "run", "id": self.requests + 1, "source": source, "config": config, "upstream": upstream,
+                "cpuMilliseconds": min(cpu_milliseconds or self.cpu_milliseconds, self.cpu_milliseconds),
+                "measurements": answers,
+            })
+        except (ValueError, TypeError, RecursionError):
+            return "INVALID_INPUT", None
+        if len(request) > LIMIT_INPUT:
+            return "RESOURCE_LIMIT", None
+        try:
+            if not self._alive(geometry):
+                self._start(geometry, timeout)
+            self.requests += 1
+            response = self._call(request, timeout)
+        except subprocess.TimeoutExpired:
+            self._stop()
+            return "TIMEOUT", None
+        except OSError:
+            self._stop()
+            return "ENGINE_UNAVAILABLE", None
+        if response is None:
+            self._stop()
+            return "TIMEOUT", None
+        if response.get("id") != self.requests:
+            self._stop()
+            return "ENGINE_ERROR", None
+        return response.get("status"), response.get("output")
+
+    def _alive(self, geometry):
+        if self._process is None or self._process.poll() is not None:
+            return False
+        if geometry is self._geometry:
+            return True
+        # A different snapshot must not be answered from the cached geometry. An equal snapshot
+        # is adopted so a caller that rebuilds the same snapshot keeps the container.
+        if sha256(json_data(geometry)) != self._geometry_hash:
+            self._stop()
+            return False
+        self._geometry = geometry
+        return True
+
+    def _start(self, geometry, timeout):
+        self._stop()
+        if not CONTAINER_SLOTS.acquire(timeout=max(0.001, timeout)):
+            raise OSError("No container slot is available")
+        self._slot = True
+        name = f"cad-recognition-{uuid4().hex}"
+        created = False
+        try:
+            creation = subprocess.run(self.create_args(name), capture_output=True, timeout=max(0.001, timeout))
+            if creation.returncode:
+                raise OSError("Container creation failed")
+            created = True
+            process = subprocess.Popen([*self.command, "start", "--attach", "--interactive", name],
+                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            queue = Queue()
+            Thread(target=self._pump, args=(process.stdout, queue), daemon=True).start()
+            self._process, self._name, self._queue = process, name, queue
+            self.last_name = name
+            self.starts += 1
+            init = json_data({"op": "init", "geometry": geometry})
+            if len(init) > LIMIT_INPUT:
+                raise OSError("Geometry snapshot exceeds the transport limit")
+            # READY carries no id, so it is read directly instead of through the request counter.
+            self._write(init)
+            ready = self._read(timeout)
+            if not ready or ready.get("status") != "READY":
+                raise OSError("Worker did not accept the geometry snapshot")
+            self._geometry = geometry
+            self._geometry_hash = sha256(json_data(geometry))
+        except subprocess.TimeoutExpired:
+            self._stop()
+            raise
+        except BaseException:
+            if created:
+                subprocess.run([*self.command, "rm", "--force", name], capture_output=True, timeout=5)
+            self._stop()
+            raise
+
+    def _call(self, request, timeout):
+        self._write(request)
+        return self._read(timeout)
+
+    def _write(self, payload):
+        self._process.stdin.write(payload + b"\n")
+        self._process.stdin.flush()
+
+    def _read(self, timeout):
+        try:
+            line = self._queue.get(timeout=max(0.001, timeout))
+        except Empty:
+            return None
+        if line is None:
+            # The container died mid-request. A status without the request id is reported as an
+            # engine error, never as a silent success.
+            return {"status": "ENGINE_ERROR"}
+        try:
+            response = json.loads(line)
+        except (ValueError, TypeError):
+            return {"status": "ENGINE_ERROR"}
+        return response if isinstance(response, dict) else {"status": "ENGINE_ERROR"}
+
+    @staticmethod
+    def _pump(stream, queue):
+        try:
+            for line in iter(stream.readline, b""):
+                queue.put(line)
+        finally:
+            queue.put(None)
+
+    def _stop(self):
+        process, name, self._process, self._name, self._queue = self._process, self._name, None, None, None
+        self._geometry = None
+        if process is not None:
+            try:
+                if process.stdin:
+                    process.stdin.close()
+            except OSError:
+                pass
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
+            for stream in (process.stdout,):
+                try:
+                    if stream:
+                        stream.close()
+                except OSError:
+                    pass
+        if name:
+            try:
+                cleanup = subprocess.run([*self.command, "rm", "--force", name], capture_output=True, timeout=5)
+                if cleanup.returncode and b"No such container" not in cleanup.stderr:
+                    raise OSError("Container cleanup failed")
+            except (subprocess.SubprocessError, OSError):
+                pass
+        if self._slot:
+            self._slot = False
+            CONTAINER_SLOTS.release()
 
 
 def require(condition):
@@ -432,8 +655,18 @@ def is_cycle_member(code, plan, pending):
 
 
 def run_plan(geometry, definitions, worker, *, trial=False, first_feature_number=1, legacy_results=None,
-             protect_legacy_claims=False):
-    """Only a trusted caller may construct a published plan. Trials are a separate output."""
+             protect_legacy_claims=False, retired_codes=(), precomputed=None):
+    """Only a trusted caller may construct a published plan. Trials are a separate output.
+
+    ``retired_codes`` names repository codes whose Python recognizer has been retired by an
+    accepted cutover. Their legacy results no longer claim faces, and a ``legacy`` dependency on
+    them is treated as unavailable so a stale dependency fails loudly instead of silently
+    dropping the parent feature.
+
+    ``precomputed`` carries algorithm results that were already executed before the repository
+    pass (see ``published_recognition.prefetch``). They keep their original identifiers and are
+    treated as successful executions so downstream dependencies resolve without a second run.
+    """
     snapshot = geometry.snapshot()
     plan = {}
     executions = {}
@@ -444,9 +677,12 @@ def run_plan(geometry, definitions, worker, *, trial=False, first_feature_number
     suppressed = set()
     next_id = first_feature_number
     legacy_results = legacy_results or {}
+    retired = frozenset(retired_codes or ())
     legacy_claims = defaultdict(set)
     if protect_legacy_claims:
-        for rows in legacy_results.values():
+        for code, rows in legacy_results.items():
+            if code in retired:
+                continue
             for row in rows:
                 if row.get("scope") != "derived":
                     for face in row["faceIds"]:
@@ -481,110 +717,126 @@ def run_plan(geometry, definitions, worker, *, trial=False, first_feature_number
 
     codes = sorted(plan, key=lambda key: order_key(plan[key]))
     plan_hash = sha256(json_data([plan[code] for code in codes]))
-    pending = set(plan)
-    while pending:
-        code = next_ready(codes, plan, pending) or next_ready(codes, plan, pending, allow_missing_optional=True)
-        if code is None:
-            for code in sorted(pending):
-                status = "DEPENDENCY_CYCLE" if is_cycle_member(code, plan, pending) else "SKIPPED_DEPENDENCY"
-                record(code, status)
-            break
-        definition = plan[code]
-        execution = definition.get("execution", {})
-        dependencies = execution.get("dependencies", [])
-        pending.remove(code)
-        def available(item):
-            dependency_code = item["code"]
-            if item.get("implementation") == "legacy":
-                return dependency_code in legacy_results
-            return (executions.get(dependency_code, {}).get("status") in {"SUCCESS", "NO_MATCH"}
-                    and ("version" not in item or plan[dependency_code]["version"] == item["version"]))
+    # One transport serves the whole plan: a container start must not be paid per algorithm.
+    worker.open()
+    try:
+        for code, rows in (precomputed or {}).items():
+            if code not in plan:
+                continue
+            executions[code] = {"code": code, "status": "SUCCESS", "candidateCount": len(rows), "prefetched": True}
+            matches[code].extend(rows)
+            # Ownership already decided before the repository pass, so only the trusted claims
+            # are restored; conflicts between precomputed codes were resolved by their own run.
+            for row in rows:
+                for face in (() if row["subFeatureIds"] else row["faceIds"]):
+                    claims.setdefault(face, set()).add((code, row["id"]))
+        pending = set(plan) - set(precomputed or {})
+        while pending:
+            code = next_ready(codes, plan, pending) or next_ready(codes, plan, pending, allow_missing_optional=True)
+            if code is None:
+                for code in sorted(pending):
+                    status = "DEPENDENCY_CYCLE" if is_cycle_member(code, plan, pending) else "SKIPPED_DEPENDENCY"
+                    record(code, status)
+                break
+            definition = plan[code]
+            execution = definition.get("execution", {})
+            dependencies = execution.get("dependencies", [])
+            pending.remove(code)
+            def available(item):
+                dependency_code = item["code"]
+                if item.get("implementation") == "legacy":
+                    return dependency_code in legacy_results and dependency_code not in retired
+                return (executions.get(dependency_code, {}).get("status") in {"SUCCESS", "NO_MATCH"}
+                        and ("version" not in item or plan[dependency_code]["version"] == item["version"]))
 
-        unavailable = [item for item in dependencies if not available(item)]
-        blocked = [item["code"] for item in unavailable if not item.get("optional")]
-        if blocked:
-            record(code, "SKIPPED_DEPENDENCY", dependencies=blocked)
-            continue
-        if execution.get("requiresMainAxis") and snapshot["axis"]["status"] != "KNOWN":
-            record(code, "NOT_APPLICABLE", reason="MAIN_AXIS_UNKNOWN")
-            continue
-        upstream = {item["code"]: legacy_results[item["code"]] if item.get("implementation") == "legacy" else
-                    [row for row in matches[item["code"]] if row["id"] not in suppressed]
-                    for item in dependencies if item not in unavailable}
-        observed_upstream[code] = {row["id"] for rows in upstream.values() for row in rows}
-        started = perf_counter()
-        calls_before = geometry.computation_calls
-        algorithm = definition["algorithm"]
-        status, output = worker.execute(algorithm["source"], snapshot, definition.get("config", {}), upstream,
-                                        algorithm.get("cpuMilliseconds"), compute=geometry.compute)
-        detail = {"elapsedMs": round((perf_counter() - started) * 1000, 3), "version": definition["version"],
-                  "sourceHash": algorithm["sourceHash"], "geometryCalls": geometry.computation_calls - calls_before}
-        if any(item.get("implementation") == "legacy" and item not in unavailable for item in dependencies):
-            detail["legacyInputHash"] = sha256(json_data({
-                item["code"]: upstream[item["code"]] for item in dependencies
-                if item.get("implementation") == "legacy" and item not in unavailable}))
-        if status != "OK":
-            record(code, status, **detail)
-            continue
-        try:
-            require(isinstance(output, dict) and output.keys() <= {"candidates", "diagnostics"})
-            require(isinstance(output["candidates"], list) and len(output["candidates"]) <= LIMIT_CANDIDATES)
-            diagnostics = output.get("diagnostics", [])
-            require(isinstance(diagnostics, list) and len(diagnostics) <= 32
-                    and all(isinstance(item, dict) and item.keys() == {"code"} and valid_code(item["code"])
-                            for item in diagnostics))
-            rows = [checked_candidate(candidate, definition, geometry, upstream) for candidate in output["candidates"]]
-        except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
-            record(code, "INVALID_OUTPUT", **detail)
-            continue
-        accepted = 0
-        needs_review = False
-        for candidate, row in zip(output["candidates"], rows):
-            row["id"] = f"F{next_id:03}"
-            next_id += 1
-            row["recognition"]["snapshotId"] = snapshot_hash
-            primary = set() if row["subFeatureIds"] else set(row["faceIds"])
-            legacy_overlap = {owner for face in primary for owner in legacy_claims.get(face, ())}
-            if legacy_overlap:
-                needs_review = True
-                conflicts.extend({"code": code, "candidateId": row["id"], "otherId": owner,
-                                  "status": "REQUIRE_REVIEW", "excludedId": None}
-                                 for owner in sorted(legacy_overlap))
+            unavailable = [item for item in dependencies if not available(item)]
+            blocked = [item["code"] for item in unavailable if not item.get("optional")]
+            if blocked:
+                record(code, "SKIPPED_DEPENDENCY", dependencies=blocked)
                 continue
-            other_ids = {owner for face in primary for owner in claims.get(face, ())}
-            exclusions = definition.get("ownership", {}).get("excludes", [])
-            uncertain = candidate.get("decision") == "REQUIRE_REVIEW"
-            rejected = False
-            decisions = []
-            for other_code, other_id in sorted(other_ids):
-                wins = other_code in exclusions
-                loses = code in plan[other_code].get("ownership", {}).get("excludes", [])
-                decisions.append((other_id, wins, loses))
-                if wins == loses:
-                    uncertain = True
-                elif loses:
-                    rejected = True
-            for other_id, wins, loses in decisions:
-                exclusion = row["id"] if loses and not wins else None
-                if wins and not loses and not uncertain and not rejected:
-                    exclusion = other_id
-                if not rejected and (wins == loses or exclusion == other_id):
-                    suppressed.add(other_id)
-                    if exclusion == other_id:
-                        for owners in claims.values():
-                            owners.difference_update(owner for owner in tuple(owners) if owner[1] == other_id)
-                conflicts.append({"code": code, "candidateId": row["id"], "otherId": other_id,
-                                  "status": "EXCLUDED" if exclusion else "REQUIRE_REVIEW",
-                                  "excludedId": exclusion})
-            if uncertain or rejected:
-                needs_review |= uncertain
+            if execution.get("requiresMainAxis") and snapshot["axis"]["status"] != "KNOWN":
+                record(code, "NOT_APPLICABLE", reason="MAIN_AXIS_UNKNOWN")
                 continue
-            for face in primary:
-                claims.setdefault(face, set()).add((code, row["id"]))
-            matches[code].append(row)
-            accepted += 1
-        record(code, "REQUIRE_REVIEW" if needs_review else "SUCCESS" if accepted else "NO_MATCH",
-               candidateCount=len(rows), diagnostics=diagnostics, **detail)
+            upstream = {item["code"]: legacy_results[item["code"]] if item.get("implementation") == "legacy" else
+                        [row for row in matches[item["code"]] if row["id"] not in suppressed]
+                        for item in dependencies if item not in unavailable}
+            observed_upstream[code] = {row["id"] for rows in upstream.values() for row in rows}
+            started = perf_counter()
+            calls_before = geometry.computation_calls
+            algorithm = definition["algorithm"]
+            status, output = worker.execute(algorithm["source"], snapshot, definition.get("config", {}), upstream,
+                                            algorithm.get("cpuMilliseconds"), compute=geometry.compute)
+            detail = {"elapsedMs": round((perf_counter() - started) * 1000, 3), "version": definition["version"],
+                      "sourceHash": algorithm["sourceHash"], "geometryCalls": geometry.computation_calls - calls_before}
+            if any(item.get("implementation") == "legacy" and item not in unavailable for item in dependencies):
+                detail["legacyInputHash"] = sha256(json_data({
+                    item["code"]: upstream[item["code"]] for item in dependencies
+                    if item.get("implementation") == "legacy" and item not in unavailable}))
+            if status != "OK":
+                record(code, status, **detail)
+                continue
+            try:
+                require(isinstance(output, dict) and output.keys() <= {"candidates", "diagnostics"})
+                require(isinstance(output["candidates"], list) and len(output["candidates"]) <= LIMIT_CANDIDATES)
+                diagnostics = output.get("diagnostics", [])
+                require(isinstance(diagnostics, list) and len(diagnostics) <= 32
+                        and all(isinstance(item, dict) and item.keys() == {"code"} and valid_code(item["code"])
+                                for item in diagnostics))
+                rows = [checked_candidate(candidate, definition, geometry, upstream) for candidate in output["candidates"]]
+            except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+                record(code, "INVALID_OUTPUT", **detail)
+                continue
+            accepted = 0
+            needs_review = False
+            for candidate, row in zip(output["candidates"], rows):
+                row["id"] = f"F{next_id:03}"
+                next_id += 1
+                row["recognition"]["snapshotId"] = snapshot_hash
+                primary = set() if row["subFeatureIds"] else set(row["faceIds"])
+                legacy_overlap = {owner for face in primary for owner in legacy_claims.get(face, ())}
+                if legacy_overlap:
+                    needs_review = True
+                    conflicts.extend({"code": code, "candidateId": row["id"], "otherId": owner,
+                                      "status": "REQUIRE_REVIEW", "excludedId": None}
+                                     for owner in sorted(legacy_overlap))
+                    continue
+                other_ids = {owner for face in primary for owner in claims.get(face, ())}
+                exclusions = definition.get("ownership", {}).get("excludes", [])
+                uncertain = candidate.get("decision") == "REQUIRE_REVIEW"
+                rejected = False
+                decisions = []
+                for other_code, other_id in sorted(other_ids):
+                    wins = other_code in exclusions
+                    loses = code in plan[other_code].get("ownership", {}).get("excludes", [])
+                    decisions.append((other_id, wins, loses))
+                    if wins == loses:
+                        uncertain = True
+                    elif loses:
+                        rejected = True
+                for other_id, wins, loses in decisions:
+                    exclusion = row["id"] if loses and not wins else None
+                    if wins and not loses and not uncertain and not rejected:
+                        exclusion = other_id
+                    if not rejected and (wins == loses or exclusion == other_id):
+                        suppressed.add(other_id)
+                        if exclusion == other_id:
+                            for owners in claims.values():
+                                owners.difference_update(owner for owner in tuple(owners) if owner[1] == other_id)
+                    conflicts.append({"code": code, "candidateId": row["id"], "otherId": other_id,
+                                      "status": "EXCLUDED" if exclusion else "REQUIRE_REVIEW",
+                                      "excludedId": exclusion})
+                if uncertain or rejected:
+                    needs_review |= uncertain
+                    continue
+                for face in primary:
+                    claims.setdefault(face, set()).add((code, row["id"]))
+                matches[code].append(row)
+                accepted += 1
+            record(code, "REQUIRE_REVIEW" if needs_review else "SUCCESS" if accepted else "NO_MATCH",
+                   candidateCount=len(rows), diagnostics=diagnostics, **detail)
+
+    finally:
+        worker.close()
 
     visible = []
     for code, execution in executions.items():
@@ -600,8 +852,7 @@ def run_plan(geometry, definitions, worker, *, trial=False, first_feature_number
             else:
                 visible.append(row)
     review = any(item["status"] == "REQUIRE_REVIEW" for item in conflicts)
-    complete_states = {"SUCCESS", "NO_MATCH", "NOT_APPLICABLE", "DISABLED", "EVIDENCE_REQUIRED", "NOT_PUBLISHED"}
-    degraded = review or any(row["status"] not in complete_states for row in executions.values())
+    degraded = review or any(row["status"] not in COMPLETE_STATES for row in executions.values())
     return {"trial": trial, "snapshotId": snapshot_hash, "planHash": plan_hash, "geometryApiVersion": API_VERSION,
             "worker": worker.identity, "features": visible, "executions": list(executions.values()),
             "conflicts": conflicts, "reviewRequired": degraded}

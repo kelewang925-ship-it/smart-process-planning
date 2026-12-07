@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "1.0",
+  "description": "CATIA 原生设计特征 → 加工特征候选提示规则。设计特征只作为辅助证据，不覆盖 OCCT 几何判定。",
+  "policy": {
+    "designFeatureIsEvidenceOnly": true,
+    "geometryConfirmationRequired": true,
+    "unresolvedPolicy": "REVIEW",
+    "note": "无面证据的提示只给候选编码，不写 faceIds，交解析助手/工艺员确认。"
+  },
+  "rules": {
+    "shaft": {
+      "label": "回转体",
+      "candidateCodes": ["SHAFT_EXTERNAL_CYLINDER", "SHAFT_STEPPED_SHAFT"],
+      "confidence": 0.45,
+      "requiresGeometryConfirmation": true,
+      "note": "一个旋转特征可能包含多个外圆、端面、台阶和锥面。"
+    },
+    "groove": {
+      "label": "旋转槽",
+      "candidateCodes": ["SHAFT_RING_GROOVE", "SHAFT_INTERNAL_ANNULAR_GROOVE"],
+      "confidence": 0.7,
+      "requiresGeometryConfirmation": true,
+      "note": "环槽与内环槽需按槽底/槽壁几何进一步判定。"
+    },
+    "chamfer": {
+      "label": "倒角",
+      "candidateCodes": ["SHAFT_EDGE_CHAMFER"],
+      "confidence": 0.8,
+      "requiresGeometryConfirmation": true,
+      "note": "倒角位置与尺寸仍以 OCCT 面的锥度/轴向范围为准。"
+    },
+    "fillet": {
+      "label": "圆角",
+      "candidateCodes": ["SHAFT_EDGE_FILLET"],
+      "confidence": 0.8,
+      "requiresGeometryConfirmation": true,
+      "note": "圆环面过渡需由几何确认是否独立圆角。"
+    },
+    "hole": {
+      "label": "孔",
+      "candidateCodes": ["SHAFT_AXIAL_THROUGH_HOLE", "SHAFT_RADIAL_HOLE", "SHAFT_AXIAL_BLIND_HOLE"],
+      "confidence": 0.6,
+      "requiresGeometryConfirmation": true,
+      "note": "通孔/盲孔/阶梯孔需按腔体连通性区分。"
+    },
+    "pocket": {
+      "label": "凹槽/型腔",
+      "candidateCodes": ["SHAFT_CIRCULAR_POCKET", "SHAFT_RECTANGULAR_POCKET"],
+      "confidence": 0.55,
+      "requiresGeometryConfirmation": true,
+      "note": "凹槽需由 OCCT 腔底与侧壁几何确认。"
+    },
+    "thread": {
+      "label": "螺纹",
+      "candidateCodes": ["SHAFT_INTERNAL_THREAD", "SHAFT_EXTERNAL_THREAD"],
+      "confidence": 0.65,
+      "requiresGeometryConfirmation": true,
+      "note": "STEP 中螺纹多为简化表达，需结合标注确认。"
+    },
+    "tap": {
+      "label": "攻丝",
+      "candidateCodes": ["SHAFT_INTERNAL_THREAD"],
+      "confidence": 0.65,
+      "requiresGeometryConfirmation": true,
+      "note": "攻丝特征提示内螺纹。"
+    },
+    "pattern": {
+      "label": "阵列",
+      "candidateCodes": ["SHAFT_HOLE_PATTERN"],
+      "confidence": 0.3,
+      "requiresGeometryConfirmation": true,
+      "note": "阵列设计特征只提示复核，不能直接当作孔系。"
+    },
+    "pad": {
+      "label": "凸台/基础实体",
+      "candidateCodes": [],
+      "confidence": 0.2,
+      "requiresGeometryConfirmation": true,
+      "note": "凸台是设计概念，不直接映射加工特征。"
+    }
+  }
+}

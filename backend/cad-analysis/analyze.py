@@ -33,6 +33,25 @@ def emit(stage, **fields):
     print(json.dumps({"stage": stage, **fields}), flush=True)
 
 
+def read_native_hints(directory):
+    """Optional second-engine input for configurable recognition algorithms.
+
+    The file is produced by the CATIA parser service. A missing, malformed or untrusted
+    bundle is ignored so an existing job keeps its exact previous behaviour.
+    """
+    path = Path(directory) / "native-design-hints.json"
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeDecodeError):
+        return None
+    if (isinstance(data, dict) and data.get("schemaVersion") == "1.0"
+            and isinstance(data.get("hints"), list) and isinstance(data.get("policy"), dict)):
+        return data
+    return None
+
+
 def convert(directory):
     from pycatia import catia
 
@@ -554,10 +573,12 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
     profile_features = [row for row in features
                         if row["type"] != "external_cylinder" or not rounded_cylinders.intersection(row["faceIds"])]
     profile = shaft_profile(faces, profile_features, owners, topology=topology)
+    context = None
     if recognition_trial is not None or published_recognition is not None:
         from feature_engine import GeometryContext
 
-        context = GeometryContext(geometry, features, topology, profile, cavities, rounds, pmi["annotations"])
+        context = GeometryContext(geometry, features, topology, profile, cavities, rounds, pmi["annotations"],
+                                  native_hints=read_native_hints(directory))
     cylindrical_slots = list(cylindrical_slot_candidates(profile, topology)) if profile else []
     if cylindrical_slots:
         floors = {face_id for _, roles, _ in cylindrical_slots for face_id in roles["floor"]}
@@ -568,9 +589,22 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
     definition_path = directory / "feature-definitions.json"
     saved = json.loads(definition_path.read_text(encoding="utf-8")) if definition_path.is_file() else {}
     definitions = saved.get("definitions", {"SHAFT_RING_GROOVE": saved.get("ringGroove")})
+    # 槽底与槽壁归属是与识别器无关的公共几何事实。环槽识别器退役后，外圆、肩面、端面
+    # 与阶梯轴仍必须看到同一批已归属面，否则切换会凭空多出特征。
+    from groove_ownership import groove_ownership
+
+    ring_definition = definitions.get("SHAFT_RING_GROOVE")
+    groove = groove_ownership(faces, profile, {**{field["key"]: field["value"]
+                                                  for field in ring_definition.get("basicInfo", [])},
+                                               **ring_definition}) if ring_definition else {"floors": [], "walls": []}
+    groove_floors, groove_walls = set(groove["floors"]), set(groove["walls"])
+    if context is not None:
+        context.set_groove_ownership(groove_floors, groove_walls)
+    retired_codes = getattr(published_recognition, "retired_codes", ()) if published_recognition else ()
     from legacy_recognition import LegacyRecognition
 
-    legacy = LegacyRecognition(definitions, len(features), measure_time=recognition_trial is not None)
+    legacy = LegacyRecognition(definitions, len(features), measure_time=recognition_trial is not None,
+                               retired_codes=retired_codes)
     skipped, matches = legacy.skipped, legacy.matches
     recognize_definition = legacy.recognize
     recognizers = {
@@ -624,8 +658,9 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
                                              excluded_faces=keyway_ends),
             "SHAFT_AXIAL_BLIND_HOLE": partial(axial_blind_holes, features, faces, owners, profile),
             "SHAFT_FACE": partial(rounded_terminal_faces, geometry_context, faces, matches,
-                                  cylindrical_slots=cylindrical_slots),
-            "SHAFT_SHOULDER_FACE": partial(shoulders_with_rounds, geometry_context, faces, matches),
+                                  cylindrical_slots=cylindrical_slots, groove_walls=groove_walls),
+            "SHAFT_SHOULDER_FACE": partial(shoulders_with_rounds, geometry_context, faces, matches,
+                                           groove_walls=groove_walls),
             "SHAFT_ROUND_KEYWAY": partial(round_keyways, keyways),
         })
         for code, recognize in special_codes.items():
@@ -638,7 +673,8 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
         recognizers["SHAFT_TRANSVERSE_BORE_PAIR"] = partial(transverse_bore_pairs, geometry_context, matches)
         recognizers["SHAFT_RECESSED_RADIAL_WINDOW"] = partial(recessed_radial_windows, geometry_context, solid)
         recognizers["SHAFT_EDGE_CHAMFER"] = partial(independent_transitions, geometry_context, matches, "chamfer")
-    recognizers["SHAFT_EXTERNAL_CYLINDER"] = partial(shaft_external_surfaces, matches, profile)
+    recognizers["SHAFT_EXTERNAL_CYLINDER"] = partial(shaft_external_surfaces, matches, profile,
+                                                     groove_floors=groove_floors)
     catalog_holes = ("offset_transverse_hole", "inclined_hole")
     catalog_codes = ("external_cone", "internal_annular_groove", "counterbored_hole", "axial_conical_blind_hole", "ball_end", "eccentric_journal",
                      "hollow_shaft", "stepped_shaft", "round_bottom_annular_groove", "local_boss",
@@ -651,7 +687,8 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
             "SHAFT_LOCAL_BOSS", "SHAFT_EXTERNAL_CYLINDER", "SHAFT_BOSS_INTERRUPTED_CYLINDER")) else []
         boss_supports = {face for _, _, supports in bosses for face in supports}
         recognizers.update({
-            "SHAFT_EXTERNAL_CYLINDER": partial(shaft_external_surfaces, matches, profile, boss_supports=boss_supports),
+            "SHAFT_EXTERNAL_CYLINDER": partial(shaft_external_surfaces, matches, profile,
+                                               boss_supports=boss_supports, groove_floors=groove_floors),
             "SHAFT_BOSS_INTERRUPTED_CYLINDER": partial(shaft_external_surfaces, matches, profile,
                                                       boss_supports=boss_supports, interrupted=True),
             "SHAFT_EXTERNAL_CONE": partial(external_cones, catalog),
@@ -669,6 +706,10 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
             # The enclosing hole owns its entrance cone when the complete cavity matches.
             recognizers["SHAFT_EDGE_CHAMFER"] = recognizers.pop("SHAFT_EDGE_CHAMFER")
 
+    # 已切换编码中不依赖旧识别器结果的算法先跑，并注入匹配结果：下游旧识别器（阶梯轴、
+    # 带扁位轴、组合类）仍需读取这些子特征，而正式计划会复用同一批行，避免重复执行。
+    if published_recognition is not None and context is not None:
+        published_recognition.prefetch(context, legacy)
     for code, recognize in recognizers.items():
         recognize_definition(code, recognize)
     if profile and recognize_slots:
@@ -729,7 +770,10 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
     dynamic = None
     if published_recognition is not None:
         dynamic = published_recognition(context, pmi["stepSha256"], legacy)
-        matches.extend(dynamic.pop("features"))
+        # Algorithms prefetched before the repository pass were already injected into ``matches``
+        # with their final identifiers, so the published pass must not append them twice.
+        known = {row["id"] for row in matches}
+        matches.extend([row for row in dynamic.pop("features") if row["id"] not in known])
     round_transitions = round_inventory(rounds, matches)
     if profile:
         profile["arcs"] = profile_round_arcs(profile, rounds, topology)

@@ -70,10 +70,14 @@ async function recognizeInSandbox(text, recognize) {
     materialSide: id => faces.get(id)?.materialSide ?? unknown,
     originalFaceIds: id => faces.get(id)?.originalFaceIds ?? noRows,
     profileSegments: () => geometry.profile?.segments ?? noRows,
+    grooveOwnership: () => geometry.grooveOwnership ?? freeze({ floors: noRows, walls: noRows }),
     primitives: kind => kind === undefined ? geometry.primitives : freeze(geometry.primitives.filter(row => row.kind === kind)),
     roundTransitions: () => geometry.roundTransitions,
     cavityConnectivity: () => geometry.cavityConnectivity,
     relatedPmi: ids => freeze(geometry.pmiReferences.filter(row => row.faceIds.some(id => ids.includes(id)))),
+    // Second-engine evidence: CATIA native design hints carried through the unified package.
+    // Absent when no hint bundle was staged, so existing algorithms see no behaviour change.
+    nativeHints: () => geometry.nativeDesignHints ?? freeze({hints: noRows, policy: {}, source: {}, summary: {}}),
     features: code => upstream[code] ?? noRows,
     compute: (operation, ids) => {
       if (operation !== 'faceAreaMm2' || !isArray(ids) || !ids.length || ids.length > 32
@@ -134,7 +138,7 @@ async function recognizeInSandbox(text, recognize) {
   }
 }
 
-async function execute(request) {
+async function execute(request, geometryText) {
   try {
     if (!validateRecognitionSource(parse, request.source)) return { status: 'INVALID_SOURCE' };
   } catch {
@@ -155,8 +159,10 @@ async function execute(request) {
       }
       return { status: 'ENGINE_ERROR' };
     });
-    const input = JSON.stringify({ geometry: request.geometry, config: request.config, upstream: request.upstream,
-      measurements: request.measurements });
+    const input = '{"geometry":' + (geometryText ?? JSON.stringify(request.geometry))
+      + ',"config":' + JSON.stringify(request.config)
+      + ',"upstream":' + JSON.stringify(request.upstream)
+      + ',"measurements":' + JSON.stringify(request.measurements) + '}';
     const script = '(' + recognizeInSandbox.toString() + ')(' + JSON.stringify(input) + ',\n' + request.source + '\n)';
     const deadline = performance.now() + request.cpuMilliseconds;
     runtime.setInterruptHandler(() => {
@@ -182,28 +188,63 @@ async function execute(request) {
   }
 }
 
-function readRequest() {
+function readLine() {
+  // One framed JSON message per line. A read that ends early is treated as a broken stream.
   const limit = 4 * 1024 * 1024;
   const chunks = [];
   let size = 0;
   while (size <= limit) {
-    const chunk = Buffer.alloc(8192);
+    const chunk = Buffer.alloc(65536);
     const count = readSync(0, chunk, 0, chunk.length, null);
-    if (!count) throw new Error('Incomplete request');
+    if (!count) return null;
     const newline = chunk.subarray(0, count).indexOf(10);
     const length = newline === -1 ? count : newline;
     size += length;
-    if (size > limit) break;
+    if (size > limit) return null;
     chunks.push(chunk.subarray(0, length));
     if (newline !== -1) return Buffer.concat(chunks, size);
   }
   return null;
 }
 
+function respond(payload) {
+  process.stdout.write(JSON.stringify(payload) + '\n');
+}
+
+async function serve() {
+  let geometryText = null;
+  for (;;) {
+    const line = readLine();
+    if (line === null) return;
+    let message;
+    try {
+      message = JSON.parse(line);
+    } catch {
+      respond({ status: 'ENGINE_ERROR' });
+      return;
+    }
+    if (message?.op === 'init') {
+      // Geometry is identical for every algorithm of one plan, so it is parsed and stored once.
+      try {
+        geometryText = JSON.stringify(message.geometry);
+      } catch {
+        respond({ status: 'INVALID_INPUT' });
+        return;
+      }
+      respond({ status: 'READY' });
+      continue;
+    }
+    if (message?.op === 'run') {
+      const result = await execute(message, geometryText);
+      respond({ ...result, id: message.id });
+      continue;
+    }
+    respond(await execute(message));
+  }
+}
+
 try {
-  const input = readRequest();
-  const result = input === null ? { status: 'RESOURCE_LIMIT' } : await execute(JSON.parse(input));
-  process.stdout.write(JSON.stringify(result));
+  await serve();
 } catch {
-  process.stdout.write('{"status":"ENGINE_ERROR"}');
+  process.stdout.write(JSON.stringify({ status: 'ENGINE_ERROR' }) + '\n');
 }

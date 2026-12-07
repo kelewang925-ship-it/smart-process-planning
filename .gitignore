@@ -16,3 +16,13 @@ frontend/shots/
 
 .venv-cad/
 frontend/vite-runtime*.log
+# Vite 加载配置时生成的临时打包文件：正常退出会自删，进程被强杀或频繁重启会残留
+frontend/vite.config.js.timestamp-*.mjs
+frontend/**/*.timestamp-*.mjs
+
+# 会话转储与临时抓取文件（含对话原文、调试快照），不入库
+.workbuddy/tmp/
+
+# Python 字节码缓存
+__pycache__/
+*.pyc

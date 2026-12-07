@@ -9,6 +9,7 @@ import { issueText } from '../../api/issueText';
 import { CAD_FEATURE_CONFIRM_ALL, canSaveCadResult } from '../../api/permissions';
 import { recognitionFileName, recognitionFolderFiles } from '../../api/cad/recognitionFolderFiles';
 import RecognitionFolderDetails, { display, formatTolerance } from './RecognitionFolderDetails';
+import CatiaAnnotations, { CatiaPmiTable } from './CatiaAnnotations';
 import StepPmiDetails, { valueLabel as stepPmiValue } from './StepPmiDetails';
 import { catiaPmiValue, exactStepPmiFaceIds, graphicPmiValues, groupStepPmi, hasStepPmiValue, linkedStepPmi, stepPmiKind, stepPmiWithinSelection } from './stepPmiSummary';
 import { recognitionOverview } from './recognitionOverview';
@@ -26,7 +27,7 @@ import './cad-analysis.css';
 const AnalysisViewer = lazy(() => import('./AnalysisViewer'));
 const ROOT = '/cad-analysis/jobs';
 const jobEndpoint = (method, id, action) => `${method} ${ROOT}${id ? '/' + encodeURIComponent(id) : ''}${action ? '/' + action : ''}`;
-const stages = { PENDING_ANALYSIS: '待解析', QUEUED: '排队', CONVERTING: 'CATPart 转 STEP', IMPORTING: '导入精确几何', RECOGNIZING: '识别加工特征',
+const stages = { PENDING_ANALYSIS: '待解析', QUEUED: '排队', CONVERTING: 'CATIA 原生解析', IMPORTING: '导入精确几何', RECOGNIZING: '识别加工特征',
   MESHING: '生成逐面网格', VALIDATING: '校验面映射', RECOGNIZING_PMI: '识别 PMI 标注', SUCCEEDED: '解析完成', FAILED: '解析失败' };
 const types = { external_cylinder: '外圆', cylinder: '圆柱面待确认', plane: '平面', through_hole: '通孔', blind_hole: '盲孔',
   hole_candidate: '孔候选', groove: '槽', pocket: '型腔', chamfer: '倒角', fillet: '圆角', other: '其他',
@@ -77,7 +78,7 @@ const featureFocus = (feature, shaftAxis) => feature?.faceIds?.length ? {
 } : null;
 const stageDetails = {
   QUEUED: '接收文件并等待解析进程',
-  CONVERTING: '通过 CATPart 转换器生成 STEP',
+  CONVERTING: '由 CATIA 原生服务读取 PMI/设计数据并导出 STEP',
   IMPORTING: '由 OCCT 导入并校验闭合实体',
   RECOGNIZING: '识别加工特征并建立面组',
   MESHING: '生成逐面网格和 GLB 模型',
@@ -256,7 +257,7 @@ function ImportedDetails({ row, onFace }) {
   </>;
 }
 
-function PmiRequirements({ pmi, rows, manual, faceIds, catiaAnnotations, audits = [], reparsing, onInspect, onShowGraphics }) {
+function PmiRequirements({ pmi, rows, manual, faceIds, catiaAnnotations, audits = [], reparsing, onInspect, onInspectCatia, onShowGraphics }) {
   const scoped = Boolean(faceIds);
   const auditById = new Map(audits.map(row => [row.id, row]));
   const candidatesById = new Map(rows.map(row => [row.annotationId, graphicPmiValues(auditById.get(row.annotationId))]));
@@ -276,12 +277,15 @@ function PmiRequirements({ pmi, rows, manual, faceIds, catiaAnnotations, audits 
       if (name) names.set(name, (names.get(name) ?? 0) + 1);
     }
   }
-  const empty = scoped && pmi?.annotations.length ? '当前选择未关联' : '未读取到';
+  const empty = scoped && pmi?.annotations.length ? '当前选择未关联'
+    : catiaAnnotations?.length ? 'STEP 侧无标注，见下方 CATIA 原生标注' : '未读取到';
   const kinds = [['tolerance', '公差'], ['roughness', '粗糙度'], ['dimension', '尺寸'], ['datum', '基准']];
   const fromEdge = scoped && rows.some(row => row.references.some(ref => ref.geometryType === 'edge'
     && ref.mappingStatus === 'exact' && ref.faceIds.some(id => faceIds.includes(id))));
   const crossFace = scoped && rows.some(row => exactStepPmiFaceIds(row).some(id => !faceIds.includes(id)));
-  return <DetailSection title={scoped ? '制造要求与关联标注' : '制造要求'} detail={rows.length ? `${rows.length} 条 STEP PMI` : undefined}>
+  return <DetailSection title={scoped ? '制造要求与关联标注' : '制造要求'}
+    detail={[rows.length ? `${rows.length} 条 STEP PMI` : null, catiaAnnotations?.length ? `${catiaAnnotations.length} 条 CATIA 标注` : null]
+      .filter(Boolean).join(' · ') || undefined}>
     {reparsing && <p className="muted" role="status">正在重新解析，当前显示的是上一版标注。</p>}
     <DetailGrid items={kinds.flatMap(([key, label]) => {
       const annotations = groups[key];
@@ -322,12 +326,15 @@ function PmiRequirements({ pmi, rows, manual, faceIds, catiaAnnotations, audits 
     {(fromEdge || crossFace) && <Space wrap size={4}>
       {fromEdge && <Tag>含相邻边标注</Tag>}{crossFace && <Tag>含跨面标注</Tag>}
     </Space>}
+    {catiaAnnotations?.length > 0 && <div className="cad-pmi-requirement" data-catia-annotations>
+      <CatiaAnnotations annotations={catiaAnnotations} onInspect={onInspectCatia} />
+    </div>}
     {rows.length > 0 && <Button size="small" type="link" onClick={onInspect}>查看 STEP PMI</Button>}
   </DetailSection>;
 }
 
 function AnalysisDetails({ job, result, feature, importedRow, imported, folderData, picked, faces, related, onFeature, onFace, onReview,
-  onRole, selectedRole, onRoleFace, ignored, saving, reparsing, selectionPmi, selectionFaces, requirementRows, onInspectPmi, onShowPmi, onAddRequirement,
+  onRole, selectedRole, onRoleFace, ignored, saving, reparsing, selectionPmi, selectionFaces, requirementRows, onInspectPmi, onInspectCatiaPmi, onShowPmi, onAddRequirement,
   onRecognizePmi, onReviewRequirement, onViewGraphicPmi }) {
   const face = picked.length === 1 ? faces.find(item => item.id === picked[0]) : null;
   const pmi = result.pmi;
@@ -345,7 +352,7 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
   if (importedRow) return <>
     <ImportedDetails row={importedRow} onFace={onFace} />
     {importedRow.family === 'stepProfile' && pmi && <PmiRequirements pmi={pmi} rows={selectionPmi} faceIds={selectionFaces}
-      catiaAnnotations={catiaAnnotations} audits={audits} reparsing={reparsing} onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
+      catiaAnnotations={catiaAnnotations} audits={audits} reparsing={reparsing} onInspect={onInspectPmi} onInspectCatia={onInspectCatiaPmi} onShowGraphics={onShowPmi} />}
   </>;
   if (feature) return <>
     <h3>{featureName(feature)}</h3>
@@ -381,7 +388,7 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
         canRecognize={Boolean(onRecognizePmi && audits.some(row => row.canRecognize))}
         onRecognize={onRecognizePmi} onReview={onReviewRequirement} onView={onViewGraphicPmi} />
     </DetailSection> : <PmiRequirements pmi={pmi} rows={selectionPmi} manual={feature.requirements} faceIds={selectionFaces}
-      catiaAnnotations={catiaAnnotations} audits={audits} onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
+      catiaAnnotations={catiaAnnotations} audits={audits} onInspect={onInspectPmi} onInspectCatia={onInspectCatiaPmi} onShowGraphics={onShowPmi} />}
     {onAddRequirement && isManufacturingFeature(feature) && feature.status !== 'rejected' && <Space wrap>
       <Button size="small" onClick={() => onAddRequirement(feature, 'tolerance')}>补录公差</Button>
       <Button size="small" onClick={() => onAddRequirement(feature, 'roughness')}>补录粗糙度</Button>
@@ -424,7 +431,7 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
       </DetailSection>}
     </> : <p>{picked.join('、')}</p>}
     {pmi && <PmiRequirements pmi={pmi} rows={selectionPmi} faceIds={selectionFaces} catiaAnnotations={catiaAnnotations}
-      audits={audits} reparsing={reparsing} onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
+      audits={audits} reparsing={reparsing} onInspect={onInspectPmi} onInspectCatia={onInspectCatiaPmi} onShowGraphics={onShowPmi} />}
     <DetailSection title="所属特征" detail={related.length ? `${related.length} 项` : undefined}>
       <RelatedFeatureGroups related={related} onFeature={onFeature}
         ignoredReason={!related.length && ignored.find(item => face?.id === item.id)?.reason} />
@@ -459,7 +466,7 @@ function AnalysisDetails({ job, result, feature, importedRow, imported, folderDa
     { key: 'mapping', label: '映射模式', children: '逐面网格' },
     ]} /></DetailSection>
     {pmi && <PmiRequirements pmi={pmi} rows={pmi.annotations} catiaAnnotations={catiaAnnotations} audits={audits}
-      reparsing={reparsing} onInspect={onInspectPmi} onShowGraphics={onShowPmi} />}
+      reparsing={reparsing} onInspect={onInspectPmi} onInspectCatia={onInspectCatiaPmi} onShowGraphics={onShowPmi} />}
     {folderData && <DetailSection title="技术要求">
       {['heat_treatments', 'surface_treatments', 'technical_notes'].flatMap(key => folderData.requirements?.[key] ?? [])
         .filter(item => typeof item?.text === 'string').slice(0, 5).map((item, index) => <p key={index}>{item.text}</p>)}
@@ -1110,7 +1117,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
           <div className="cad-analysis-details-body"><AnalysisDetails job={job} result={result} feature={feature} importedRow={importedRow} imported={imported} folderData={folderData} picked={picked} related={related} faces={faces} ignored={ignored}
             saving={saving} reparsing={reparsing} onFeature={selectFeature} onFace={pick} selectedRole={selectedRole}
             selectionPmi={selectionPmi} selectionFaces={selectionFaces} requirementRows={requirementRows}
-            onInspectPmi={() => showBottomTab('step-pmi')} onShowPmi={viewPmiGroup}
+            onInspectPmi={() => showBottomTab('step-pmi')} onInspectCatiaPmi={() => showBottomTab('catia-pmi')} onShowPmi={viewPmiGroup}
             onRecognizePmi={canOperate && feature?.status !== 'rejected' ? annotationId => saveReview('recognizePmi', { annotationId }) : undefined}
             onReviewRequirement={canOperate ? setRequirement : undefined} onViewGraphicPmi={viewGraphicPmi}
             onAddRequirement={canOperate && !reparsing ? addRequirement : undefined}
@@ -1145,13 +1152,22 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
           children: <RoundTransitionsTable rounds={result.roundTransitions} features={manufacturing}
             onLocate={locateFaces} onFeature={selectFeature} /> }] : []),
         { key: 'mapping', label: `面映射表 · ${faces.length}`, children: <Table rowKey="id" size="small" dataSource={faces} columns={mapColumns} pagination={{ pageSize: 10 }} scroll={{ x: 650 }} /> },
-        ...(result?.pmi ? [{ key: 'step-pmi', label: `STEP PMI · ${result.pmi.annotations.length}`,
+        ...(result?.pmi ? [{ key: 'step-pmi',
+          // CATPart 的 PMI 由 CATIA 原生读取：V5R20 导出的 STEP 不含标注实体，这里如实标出 0 条并指向原生来源。
+          label: result.pmi.annotations.length || !folderData?.pmi?.length ? `STEP PMI · ${result.pmi.annotations.length}`
+            : `STEP PMI · 0（CATIA 原生 ${folderData.pmi.length} 条）`,
           children: <StepPmiDetails key={jobId} jobId={jobId} pmi={result.pmi} review={job.review} requirements={requirementRows}
             loadPreviews={loadPmiPreviews} picked={picked} onLocate={locateFaces} onViewGraphic={viewGraphicPmi}
             reviewBusy={saving || reparsing} reviewError={stepPmiError} clearReviewError={clearActionError}
             onSaveReview={canSave ? saveRequirementReview : undefined}
             onConfirmAll={canSave ? () => saveReview('confirmAllStepPmi') : undefined}
             onReview={canSave ? (row, pmiReviewAction) => setRequirement({ ...row, pmiReviewAction }) : undefined} /> }] : []),
+        ...(folderData?.pmi?.length ? [{ key: 'catia-pmi', label: `CATIA 制造标注 · ${folderData.pmi.length}`,
+          children: <>
+            <p className="muted">由 CATIA COM 直读的 {folderData.pmi.length} 条标注。V5R20 导出的 STEP 不含标注实体，
+              所以「STEP PMI」为 0；几何关联记的是 CATIA 标签（零件几何体/旋转体.N/面），与 OCCT 面号尚未自动对应。</p>
+            <CatiaPmiTable annotations={folderData.pmi} />
+          </> }] : []),
         ...(result ? [{ key: 'requirements', label: `制造要求 · ${pendingRequirements.length} 待核`,
           children: <RequirementTable rows={requirementRows} features={manufacturing} canReview={canSave && !saving && !reparsing}
             onReview={setRequirement} onView={viewGraphicPmi} onLocate={locateFaces} /> }] : []),
@@ -1187,7 +1203,7 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
         <p className="ant-upload-drag-icon"><InboxOutlined /></p>
         <p>{busy ? '正在上传文件' : '点击或拖入 CATPart / STEP 文件'}</p>
         <p className="muted">单零件 · 单闭合实体 · 最大 24 MB</p>
-        {config && !config.catpartEnabled && <p className="muted">当前可直接解析 STEP。CATPart 需要服务端配置转换器。</p>}
+        {config && !config.catpartEnabled && <p className="muted">当前可直接解析 STEP。CATPart 需要服务端配置 CATIA 原生服务。</p>}
       </Upload.Dragger>
       <div className="cad-analysis-folder-upload">
         <input ref={folderInput} type="file" webkitdirectory="" multiple hidden onChange={uploadFolder} />

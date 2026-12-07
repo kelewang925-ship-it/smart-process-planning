@@ -1,0 +1,5 @@
+pywin32>=306
+pycatia==0.10.1; platform_system == "Windows"
+fastapi>=0.115
+uvicorn>=0.30
+pydantic>=2.5

@@ -72,10 +72,10 @@ export default function CadPreview({ api, taskId, editable }) {
           onChange={event => setFile(event.target.files[0] ?? null)} />
       </label>
       <Button type="primary" htmlType="submit" loading={uploading} disabled={!file || BUSY.has(status)}>上传并解析</Button>
-      <small>{data.accepted.includes('.CATPart') ? '支持 CATPart 和 STEP，最大 24 MB' : '支持 STEP，最大 24 MB。CATPart 需要配置转换器。'}</small>
+      <small>{data.accepted.includes('.CATPart') ? '支持 CATPart 和 STEP，最大 24 MB' : '支持 STEP，最大 24 MB。CATPart 需要 CATIA 原生服务。'}</small>
     </form>}
     {data && !data.job && (!editable || !data.canUpload) && <p className="muted">此任务还没有 CAD 模型。文件由任务操作人在解析与特征分析节点上传。</p>}
-    {status === 'CONVERTING' && <p role="status">正在将 CATPart 转换为 STEP</p>}
+    {status === 'CONVERTING' && <p role="status">正在通过 CATIA 原生服务读取模型</p>}
     {status === 'PARSING' && <p role="status">正在使用 OCCT 解析 STEP</p>}
     {status === 'FAILED' && <Alert type="error" showIcon message="CAD 模型解析未完成" description={issueText(data.job.error)} />}
     {status === 'SUCCEEDED' && <Suspense fallback={<p role="status">正在加载三维查看器</p>}>

@@ -71,7 +71,8 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
   function configure(server, options) {
     const store = createLocalDataStore(dataDir ?? resolve(server.config.root, 'src/api/data'));
     const convertCatpart = createCatpartConverter(cadOptions ?? {});
-    const cad = createLocalCadPreview({ directory: resolve(server.config.root, '../backend/target/cad-preview'), store, convertCatpart });
+    const cad = createLocalCadPreview({ directory: resolve(server.config.root, '../backend/target/cad-preview'), store, convertCatpart,
+      nativeCatiaUrl: cadOptions?.nativeCatiaUrl });
     const directory = resolve(server.config.root, '../backend/target/cad-analysis');
     const governance = createFeatureGovernance({ store, ...createLocalFeatureRuntime(directory, cadAnalysisOptions) });
     const analysis = createLocalCadAnalysis({ directory, store, ...cadAnalysisOptions,

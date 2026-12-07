@@ -16,6 +16,7 @@ export default defineConfig(({ mode }) => {
   const cadOptions = {
     automationEnabled: process.platform === 'win32' && env.CAD_CATIA_ENABLED === 'true',
     executable: env.CAD_CATPART_CONVERTER,
+    nativeCatiaUrl: env.CAD_NATIVE_CATIA_URL || undefined,
   };
   const cadAnalysisOptions = {
     python: env.CAD_ANALYSIS_PYTHON || undefined,
@@ -27,6 +28,7 @@ export default defineConfig(({ mode }) => {
     pmiAgentDefinitionId: mode === 'development' ? env.CAD_PMI_ASSIST_AGENT_ID : undefined,
     catiaEnabled: process.platform === 'win32' && env.CAD_ANALYSIS_CATIA_ENABLED === 'true',
     executable: env.CAD_CATPART_CONVERTER,
+    nativeCatiaUrl: env.CAD_NATIVE_CATIA_URL || undefined,
   };
   const releaseOptions = {
     targetId: env.PROCESS_RELEASE_TARGET_ID, url: env.PROCESS_RELEASE_URL,

@@ -8,6 +8,8 @@ import { LocalApiError, localTime, requireAction } from '../demoTransport.js';
 import { localIdentity } from '../localAccounts.js';
 import { CAD_FEATURE_CONFIRM_ALL } from '../permissions.js';
 import { createCatpartConverter } from './catpartConverter.js';
+import { createNativeCatiaClient } from './nativeCatiaClient.js';
+import { nativeRecognition } from './nativeRecognition.js';
 import { maxCadBytes } from './localCadPreview.js';
 import { readRecognitionFolder } from './recognitionFolder.js';
 import { reviewPmiFrames } from './pmiFrameAssist.js';
@@ -28,6 +30,7 @@ import { addCustomPartFeature, addPartGrooves, customFeatureInput, invalidCustom
 const worker = fileURLToPath(new URL('../../../../backend/cad-analysis/analyze.py', import.meta.url));
 const failureMessages = {
   ENGINE_UNAVAILABLE: 'Open CASCADE Python 环境不可用，请检查 CAD_ANALYSIS_PYTHON 与依赖配置。',
+  CATIA_NATIVE_FAILED: 'CATIA 原生解析服务不可用或未能在时限内完成，请检查 8710 服务与 CATIA 会话。',
   CATIA_SESSION_UNAVAILABLE: 'PyCATIA 无法连接 CATIA V5。请在解析服务的 Windows 会话中启动已授权的 CATIA。',
   CATIA_CONVERSION_FAILED: 'CATPart 转换失败，请检查 CATIA V5 会话或独立转换器、许可和输入文件。',
   INVALID_STEP: '文件不是可被 OCCT 导入的 STEP 模型。',
@@ -143,15 +146,16 @@ function runPython(python, directory, inputKind, onStage, environment, published
   });
 }
 
-export function createLocalCadAnalysis({ directory, store, python = 'python', catiaEnabled, executable, pmiGateway, pmiOcrPython,
+export function createLocalCadAnalysis({ directory, store, python = 'python', catiaEnabled, executable, nativeCatiaUrl, pmiGateway, pmiOcrPython,
   pmiOcrWeights, pmiOcrWeightsDir, pmiAgentGateway, pmiAgentDefinitionId, featureDocker, featureImage }) {
   const environment = { ...process.env, ...(pmiOcrPython && { CAD_PMI_OCR_PYTHON: pmiOcrPython }),
     ...(pmiOcrWeightsDir && { CAD_PMI_OCR_WEIGHTS_DIR: pmiOcrWeightsDir }),
     ...(featureDocker && { CAD_FEATURE_DOCKER: featureDocker }), ...(featureImage && { CAD_FEATURE_IMAGE: featureImage }) };
   const externalConverter = createCatpartConverter({ executable });
+  const nativeClient = createNativeCatiaClient(nativeCatiaUrl);
   const recognize = createPmiRecognition({ gateway: pmiGateway, python, ocrPython: pmiOcrPython, weights: pmiOcrWeights,
     ocrCache: join(directory, 'pmi-ocr-cache') });
-  const catpartEnabled = Boolean(catiaEnabled || externalConverter);
+  const catpartEnabled = Boolean(catiaEnabled || externalConverter || nativeClient);
   let running;
   let queue = Promise.resolve();
 
@@ -164,13 +168,26 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       job.stages.push({ name, startedAt: time });
     };
     let failure;
+    let native = null;
     try {
-      if (inputKind === 'CATPART' && externalConverter) {
+      if (inputKind === 'CATPART' && nativeClient) {
+        advance('CONVERTING');
+        try { native = await nativeClient(folder, advance); }
+        catch (error) {
+          console.warn('native CATIA parse failed:', error?.message);
+          failure = 'CATIA_NATIVE_FAILED';
+        }
+      } else if (inputKind === 'CATPART' && externalConverter) {
         advance('CONVERTING');
         try { await externalConverter(folder, { windowsHide: true, timeout: 120_000, maxBuffer: 64 * 1024 }); }
         catch { failure = 'CATIA_CONVERSION_FAILED'; }
       }
-      if (!failure) failure = await runPython(python, folder, inputKind === 'CATPART' && !externalConverter ? 'CATPART' : 'STEP',
+      const geometryInput = inputKind === 'CATPART' && (nativeClient || externalConverter) ? 'STEP' : inputKind;
+      // 重解析时输入已是 STEP，复用作业目录里已存的原生模型，避免二次调用 CATIA。
+      if (!failure && !native && geometryInput === 'STEP') {
+        native = await readJson(join(folder, 'native-model.json')).catch(() => null);
+      }
+      if (!failure) failure = await runPython(python, folder, geometryInput,
         advance, environment, job.publishedAlgorithmCount ?? 0);
       const result = !failure && await readJson(join(folder, 'result.json'));
       if (!failure && !result) failure = 'PARSE_FAILED';
@@ -202,6 +219,20 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
             }
           } catch { job.pmiIssue = 'PROGRAM_UNAVAILABLE'; }
         }
+      }
+      // 原生数据挂载到结果快照，供审核界面读取；不改动 OCCT 几何判定。
+      if (!failure && native) {
+        result.catiaNative = {
+          schemaVersion: native.schemaVersion,
+          environment: native.environment,
+          document: native.document,
+          features: native.features,
+          designData: native.designData,
+          pmi: native.pmi,
+          manufacturingSemantics: native.manufacturingSemantics,
+          issues: native.issues,
+        };
+        await saveJson(join(folder, 'result.json'), result);
       }
       if (!failure) job.artifactHashes = await cadArtifactHashes(folder, job);
     } catch {
@@ -285,8 +316,10 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
           } else if (job.status === 'SUCCEEDED') {
             result = await readJson(join(folder, 'result.json'));
           }
+          const nativeFolder = nativeRecognition(await readJson(join(folder, 'native-model.json')).catch(() => null));
           return { ...job, result, review: result ? await readJson(join(folder, 'review.json')) : null,
-            ...(job.inputKind === 'CATIA_FOLDER' && { recognitionFolder: await readJson(join(folder, 'recognition-folder.json')) }) };
+            ...(job.inputKind === 'CATIA_FOLDER' && { recognitionFolder: await readJson(join(folder, 'recognition-folder.json')) }),
+            ...(nativeFolder && { recognitionFolder: nativeFolder }) };
         }
       }
     }
@@ -300,7 +333,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       if (job.status !== pendingStatus) return job;
       if (running) throw serviceError(409, 'CAD_BUSY', 'CAD 服务正在解析文件，请稍后重试。');
       if (job.inputKind === 'CATPART' && !catpartEnabled) {
-        throw serviceError(503, 'CATIA_UNAVAILABLE', '服务端尚未配置 PyCATIA / CATIA V5 或独立转换器。');
+        throw serviceError(503, 'CATIA_UNAVAILABLE', '服务端尚未配置 CATIA 原生解析服务（PYCATIA / CATIA V5）或独立转换器。');
       }
       const source = await stat(join(folder, sourceFileName(job.inputKind))).catch(error => {
         if (error.code !== 'ENOENT') throw error;
@@ -405,7 +438,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       }
     }
     if (!intake && kind === '.catpart' && !catpartEnabled && !carry) {
-      throw serviceError(503, 'CATIA_UNAVAILABLE', '服务端尚未配置 PyCATIA / CATIA V5 或独立转换器。');
+      throw serviceError(503, 'CATIA_UNAVAILABLE', '服务端尚未配置 CATIA 原生解析服务（PYCATIA / CATIA V5）或独立转换器。');
     }
     await mkdir(destination, { recursive: true });
     if (job) {
