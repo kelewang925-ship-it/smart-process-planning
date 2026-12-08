@@ -196,14 +196,22 @@ def _annotation_row(
 ) -> dict[str, Any]:
     annotation_type = _safe(lambda: str(annotation.type))
     super_type = _safe(lambda: str(annotation.super_type))
+    name = _safe(lambda: annotation.name)
+    set_name = set_row.get("name") or "SET"
+    # 业务身份用"标注集/标注名"，不用枚举序号：序号会随标注增删整体平移，
+    # 一旦拿它当键，重新解析后人工审核结果会错挂到别的标注上。
+    # 名称为空时退回序号，并标记为不稳定身份，交给上层决定是否允许继承审核。
+    stable = bool(name)
     row: dict[str, Any] = {
-        "id": f"{set_row.get('name') or 'SET'}:{index}",
-        "annotationSet": set_row.get("name"),
+        "id": f"{set_name}/{name}" if stable else f"{set_name}/#{index}",
+        "nativeKey": f"{set_name}/{name}" if stable else None,
+        "identityStability": "STABLE" if stable else "ORDINAL",
+        "annotationSet": set_name,
         "index": index,
         "type": annotation_type,
         "superType": super_type,
         "tpsStatus": _safe(lambda: str(annotation.tps_status)),
-        "name": _safe(lambda: annotation.name),
+        "name": name,
         "representation": "nonSemantic" if str(annotation_type).startswith("FTA_NonSemantic") else "semantic",
         "fields": {},
     }

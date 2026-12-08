@@ -110,7 +110,7 @@ test('lets query, review and archive see the same CATPart manufacturing requirem
 
   // 复现 AUD-06：页面能看到的原生要求，审核接口过去返回"要求不存在"。
   const reviewed = await analysis({ method: 'POST', jobId, action: 'review', role: 'planner', data: {
-    operation: 'reviewManufacturingRequirement', requirementId: 'catia:N-001', status: 'confirmed',
+    operation: 'reviewManufacturingRequirement', requirementId: 'catia:标注集.1/尺寸.3', status: 'confirmed',
     value: '⌀15 +0.14/0 mm', reason: '核对设计图纸', expectedRevision: 0,
     normalizedValue: { dimensionType: 'diameter', nominalValue: 15, unit: 'mm', upperDeviation: 0.14, lowerDeviation: 0 },
     target: { scopeType: 'face', faceIds: ['F1'], featureIds: ['M-1'] },
@@ -133,12 +133,12 @@ test('lets query, review and archive see the same CATPart manufacturing requirem
   expect(model.part.material).toBe('40Cr/GJB-0000');
   // 复现 AUD-08 数据一致性：已确认的原生制造要求必须进入工艺推理事实。
   const facts = manufacturingPlanningFacts(model);
-  expect(facts.requirements.find(row => row.id === 'catia:N-001')).toMatchObject({
+  expect(facts.requirements.find(row => row.id === 'catia:标注集.1/尺寸.3')).toMatchObject({
     kind: 'dimensional_size', featureIds: ['M-1'],
     normalizedValue: { dimensionType: 'diameter', nominalValue: 15, unit: 'mm', upperDeviation: 0.14, lowerDeviation: 0 },
   });
   expect(facts.requirements.map(row => row.id)).toContain('catia:requirements:material:0');
-  expect(await readFile(join(folder, 'review.json'), 'utf8')).toContain('catia:N-001');
+  expect(await readFile(join(folder, 'review.json'), 'utf8')).toContain('catia:标注集.1/尺寸.3');
 });
 
 test('refuses to archive a job whose geometry never parsed (native-only partial result)', async () => {

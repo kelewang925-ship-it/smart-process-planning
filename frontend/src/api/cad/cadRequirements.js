@@ -3,6 +3,9 @@ import { exactStepPmiFaceIds, stepPmiKind } from '../../features/cad-analysis/st
 import { canonicalJson, MANUFACTURING_KINDS, MANUFACTURING_KIND_LABELS, reviewedTextValue, stepManufacturingValue, validManufacturingValue } from './manufacturingValues.js';
 
 export const requirementLabels = { tolerance: '公差', roughness: '粗糙度', dimension: '尺寸', datum: '基准', other: '其他制造要求' };
+// 原生证据来源：CATIA_COM（8710 现场采集）与 CATIA_FOLDER（旧识别包）字段结构不同，
+// 但都属于"CATIA 原生读数"，界面与必核规则要按同一族处理，不能只看 'CATIA'。
+export const isCatiaSource = source => source === 'CATIA_COM' || source === 'CATIA_FOLDER' || source === 'CATIA';
 export const manualKinds = ['tolerance', 'roughness'];
 const canonicalKinds = { tolerance: 'geometric_tolerance', roughness: 'surface_roughness', dimension: 'dimensional_size', datum: 'datum', other: 'other' };
 const systemKinds = new Set(['dimensional_size', 'geometric_tolerance', 'surface_roughness', 'datum', 'thread',
@@ -44,25 +47,60 @@ function stepRequirements(result, features, review, jobId) {
 }
 
 // 原生标注的显示文本：只用读到的字段拼，读不到就不写。
-function catiaAnnotationText(row, kind) {
+function catiaAnnotationText(row, kind, source = 'CATIA_COM') {
   if (kind === 'dimension') {
+    const value = row.value != null ? String(row.value) : null;
+    if (source === 'CATIA_FOLDER') {
+      // 识别包给的是 tolerance.upper/lower 原始字段，没有声明是偏差还是绝对极限，
+      // 这里只按原样列出，不替图纸下"上限/下限"的结论。
+      const t = row.tolerance ?? {};
+      return [value, t.fit, t.unspecified === true
+        ? `未注公差${t.fallback_standard ? `（${t.fallback_standard}）` : ''}`
+        : [t.lower, t.upper].some(Number.isFinite) ? `公差 ${t.lower ?? '—'}～${t.upper ?? '—'}` : null,
+      ].filter(Boolean).join(' · ') || null;
+    }
     const limits = row.limits;
     const suffix = limits?.specified
       ? `上限 ${limits.upper ?? '—'} / 下限 ${limits.lower ?? '—'}`
       : row.tolerance?.unspecified === true ? '未注公差' : null;
-    return [row.value != null ? String(row.value) : null, suffix].filter(Boolean).join(' · ') || null;
+    return [value, suffix].filter(Boolean).join(' · ') || null;
   }
   if (kind === 'roughness') return row.prefix_suffix ?? (Number.isFinite(row.value) ? String(row.value) : null);
-  if (kind === 'tolerance') return row.tolerance?.value ?? null;
+  if (kind === 'tolerance') return row.tolerance?.value ?? (Number.isFinite(row.tolerance?.upper) ? String(row.tolerance.upper) : null);
   if (kind === 'datum') return row.datum_label ?? row.name ?? null;
   return row.text ?? row.name ?? null;
 }
 
+// 旧识别包（CATIA_FOLDER）的结构化读数：字段名与 COM 采集不同，仍按原值保留。
+// 单位、尺寸类别、偏差语义识别包没有声明，一律留 null，交给审核人核对原图。
+function folderAnnotationValues(row, kind, canonicalKind) {
+  const tolerance = row.tolerance ?? {};
+  if (canonicalKind === 'dimensional_size') {
+    return [{ nominalValue: row.value ?? null, unit: null, dimensionType: null,
+      toleranceRaw: { mode: tolerance.mode ?? null, type: tolerance.type ?? null, fit: tolerance.fit ?? null,
+        upper: tolerance.upper ?? null, lower: tolerance.lower ?? null,
+        unspecified: tolerance.unspecified ?? null, fallbackStandard: tolerance.fallback_standard ?? null } }, null];
+  }
+  if (canonicalKind === 'geometric_tolerance') {
+    const magnitude = Number.isFinite(tolerance.upper) ? tolerance.upper : row.value ?? null;
+    return [{ toleranceType: tolerance.type ?? null, value: magnitude, unit: null,
+      conditionsRaw: { fit: tolerance.fit ?? null, unspecified: tolerance.unspecified ?? null,
+        fallbackStandard: tolerance.fallback_standard ?? null },
+      datumReferences: row.datum_labels ?? null }, null];
+  }
+  if (canonicalKind === 'surface_roughness') {
+    const value = reviewedTextValue(canonicalKind, row.prefix_suffix ?? '');
+    return [{ parameter: value?.parameter ?? null, value: value?.value ?? row.value ?? null, unit: value?.unit ?? null }, value];
+  }
+  if (canonicalKind === 'datum') return [{ label: row.datum_label ?? row.name ?? null }, null];
+  return [null, null];
+}
+
 // 原生候选：保留读到的字段，只有字段本身满足结构化契约时才给出 normalizedValue。
 // 候选一律 pending，采纳与绑定必须由审核人完成。
-function nativeCandidate(row, canonicalKind, fields, normalizedValue = null) {
-  return { candidateId: `catia:${row.id}:source`, kind: canonicalKind, recognizedFields: fields,
-    ...(normalizedValue && { normalizedValue }), recognitionMethod: 'CATIA_NATIVE', status: 'pending' };
+function nativeCandidate(row, canonicalKind, fields, normalizedValue = null, method = 'CATIA_NATIVE') {
+  return { candidateId: `catia:${row.nativeId ?? row.id}:source`, kind: canonicalKind, recognizedFields: fields,
+    ...(normalizedValue && { normalizedValue }), recognitionMethod: method, status: 'pending' };
 }
 
 function nativeAnnotationValues(row, kind, canonicalKind) {
@@ -83,20 +121,64 @@ function nativeAnnotationValues(row, kind, canonicalKind) {
   return [null, null];
 }
 
-function catiaRequirements(folder) {
+// 原生证据有两种历史形态，字段集合并不相同：
+// - CATIA_COM：8710 服务现场采集的 native-model.json（fields.* 结构）；
+// - CATIA_FOLDER：旧识别包 recognition-original/pmi.json（tolerance/placement 结构）。
+// 两者都不能套用对方的字段名，否则会把"没读到"写成"没有"，或把旧包冒充成 COM 采集。
+function catiaOrigin(folder) {
+  if (!folder) return null;
+  const com = folder.source === 'CATIA_COM' || folder.schemaVersion === 'CATIA_COM_NATIVE';
+  return com ? { source: 'CATIA_COM', ref: 'native-model.json' }
+    : { source: 'CATIA_FOLDER', ref: 'pmi.json' };
+}
+
+// 身份稳定性的门禁：只有"标注集/标注名"级身份可以跨作业沿用审核结论。
+// 旧产物没有 nativeKey 时身份退化为数组序号（N-001 式），换一次解析就可能指到别的标注，
+// 因此这类要求必须带作业作用域，绝不能和新作业里同序号的要求撞成同一个 id。
+function catiaRequirementId(row, scope, origin) {
+  // nativeId 是"标注集/标注名"级业务身份；PMI001 是旧包自带编号。两者都比展示序号稳定。
+  const identity = row.nativeId ?? row.id;
+  return identityStabilityOf(row, origin) === 'STABLE'
+    ? 'catia:' + identity
+    : 'catia:' + [scope ?? 'unscoped', identity].join('/');
+}
+
+function identityStabilityOf(row, origin) {
+  // 旧识别包是带校验和的不可变产物，包内自带编号本身就是稳定身份；
+  // COM 现场采集只有"标注集/标注名"能跨作业复用，序号不算。
+  // 缺字段一律按"不稳定"处理：宁可让审核重新确认，也不要错误继承上一次的结论。
+  if (origin?.source === 'CATIA_FOLDER') return row.id ? 'STABLE' : 'ORDINAL';
+  return row.identityStability === 'STABLE' && row.nativeId ? 'STABLE' : 'ORDINAL';
+}
+
+function catiaRequirements(folder, jobId) {
+  const origin = catiaOrigin(folder);
+  if (!origin) return [];
   const annotations = (folder?.pmi ?? []).filter(row => row.id).map(row => {
     const kind = row.kind === 'surface_roughness' ? 'roughness' : ['dimension', 'datum', 'text'].includes(row.kind) ? row.kind
-      : row.tolerance?.value ? 'tolerance' : 'other';
+      : row.tolerance?.value || row.tolerance?.type || Number.isFinite(row.tolerance?.upper) ? 'tolerance' : 'other';
     const canonicalKind = canonicalKinds[kind] ?? 'other';
-    const [fields, normalizedValue] = nativeAnnotationValues(row, kind, canonicalKind);
-    return { id: 'catia:' + row.id, kind, canonicalKind, name: row.name ?? row.id,
-      source: 'CATIA', faceIds: [], featureIds: [], scopeType: 'unresolved', sourceFeatureIds: row.associated_feature_ids ?? [],
-      recognitionStatus: row.representation === 'semantic' ? 'native_semantic' : 'native_non_semantic',
-      rawText: catiaAnnotationText(row, kind),
-      evidence: [{ source: 'CATIA', annotationId: row.nativeId ?? row.id, ref: 'native-model.json',
-        method: row.representation === 'semantic' ? 'NATIVE_SEMANTIC' : 'NATIVE_NON_SEMANTIC',
-        ...(folder?.originalSha256 && { originalSha256: folder.originalSha256 }), raw: row }],
-      candidates: fields ? [nativeCandidate(row, canonicalKind, fields, normalizedValue)] : [] };
+    const [fields, normalizedValue] = origin.source === 'CATIA_COM'
+      ? nativeAnnotationValues(row, kind, canonicalKind)
+      : folderAnnotationValues(row, kind, canonicalKind);
+    const semantic = origin.source === 'CATIA_COM' ? row.representation === 'semantic' : null;
+    return { id: catiaRequirementId(row, jobId, origin), kind, canonicalKind, name: row.name ?? row.id,
+      source: origin.source, faceIds: [], featureIds: [], scopeType: 'unresolved', sourceFeatureIds: row.associated_feature_ids ?? [],
+      identityStability: identityStabilityOf(row, origin),
+      recognitionStatus: origin.source === 'CATIA_COM'
+        ? semantic ? 'native_semantic' : 'native_non_semantic'
+        : row.association_method ?? 'catia_folder_pmi',
+      rawText: catiaAnnotationText(row, kind, origin.source),
+      evidence: [{ source: origin.source, annotationId: row.nativeId ?? row.id, ref: origin.ref,
+        method: origin.source === 'CATIA_COM'
+          ? semantic ? 'NATIVE_SEMANTIC' : 'NATIVE_NON_SEMANTIC' : 'CATIA_FOLDER_PMI',
+        identityStability: identityStabilityOf(row, origin),
+        ...(origin.source === 'CATIA_COM' && folder?.originalSha256 && { originalSha256: folder.originalSha256 }),
+        ...(origin.source === 'CATIA_FOLDER' && folder?.pluginVersion && { pluginVersion: folder.pluginVersion }),
+        ...(origin.source === 'CATIA_FOLDER' && folder?.checksums?.pmi_json && { pmiSha256: folder.checksums.pmi_json }),
+        raw: row }],
+      candidates: fields ? [nativeCandidate(row, canonicalKind, fields, normalizedValue,
+        origin.source === 'CATIA_COM' ? 'CATIA_NATIVE' : 'CATIA_FOLDER_PMI')] : [] };
   });
   const global = { material: 'material', heat_treatments: 'heat_treatment', surface_treatments: 'surface_treatment',
     technical_notes: 'technical_note', general_tolerance: 'general_tolerance', general_roughness: 'general_roughness' };
@@ -107,11 +189,11 @@ function catiaRequirements(folder) {
       const grade = key === 'material' && typeof raw?.grade === 'string' && raw.grade.trim() ? raw.grade.trim() : null;
       const candidate = grade ? { candidateId: `catia:requirements:${key}:${index}:source`, kind: 'material',
         recognizedFields: { grade, ...(raw.type && { type: raw.type }) }, normalizedValue: { grade },
-        recognitionMethod: 'CATIA_PARAMETER', status: 'pending' } : null;
-      return { id: ['catia', 'requirements', key, index].join(':'), source: 'CATIA', kind: 'other', canonicalKind,
+        recognitionMethod: origin.source === 'CATIA_COM' ? 'CATIA_PARAMETER' : 'CATIA_FOLDER_PARAMETER', status: 'pending' } : null;
+      return { id: ['catia', 'requirements', key, index].join(':'), source: origin.source, kind: 'other', canonicalKind,
         name: global[key] ?? key, scopeType: 'part', faceIds: [], featureIds: [], recognitionStatus: 'native_parameter',
         rawText: raw?.grade ?? raw?.text ?? raw?.name ?? (typeof raw === 'string' ? raw : null),
-        evidence: [{ source: 'CATIA', ref: 'native-model.json', key, index, raw }],
+        evidence: [{ source: origin.source, ref: origin.ref, key, index, raw }],
         ...(candidate && { candidates: [candidate] }) };
     }))];
 }
@@ -162,7 +244,7 @@ function conflictingCandidates(candidates) {
 export function manufacturingRequirements(result, review, folder, jobId) {
   const features = activeCadFeatures(result, review).filter(row => isManufacturingFeature(row) && row.status !== 'rejected');
   const saved = new Map((review?.requirementReviews ?? []).map(row => [row.id, row]));
-  const sourceRows = [...stepRequirements(result, features, review, jobId), ...catiaRequirements(folder)];
+  const sourceRows = [...stepRequirements(result, features, review, jobId), ...catiaRequirements(folder, jobId)];
   addGraphicCandidates(sourceRows, result, jobId);
   const manual = features.flatMap(feature => manualKinds.map(kind => manualRequirement(feature, kind)))
     .filter(row => row.enteredValue || saved.has(row.id));
@@ -170,7 +252,10 @@ export function manufacturingRequirements(result, review, folder, jobId) {
     const audit = saved.get(row.id);
     const candidates = row.candidates ?? [];
     const sourceContext = { jobId: jobId ?? null, stepSha256: result.pmi?.stepSha256 ?? null,
-      parserVersion: result.pmi?.parserVersion ?? null, folderChecksums: row.source === 'CATIA' ? folder?.checksums ?? null : null };
+      parserVersion: result.pmi?.parserVersion ?? null,
+      // 原生证据身份：文件摘要 + 编号，跨作业/跨文件都不允许沿用旧审核结论。
+      nativeSha256: row.source === 'CATIA_COM' ? folder?.originalSha256 ?? null : null,
+      folderChecksums: row.source === 'CATIA_FOLDER' ? folder?.checksums ?? null : null };
     const sourceBinding = { featureIds: idList(row.featureIds) };
     const scopedContext = { ...sourceContext, featureScope: requirementTargetScope(sourceBinding, features) };
     const evidenceScope = requirementScope(row, scopedContext);

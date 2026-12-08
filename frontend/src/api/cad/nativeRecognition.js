@@ -81,9 +81,15 @@ function toPmiRow(annotation, index) {
   const kind = NATIVE_KINDS[annotation.type] ?? 'tolerance';
   const value = precise(limit?.nominalValue) ?? precise(zone?.value) ?? firstNumber(roughness?.fields);
   const refs = annotation.geometryRefs ?? [];
+  // 业务身份（nativeId）来自"标注集/标注名"，与展示序号（N-001）分离：
+  // 序号只用于界面排序，不能当作业内的标识符。旧产物没有 nativeKey 时按同样规则补出来。
+  const nativeKey = annotation.nativeKey
+    ?? (annotation.name ? `${annotation.annotationSet ?? 'SET'}/${annotation.name}` : null);
   return {
     id: `N-${String(index + 1).padStart(3, '0')}`,
-    nativeId: annotation.id,
+    ordinal: index + 1,
+    nativeId: nativeKey ?? annotation.id,
+    identityStability: annotation.identityStability ?? (nativeKey ? 'STABLE' : 'ORDINAL'),
     name: annotation.name ?? annotation.id,
     kind,
     type: annotation.type,

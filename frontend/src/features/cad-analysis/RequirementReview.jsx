@@ -1,6 +1,6 @@
 import { Alert, Button, Checkbox, Form, Input, InputNumber, Modal, Select, Space, Table, Tag } from 'antd';
 import { useId } from 'react';
-import { pmiCandidateDisplay, pmiConfirmationCandidate, requirementLabels, stepPmiSuggestion } from '../../api/cad/cadRequirements';
+import { isCatiaSource, pmiCandidateDisplay, pmiConfirmationCandidate, requirementLabels, stepPmiSuggestion } from '../../api/cad/cadRequirements';
 import { canonicalJson, GEOMETRIC_TOLERANCE_LABELS, MANUFACTURING_KINDS, MANUFACTURING_KIND_LABELS, recoverFrameMagnitude, reviewedTextValue, validManufacturingValue } from '../../api/cad/manufacturingValues';
 
 const scopes = { part: '零件级', face: '几何面', feature: '单特征', multi_feature: '跨特征', unresolved: '待关联' };
@@ -44,8 +44,9 @@ export function FeatureRequirementList({ rows, crossingPmiIds, canRecognize, onR
 }
 
 const readingSources = {
-  STEP_NATIVE: 'STEP 读数', CATIA_FOLDER: 'CATIA 读数', OCR: 'OCR 候选', VECTOR_MATCH: '矢量候选',
-  GPMI_RULE: '规则候选', AI_ASSISTED_RULE: 'AI 辅助候选',
+  STEP_NATIVE: 'STEP 读数', CATIA_NATIVE: 'CATIA COM 读数', CATIA_FOLDER_PMI: 'CATIA 识别包读数',
+  CATIA_FOLDER: 'CATIA 识别包读数', CATIA_PARAMETER: 'CATIA 参数读数', CATIA_FOLDER_PARAMETER: 'CATIA 识别包参数',
+  OCR: 'OCR 候选', VECTOR_MATCH: '矢量候选', GPMI_RULE: '规则候选', AI_ASSISTED_RULE: 'AI 辅助候选',
 };
 
 function RequirementReadings({ row }) {
@@ -181,7 +182,7 @@ function fieldValues(kind, value) {
 
 function recognizedFieldsForReview(row) {
   if (row.conflict || row.evidenceChanged) return undefined;
-  const native = row.source === 'CATIA';
+  const native = isCatiaSource(row.source);
   if (!native && row.source !== 'STEP') return undefined;
   const keys = (requirementFields[row.canonicalKind] ?? []).map(([key]) => key === 'datumLabels' ? 'datumReferences' : key);
   const candidates = (row.candidates ?? []).filter(candidate =>
@@ -281,7 +282,7 @@ export function RequirementEditor({ row, busy, onClose, onSave, inline = false, 
   const editableWithFields = Boolean(requirementFields[row.canonicalKind] && !row.normalizedValue?.frames?.length
     && row.normalizedValue?.datumType !== 'target');
   // 材料没有文本解析器，原生读到牌号时直接进字段模式，避免审核人只能看到原文无法保存。
-  const nativeFieldsFirst = Boolean(row.source === 'CATIA' && !row.normalizedValue
+  const nativeFieldsFirst = Boolean(isCatiaSource(row.source) && !row.normalizedValue
     && !row.conflict && ['material', 'datum'].includes(row.canonicalKind) && requirementFields[row.canonicalKind]);
   const initialMode = suggested ? 'candidate' : fieldReviewFirst || nativeFieldsFirst ? 'fields' : row.normalizedValue && !canEditAsText
     ? (editableWithFields ? 'fields' : 'structured') : 'text';

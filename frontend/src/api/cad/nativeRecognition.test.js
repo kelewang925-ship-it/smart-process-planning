@@ -16,7 +16,7 @@ it('keeps every native PMI field that CATIA actually returned', () => {
 
   // 已读的上下限必须原样保留；单位与尺寸分类没有读到时保持 null，不默认 mm、不假设直径。
   expect(folder.pmi[0]).toMatchObject({
-    id: 'N-001', nativeId: '标注集.1:1', value: 15, unit: null, dimensionType: null, is_diameter: null,
+    id: 'N-001', nativeId: '标注集.1/尺寸.3', identityStability: 'STABLE', ordinal: 1, value: 15, unit: null, dimensionType: null, is_diameter: null,
     limits: { lower: 0, upper: 0.14, specified: true }, tps_status: '确定', representation: 'nonSemantic',
     geometry_link: '特征级引用', associated_feature_ids: ['零件几何体/旋转体.1'],
   });

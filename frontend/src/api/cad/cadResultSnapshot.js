@@ -70,10 +70,13 @@ function requirementReviewRecord(result, features, target, user, input) {
   const candidateValue = reading?.normalizedValue ?? candidate?.normalizedValue;
   if (candidate && !originalOnly && !validManufacturingValue(canonicalKind, candidateValue)) throw invalid('候选存在缺失字段，请核对原始证据后录入结构化值。');
   if (candidate && input.normalizedValue != null) throw invalid('请选择采用候选或录入人工核对值。');
-  const candidateText = reading?.value ?? candidate?.rawText?.trim();
-  if (status === 'confirmed' && candidateText && candidateText !== value) {
+  // "保留候选原文"只对真正带原文的候选生效：STEP 结构化候选没有原文，
+  // 它的显示串是由结构化字段派生的，不能让调用方随手写的标签冒充读数。
+  const sourceText = candidate?.rawText?.trim() || null;
+  if (status === 'confirmed' && sourceText && sourceText !== value) {
     throw invalid('采用候选时须保留候选原文。修改数值请使用人工核对值。');
   }
+  const recordValue = status === 'confirmed' && !sourceText && reading?.value ? reading.value : value;
   if (input.normalizedValue != null && JSON.stringify(input.normalizedValue).length > 12000) throw invalid('结构化制造要求超过长度限制。');
   const structured = status === 'confirmed' && !originalOnly
     ? input.normalizedValue ?? candidateValue ?? reviewedTextValue(canonicalKind, value) : null;
@@ -91,7 +94,7 @@ function requirementReviewRecord(result, features, target, user, input) {
     throw invalid('存在候选冲突。请填写核对依据，明确解决冲突并确认结构化值。');
   }
   const record = { id: requirementId, status, userRequired: input.required === true,
-    value: status === 'confirmed' ? value : null, normalizedValue: structured, canonicalKind,
+    value: status === 'confirmed' ? recordValue : null, normalizedValue: structured, canonicalKind,
     target: binding, targetScope: requirementTargetScope(binding, features), candidateId: candidate?.candidateId ?? null,
     resolveConflict: input.resolveConflict === true, reason: reason || null, reviewerId: user.person.id,
     reviewer: user.person.name, reviewedAt: new Date().toISOString(), evidenceScope: target.evidenceScope };

@@ -9,7 +9,7 @@ import { localIdentity } from '../localAccounts.js';
 import { CAD_FEATURE_CONFIRM_ALL } from '../permissions.js';
 import { createCatpartConverter } from './catpartConverter.js';
 import { createNativeCatiaClient } from './nativeCatiaClient.js';
-import { cadEvidenceFiles, copyCadEvidence, loadCadEvidence } from './cadEvidence.js';
+import { cadEvidenceFiles, loadCadEvidence } from './cadEvidence.js';
 import { maxCadBytes } from './localCadPreview.js';
 import { readRecognitionFolder } from './recognitionFolder.js';
 import { reviewPmiFrames } from './pmiFrameAssist.js';
@@ -133,17 +133,49 @@ function serviceError(status, code, message) {
   return new LocalApiError(status, code, message);
 }
 
-// 唯一证据入口：查询、审核、快照、归档、重解析都经这里，CATPart 与识别文件夹不再各走一套。
-// 作业登记了原生证据摘要时，读取前必须校验文件未被改写。
-async function evidenceFor(folder, job) {
-  const evidence = await loadCadEvidence(folder, job);
-  if (evidence && job.artifactHashes?.native) {
-    const bytes = await readFile(join(folder, 'native-model.json')).catch(() => null);
-    if (!bytes || createHash('sha256').update(bytes).digest('hex') !== job.artifactHashes.native) {
-      throw serviceError(409, 'CAD_ASSET_HASH_MISMATCH', '解析作业的原生证据已变化，请重新解析并核对。');
-    }
+// 作业登记过的证据文件必须"存在且摘要一致"。判定只看登记，不看能否解析出内容：
+// 文件被删除、被改写、被截断成非法 JSON，都不能因为"读不出证据"而跳过校验。
+async function verifiedEvidenceBytes(folder, job, key, name) {
+  const registered = job?.artifactHashes?.[key] ?? null;
+  const bytes = await readFile(join(folder, name)).catch(error => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+  if (registered == null) {
+    // 旧作业没有登记该证据：存在就按未校验读取，不存在就是真的没有，不能因此报篡改。
+    return { bytes, registered: null };
   }
-  return evidence;
+  if (!bytes) throw serviceError(409, 'CAD_ASSET_MISSING', `解析作业登记的证据文件 ${name} 已缺失，请重新解析。`);
+  if (createHash('sha256').update(bytes).digest('hex') !== registered) {
+    throw serviceError(409, 'CAD_ASSET_HASH_MISMATCH', `解析作业的证据文件 ${name} 已变化，请重新解析并核对。`);
+  }
+  return { bytes, registered };
+}
+
+// 唯一证据入口：查询、审核、快照、归档、重解析都经这里，CATPart 与识别文件夹不再各走一套。
+async function evidenceFor(folder, job) {
+  const files = cadEvidenceFiles(job);
+  const unverified = [];
+  for (const [key, name] of Object.entries(files)) {
+    const { registered } = await verifiedEvidenceBytes(folder, job, key, name);
+    if (!registered) unverified.push(key);
+  }
+  const evidence = await loadCadEvidence(folder, job);
+  // 登记过却解析不出内容：说明文件已被损坏，不能当成"无证据"继续。
+  if (evidence === null && job?.artifactHashes?.[Object.keys(files)[0]] != null) {
+    throw serviceError(409, 'CAD_EVIDENCE_INVALID', '解析作业的证据文件已损坏，无法解析，请重新解析。');
+  }
+  return evidence && unverified.length ? { ...evidence, evidenceUnverified: unverified } : evidence;
+}
+
+// 重解析携带证据：先按旧作业登记的摘要校验，再把"已校验的那份字节"写进新作业。
+// 不允许先复制再让新作业重算摘要——那会把被篡改的证据洗成合法。
+async function copyVerifiedEvidence(folder, destination, job) {
+  for (const [key, name] of Object.entries(cadEvidenceFiles(job))) {
+    const { bytes, registered } = await verifiedEvidenceBytes(folder, job, key, name);
+    if (!bytes || !registered) continue;
+    await writeFile(join(destination, name), bytes, { flag: 'wx' });
+  }
 }
 
 function intakeText(data, field, label, maxLength) {
@@ -241,7 +273,9 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
           failure = native ? 'CATIA_STEP_EXPORT_FAILED'
             : nativeError ? 'CATIA_NATIVE_FAILED' : 'CATIA_CONVERSION_FAILED';
           job.engineMode = native ? 'NATIVE_ONLY' : 'FAILED';
+          job.fusionStatus = 'NOT_APPLICABLE';
           job.completion = native ? 'PARTIAL' : 'FAILED';
+          job.dataReadiness = native ? 'NATIVE_ONLY' : 'UNAVAILABLE';
         }
       }
       // 重解析时输入已是 STEP，复用作业目录里已存的原生模型，避免二次调用 CATIA。
@@ -284,8 +318,12 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       // 原生证据不复制进 result.json：单一来源留在 native-model.json，
       // 查询/审核/归档统一经 cadEvidence 读取，避免两套事实。
       if (!failure) {
-        job.engineMode = native ? 'FUSED' : 'GEOMETRY_ONLY';
+        // 引擎状态只说"拿到了什么源"，不代表两侧数据已经融合：
+        // S1 阶段双源只是并存，几何与原生语义尚未对齐，因此 fusionStatus 必须是 NOT_STARTED。
+        job.engineMode = native ? 'DUAL_SOURCE' : inputKind === 'CATPART' ? 'GEOMETRY_ONLY' : 'STEP_ONLY';
+        job.fusionStatus = native ? 'NOT_STARTED' : 'NOT_APPLICABLE';
         job.completion = 'COMPLETE';
+        job.dataReadiness = native ? 'NATIVE_AND_GEOMETRY' : 'GEOMETRY_ONLY';
         job.artifactHashes = await cadArtifactHashes(folder, job,
           native ? {} : { keys: ['original', 'step', 'result', 'model'] });
         job.nativeEvidence = { available: Boolean(native), sha256: job.artifactHashes.native ?? null,
@@ -296,7 +334,9 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     }
     if (failure) {
       job.engineMode ??= 'FAILED';
+      job.fusionStatus ??= 'NOT_APPLICABLE';
       job.completion ??= 'FAILED';
+      job.dataReadiness ??= native ? 'NATIVE_ONLY' : 'UNAVAILABLE';
       // 失败也要留下已产出文件的摘要，证明哪些原生证据还在、哪些缺失。
       job.artifactHashes ??= await cadArtifactHashes(folder, job, { requireAll: false }).catch(() => null);
       job.nativeEvidence ??= { available: Boolean(native), sha256: job.artifactHashes?.native ?? null,
@@ -320,7 +360,12 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
   async function readJob(folder) {
     if (running?.folder === folder) return running.job;
     const job = await readJson(join(folder, 'job.json'));
-    return job?.status === 'QUEUED' ? { ...job, status: 'FAILED', error: { code: 'INTERRUPTED', message: failureMessages.INTERRUPTED } } : job;
+    if (!job) return job;
+    // 旧作业把"双源都在"写成了 FUSED，容易让人以为已经融合；读出来时按新口径归一。
+    const normalized = job.engineMode === 'FUSED' ? { ...job, engineMode: 'DUAL_SOURCE' } : job;
+    return normalized.status === 'QUEUED'
+      ? { ...normalized, status: 'FAILED', error: { code: 'INTERRUPTED', message: failureMessages.INTERRUPTED } }
+      : normalized;
   }
 
   function updateIntake(job, user, previousJobId) {
@@ -372,18 +417,9 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
         }
         if (!action || action === 'feature-evidence') {
           const evidence = await evidenceFor(folder, job);
-          let result = null;
-          if (job.status === 'SUCCEEDED' && action === 'feature-evidence') {
-            const bytes = await readFile(join(folder, 'result.json')).catch(() => null);
-            if (!bytes || createHash('sha256').update(bytes).digest('hex') !== job.artifactHashes?.result) {
-              throw serviceError(409, 'CAD_INVALID_SOURCE', '解析结果摘要已变化，请使用已校验的解析作业。');
-            }
-            result = JSON.parse(bytes.toString('utf8'));
-          } else if (job.status === 'SUCCEEDED') {
-            result = await readJson(join(folder, 'result.json'));
-          }
           // 证据包与解析结果分开：即使几何失败（NATIVE_ONLY），已采集的原生证据仍要能看到，
           // 但 result 为空，界面不能把它当成可审核作业。
+          const result = job.status === 'SUCCEEDED' ? await readVerifiedResult(folder, job) : null;
           return { ...job, result, review: result ? await readJson(join(folder, 'review.json')) : null,
             ...(evidence && { recognitionFolder: evidence }) };
         }
@@ -510,6 +546,8 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     if (job) {
       await copyFile(join(folder, sourceName), join(destination, sourceName));
       if (folderMode) {
+        // 识别包同样先校验清单摘要，再复制；否则旧包的篡改会被新作业继承。
+        await verifiedEvidenceBytes(folder, job, 'recognitionFolder', 'recognition-folder.json');
         await copyFile(join(folder, 'recognition-folder.json'), join(destination, 'recognition-folder.json'));
         const pack = await readJson(join(folder, 'recognition-folder.json'));
         if (pack?.checksums) {
@@ -521,18 +559,17 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
         }
       }
       if (carry) {
-        // Reuse the same STEP conversion so job-local face IDs stay tied to the original topology,
-        // 并同步复制原生证据：否则重解析后 PMI/材料会凭空消失（原生数据遗失）。
+        // Reuse the same STEP conversion so job-local face IDs stay tied to the original topology.
         if (inputKind === 'CATPART') {
           await copyFile(join(folder, 'input.step'), join(destination, 'input.step')).catch(error => {
-            if (error.code !== 'ENOENT') throw error;
-          });
-          await copyCadEvidence(folder, destination, job).catch(error => {
             if (error.code !== 'ENOENT') throw error;
           });
         }
         await saveJson(join(destination, 'part-features.json'), carry);
       }
+      // 原生证据与 feature carry 独立：没有可携带特征时也要带走已校验的原生模型，
+      // 否则重解析后 PMI 与材料仍然会消失。
+      if (!folderMode) await copyVerifiedEvidence(folder, destination, job);
     } else {
       await writeFile(join(destination, sourceName), inputFolder?.step ?? new Uint8Array(await file.arrayBuffer()), { flag: 'wx' });
       if (inputFolder) {
@@ -593,9 +630,23 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
   };
 }
 
+// result.json 是审核与归档的事实来源，登记过摘要就必须逐字节对上，不能只在某一条路径校验。
+async function readVerifiedResult(folder, job) {
+  const registered = job?.artifactHashes?.result ?? null;
+  if (!registered) return readJson(join(folder, 'result.json'));
+  const bytes = await readFile(join(folder, 'result.json')).catch(error => {
+    if (error.code === 'ENOENT') throw serviceError(409, 'CAD_ASSET_MISSING', '解析结果文件已缺失，请重新解析。');
+    throw error;
+  });
+  if (createHash('sha256').update(bytes).digest('hex') !== registered) {
+    throw serviceError(409, 'CAD_INVALID_SOURCE', '解析结果摘要已变化，请使用已校验的解析作业。');
+  }
+  return JSON.parse(bytes.toString('utf8'));
+}
+
 async function reviewState(folder, job, input) {
   if (job.status !== 'SUCCEEDED') throw serviceError(409, 'CAD_NOT_READY', '解析完成后才能审核。');
-  const result = await readJson(join(folder, 'result.json'));
+  const result = await readVerifiedResult(folder, job);
   const current = await readJson(join(folder, 'review.json')) ?? { revision: 0, features: result.features, ignored: [] };
   if (input?.expectedRevision !== current.revision) throw serviceError(409, 'CAD_REVIEW_CONFLICT', '审核结果已更新，请刷新后重试。');
   return { result, current };
