@@ -286,6 +286,13 @@ def _result(
         "byType": types,
         "annotationSets": sets_out,
         "annotations": rows,
-        "interfaces": attempts,
+        # 接口尝试统计必须落成纯数据：它决定"接口不可用"还是"调用方式错误"，
+        # 之前因为 `Observed` 不是 JSON 可序列化对象，整段落盘时被丢弃，
+        # 导致下游只能猜（S2 的"R20 读不到位置/轴线"就是猜错的结果）。
+        "interfaces": {
+            name: {"succeeded": item.succeeded, "failed": item.failed,
+                   "firstError": item.first_error}
+            for name, item in attempts.items()
+        },
         "issues": issues,
     }

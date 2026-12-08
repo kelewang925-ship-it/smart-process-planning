@@ -57,6 +57,20 @@ def _uniform_face_id(index: int) -> str:
     return f"GEOMETRY_FACE_{index:03d}"
 
 
+def _face_ref(value: Any) -> str:
+    """兼容两种来源：阶段四旧序号（int）与 S3 起的规范 ID（`S001-F000123`）。
+
+    规范 ID 必须原样透传：再套一层 `GEOMETRY_FACE_` 就又造了第三套面身份，
+    正是 AUD-02 要消除的问题。
+    """
+    if isinstance(value, str) and value.startswith("S001-F"):
+        return value
+    try:
+        return _uniform_face_id(int(value))
+    except (TypeError, ValueError):
+        return str(value)
+
+
 def _geometry_payload(face: dict[str, Any]) -> dict[str, Any]:
     """给下游的统一几何面属性，只保留稳定字段。"""
     return {
@@ -218,7 +232,7 @@ def _collect_pmi_annotations(semantic: dict[str, Any] | None) -> list[dict[str, 
     for entity in semantic.get("entities") or []:
         row = dict(entity)
         # 阶段四里 geometryFaces 是 OCCT 序号（int），统一成 GEOMETRY_FACE_NNN。
-        row["geometryIds"] = [_uniform_face_id(int(f)) for f in entity.get("geometryFaces") or []]
+        row["geometryIds"] = [_face_ref(f) for f in entity.get("geometryFaces") or []]
         row["geometryFaces"] = row["geometryIds"]  # 兼容阶段四字段名
         row["source"] = dict(entity.get("source") or {})
         rows.append(row)

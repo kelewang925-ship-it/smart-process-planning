@@ -2,24 +2,26 @@
 
 > 用途：记录 AUD-01～AUD-13 的处理进度、改动文件、实际测试证据与遗留问题。
 > 每次开始新的开发任务前必须先读本文件，恢复当前重构进度，避免重复开发。
-> 基线：S0/S1 为 `main` / `e666e7f`；S1.1 + S2 的审查基线为 `main` / `d9779a6`（本次改动仍未提交）
+> 基线：S0/S1 为 `main` / `e666e7f`；S1.1 + S2 审查基线 `main` / `d9779a6`（已合并为 `53a8f2b`）；S3 分支 `refactor/cad-dual-engine-v2-s3`（基于 `53a8f2b`）
 > 工作区：`D:/projectCode/smart-process-planning`
 > 状态取值：NOT_STARTED / IN_PROGRESS / BLOCKED / PARTIAL / VERIFIED
-> 最近更新：2026-12-08（S1.1 补充修复 + S2 实机探测，报告见 `CAD双引擎V2重构阶段报告-S1补充验收-S2.md`）
+> 最近更新：2026-12-08（S3 几何映射与制造语义重构，报告见 `CAD双引擎V2重构阶段报告-S3.md`）
 
-## 1. 环境与基线事实（S0 起，S2 更新）
+## 1. 环境与基线事实（S0 起，S3 更新）
 
 | 项目 | 实测结果 | 说明 |
 |---|---|---|
-| 分支 / HEAD | `main` / `d9779a6`（S1.1 起） | 未创建重构分支；改动保持未提交，合并与推送由用户决定 |
+| 分支 / HEAD | `refactor/cad-dual-engine-v2-s3`（基于 `main` / `53a8f2b`） | S1.1+S2 已 ff-only 合并到 `main`；S3 改动在独立分支，合并由用户决定 |
 | Node / npm | v22.23.4 / 10.9.9 | 前端为 Vitest 环境 |
 | Python（系统） | 3.13.14 | 无 pytest，**不作为后端测试入口** |
 | Python（CAD venv） | `.venv-cad` 3.12.14，OCP 可导入，**pytest 9.2.0 已装** | 后端全量可执行（141 passed / 27 skipped） |
 | 前端依赖 | `frontend/node_modules` 已安装 | `npx vitest run` 可执行 |
 | 后端单测基线 | **已解除 BLOCKED**：`backend/cad-analysis` 141 passed, 27 skipped, 54 subtests passed（354.36s） | S1.1-6 补齐 pytest 后执行 |
+| S3 新增单测 | `services/catia-parser/tests/` **76 passed**（语义规则 16 / 映射场景 19 / PMI 关联 18 / 注册表 8 / 身份双 Hash 15） | 2026-12-08，`.venv-cad` |
 | 前端 CAD 单测基线 | **16 文件 / 99 用例全通过**（含 B-01 两个原失败用例） | 见第 4 节 |
 | CATIA 实机 | **已实测**：CATIA V5R20，`CNEXT.exe 5.20.0.9268`，`Release=20`，COM CLSID `{87fd6f40-e252-11d5-8040-0010b5fa1031}` | S2 探测 + 实机业务链路均在 2026-12-08 本机执行 |
 | 实机样件 | `backend/target/s2-probe/2026-12-07/workcopy-A092-0003.CATPart`（2,008,659 B / sha256 `b6a6e1c6…41b44`） | 只读工作副本，原件未被修改 |
+| S3 实机产物 | `backend/target/s3-probe/2026-12-08/`（`s3-geometry-probe.json`、`native-geometry.json`、`native-parse/native-model.json`、`job-occt/{result,geometry-context}.json`、`geometry-mappings.json`、`pmi-associations.json`、`semantic-model.json`、`evidence-identity.json`） | 全部本次实机生成；目录已 gitignore |
 | 既有原生样本 | `backend/target/catia-jobs/*/native-model.json` 28 份（同一 A092-0003 多次运行） | 只读引用；未修改、未上传 |
 
 ## 2. AUD 问题台账
@@ -29,17 +31,17 @@
 | 编号 | 问题 | 当前阶段 | 状态 | 涉及文件 | 处理摘要 |
 |---|---|---|---|---|---|
 | AUD-01 | 离线融合模块未进入上传主链路 | S1 部分（完整编排在 S4） | PARTIAL | `localCadAnalysis.js` | 原生证据已统一进入查询/审核/归档/重解析；matcher/fuse/hints 仍未进主链路（S4） |
-| AUD-02 | 213/213 误称跨引擎映射，序号对齐不安全 | S3 | NOT_STARTED | `fusion/step_faces.py` | 本阶段不动 |
+| AUD-02 | 213/213 误称跨引擎映射，序号对齐不安全 | S3 完成 | **VERIFIED** | `geometry_registry.py`（新增）、`fusion/geometry_mapping.py`（新增）、`analyze.py` | 单一注册表 `S001-F######`（与既有口径一致）；跨引擎映射改为"证据关系"，117 组 1:1 VERIFIED + 48 组 1:N HIGH，覆盖 165/165、认领 213/213、冲突 0；`audit()` 守恒复核通过。旧"213/213 映射率"口径作废（覆盖率≠准确率） |
 | AUD-03 | 接口限制结论过早 | S2 完成 | VERIFIED | `s2_probe.py`（新增，正式探测脚本） | 2026-12-08 实机重测 277 条探测（188 ok / 89 fail），三路对照；能力矩阵与真实限制见报告 §4–§8、§11。结论：面可选中/可测/可签名，`CreateReferenceFromBRepName` 全失败，STEP 仅 AP203 无 PMI |
-| AUD-04 | PMI 候选匹配规则可能错绑 | S3 | NOT_STARTED | `fusion/matcher.py` | 不在 S1 引入；S2 已给出签名/特征链依据（报告 §12） |
+| AUD-04 | PMI 候选匹配规则可能错绑 | S3 完成 | **VERIFIED** | `fusion/pmi_association.py`（新增） | 两个独立过程分离；候选集合 + 形成依据 + 8 态；基体级作用域一律不确认（本次 37 条全 CANDIDATE、0 VERIFIED）；禁止按序号/唯一候选确认；人工确认入口保留算法判定 |
 | AUD-05 | 原生语义在 JS 适配层二次丢失 | S1 完成（S3 补规则矩阵） | PARTIAL | `nativeRecognition.js`、`cadRequirements.js`、`CatiaAnnotations.jsx` | 保留上下限、语义/非语义状态、原始字段、材质牌号；不再伪造单位与直径、面级"确定"。S2 实测补充：粗糙度参数名/单位、尺寸类别、PMI 位置在 R20 上无接口 |
 | AUD-06 | 查询、审核、归档、重解析使用不同数据来源 | S1 完成（跨作业映射 S3） | PARTIAL | `localCadAnalysis.js`、新增 `cadEvidence.js` | 新增单一证据入口，GET/review/snapshot/save/重解析同源；S1.1 补强：证据校验按"是否登记"判定，删除/篡改/损坏全覆盖，重解析先校验后复制（`localCadAnalysis.js` L138/L156/L173/L572/L634） |
 | AUD-07 | 两套"统一数据包"形成独立事实来源 | S1 兼容层（转正 S4） | PARTIAL | `manufacturingModel.js` | 原生包作为证据，manufacturingModel 仍是唯一权威；新增原生资产与来源字段；S1.1 增 `source.fusionStatus/dataReadiness` |
-| AUD-08 | 制造语义与交叉校验规则不严谨 | S1 极小部分（单位/基准不伪造），规则矩阵 S3 | PARTIAL | `nativeRecognition.js` | 不再默认 mm、不再默认 Ra；GD&T 基准矩阵未做（S3）。S2 实测：公差带/材料条件可读，基准只到字母 |
+| AUD-08 | 制造语义与交叉校验规则不严谨 | S3 完成 | **VERIFIED（后端）** | `semantics/rules.py`、`semantics/builder.py`（新增）、`parser.py`、`main.py` | 16 类形位公差基准矩阵 + 7 态基准判定（MISSING_DATUM 0 条，UNREADABLE 5 条，依据 `reference_frame` 2/40 实测）；尺寸类型 16 确认/1 假设/0 默认线性；粗糙度参数一律 UNKNOWN；单位标 `INFERRED_BY_PART_PARAMETERS`；偏差与绝对极限分离；0 与 null 分离。前端 `nativeRecognition.js` 侧保持 S1 结论，S4 接线 |
 | AUD-09 | 原生提示未真正参与识别 | S4/S5 | NOT_STARTED | `analyze.py`、`native_hints.py` | 未生成 `native-design-hints.json` |
 | AUD-10 | 三维 PMI 与制造要求联动不足 | S6 | NOT_STARTED | `CatiaAnnotations.jsx`、`CadAnalysisPage.jsx` | S2 实测：R20 无 PMI 位置/引线/视图接口，三维联动只能做"列表↔面"间接联动 |
 | AUD-11 | 部分成功、降级与超时契约不一致 | S1 完成（队列/取消 S7） | PARTIAL | `nativeCatiaClient.js`、`localCadAnalysis.js` | 区分 `DUAL_SOURCE`/`GEOMETRY_ONLY`/`NATIVE_ONLY`/`FAILED`；STEP 失败不再丢原生；请求级超时。**S2 实测新增**：服务端 `timeoutSec` 不打断进行中的 COM 调用，模态框阻塞时 `cancel` 无效（需 S7 处理） |
-| AUD-12 | 验收目标偏离实际制造正确性 | S1 完成测试层；实机 E2E 已补 | PARTIAL | 新增测试文件 + `frontend/tests/e2e/cad-s2-e2e.mjs` | 链路级单测 + 实机全链路回归（上传→采集→STEP→OCCT→查询→确认→归档→规划输入→重解析） |
+| AUD-12 | 验收目标偏离实际制造正确性 | S1 测试层 + S2 实机 E2E + **S3 场景/守恒复核** | PARTIAL | 新增测试文件 + `frontend/tests/e2e/cad-s2-e2e.mjs` + `services/catia-parser/tests/test_*.py` | 链路级单测 + 实机全链路回归 + S3 的 10 类场景（脚本模拟，非人工核对）+ 面积总账/唯一认领/加权形心/拆分邻接四项守恒复核；**仍无人工真值集，准确率不可计算**——这是 PARTIAL 的唯一原因 |
 | AUD-13 | 正式环境运行边界未闭合 | S7 | NOT_STARTED | — | 未部署、未验证 |
 
 ## 3. 逐项：证据 / 根因 / 方案 / 实际完成 / 测试 / 遗留 / 回滚
@@ -140,6 +142,20 @@
 | 关键结论 | 面可选中（165）/可测（面积 m²、周长、圆柱半径）；`CreateReferenceFromBRepName` 三种形式全失败；FTA 语义按类型可读（粗糙度 10/10、公差带 7/7、材料条件 7/7、基准 1、基准框 1、公称值 17/17）；STEP 仅 AP203 且 PMI 全 0 |
 | 真实阻塞记录 | ① 服务侧 `Dispatch` 拉起的 CATIA 无许可证配置 → 模态框卡死采集 6 分钟以上；② 前端 360s 作业期限到期即放弃，服务端 `timeoutSec` 不打断进行中的 COM 调用 |
 
+## 5.3 S3 实现清单（本次落地）
+
+| # | 子阶段 | 代码 | 关键改动 | 实测 |
+|---|---|---|---|---|
+| 1 | S3.0 接口补充探测 | `app/s3_probe.py`（新增） | 四路对照（typeinfo / 裸调用无参 / 裸调用出参 / VBA 强类型精确宽度）+ 宽度扫描；`CreateReferenceFromBRepName` 3 形式 × 6 上下文；宏录制对照 | 产物 `backend/target/s3-probe/2026-12-08/s3-geometry-probe.json`；`GetCOG` 9/9、`GetPlane` 3/3、`GetPointsOnAxis` 6/6、`GetAxis` 6/6、`GetDirection` 6/6、`GetCenter` 0/9（面）、`GetPointsOnCurve` 0/9；BRep 回建 18 次全失败 |
+| 2 | S3.1 原生几何提取 | `app/extractors/geometry.py`（新增）+ `handlers.py` 新增 `geometry` 作业 | 全量面/边采集、原生身份、构造特征链、作用域校验；`HybridBodies` 多属性名回退 | 165 面 / 362 边；形心 165、平面 28、轴线 60、边中点 153；`scopeVerified=true`，辅助几何面 0；digest `dafe1ef4…`（可复现）；2m27s |
+| 3 | S3.1 规范注册表 | `backend/cad-analysis/geometry_registry.py`（新增）+ `analyze.py` | 单次遍历、`S001-F######` 唯一身份、面积/周长/半径/轴线/形心/包围盒/边环点数/邻接/签名 | `{"stage":"GEOMETRY_CONTEXT","faces":213,"signatureMs":4020}`；**修复 `perimeterMm` 全 null**（cadquery 2.8 `Face` 无 `Length()`）→ 213/213 |
+| 4 | S3.2 跨引擎映射 | `app/fusion/geometry_mapping.py`（新增） | 坐标系先验证、证据分级、1:1/1:N/N:1/N:M、冲突、人工确认、`audit()` 守恒复核 | 117 VERIFIED + 48 HIGH；coverage 1.0、verifiedRate 0.7091、冲突 0；audit 5 项 0 失败；面积总账差 −0.0387 mm²（1.3e-7） |
+| 5 | S3.3 制造语义 | `app/semantics/rules.py` + `builder.py`（新增）+ `parser.py` / `main.py` 切换 | 基准矩阵 16 类 + 7 态判定；尺寸类型多证据并列；单位来源分级；偏差/极限分离；粗糙度参数 UNKNOWN | 40 实体：类型确认 16 / 假设 1；`MISSING_DATUM` **0**、`DATUM_UNREADABLE` 5、`NOT_APPLICABLE` 2；粗糙度 10 条全 `parameter=UNKNOWN` |
+| 6 | S3.4 PMI 关联 | `app/fusion/pmi_association.py`（新增） | 特征作用域并集 + 双语特征别名 + 几何量证据 + 8 态；基体级作用域不确认 | 40 条：37 候选（92.5%）、3 文本无目标；VERIFIED 0、CANDIDATE 37；`candidateSetUsable` 全 false |
+| 7 | S3.5 身份与证据 | `app/fusion/identity.py`（新增） | 完整性 Hash（保序）/ 语义 Hash（规范化 + 基准保序）、作用域 `scopeKey`、重名/不稳定身份审计、复制证据先校验 | `evidence-identity.json`：scopeKey `6e9eb2ef…`、combined `bdfc25cd…`、semantic `76efdb9b…`、`identity.ok=true` |
+| 8 | 解析产物缺陷修复 | `parser.py`、`extractors/pmi.py` | `pmi.interfaces` 落盘（原被整段丢弃 + `Observed` 不可序列化） | `reference_frame` 2/40、`tolerance_zone` 7/40、`dimension_limits` 4/17 等真实统计可见 |
+| 9 | 测试 | `services/catia-parser/tests/test_*.py`（4 个新增，76 例） | 10 类场景 + 语义规则 + 关联 + 注册表 + 双 Hash | 76 passed |
+
 ## 6. 改动记录与实测（按文件/命令）
 
 ### 6.1 测试命令与实际结果
@@ -147,10 +163,11 @@
 | 命令 | 结果 |
 |---|---|
 | `cd frontend && npx vitest run src/api/cad` | **16 文件 / 99 用例全通过**（B-01 两个原失败用例已修） |
-| `cd frontend && npx vitest run src/features/cad-analysis` | **7 文件 / 35 用例全通过**（在与后端 pytest 并发占满 CPU 的情况下也通过，S0/S1 记录的 StepPmiDetails 抖动本轮未复现） |
+| `cd frontend && npx vitest run src/features/cad-analysis` | **34 / 35 通过**（S3 收盘复跑）。1 条既有失败 `StepPmiDetails.test.js > prompts for the conflict acknowledgement…`：`git diff main HEAD -- frontend/src/features/cad-analysis/` 为空（与 main 字节一致，S3 未改前端）；单跑 1 次过、连跑 3 次败、`--testTimeout=20000` 过且单体 8.5s → `findByText` 默认 1s 等待在 CPU 被后端 pytest 占满时不够，属时序敏感用例。临时诊断用例验证**拦截有效**（未勾选冲突时 `onSave` 调用 0 次，提示在时序允许时正常渲染），不是放行缺陷。**修正 S0/S1 记录**：此前"35 全通过、抖动未复现"的说法对当前分支不成立 |
 | `cd frontend && npx eslint src/api/cad src/features/cad-analysis tests` | 0 问题 |
 | `cd frontend && npx vite build` | 成功（53.68s，仅既有 chunk > 500 kB 告警） |
-| `cd backend/cad-analysis && .venv-cad python -m pytest -q` | **141 passed, 27 skipped, 54 subtests passed**（354.36s） |
+| `cd backend/cad-analysis && .venv-cad python -m pytest -q` | **141 passed, 27 skipped, 54 subtests passed**（S3 收盘 500.28s；基线 354.36s，用例数与结果集完全一致，注册表接入无回归） |
+| `cd services/catia-parser && ../../.venv-cad/Scripts/python.exe -m pytest tests/ -q` | **76 passed**（S3 新增 5 个文件：语义规则 16 / 映射场景 19 / PMI 关联 18 / 注册表 8 / 身份与双 Hash 15） |
 | `python -m app.s2_probe`（实机） | 277 条探测 / 188 ok / 89 fail；无 fatal |
 | `node frontend/tests/e2e/cad-s2-e2e.mjs`（实机） | 全链路 SUCCEEDED（4m10s），归档 `CAD-93C311A6`，规划输入 2 条 |
 
@@ -167,6 +184,24 @@
 | 页面可见 / 审核可用（两个真实 CATPart 作业） | 40 条 / **0 条 → 45 条** | 修复前后同目录同产物对比 |
 | 证据摘要键 | `original,step,result,model` → `+native` | 旧作业未登记 native 时兼容跳过 |
 
+### 6.3 S3 实机产物量化核对（2026-12-08，CATIA V5R20）
+
+| 指标 | 实测 | 口径 |
+|---|---|---|
+| 原生面 / 边 | 165 / 362 | `Type=面,All` / `Type=边线,All` |
+| 面形心 / 平面 / 轴线 | 165 / 28 / 60 | `GetCOG` / `GetPlane` / `GetAxis`+`GetPointsOnAxis` |
+| 边长度 / 边中点 | 362 / 153 | `Length` / `GetCenter`（对边线） |
+| 规范面 | 213（62 cyl / 56 torus / 44 bspline / 28 plane / 22 cone / 1 sphere） | `geometry-context.json` |
+| 规范面周长可读 | 213 / 213 | 修复前后：0 / 213 |
+| 165 vs 213 | 117 组 1:1 + 48 组 1:2 | 无剩余未知项 |
+| 映射 | 1:1 117 VERIFIED、1:2 48 HIGH、冲突 0 | `geometry-mappings.json` |
+| 面积总账 | 304687.0867 vs 304687.0481 mm²（差 −0.0387） | `audit.checks.AREA_LEDGER` |
+| 交叉算法一致率 | 117 / 117（1:1 部分） | "同类型同面积取最近形心"独立判据 |
+| PMI | 40 条：候选 37、无目标 3、确认 0 | `pmi-associations.json` |
+| 语义 | 17 尺寸（确认 16 / 假设 1）、10 粗糙度、7 形位公差 | `semantic-model.json` |
+| 基准状态 | MISSING_DATUM 0、UNREADABLE 5、NOT_APPLICABLE 2 | `reference_frame` 2/40 为判据 |
+| 耗时 | 解析 27s、几何采集 2m27s、注册表 4.0s、映射 3.1s、关联 1.6s、语义 1.1s | 本机 |
+
 ## 7. 未验证 / 阻塞清单
 
 | # | 项目 | 状态 |
@@ -175,19 +210,23 @@
 | 2 | 后端 Python 单测 | **已解除 BLOCKED**：141 passed / 27 skipped |
 | 3 | B-01 两个既有失败用例 | **已修复**（根因修复，未删断言） |
 | 4 | StepPmiDetails 偶发失败 | 本轮未复现（并发负载下仍全通过） |
-| 5 | 面级映射、候选匹配、绑定准确率 | NOT_STARTED（S3）；S2 已给出签名依据与限制 |
+| 5 | 面级映射、候选匹配 | **已解除**（S3）：映射 165/165、认领 213/213、冲突 0、守恒复核通过 |
+| 5b | **绑定准确率** | 仍不可计算：只有 1 个真实样件，**无人工真值集**；S3 的 10 类场景属脚本模拟，不能当准确率 |
 | 6 | 原生提示注入 | NOT_STARTED（S4/S5） |
 | 7 | 三维 PMI 联动与人工改绑 | NOT_STARTED（S6）；R20 无位置/引线接口，需改方案 |
 | 8 | `FTA_Dimension` 映射 | 实机 40 条标注中无该类型，仅夹具覆盖 |
 | 9 | AP242 导出与 PMI 保留 | 未验证（仅确认 AP203 无 PMI），需 CATIA 侧协议/许可入口，不做推断 |
 | 10 | 许可证前置条件 | 已实测会阻塞；需写入部署检查项 |
 | 11 | 服务端超时/取消语义 | 实测 `timeoutSec` 不打断进行中的 COM 调用，`cancel` 无效 → S7 |
-| 12 | 原生证据整文件 hash 不稳定 | 已定位（时间戳 + 草图约束顺序），S3 改语义摘要 |
-| 13 | 跨零件同名标注身份 | `nativeId` 只到"标注集/标注名"，需零件指纹（S3） |
-| 14 | 多体零件 / 五轴样本 | 本次仅单几何体；不扩样件，留 S3 补样本 |
+| 12 | 原生证据整文件 hash 不稳定 | **已解除**（S3）：完整性 Hash 保序分段 + 语义 Hash 规范化，两者分离 |
+| 13 | 跨零件同名标注身份 | **已解除**（S3）：`scopeKey = part + partSha256 + catiaRelease`，语义/完整性 Hash 均带作用域 |
+| 14 | 多体零件 / 五轴样本 | **仍未验证**：本次仅单实体 + 2 个空辅助几何体；多体作用域与偏心/斜轴大件容差需 S4 补样本 |
+| 16 | PMI→具体面自动确认 | **接口限制**：R20 `geometryRefs` 只到特征级（36/40 为 `旋转体.1`），自动确认 0 条；人工确认入口已就绪 |
+| 17 | 边端点坐标 | **接口限制**：`GetPointsOnCurve` 0/9，209 条边无中点；边界证据只能用"长度 + 共享边" |
+| 18 | 形位公差基准引用 | **接口限制**：`reference_frame` 2/40（只对 `FTA_ReferenceFrame` 生效）→ 记 `UNREADABLE`，不判缺失 |
 | 15 | 旧归档原生摘要补登记 | 未自动执行，等确认 |
 
-## 8. 回滚方案
+## 8. S1/S2 回滚方案
 
 改动仅位于 `frontend/src/**`、探测/回归脚本与文档，未动数据库、未改已发布算法：
 
@@ -212,11 +251,60 @@ rm -r frontend/tests/fixtures
 
 **S2 已完成**（2026-12-08 实机）：三路对照探测 + 能力矩阵 + 全链路业务回归，详见 `CAD双引擎V2重构阶段报告-S1补充验收-S2.md` §3–§9。
 
-进入 S3 前必须遵守的门禁：
+进入 S3 前必须遵守的门禁（S3 已按此执行，保留备查）：
 
-1. **不得假设存在面级引用回建能力**：`CreateReferenceFromBRepName` 在 R20 上对三种书写形式全部失败，S3 的映射必须建立在"签名比对"上（主键 `SelectedElement.Reference.Name`，佐证：面类型/`GeometryName`/面积/周长/圆柱半径、引用名中的特征链）。
-2. **不得把 STEP 当语义来源**：R20 导出只有 AP203，PMI 实体计数全为 0；融合应定义为"原生语义 + OCCT 几何绑定"。
-3. **不得用整文件 sha256 判证据未变**：`native-model.json` 每次采集都会变（`generatedAt`、作业路径、草图约束顺序），S3 需要语义摘要。
-4. **不可靠候选不得标 VERIFIED**：R20 读不到尺寸类别/单位/PMI 位置，PMI→面只能收敛到"同一特征下的候选集"。
+1. **不得假设存在面级引用回建能力**：`CreateReferenceFromBRepName` 在 R20 上对三种书写形式全部失败（S3.0 又用 3 形式 × 6 上下文复核，仍 0 成功），映射必须建立在签名比对 + 几何证据上。
+2. **不得把 STEP 当语义来源**：R20 导出只有 AP203，PMI 实体计数全为 0。
+3. **不得用整文件 sha256 判证据未变**：S3 已改为"完整性 Hash 保序 + 语义 Hash 规范化"双轨。
+4. **不可靠候选不得标 VERIFIED**：S3 实测 PMI 侧 0 条 VERIFIED，全部保留为候选。
 5. **不得改已发布加工特征算法**，不得未经授权发布或合并 `main`。
-6. S1.1 + S2 的报告需经用户验收确认后，才可进入 S3。
+
+## 10. S3 完成情况与 S4 门禁
+
+**S3 已完成**（2026-12-08 实机）：接口补充探测、原生几何全量采集、规范注册表、跨引擎映射、制造语义规则、PMI 关联、身份与双 Hash，详见 `CAD双引擎V2重构阶段报告-S3.md`。
+
+S3 用实机证据纠正了三条历史结论，后续阶段不得再沿用旧说法：
+
+1. **"R20 读不到面位置/轴线"是错的**——那是调用方式错误（无参裸 COM / Variant 数组 / `ReDim` 动态数组 / 宽度不符）。正确写法形心 9/9、平面 3/3、轴线 6/6、方向 6/6。
+2. **"213/213 映射率 100%"作废**——那是按面积唯一配对数的"看起来对上了"。正确口径：117 组 1:1（VERIFIED）+ 48 组 1:N（HIGH），覆盖 100% 但 **VERIFIED 率 70.9%**，且覆盖率≠准确率。
+3. **"所有无基准形位公差 MISSING_DATUM"作废**——`reference_frame` 实测 2/40 成功，形位公差根本不暴露基准引用，只能记 `UNREADABLE`；形状公差判 `NOT_APPLICABLE`。本次 MISSING_DATUM = 0。
+
+进入 S4 前必须遵守的门禁：
+
+1. **身份唯一**：跨引擎一律用 `geometryId`（`S001-F######`），`nativeFaceId` 只在 CATIA 侧有效；禁止再引入 `GEOMETRY_FACE_NNN` 之类第三套面身份。
+2. **绑定语义不容混用**：只有 `geometryIds` 非空算"已定位"，`candidateGeometryIds` 只能当提示；禁止批量确认候选。
+3. **PMI 归属不得越权**：`associationStatus` 非 VERIFIED/HIGH/MANUAL 的标注不得直接生成制造要求；`UNREADABLE` / `UNVERIFIED` 必须透出到审核界面。
+4. **未注公差不是 0 公差**：要用一般公差必须作为独立假设记录标准与等级。
+5. **新增产物必须纳入前端证据登记**：`native-geometry.json` / `geometry-context.json` / `geometry-mappings.json` / `pmi-associations.json` / `semantic-model.json` / `evidence-identity.json` 都要进 `cadEvidenceFiles` 与 hash 校验，否则"重解析后证据不全"会重演。
+6. **几何采集不进主链**：`geometry` 作业 2m27s，必须异步独立运行，不能串到解析主链。
+7. **不得擅自动 `main`**：S3 分支验收通过后再合并。
+
+**S3 收盘回归的已知既有问题（不计入 S3 缺陷，但需你裁决）**：前端 `src/features/cad-analysis` 35 条中 1 条失败——`StepPmiDetails.test.js > prompts for the conflict acknowledgement and clears a previous save error when editing a datum`。判定依据三条：① 该目录与 `main` 字节一致（`git diff main HEAD` 为空），S3 未改前端；② 加 `--testTimeout=20000` 通过、单体 8.5s，失败点卡在 `findByText` 默认 1000ms；③ 临时诊断用例证明拦截逻辑正确（未勾选冲突时 `onSave` 调用 0 次，`saveError` 为空时提示正常渲染）。建议后续把该断言改为 `{timeout: 5000}`，本阶段为守边界未改。
+
+## 11. S3 回滚方案
+
+```
+# 后端新增模块（可直接删除，无运行时依赖）
+rm services/catia-parser/app/s3_probe.py
+rm services/catia-parser/app/extractors/geometry.py
+rm services/catia-parser/app/fusion/geometry_mapping.py
+rm services/catia-parser/app/fusion/pmi_association.py
+rm services/catia-parser/app/fusion/identity.py
+rm -r services/catia-parser/app/semantics
+rm backend/cad-analysis/geometry_registry.py
+rm services/catia-parser/tests/test_semantics_rules.py \
+   services/catia-parser/tests/test_mapping_scenarios.py \
+   services/catia-parser/tests/test_pmi_association.py \
+   services/catia-parser/tests/test_geometry_registry.py \
+   services/catia-parser/tests/test_evidence_identity.py
+
+# 既有文件改回
+git checkout -- backend/cad-analysis/analyze.py \
+   services/catia-parser/app/parser.py \
+   services/catia-parser/app/handlers.py \
+   services/catia-parser/app/main.py \
+   services/catia-parser/app/extractors/pmi.py \
+   services/catia-parser/app/fusion/unified_package.py
+```
+
+回滚后回到 `53a8f2b` 行为：无 `geometry-context.json`、无原生几何采集、PMI 语义仍用旧 `manufacturing_semantics`（默认线性/mm/Ra、无基准即缺失）、`pmi.interfaces` 仍被丢弃。实机产物目录 `backend/target/s3-probe/` 与两份阶段报告保留。

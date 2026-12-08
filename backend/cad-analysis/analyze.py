@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 from time import perf_counter
 
+from geometry_registry import build_registry, write_context as write_geometry_context
 from ring_groove import ring_grooves
 from radial_hole import radial_blind_holes, radial_holes
 from shaft_turning import axial_blind_holes, shaft_external_surfaces, shaft_planar_faces
@@ -567,6 +568,14 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
     owners = edge_owners(faces)
     topology = SharedEdges(faces, owners)
     geometry, features = describe_faces(faces, solid, owners)
+    # 规范几何注册表：与 geometry 同一批面、同一编号，只做一次签名提取。
+    # 下游映射/PMI 关联只允许引用这份注册表，禁止再遍历一遍 STEP 生成第二套序号。
+    started = perf_counter()
+    registry = build_registry(faces, source={
+        "step": source.name, "stepSha256": pmi.get("stepSha256"),
+        "inputFormat": pmi.get("inputFormat"), "unit": "mm", "engine": "Open CASCADE (OCP)",
+        "job": directory.name})
+    emit("GEOMETRY_CONTEXT", faces=len(faces), signatureMs=round((perf_counter() - started) * 1000))
     rounds = find_rounds(topology, features)
     cavities = cavity_connectivity(solid, topology, features)
     rounded_cylinders = {face_id for row in rounds if row["kind"] == "cylinder" for face_id in row["faceIds"]}
@@ -806,6 +815,8 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
     if dynamic is not None and dynamic.get("reviewRequired"):
         data["warnings"].append("动态加工特征识别存在异常或面归属冲突，正式保存前需要重新解析。")
     (directory / "result.json").write_text(json.dumps(data, allow_nan=False), encoding="utf-8")
+    # 与 result.json 同批产出：映射侧只读这个文件，不再自己读 STEP。
+    write_geometry_context(directory, registry)
 
 
 if __name__ == "__main__":

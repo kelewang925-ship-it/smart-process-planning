@@ -18,10 +18,19 @@ from typing import Any
 from .core.com_manager import CatiaSession, connect
 from .extractors.design_data import extract_design_data
 from .extractors.features import extract_part_facts
-from .extractors.manufacturing_semantics import build_semantics
 from .extractors.pmi import extract_pmi
+from .semantics.builder import build_semantics
 
 SCHEMA_VERSION = "langworld.catia-native-model/v1"
+
+
+def _annotation_standard(pmi: dict[str, Any]) -> str:
+    """标注集声明的标准（R20 实测只有 `ISO` 这种粗粒度值）。"""
+    for item in pmi.get("annotationSets") or []:
+        standard = (item or {}).get("standard")
+        if standard:
+            return str(standard)
+    return "ISO 1101"
 
 
 def sha256(path: Path) -> str:
@@ -101,9 +110,14 @@ def build_model(session: CatiaSession, document: Any, *, source: dict[str, Any])
             "byType": pmi["byType"],
             "annotationSets": pmi["annotationSets"],
             "annotations": pmi["annotations"],
+            # 接口尝试统计必须落盘：没有它就无法区分"接口不可用"和"调用方式错误"，
+            # S2 的"R20 读不到面位置/轴线"正是因为这段证据被丢弃而误判成硬限制。
+            "interfaces": pmi.get("interfaces") or {},
         },
         "manufacturingSemantics": build_semantics(
             pmi,
+            part_parameters=data["designData"].get("parameters"),
+            standard=_annotation_standard(pmi),
             source={
                 "nativeModel": getattr(document, "name", None),
                 "engine": "CATIA_COM",

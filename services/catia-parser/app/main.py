@@ -123,7 +123,14 @@ def _cmd_parse(args: argparse.Namespace) -> int:
 
 
 def _cmd_semantics(args: argparse.Namespace) -> int:
-    from .extractors.manufacturing_semantics import build_semantics  # noqa: PLC0415
+    """阶段四：统一 PMI 制造语义模型。
+
+    已切换到 `semantics.builder`（S3.3 规则包）。旧的
+    `extractors/manufacturing_semantics.py` 保留为兼容外壳但不再作为事实标准：
+    它把非语义尺寸一律当 `LINEAR_DIMENSION` + `mm`、粗糙度一律当 `Ra`、
+    无基准形位公差一律判 `MISSING_DATUM`（AUD-08）。
+    """
+    from .semantics.builder import build_semantics  # noqa: PLC0415
 
     native_path = Path(args.native).expanduser()
     if not native_path.is_file():
@@ -135,22 +142,31 @@ def _cmd_semantics(args: argparse.Namespace) -> int:
         _print({"ok": False, "code": "PMI_MISSING", "message": "native-model 中没有 pmi 字段"})
         return 3
 
-    match_report = None
-    match_path = Path(args.match).expanduser() if args.match else None
-    if match_path:
-        if not match_path.is_file():
-            _print({"ok": False, "code": "FILE_NOT_FOUND", "message": f"找不到配对报告：{match_path}"})
+    associations = None
+    association_path = Path(args.associations).expanduser() if getattr(args, "associations", None) else None
+    if association_path:
+        if not association_path.is_file():
+            _print({"ok": False, "code": "FILE_NOT_FOUND",
+                    "message": f"找不到 PMI 关联结果：{association_path}"})
             return 3
-        match_report = json.loads(match_path.read_text(encoding="utf-8"))
+        associations = json.loads(association_path.read_text(encoding="utf-8"))
+    if getattr(args, "match", None):
+        _print({"ok": True, "warning": "MATCH_REPORT_IGNORED",
+                "message": "face-match-report.json 的门禁已被 geometry-mappings.json 取代，本次未使用"})
 
+    standard = next((str(item.get("standard")) for item in pmi.get("annotationSets") or []
+                     if (item or {}).get("standard")), "ISO 1101")
     payload = build_semantics(
         pmi,
+        part_parameters=(model.get("designData") or {}).get("parameters"),
+        standard=standard,
         source={
             "nativeModel": str(native_path),
-            "faceMatchReport": str(match_path) if match_path else None,
+            "associations": str(association_path) if association_path else None,
             "catiaRelease": model.get("environment", {}).get("catiaRelease"),
+            "engine": "CATIA_COM",
         },
-        match_report=match_report,
+        associations=associations,
     )
     out_dir = Path(args.out).expanduser()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -265,7 +281,8 @@ def main(argv: list[str] | None = None) -> int:
 
     semantics = sub.add_parser("semantics", help="生成统一 PMI 制造语义模型")
     semantics.add_argument("--native", required=True, help="native-model.json")
-    semantics.add_argument("--match", help="face-match-report.json（可选，接入几何关联）")
+    semantics.add_argument("--associations", help="pmi-associations.json（S3.4 PMI 几何关联结果）")
+    semantics.add_argument("--match", help="已废弃：face-match-report.json，门禁改由 geometry-mappings.json 承担")
     semantics.add_argument("--out", default="backend/target/catia-semantics", help="输出目录")
 
     fuse = sub.add_parser("fuse", help="阶段五：生成统一零件制造数据包")

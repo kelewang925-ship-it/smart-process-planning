@@ -166,7 +166,39 @@ def handle_probe(job: Job, sessions: SessionManager) -> dict[str, Any]:
     return _with_work_copy(job, sessions, action)
 
 
-HANDLERS = {"parse": handle_parse, "probe": handle_probe}
+def handle_geometry(job: Job, sessions: SessionManager) -> dict[str, Any]:
+    """S3.1：全量采集最终实体的面/边几何与原生身份。
+
+    与 `parse` 分开是有意的：测量 165 个面要逐面走 COM（约 2 分钟），
+    不能挂在解析主链上拖慢所有任务；需要几何证据时显式发起。
+    """
+
+    def action(session, opened: OpenedDocument, source: dict[str, Any]) -> dict[str, Any]:
+        from .extractors.geometry import extract_native_geometry  # noqa: PLC0415
+        from .parser import require_part  # noqa: PLC0415
+
+        job.note("采集原生几何（面/边形心、平面、轴线、构造特征链）")
+        payload = extract_native_geometry(session.application, opened.document,
+                                          require_part(opened.document), source=source)
+        _write_json(job.out_dir / "native-geometry.json", payload)
+        inventory = payload.get("inventory") or {}
+        return {
+            "artifacts": ["native-geometry.json"],
+            "summary": {
+                "partName": (payload.get("source") or {}).get("part"),
+                "faceCount": inventory.get("faces"),
+                "edgeCount": inventory.get("edges"),
+                "faceCentroidCount": inventory.get("facesWithCentroid"),
+                "faceAxisCount": inventory.get("facesWithAxis"),
+                "geometryDigest": payload.get("geometryDigest"),
+                "issueCount": len(payload.get("issues") or []),
+            },
+        }
+
+    return _with_work_copy(job, sessions, action)
+
+
+HANDLERS = {"parse": handle_parse, "probe": handle_probe, "geometry": handle_geometry}
 
 
 def handle_session(job: Job, sessions: SessionManager) -> dict[str, Any]:
