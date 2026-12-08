@@ -83,6 +83,73 @@ def _associated_geometry(association: dict[str, Any] | None, key: str) -> list[s
     return sorted(values)
 
 
+def confirmed_geometry(association: dict[str, Any] | None) -> list[str]:
+    """**已确认**几何面：只认关联阶段写入 `confirmedGeometryIds` 的那部分。
+
+    S4.0 问题 6：S3 直接把"候选集合并集"塞进 `geometryFaces`，于是
+    `withGeometryFaces` 看起来很高，实际一条都没确认。
+    """
+    row = association or {}
+    if row.get("confirmedGeometryIds") is not None:
+        return sorted({str(item) for item in row.get("confirmedGeometryIds") or [] if item})
+    # 兼容旧产物：没有新字段时，只有 VERIFIED/HIGH/MANUALLY_CONFIRMED 才算确认
+    if row.get("status") not in (CONFIRMED_ASSOCIATION_STATUSES):
+        return []
+    return _associated_geometry(row, "geometryIds")
+
+
+def candidate_geometry(association: dict[str, Any] | None) -> list[str]:
+    row = association or {}
+    confirmed = set(confirmed_geometry(row))
+    values = {str(item) for item in row.get("candidateGeometryIds") or [] if item}
+    if not values:
+        values = set(_associated_geometry(row, "candidateGeometryIds"))
+    if not values:
+        values = set(_associated_geometry(row, "geometryIds"))
+    return sorted(values - confirmed)
+
+
+CONFIRMED_ASSOCIATION_STATUSES = ("VERIFIED", "HIGH_CONFIDENCE", "MANUALLY_CONFIRMED")
+
+
+def tolerance_read_state(pmi_payload: dict[str, Any], row: dict[str, Any],
+                         *, sibling_limits_observed: bool = False) -> str:
+    """上下限是"读不到"还是"标注没写"。
+
+    与 `datum_read_state` 同一逻辑，但多一层现实约束：R20 的
+    `DimensionLimit.Limits(b,u)` **只在 4/17 行读到值**（S2 实测），说明这是
+    调用能力限制而不是模型缺陷。所以：
+
+    - 本行有数值 → `OK`；
+    - 本行没有，但**同批其它标注读到了** → `PARTIAL_FAILED`（读不到，不能判未注）；
+    - 接口整体失败 → `FAILED`；
+    - 接口成功且同批没有任何一行读到 → `OK`（这时才允许判未标注）；
+    - 没有接口统计 → `UNKNOWN`。
+    """
+    limit = (row.get("fields") or {}).get("dimension_limit") or {}
+    if limit.get("limitsSpecified") and (limit.get("lower") is not None
+                                        or limit.get("upper") is not None):
+        return "OK"
+    attempts = pmi_payload.get("interfaces")
+    if not isinstance(attempts, dict) or "dimension_limit" not in attempts:
+        return "UNKNOWN"
+    succeeded, failed, _error = _attempt(attempts.get("dimension_limit"))
+    if failed and not succeeded:
+        return "FAILED"
+    if sibling_limits_observed:
+        return "PARTIAL_FAILED"
+    if failed:
+        return "FAILED"
+    return "OK" if succeeded else "UNKNOWN"
+
+
+def _has_limits(row: dict[str, Any]) -> bool:
+    limit = (row.get("fields") or {}).get("dimension_limit") or {}
+    return bool(limit.get("limitsSpecified")) and (limit.get("lower") is not None
+                                                   or limit.get("upper") is not None)
+
+
+
 LENGTH_UNITS = ("mm", "cm", "m", "in", "ft")
 
 
@@ -117,28 +184,44 @@ def parameter_units(parameters: dict[str, Any] | None) -> dict[str, int]:
 
 def _dimension_entity(row: dict[str, Any], fields: dict[str, Any],
                       association: dict[str, Any] | None,
-                      units: dict[str, Any]) -> dict[str, Any]:
+                      units: dict[str, Any], *, read_state: str = "OK") -> dict[str, Any]:
     limit = fields.get("dimension_limit") or {}
     nominal = limit.get("nominalValue")
     tolerance = rules.normalize_tolerance(
         nominal=nominal, lower=limit.get("lower"), upper=limit.get("upper"),
         specified=bool(limit.get("limitsSpecified")), symmetric=limit.get("symmetric"),
-        limit_type=limit.get("limitType"), raw=limit)
+        limit_type=limit.get("limitType"), raw=limit, read_state=read_state)
 
-    # 尺寸类型只用"已确认的关联几何"当证据，假设不升级。
-    # 关联阶段给出的候选自带实测值（直径/半径/间距），这里原样传下去，
-    # 由 `classify_dimension` 自己判断是否吻合；不再因为"假设是 DIAMETER"就采信。
+    # S4.0 问题 4：**只有已确认的关联几何**才能升级为"已验证几何证据"。
+    # 候选面推断一律标 CANDIDATE_INFERENCE，由 `classify_dimension` 降级为假设。
+    association_status = str((association or {}).get("status") or "UNRESOLVED")
+    if association_status == "MANUALLY_CONFIRMED":
+        level = rules.EVIDENCE_MANUAL
+    elif association_status == "VERIFIED":
+        level = rules.EVIDENCE_VERIFIED_GEOMETRY
+    else:
+        level = rules.EVIDENCE_CANDIDATE
+
     targets: list[dict[str, Any]] = []
     for candidate in (association or {}).get("candidates") or []:
+        mapping_status = str(candidate.get("mappingStatus") or "UNRESOLVED")
+        if level != rules.EVIDENCE_MANUAL and mapping_status not in (
+                "VERIFIED", "HIGH_CONFIDENCE", "MANUALLY_CONFIRMED"):
+            candidate_level = rules.EVIDENCE_CANDIDATE
+        else:
+            candidate_level = level
         for value in candidate.get("nativeValues") or []:
             targets.append({"geometryId": candidate.get("geometryIds") or [None],
+                            "geometryIds": candidate.get("geometryIds") or [],
                             "diameterMm": value.get("diameterMm"),
                             "radiusMm": value.get("radiusMm"),
-                            "assumption": candidate.get("assumption")})
+                            "assumption": candidate.get("assumption"),
+                            "evidence": candidate_level})
         if candidate.get("gapMm") is not None:
             targets.append({"geometryIds": candidate.get("geometryIds"),
                             "gapMm": candidate.get("gapMm"),
-                            "assumption": candidate.get("assumption")})
+                            "assumption": candidate.get("assumption"),
+                            "evidence": candidate_level})
     unit, unit_source, unit_status = units.get("unit"), units.get("source"), units.get("status")
     classification = rules.classify_dimension(
         nominal=nominal, targets=targets, text=(fields.get("text") or {}).get("text"),
@@ -147,10 +230,18 @@ def _dimension_entity(row: dict[str, Any], fields: dict[str, Any],
     issues: list[str] = []
     if classification["status"] == rules.TYPE_UNKNOWN:
         issues.append("DIMENSION_TYPE_UNKNOWN")
+    if classification["status"] == rules.TYPE_HYPOTHESIS:
+        issues.append("DIMENSION_TYPE_HYPOTHESIS")
     if classification["unitStatus"] == rules.UNIT_UNKNOWN:
         issues.append("UNIT_UNKNOWN")
-    if tolerance["status"] != "SPECIFIED":
+    if tolerance["status"] == rules.TOL_UNREADABLE:
+        issues.append("TOLERANCE_UNREADABLE")
+    elif tolerance["status"] == rules.TOL_CONFLICT:
+        issues.append("TOLERANCE_CONFLICT")
+    elif tolerance["status"] != rules.TOL_SPECIFIED:
         issues.append("TOLERANCE_NOT_SPECIFIED")
+    if (tolerance.get("representationStatus") == rules.REP_HYPOTHESIS):
+        issues.append("TOLERANCE_REPRESENTATION_HYPOTHESIS")
 
     return {
         "value": rules._round(rules._number(nominal)),
@@ -158,6 +249,7 @@ def _dimension_entity(row: dict[str, Any], fields: dict[str, Any],
         "unitStatus": classification["unitStatus"],
         "dimensionType": classification["type"],
         "dimensionTypeStatus": classification["status"],
+        "dimensionTypeEvidenceStatus": classification.get("evidenceStatus"),
         "dimensionHypotheses": classification["hypotheses"],
         "dimensionTypeEvidence": classification["evidence"],
         "tolerance": tolerance,
@@ -253,6 +345,8 @@ def build_entities(pmi_payload: dict[str, Any], *, source: dict[str, Any] | None
                    units: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     by_native = (associations or {}).get("byNativeId") or {}
     units = units or {"unit": None, "status": rules.UNIT_UNKNOWN, "source": "未提供单位上下文"}
+    # 同批是否有标注真的读到了上下限：这是"读不到"与"未注"的判别前提。
+    sibling_limits = any(_has_limits(row) for row in pmi_payload.get("annotations") or [])
     entities: list[dict[str, Any]] = []
     for index, row in enumerate(pmi_payload.get("annotations") or [], start=1):
         native_type = str(row.get("type") or "")
@@ -262,7 +356,10 @@ def build_entities(pmi_payload: dict[str, Any], *, source: dict[str, Any] | None
         representation = row.get("representation") or "semantic"
 
         if semantic_type == "DIMENSION":
-            payload = _dimension_entity(row, fields, association, units)
+            payload = _dimension_entity(row, fields, association, units,
+                                        read_state=tolerance_read_state(
+                                            pmi_payload, row,
+                                            sibling_limits_observed=sibling_limits))
         elif semantic_type == "GEOMETRIC_TOLERANCE":
             read_state, read_error = datum_read_state(pmi_payload, row)
             payload = _gdt_entity(row, fields, sub_type, standard=standard, enterprise=enterprise,
@@ -314,6 +411,7 @@ def build_entities(pmi_payload: dict[str, Any], *, source: dict[str, Any] | None
             "unitSource": payload.get("unitSource"),
             "dimensionType": payload.get("dimensionType"),
             "dimensionTypeStatus": payload.get("dimensionTypeStatus"),
+            "dimensionTypeEvidenceStatus": payload.get("dimensionTypeEvidenceStatus"),
             "dimensionHypotheses": payload.get("dimensionHypotheses", []),
             "dimensionTypeEvidence": payload.get("dimensionTypeEvidence", []),
             "tolerance": payload.get("tolerance", {}),
@@ -321,7 +419,10 @@ def build_entities(pmi_payload: dict[str, Any], *, source: dict[str, Any] | None
             "geometryRefs": _refs(row),
             # 规范几何身份一律用 `S001-F######`，不再出现"OCCT 第 N 个面"这种序号：
             # 序号跨作业不稳定，S3.5 明确禁止把它当身份。
-            "geometryFaces": _associated_geometry(association, "geometryIds"),
+            # S4.0 起两者分开：geometryFaces 只放已确认，候选另立字段，
+            # 下游不会再把"候选并集"当已定位几何用。
+            "geometryFaces": confirmed_geometry(association),
+            "candidateGeometryFaces": candidate_geometry(association),
             "nativeFaceIds": _associated_geometry(association, "nativeFaceIds"),
             "associationStatus": (association or {}).get("status"),
             "issues": issues,
@@ -356,6 +457,20 @@ def summarize(entities: list[dict[str, Any]], *, source: dict[str, Any] | None =
         state = datum.get("status")
         if state:
             datum_states[state] = datum_states.get(state, 0) + 1
+    tolerance_states: dict[str, int] = {}
+    representation_states: dict[str, int] = {}
+    evidence_states: dict[str, int] = {}
+    for entity in entities:
+        tolerance = entity.get("tolerance") or {}
+        status = tolerance.get("status")
+        if status:
+            tolerance_states[status] = tolerance_states.get(status, 0) + 1
+        representation = tolerance.get("representationStatus")
+        if representation:
+            representation_states[representation] = representation_states.get(representation, 0) + 1
+        evidence = entity.get("dimensionTypeEvidenceStatus")
+        if evidence:
+            evidence_states[evidence] = evidence_states.get(evidence, 0) + 1
     return {
         "schemaVersion": SCHEMA_VERSION,
         "source": source or {},
@@ -372,6 +487,15 @@ def summarize(entities: list[dict[str, Any]], *, source: dict[str, Any] | None =
                 if (entity.get("tolerance") or {}).get("status") == "SPECIFIED"),
             "withDatums": sum(1 for entity in entities if entity.get("datums")),
             "withGeometryFaces": sum(1 for entity in entities if entity.get("geometryFaces")),
+            "withCandidateGeometryFaces": sum(
+                1 for entity in entities if entity.get("candidateGeometryFaces")),
+            "confirmedGeometryLinks": sum(len(entity.get("geometryFaces") or [])
+                                          for entity in entities),
+            "candidateGeometryLinks": sum(len(entity.get("candidateGeometryFaces") or [])
+                                          for entity in entities),
+            "toleranceStates": tolerance_states,
+            "representationStates": representation_states,
+            "dimensionTypeEvidence": evidence_states,
             "dimensionTypeConfirmed": sum(
                 1 for entity in entities
                 if entity.get("dimensionTypeStatus") == rules.TYPE_CONFIRMED),

@@ -130,9 +130,28 @@ def test_dimension_type_unknown_without_evidence():
 
 
 def test_dimension_type_confirmed_by_single_kind_of_evidence():
-    payload = rules.classify_dimension(nominal=44.5, targets=[{"diameterMm": 44.5, "geometryId": "S001-F000027"}])
+    """单一类型 + **已验证几何**证据 → 确认。
+
+    S4.0 起证据必须带 `evidence` 级别：无标记的目标一律按候选推断处理
+    （见 `test_unlabelled_target_is_treated_as_candidate_inference`），
+    这条用例相应补上 VERIFIED_GEOMETRY，语义没有放宽。
+    """
+    payload = rules.classify_dimension(
+        nominal=44.5,
+        targets=[{"diameterMm": 44.5, "geometryId": "S001-F000027",
+                  "evidence": rules.EVIDENCE_VERIFIED_GEOMETRY}])
     assert payload["type"] == rules.DIAMETER
     assert payload["status"] == rules.TYPE_CONFIRMED
+    assert payload["evidenceStatus"] == rules.EVIDENCE_VERIFIED_GEOMETRY
+
+
+def test_unlabelled_target_is_treated_as_candidate_inference():
+    """没有证据级别标注的几何目标 = 候选推断，不得确认（S4.0 安全默认）。"""
+    payload = rules.classify_dimension(nominal=44.5,
+                                       targets=[{"diameterMm": 44.5, "geometryId": "S001-F000027"}])
+    assert payload["type"] == rules.UNKNOWN
+    assert payload["status"] == rules.TYPE_HYPOTHESIS
+    assert payload["evidenceStatus"] == rules.EVIDENCE_CANDIDATE
 
 
 def test_dimension_type_ambiguous_evidence_is_not_confirmed():

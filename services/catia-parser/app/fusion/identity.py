@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 SCHEMA_VERSION = "langworld.evidence-identity/v1"
-SEMANTIC_RULES_VERSION = "s3.3-r1"
+SEMANTIC_RULES_VERSION = "s4.0-r1"
 
 
 def _dump(value: Any, *, sort_keys: bool) -> bytes:

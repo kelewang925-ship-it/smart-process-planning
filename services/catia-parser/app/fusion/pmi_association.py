@@ -168,19 +168,29 @@ def _mapping_index(mapping: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
 
 def _candidate(assumption: str, faces: list[dict[str, Any]], mapping_index: dict[str, dict[str, Any]],
                basis: list[str]) -> dict[str, Any]:
-    geometry_ids: list[str] = []
+    confirmed_ids: list[str] = []
+    candidate_ids: list[str] = []
     mapping_status: set[str] = set()
     for face in faces:
         row = mapping_index.get(face.get("nativeFaceId")) or {}
         status = row.get("status") or STATUS_UNRESOLVED
         mapping_status.add(status)
-        geometry_ids.extend(row.get("geometryIds") or [])
+        # S4.0 问题 6：**已确认**与**候选**分开收集。S3 把两者都塞进 geometryIds，
+        # 下游（语义层）于是把候选并集当已定位几何用。
+        confirmed_ids.extend(row.get("geometryIds") or [])
+        candidate_ids.extend(row.get("candidateGeometryIds") or [])
+    confirmed = sorted(set(confirmed_ids))
+    candidates = sorted(set(candidate_ids) - set(confirmed))
     return {
         "assumption": assumption,
         "nativeFaceIds": [face.get("nativeFaceId") for face in faces],
-        "geometryIds": sorted(set(geometry_ids)),
+        "confirmedGeometryIds": confirmed,
+        "candidateGeometryIds": candidates,
+        # 兼容旧消费方：geometryIds 只放已确认，候选走 candidateGeometryIds
+        "geometryIds": confirmed,
         "geometry": [
-            {"geometryId": geometry_id} for geometry_id in sorted(set(geometry_ids))
+            {"geometryId": geometry_id, "confirmed": geometry_id in confirmed}
+            for geometry_id in sorted(set(confirmed) | set(candidates))
         ],
         # 几何量随候选一起带出：下游做尺寸类型判定时只认"候选自带的实测值"，
         # 不允许再回头去猜，否则 CONFIRMED_BY_GEOMETRY 就成了空口白话。
@@ -315,10 +325,18 @@ def associate(annotation: dict[str, Any], native_faces: list[dict[str, Any]],
 
 
 def _finalize(row: dict[str, Any], scope: dict[str, Any]) -> dict[str, Any]:
-    """统一补上"候选组是否可用于确认"：大候选集即使保留，也不能直接采信。"""
+    """统一补上"候选组是否可用于确认"，并把确认/候选几何身份分开。"""
     total = sum(int(candidate.get("faceCount") or 0) for candidate in row.get("candidates") or [])
     row["candidateSetUsable"] = bool(scope["specificity"] == "SPECIFIC" and total == 1)
     row["candidateFaceTotal"] = total
+    confirmed = {geometry_id for candidate in row.get("candidates") or []
+                 for geometry_id in candidate.get("confirmedGeometryIds") or []}
+    candidates = {geometry_id for candidate in row.get("candidates") or []
+                  for geometry_id in candidate.get("candidateGeometryIds") or []}
+    located = (row.get("status") in (STATUS_VERIFIED, STATUS_HIGH, STATUS_MANUAL)
+               and scope["specificity"] == "SPECIFIC")
+    row["confirmedGeometryIds"] = sorted(confirmed) if located else []
+    row["candidateGeometryIds"] = sorted(candidates | (confirmed - set(row["confirmedGeometryIds"])))
     return row
 
 
@@ -418,15 +436,48 @@ def association_digest(payload: dict[str, Any]) -> str:
 
 
 def confirm(payload: dict[str, Any], native_id: str, face_ids: list[str], *,
-            reviewer: str, reason: str) -> dict[str, Any]:
-    """人工确认：保留算法判定，另记人工结论（不覆盖原始证据）。"""
+            reviewer: str, reason: str,
+            acknowledge_conflict: bool = False,
+            known_faces: set[str] | None = None,
+            scope_key: str | None = None) -> dict[str, Any]:
+    """人工确认：校验入参 → 只改这一条标注 → 保留算法判定。
+
+    S4.0 问题 7：S3 的 `confirm` 对空审核人、空依据、候选集外的面一律照收，
+    等于"人工确认"这块最需要留痕的地方没有门禁。
+    """
     row = (payload.get("byNativeId") or {}).get(native_id)
     if row is None:
-        return payload
-    row["algorithmVerdict"] = {"status": row["status"], "reasons": row.get("reasons")}
+        raise ValueError(f"本作业不存在该标注：{native_id}")
+    errors: list[str] = []
+    if not str(reviewer or "").strip():
+        errors.append("缺少审核人：人工确认必须留痕")
+    if not str(reason or "").strip():
+        errors.append("缺少审核依据：不得无依据确认")
+    if not face_ids:
+        errors.append("必须指定至少一个原生面")
+    allowed = {fid for candidate in row.get("candidates") or []
+               for fid in candidate.get("nativeFaceIds") or []}
+    invalid = [fid for fid in face_ids if fid not in allowed]
+    if invalid:
+        errors.append(f"面不在该标注的候选集合内：{invalid}")
+    if known_faces is not None:
+        unknown = [fid for fid in face_ids if fid not in known_faces]
+        if unknown:
+            errors.append(f"面不属于本作业原生几何：{unknown}")
+    if row.get("status") == STATUS_CONFLICT and not acknowledge_conflict:
+        errors.append("该标注处于 CONFLICT：必须显式承认冲突结论后才能人工确认")
+    payload_scope = (payload.get("source") or {}).get("scopeKey")
+    if scope_key and payload_scope and scope_key != payload_scope:
+        errors.append(f"作业作用域不匹配：请求 {scope_key} / 产物 {payload_scope}")
+    if errors:
+        raise ValueError("；".join(errors))
+    row["algorithmVerdict"] = {"status": row["status"], "reasons": row.get("reasons"),
+                               "candidateGeometryIds": list(row.get("candidateGeometryIds") or [])}
     row["status"] = STATUS_MANUAL
     row["manual"] = {"reviewer": reviewer, "reason": reason,
-                     "nativeFaceIds": list(face_ids)}
+                     "nativeFaceIds": list(face_ids),
+                     "acknowledgedConflict": bool(acknowledge_conflict),
+                     "scopeKey": scope_key}
     return payload
 
 

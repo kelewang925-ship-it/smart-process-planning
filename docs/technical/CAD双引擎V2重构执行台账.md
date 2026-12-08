@@ -150,7 +150,7 @@
 | 2 | S3.1 原生几何提取 | `app/extractors/geometry.py`（新增）+ `handlers.py` 新增 `geometry` 作业 | 全量面/边采集、原生身份、构造特征链、作用域校验；`HybridBodies` 多属性名回退 | 165 面 / 362 边；形心 165、平面 28、轴线 60、边中点 153；`scopeVerified=true`，辅助几何面 0；digest `dafe1ef4…`（可复现）；2m27s |
 | 3 | S3.1 规范注册表 | `backend/cad-analysis/geometry_registry.py`（新增）+ `analyze.py` | 单次遍历、`S001-F######` 唯一身份、面积/周长/半径/轴线/形心/包围盒/边环点数/邻接/签名 | `{"stage":"GEOMETRY_CONTEXT","faces":213,"signatureMs":4020}`；**修复 `perimeterMm` 全 null**（cadquery 2.8 `Face` 无 `Length()`）→ 213/213 |
 | 4 | S3.2 跨引擎映射 | `app/fusion/geometry_mapping.py`（新增） | 坐标系先验证、证据分级、1:1/1:N/N:1/N:M、冲突、人工确认、`audit()` 守恒复核 | 117 VERIFIED + 48 HIGH；coverage 1.0、verifiedRate 0.7091、冲突 0；audit 5 项 0 失败；面积总账差 −0.0387 mm²（1.3e-7） |
-| 5 | S3.3 制造语义 | `app/semantics/rules.py` + `builder.py`（新增）+ `parser.py` / `main.py` 切换 | 基准矩阵 16 类 + 7 态判定；尺寸类型多证据并列；单位来源分级；偏差/极限分离；粗糙度参数 UNKNOWN | 40 实体：类型确认 16 / 假设 1；`MISSING_DATUM` **0**、`DATUM_UNREADABLE` 5、`NOT_APPLICABLE` 2；粗糙度 10 条全 `parameter=UNKNOWN` |
+| 5 | S3.3 制造语义 | `app/semantics/rules.py` + `builder.py`（新增）+ `parser.py` / `main.py` 切换 | 基准矩阵 16 类 + 7 态判定；尺寸类型多证据并列；单位来源分级；偏差/极限分离；粗糙度参数 UNKNOWN | 40 实体：类型确认 16 / 假设 1（**该 16 条已被 S4.0 作废，见 §12**）；`MISSING_DATUM` **0**、`DATUM_UNREADABLE` 5、`NOT_APPLICABLE` 2；粗糙度 10 条全 `parameter=UNKNOWN` |
 | 6 | S3.4 PMI 关联 | `app/fusion/pmi_association.py`（新增） | 特征作用域并集 + 双语特征别名 + 几何量证据 + 8 态；基体级作用域不确认 | 40 条：37 候选（92.5%）、3 文本无目标；VERIFIED 0、CANDIDATE 37；`candidateSetUsable` 全 false |
 | 7 | S3.5 身份与证据 | `app/fusion/identity.py`（新增） | 完整性 Hash（保序）/ 语义 Hash（规范化 + 基准保序）、作用域 `scopeKey`、重名/不稳定身份审计、复制证据先校验 | `evidence-identity.json`：scopeKey `6e9eb2ef…`、combined `bdfc25cd…`、semantic `76efdb9b…`、`identity.ok=true` |
 | 8 | 解析产物缺陷修复 | `parser.py`、`extractors/pmi.py` | `pmi.interfaces` 落盘（原被整段丢弃 + `Observed` 不可序列化） | `reference_frame` 2/40、`tolerance_zone` 7/40、`dimension_limits` 4/17 等真实统计可见 |
@@ -198,7 +198,7 @@
 | 面积总账 | 304687.0867 vs 304687.0481 mm²（差 −0.0387） | `audit.checks.AREA_LEDGER` |
 | 交叉算法一致率 | 117 / 117（1:1 部分） | "同类型同面积取最近形心"独立判据 |
 | PMI | 40 条：候选 37、无目标 3、确认 0 | `pmi-associations.json` |
-| 语义 | 17 尺寸（确认 16 / 假设 1）、10 粗糙度、7 形位公差 | `semantic-model.json` |
+| 语义 | 17 尺寸（确认 16 / 假设 1 → **S4.0 修正为确认 0 / 假设 17**，见 §12）、10 粗糙度、7 形位公差 | `semantic-model.json` |
 | 基准状态 | MISSING_DATUM 0、UNREADABLE 5、NOT_APPLICABLE 2 | `reference_frame` 2/40 为判据 |
 | 耗时 | 解析 27s、几何采集 2m27s、注册表 4.0s、映射 3.1s、关联 1.6s、语义 1.1s | 本机 |
 
@@ -308,3 +308,34 @@ git checkout -- backend/cad-analysis/analyze.py \
 ```
 
 回滚后回到 `53a8f2b` 行为：无 `geometry-context.json`、无原生几何采集、PMI 语义仍用旧 `manufacturing_semantics`（默认线性/mm/Ra、无基准即缺失）、`pmi.interfaces` 仍被丢弃。实机产物目录 `backend/target/s3-probe/` 与两份阶段报告保留。
+
+## 12. S4.0 遗留问题修复与安全门禁（2026-12-08）
+
+S4.0 只做审查意见点名的 8 项修复与重跑，不接入下游业务。**门禁结论：通过。**
+
+| # | 审查意见 | 修复 | 证据 |
+|---|---|---|---|
+| 1 | 1:1 缺矛盾证据否决 | `contradictions()` 一票否决（周长/半径/方向/轴向/位置任一冲突）；冲突项落盘 | 2 条反例；实机否决 4 条假 1:1 |
+| 2 | 1:N 证据不足 | `_surface_agree()`（半径/轴线方向/轴线共线/法向）+ 坐标系门禁 + 多解 `AMBIGUOUS` + 三片以上标限制 | 3 条反例；实机 48 组全部四项成立 |
+| 3 | N:1 契约 | 只写 `candidateGeometryIds`；新增 `groups[]`（面积守恒 + 认领）；冲突行清空 `geometryIds` 且 `consumable=false`；audit 增 `INVALID_BINDING`/`GROUP_CONSERVATION` | 3 条反例；实机 48 组守恒全过、audit 8 项全绿 |
+| 4 | 尺寸类型过度确认 | 证据分级 `NATIVE_TEXT/VERIFIED_GEOMETRY/MANUAL_CONFIRMATION/CANDIDATE_INFERENCE`，后者降 `HYPOTHESIS` | 5 条反例；实机 **16 → 0 确认**，17 条假设 |
+| 5 | 公差不可读≠未注 | 五态 + `representationStatus`（接口确证 vs 比例假设）+ `PARTIAL_FAILED`（同批读到过、本行没读到） | 5 条反例；实机 `UNREADABLE 13 / SPECIFIED 23 / NOT_SPECIFIED 1 / NOT_APPLICABLE 3` |
+| 6 | 确认/候选几何混用 | `confirmedGeometryIds` / `candidateGeometryIds` 全程分离；实体分 `geometryFaces`/`candidateGeometryFaces` | 2 条反例；实机 37 → 0 条确认几何 |
+| 7 | 人工确认零校验 | 几何身份格式与归属、重复面、审核人/依据、`CONFLICT` 需承认、`scopeKey`、能力 `cad.geometry.confirm`；不通过抛 `ValueError` | 6 条反例 |
+| 8 | 反例与重跑 | `tests/test_s40_gates.py` 26 条（先失败后通过）+ 实机四步重跑 + 全量回归 | **103 passed** |
+
+**对 S3 结论的两处作废（后续不得沿用）**
+
+1. **"尺寸类型 16/17 已确认"作废**：证据全来自未确认的候选面 → 现为 **确认 0 / 假设 17**。
+2. **"37 条标注已定位几何面"作废**：那是候选并集 → 现为 `geometryFaces=0`、`candidateGeometryFaces=37`。
+
+**S4.0 不改的东西**：原生几何提取器、规范注册表、映射的 117+48 绑定结果均未变
+（`mappingDigest` 仍为 `c19a399f…`），只补否决、组结构与契约。
+
+**S4.0 未做/限制**：三片以上拆分（标 `splitLimit.exceeded`，实机 0 例）；
+鉴权层不在本服务（`permissions` 由调用方注入，S4.3 接）；`REPRESENTATION_UNKNOWN`
+分支已实现但本样件未触发。
+
+**S4 回滚方案**：S4.0 的改动集中在 5 个文件中，`git revert` 对应提交即可回到 S3 行为；
+新增 `test_s40_gates.py` 随之删除。实机产物 `s40-*.json` 与 S3 产物并存，便于对比。
+
