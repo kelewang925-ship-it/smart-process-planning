@@ -25,7 +25,7 @@
 | MISSING_DATUM | **0**（旧实现会把 7 条全判缺失） | 有接口成功率证据：`reference_frame` 2/40 |
 | PMI 几何关联 | 40 条中 37 条有候选（92.5%），3 条（纯文本）无几何目标；VERIFIED 0、CANDIDATE 37 | 全部保持候选，未越权确认 |
 | 双 Hash | 完整性 Hash 保序、语义 Hash 规范化，互不替代 | `evidence-identity.json` |
-| 单测 | `services/catia-parser` S3 新增 4 个测试文件 **76 passed** | 见 §9 |
+| 单测 | `services/catia-parser` S3 新增 5 个测试文件 **76 passed** | 见 §9 |
 
 **一句话总结**：S3 建立了"原生面 ↔ 规范面"的可复核映射（165/213 全覆盖、0 冲突、守恒自洽），并把 PMI 语义从"默认值冒充事实"改成"每个字段带来源与不可读标记"。**但 PMI→具体面的确认仍是 0**：R20 的标注只给得出基体级特征引用（`旋转体.1`），这是接口事实，不是算法缺陷，必须通过人工确认或后续证据补充收敛。
 
@@ -477,7 +477,7 @@ identityStability = STABLE（引用名存在） / ORDINAL（缺失时退回 NF-#
 
 ```
 cd services/catia-parser && ../../.venv-cad/Scripts/python.exe -m pytest tests/ -q
-76 passed（4 个新增文件）
+76 passed（5 个新增文件）
   tests/test_semantics_rules.py        16 passed
   tests/test_mapping_scenarios.py      19 passed
   tests/test_pmi_association.py        18 passed
