@@ -1,25 +1,37 @@
-# Supply the pinned upstream vendor/quickjs directory as the quickjs build context.
-ARG NODE_IMAGE=node:24.3.0-alpine
-ARG ALPINE_IMAGE=alpine:3.22
-FROM ${NODE_IMAGE} AS assets
+# The native_inputs context contains the verified archives described in native/QUALIFICATION.md.
+FROM node:24.3.0-alpine@sha256:b8ea75e6dcdf7dbba1ea8b57f77ec89ef04c1719d2ae986c8fbea21f9f4ec187 AS assets
 WORKDIR /build
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+COPY --from=native_inputs /acorn-8.15.0.tgz ./
+COPY native/acorn.sha512 ./
+RUN tr -d '\r' < acorn.sha512 | sha512sum -c - \
+    && mkdir -p node_modules/acorn \
+    && tar -xzf acorn-8.15.0.tgz -C node_modules/acorn --strip-components=1
 COPY guest-runtime.mjs source-validation.mjs ./
 COPY native/prepare.mjs native/prepare.mjs
-RUN node native/prepare.mjs > assets.h
+RUN sed -i 's/\r$//' guest-runtime.mjs source-validation.mjs native/prepare.mjs \
+    && node native/prepare.mjs > assets.h
 
-FROM ${ALPINE_IMAGE} AS build
-RUN apk add --no-cache build-base
-COPY --from=quickjs / /build/quickjs/
+FROM alpine:3.22@sha256:14358309a308569c32bdc37e2e0e9694be33a9d99e68afb0f5ff33cc1f695dce AS build
+ARG APK_REPOSITORY=https://cdn.alpinelinux.org/alpine/v3.22/main
 WORKDIR /build
-RUN test "$(tr -d '\r\n' < quickjs/VERSION)" = 2025-09-13 && make -C quickjs -j2 libquickjs.a
+COPY native/apk.lock ./
+RUN test "$(apk --print-arch)" = x86_64 \
+    && tr -d '\r' < apk.lock | xargs apk --repositories-file /dev/null --repository "$APK_REPOSITORY" add --no-cache
+COPY --from=native_inputs /quickjs.tar ./
+COPY native/quickjs.sha256 ./
+RUN tr -d '\r' < quickjs.sha256 | sha256sum -c - \
+    && tar -xf quickjs.tar \
+    && test "$(tr -d '\r\n' < vendor/quickjs/VERSION)" = 2025-09-13 \
+    && make -C vendor/quickjs -j2 libquickjs.a
 COPY --from=assets /build/assets.h ./
 COPY native/worker.c ./
-RUN cc -std=gnu11 -O2 -Wall -Wextra -Werror -isystem quickjs worker.c quickjs/libquickjs.a \
+RUN sed -i 's/\r$//' worker.c \
+    && cc -std=gnu11 -O2 -Wall -Wextra -Werror -isystem vendor/quickjs worker.c vendor/quickjs/libquickjs.a \
     -lm -pthread -o /recognition-worker
 
-FROM ${ALPINE_IMAGE}
+FROM alpine:3.22@sha256:14358309a308569c32bdc37e2e0e9694be33a9d99e68afb0f5ff33cc1f695dce
 COPY --from=build /recognition-worker /usr/local/bin/recognition-worker
+COPY --from=build /build/vendor/quickjs/LICENSE /usr/share/licenses/quickjs/LICENSE
+COPY --from=assets /build/node_modules/acorn/LICENSE /usr/share/licenses/acorn/LICENSE
 USER 65532:65532
 ENTRYPOINT ["/usr/local/bin/recognition-worker"]

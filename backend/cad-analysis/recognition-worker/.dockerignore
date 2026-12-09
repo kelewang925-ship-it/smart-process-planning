@@ -9,3 +9,6 @@
 !native/
 !native/prepare.mjs
 !native/worker.c
+!native/acorn.sha512
+!native/apk.lock
+!native/quickjs.sha256

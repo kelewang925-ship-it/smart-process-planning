@@ -26,7 +26,11 @@ from __future__ import annotations
 
 import hashlib
 import re
+from collections import Counter
 from typing import Any, Callable
+
+from ..core.errors import JobCancelledError, JobTimeoutError
+from .geometry_diagnostics import GeometryDiagnostics
 
 SCHEMA_VERSION = "langworld.native-geometry/v1"
 
@@ -69,6 +73,7 @@ End Function
 # 按 CATIA 选中元素类型决定要读哪些测量项，避免每面十几次必然失败的调用
 PLANAR = "PlanarFace"
 CYLINDRICAL = "CylindricalFace"
+STOP_ERRORS = (JobCancelledError, JobTimeoutError)
 
 
 def system_service(application: Any) -> Any:
@@ -91,6 +96,8 @@ def com(obj: Any) -> Any:
 def _safe(getter: Callable[[], Any], default: Any = None) -> Any:
     try:
         return getter()
+    except STOP_ERRORS:
+        raise
     except Exception:  # noqa: BLE001 - 单项失败只记账
         return default
 
@@ -141,24 +148,42 @@ def native_id(prefix: str, reference: str | None, ordinal: int, duplicates: set[
 
 
 class GeometryReader:
-    """对已验证调用形状的一层薄封装；所有失败都记成字段状态，不抛给上层。"""
+    """在同一工作副本上调用已验证的测量接口，保留各字段的失败状态。"""
 
-    def __init__(self, application: Any, document: Any, *, measure: bool = True) -> None:
+    def __init__(self, application: Any, document: Any, *, measure: bool = True,
+                 reuse_interfaces: bool = False, diagnostics: GeometryDiagnostics | None = None,
+                 checkpoint: Callable[[], None] | None = None) -> None:
         self.application = application
         self.document = document
         self.measure = measure
+        self.reuse_interfaces = reuse_interfaces
+        self.diagnostics = diagnostics or GeometryDiagnostics()
+        self.checkpoint = checkpoint
+        self._workbench = None
+        self._system_service = None
         self.failures: list[dict[str, str]] = []
+
+    def _call(self, name: str, action: Callable[[], Any], *,
+              failed_result: Callable[[Any], bool] | None = None) -> Any:
+        if self.checkpoint is not None:
+            self.checkpoint()
+        return self.diagnostics.call(name, action, failed_result=failed_result)
+
+    def _try_call(self, name: str, action: Callable[[], Any], default: Any = None) -> Any:
+        return _safe(lambda: self._call(name, action), default)
 
     # -- 选择集 ---------------------------------------------------------
     def select(self, queries: tuple[str, ...]) -> tuple[str | None, int]:
-        selection = self.document.selection
+        selection = self._call("Document.Selection", lambda: self.document.selection)
         for query in queries:
-            _safe(lambda: selection.clear())
+            self._try_call("Selection.Clear", selection.clear)
             try:
-                selection.search(query)
+                self._call("Selection.Search", lambda: selection.search(query))
+            except STOP_ERRORS:
+                raise
             except Exception:  # noqa: BLE001 - 检索失败会清空选择集，换下一个写法
                 continue
-            count = int(_safe(lambda: selection.count, 0) or 0)
+            count = int(self._try_call("Selection.Count", lambda: selection.count, 0) or 0)
             if count:
                 return query, count
         return None, 0
@@ -166,15 +191,30 @@ class GeometryReader:
     # -- 单项读取 -------------------------------------------------------
     def measurable(self, index: int) -> Any:
         raw = com(self.document)
-        workbench = raw.GetWorkbench("SPAWorkbench")
-        return workbench.GetMeasurable(raw.Selection.Item2(index).Reference)
+        workbench = self._workbench
+        if workbench is None:
+            workbench = self._call("Document.GetWorkbench", lambda: raw.GetWorkbench("SPAWorkbench"))
+            if self.reuse_interfaces:
+                self._workbench = workbench
+        selection = self._call("Document.Selection", lambda: raw.Selection)
+        element = self._call("Selection.Item2", lambda: selection.Item2(index))
+        reference = self._call("SelectedElement.Reference", lambda: element.Reference)
+        return self._call("SPAWorkbench.GetMeasurable", lambda: workbench.GetMeasurable(reference))
 
     def typed(self, measurable: Any, method: str) -> dict[str, Any]:
         width = CALL_WIDTH[method]
         try:
             script = TYPED_TEMPLATE.format(n=width - 1, method=method)
-            raw = str(system_service(self.application).evaluate(
-                script, VBA_LANGUAGE, "ProbeTyped", [measurable]) or "")
+            service = self._system_service
+            if service is None:
+                service = self._call("Application.SystemService", lambda: system_service(self.application))
+                if self.reuse_interfaces:
+                    self._system_service = service
+            raw = self._call(f"Evaluate.{method}",
+                             lambda: str(service.evaluate(script, VBA_LANGUAGE, "ProbeTyped", [measurable]) or ""),
+                             failed_result=lambda result: not result.startswith("OK\t"))
+        except STOP_ERRORS:
+            raise
         except Exception as error:  # noqa: BLE001
             return {"status": "ERROR", "error": _error(error)}
         parts = raw.split("\t")
@@ -191,7 +231,7 @@ class GeometryReader:
         """返回可读几何签名；读不到的字段保留状态与错误原文。"""
         facts: dict[str, Any] = {"measureStatus": {}}
 
-        area = _safe(lambda: float(measurable.Area))
+        area = self._try_call("Measurable.Area", lambda: float(measurable.Area))
         if area is None:
             facts["measureStatus"]["area"] = "UNAVAILABLE"
         else:
@@ -200,18 +240,18 @@ class GeometryReader:
             facts["areaUnitObserved"] = "m2"
             facts["measureStatus"]["area"] = "OK"
 
-        perimeter = _safe(lambda: float(measurable.Perimeter))
+        perimeter = self._try_call("Measurable.Perimeter", lambda: float(measurable.Perimeter))
         if perimeter is not None:
             facts["perimeterMm"] = _round(perimeter)
             facts["measureStatus"]["perimeter"] = "OK"
 
-        geometry_name = _safe(lambda: int(measurable.GeometryName))
+        geometry_name = self._try_call("Measurable.GeometryName", lambda: int(measurable.GeometryName))
         if geometry_name is not None:
             facts["geometryName"] = geometry_name
             facts["measureStatus"]["geometryName"] = "OK"
 
         if catia_type in (CYLINDRICAL, "ConicalFace", "ToroidalFace", "SphericalFace"):
-            radius = _safe(lambda: float(measurable.Radius))
+            radius = self._try_call("Measurable.Radius", lambda: float(measurable.Radius))
             if radius is not None:
                 facts["radiusMm"] = _round(radius)
                 facts["measureStatus"]["radius"] = "OK"
@@ -264,6 +304,7 @@ class GeometryReader:
 
     # -- 面 / 边 --------------------------------------------------------
     def faces(self, *, max_faces: int = 3000) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        self.diagnostics.phase("faceEnumeration")
         query, count = self.select(FACE_QUERIES)
         out: dict[str, Any] = {"query": query, "count": count}
         if not query:
@@ -271,33 +312,35 @@ class GeometryReader:
                                   "message": f"面检索全部失败：{list(FACE_QUERIES)}"})
             return out, []
 
-        selection = self.document.selection
-        references: list[str] = []
+        selection = self._call("Document.Selection", lambda: self.document.selection)
+        references: Counter[str] = Counter()
         raw_rows: list[dict[str, Any]] = []
-        for index in range(1, min(count, max_faces) + 1):
-            element = _safe(lambda i=index: selection.item2(i))
+        total = min(count, max_faces)
+        for index in range(1, total + 1):
+            self.diagnostics.progress("枚举面", index, total)
+            element = self._try_call("Selection.Item2", lambda: selection.item2(index))
             if element is None:
                 raw_rows.append({"ordinal": index, "readError": "Item2 失败"})
-                references.append("")
                 continue
-            reference = _safe(lambda e=element: str(e.reference.name))
+            ref = self._try_call("SelectedElement.Reference", lambda: element.reference)
+            reference = self._try_call("Reference.Name", lambda: str(ref.name)) if ref is not None else None
             if reference:
-                references.append(reference)
+                references[reference] += 1
             else:
-                references.append("")
                 self.failures.append({"code": "FACE_REFERENCE_UNAVAILABLE",
                                       "message": f"第 {index} 个面取不到 BRep 引用名"})
             raw_rows.append({
                 "ordinal": index, "reference": reference,
-                "catiaType": _safe(lambda e=element: str(e.type)),
-                "valueType": _safe(lambda e=element: type(e.value).__name__),
+                "catiaType": self._try_call("SelectedElement.Type", lambda: str(element.type)),
+                "valueType": self._try_call("SelectedElement.Value", lambda: type(element.value).__name__),
             })
 
-        duplicates = {reference for reference in references
-                      if reference and references.count(reference) > 1}
+        duplicates = {reference for reference, occurrences in references.items() if occurrences > 1}
+        self.diagnostics.phase("faceMeasurement")
         rows: list[dict[str, Any]] = []
         for row in raw_rows:
             ordinal = row["ordinal"]
+            self.diagnostics.progress("测量面", ordinal, total)
             face_id, stability = native_id("NF", row.get("reference"), ordinal, duplicates)
             record: dict[str, Any] = {
                 "nativeFaceId": face_id,
@@ -317,31 +360,40 @@ class GeometryReader:
                 try:
                     measurable = self.measurable(ordinal)
                     record.update(self.signature(measurable, str(row.get("catiaType"))))
+                except STOP_ERRORS:
+                    raise
                 except Exception as error:  # noqa: BLE001
                     record["measureError"] = _error(error)
             rows.append(record)
         return out, rows
 
     def edges(self, *, max_edges: int = 6000) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        self.diagnostics.phase("edgeEnumeration")
         query, count = self.select(EDGE_QUERIES)
         out: dict[str, Any] = {"query": query, "count": count}
         if not query:
             self.failures.append({"code": "EDGE_SEARCH_UNAVAILABLE",
                                   "message": f"边线检索全部失败：{list(EDGE_QUERIES)}"})
             return out, []
-        selection = self.document.selection
-        references: list[str] = []
+        selection = self._call("Document.Selection", lambda: self.document.selection)
+        references: Counter[str] = Counter()
         raw_rows: list[dict[str, Any]] = []
-        for index in range(1, min(count, max_edges) + 1):
-            element = _safe(lambda i=index: selection.item2(i))
-            reference = _safe(lambda e=element: str(e.reference.name)) if element else None
-            references.append(reference or "")
+        total = min(count, max_edges)
+        for index in range(1, total + 1):
+            self.diagnostics.progress("枚举边", index, total)
+            element = self._try_call("Selection.Item2", lambda: selection.item2(index))
+            ref = self._try_call("SelectedElement.Reference", lambda: element.reference) if element else None
+            reference = self._try_call("Reference.Name", lambda: str(ref.name)) if ref is not None else None
+            if reference:
+                references[reference] += 1
             raw_rows.append({"ordinal": index, "reference": reference,
-                             "catiaType": _safe(lambda e=element: str(e.type)) if element else None})
-        duplicates = {reference for reference in references
-                      if reference and references.count(reference) > 1}
+                             "catiaType": self._try_call("SelectedElement.Type", lambda: str(element.type))
+                             if element else None})
+        duplicates = {reference for reference, occurrences in references.items() if occurrences > 1}
+        self.diagnostics.phase("edgeMeasurement")
         rows: list[dict[str, Any]] = []
         for row in raw_rows:
+            self.diagnostics.progress("测量边", row["ordinal"], total)
             edge_id, stability = native_id("NE", row.get("reference"), row["ordinal"], duplicates)
             record: dict[str, Any] = {
                 "nativeEdgeId": edge_id, "identityStability": stability, "ordinal": row["ordinal"],
@@ -351,7 +403,7 @@ class GeometryReader:
             if self.measure and row.get("reference"):
                 try:
                     measurable = self.measurable(row["ordinal"])
-                    length = _safe(lambda: float(measurable.Length))
+                    length = self._try_call("Measurable.Length", lambda: float(measurable.Length))
                     if length is not None:
                         record["lengthMm"] = _round(length)
                     midpoint = self.typed(measurable, "GetCenter")
@@ -360,6 +412,8 @@ class GeometryReader:
                         record["midpointMm"] = midpoint["values"][:3]
                     elif midpoint.get("error"):
                         record["midpointIssue"] = midpoint["error"]
+                except STOP_ERRORS:
+                    raise
                 except Exception as error:  # noqa: BLE001
                     record["measureError"] = _error(error)
             rows.append(record)
@@ -459,11 +513,17 @@ def extract_native_geometry(application: Any, document: Any, part: Any, *,
                             source: dict[str, Any] | None = None,
                             known_hybrid_bodies: list[str] | None = None,
                             measure: bool = True, max_faces: int = 3000,
-                            max_edges: int = 6000) -> dict[str, Any]:
+                            max_edges: int = 6000, reuse_interfaces: bool = False,
+                            diagnostics: GeometryDiagnostics | None = None,
+                            checkpoint: Callable[[], None] | None = None) -> dict[str, Any]:
     """全量采集原生几何。任何单项失败都进 issues，不中断整体，也不补默认值。"""
-    reader = GeometryReader(application, document, measure=measure)
+    reader = GeometryReader(application, document, measure=measure, reuse_interfaces=reuse_interfaces,
+                            diagnostics=diagnostics, checkpoint=checkpoint)
     face_search, faces = reader.faces(max_faces=max_faces)
     edge_search, edges = reader.edges(max_edges=max_edges)
+    reader.diagnostics.phase("bodyInventoryAndDigest")
+    if checkpoint is not None:
+        checkpoint()
     bodies_info = bodies(part)
     inventory = _inventory(faces, edges)
     issues = list(reader.failures)

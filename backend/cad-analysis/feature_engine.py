@@ -601,22 +601,21 @@ class ContainerSessionWorker(ContainerWorker):
     def _start(self, geometry, deadline):
         if not self._stop():
             raise OSError("Previous container cleanup is pending")
+        name = f"cad-recognition-{uuid4().hex}"
+        waiting = perf_counter()
         self._lease = self._slots.acquire(self._remaining(deadline), self._recover_slot)
         if self._lease is None:
+            self._trace_host("slot_timed_out", name, waiting)
             raise subprocess.TimeoutExpired(self.command, self.wall_seconds)
-        name = f"cad-recognition-{uuid4().hex}"
+        self._trace_host("slot_acquired", name, waiting)
         try:
             init = json_data({"op": "init", "geometry": geometry})
             if len(init) > LIMIT_INPUT:
                 raise OSError("Geometry snapshot exceeds the transport limit")
             self._remaining(deadline)
             self.last_name = name
-            self._create(name, deadline)
-            self._remaining(deadline)
             started = perf_counter()
-            process = subprocess.Popen([*self.command, "start", "--attach", "--interactive", name],
-                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                       stderr=None if self.trace else subprocess.DEVNULL)
+            process, attached_at = self._attach(name, deadline)
             queue = Queue(maxsize=2)
             self._stdout_failed = Event()
             self._process, self._queue = process, queue
@@ -624,18 +623,30 @@ class ContainerSessionWorker(ContainerWorker):
             self.starts += 1
             # READY carries no id, so it is read directly instead of through the request counter.
             self._remaining(deadline)
+            writing = perf_counter()
             self._write(init, deadline)
+            self._trace_host("snapshot_written", name, writing)
             ready = self._read(self._remaining(deadline))
             if ready is None:
                 raise subprocess.TimeoutExpired(self.command, self.wall_seconds)
             if ready.get("status") != "READY":
                 raise OSError("Worker did not accept the geometry snapshot")
-            self._trace_host("ready_received", name, started)
+            self._trace_host("ready_received", name, attached_at)
+            self._trace_host("launch_ready", name, started)
             self._geometry = geometry
             self._geometry_hash = sha256(json_data(geometry))
         except BaseException:
             self._stop()
             raise
+
+    def _attach(self, name, deadline):
+        self._create(name, deadline)
+        self._remaining(deadline)
+        started = perf_counter()
+        self._trace_host("attach_requested", name, started)
+        return subprocess.Popen([*self.command, "start", "--attach", "--interactive", name],
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=None if self.trace else subprocess.DEVNULL), started
 
     def _call(self, request, deadline):
         self._write(request, deadline)
@@ -711,8 +722,12 @@ class ContainerSessionWorker(ContainerWorker):
             lease, self._lease = self._lease, None
             container_removed = True
             if lease is not None:
+                started = perf_counter()
                 with lease:
                     container_removed = self._cleanup_lease(lease)
+                if self.last_name:
+                    stage = "lease_released" if container_removed else "lease_cleanup_pending"
+                    self._trace_host(stage, self.last_name, started)
         return client_stopped and container_removed
 
     @staticmethod
@@ -903,7 +918,8 @@ def is_cycle_member(code, plan, pending):
 
 
 def run_plan(geometry, definitions, worker, *, trial=False, first_feature_number=1, legacy_results=None,
-             protect_legacy_claims=False, retired_codes=(), precomputed=None):
+             protect_legacy_claims=False, retired_codes=(), precomputed=None,
+             precomputed_executions=None, precomputed_snapshot_id=None):
     """Only a trusted caller may construct a published plan. Trials are a separate output.
 
     ``retired_codes`` names repository codes whose Python recognizer has been retired by an
@@ -936,6 +952,8 @@ def run_plan(geometry, definitions, worker, *, trial=False, first_feature_number
                     for face in row["faceIds"]:
                         legacy_claims[face].add(row["id"])
     snapshot_hash = sha256(json_data(snapshot))
+    if precomputed_snapshot_id is not None and precomputed_snapshot_id != snapshot_hash:
+        raise ValueError("PREFETCH_SNAPSHOT_MISMATCH")
     if not isinstance(definitions, list) or len(definitions) > LIMIT_ALGORITHMS:
         raise ValueError("INVALID_PLAN")
 
@@ -971,7 +989,9 @@ def run_plan(geometry, definitions, worker, *, trial=False, first_feature_number
         for code, rows in (precomputed or {}).items():
             if code not in plan:
                 continue
-            executions[code] = {"code": code, "status": "SUCCESS", "candidateCount": len(rows), "prefetched": True}
+            prior = (precomputed_executions or {}).get(code)
+            executions[code] = ({**prior, "prefetched": True} if prior is not None else
+                                {"code": code, "status": "SUCCESS", "candidateCount": len(rows), "prefetched": True})
             matches[code].extend(rows)
             # Ownership already decided before the repository pass, so only the trusted claims
             # are restored; conflicts between precomputed codes were resolved by their own run.

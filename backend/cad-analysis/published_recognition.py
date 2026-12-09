@@ -89,12 +89,13 @@ def published_recognition(directory):
     prefetched = {}
     prefetch_executions = {}
     prefetch_cleanup_failed = False
+    prefetch_snapshot_id = None
     provenance = {"definitionSnapshotHash": sha256(raw), "engineReady": engine_ready,
                   "cutover": sorted(cutover), "retiredLegacy": sorted(retired),
                   "prefetched": sorted(prefetchable)}
 
     def prefetch(context, legacy):
-        nonlocal prefetch_cleanup_failed
+        nonlocal prefetch_cleanup_failed, prefetch_snapshot_id
         if not prefetchable:
             return {}
         plan = [row for row in definitions if row.get("code") in prefetchable]
@@ -104,6 +105,7 @@ def published_recognition(directory):
         except ValueError:
             return {}
         prefetch_cleanup_failed |= built.get("cleanupFailed", False)
+        prefetch_snapshot_id = built["snapshotId"]
         for row in built["features"]:
             prefetched.setdefault(row["definition"]["code"], []).append(row)
         for execution in built["executions"]:
@@ -111,6 +113,16 @@ def published_recognition(directory):
         for code, rows in prefetched.items():
             legacy.matches.extend(rows)
             legacy.results_by_code.setdefault(code, []).extend(rows)
+        # Once all JavaScript inputs are fixed by the prefetch, a retry can't add evidence.
+        # Legacy dependencies may become available between passes, so leave those to run.
+        for code, execution in prefetch_executions.items():
+            if "elapsedMs" not in execution:
+                continue
+            dependencies = by_code[code].get("execution", {}).get("dependencies", [])
+            if all(
+                item.get("implementation") != "legacy" and item["code"] in prefetched for item in dependencies
+            ):
+                prefetched.setdefault(code, [])
         return prefetched
 
     def run(context, model_hash, legacy):
@@ -118,7 +130,8 @@ def published_recognition(directory):
             plan = run_plan(context, definitions, worker,
                             first_feature_number=legacy.primitive_count + len(legacy.matches) + 1,
                             legacy_results=legacy.results_by_code, protect_legacy_claims=True,
-                            retired_codes=retired, precomputed=prefetched)
+                            retired_codes=retired, precomputed=prefetched,
+                            precomputed_executions=prefetch_executions, precomputed_snapshot_id=prefetch_snapshot_id)
             # Keep the real execution record (elapsed time, source hash) of the prefetched
             # algorithms instead of the placeholder created by the published pass.
             plan = merge_prefetch(plan, prefetch_executions, cleanup_failed=prefetch_cleanup_failed)

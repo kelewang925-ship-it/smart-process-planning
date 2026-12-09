@@ -9,6 +9,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from threading import Event
 from time import perf_counter
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 from urllib.parse import quote
@@ -625,6 +626,39 @@ awk '/^NoNewPrivs:/ {priv = $2} /^CapEff:/ {cap = $2} END {print priv; print cap
 
 
 class CutoverPlanTest(unittest.TestCase):
+    def test_published_plan_reuses_a_prefetched_no_match_without_another_worker_request(self):
+        from published_recognition import published_recognition
+
+        image = "sha256:" + "a" * 64
+        row = {**definition("OLD_FACE", EMPTY_SOURCE), "runtimeId": image,
+               "migration": {"legacyCode": "OLD_FACE", "cutover": True, "acceptanceId": "A-1"}}
+        worker = Mock(identity=f"docker/{image}", cleanup_failed=False)
+        worker.close.return_value = True
+        worker.execute.return_value = ("OK", {"candidates": []})
+        with (
+            TemporaryDirectory() as directory,
+            patch.dict(os.environ, {"CAD_FEATURE_DOCKER": "mock", "CAD_FEATURE_IMAGE": image}),
+            patch("published_recognition.ContainerSessionWorker", return_value=worker),
+        ):
+            folder = Path(directory)
+            (folder / "published-feature-plan.json").write_text(json.dumps([row]), encoding="utf-8")
+            operation = published_recognition(folder)
+            context = cylinder_context()
+            legacy = SimpleNamespace(primitive_count=0, matches=[], results_by_code={})
+            operation.prefetch(context, legacy)
+            result = operation(context, "model", legacy)
+
+        self.assertEqual(result["executions"][0]["status"], "NO_MATCH")
+        self.assertTrue(result["executions"][0]["prefetched"])
+        self.assertEqual(worker.execute.call_count, 1)
+
+    def test_prefetched_geometry_digest_must_match_before_the_worker_opens(self):
+        worker = Mock()
+        with self.assertRaisesRegex(ValueError, "PREFETCH_SNAPSHOT_MISMATCH"):
+            run_plan(cylinder_context(), [definition("SHARED")], worker,
+                     precomputed={"SHARED": []}, precomputed_snapshot_id="0" * 64)
+        worker.open.assert_not_called()
+
     def test_cutover_requires_a_recorded_acceptance(self):
         from published_recognition import cutover_codes
 

@@ -60,6 +60,19 @@ class Job:
     error: dict[str, Any] | None = None
     timed_out: bool = False
     cancel_requested: bool = False
+    enqueued_at: float = field(default_factory=time.monotonic)
+    attempt_queue_ms: float | None = None
+    attempt_deadline: float | None = None
+
+    def checkpoint(self) -> None:
+        """Stop between calls. The STA still owns any call already in progress."""
+        if self.cancel_requested:
+            raise JobCancelledError("任务在运行中被取消")
+        if self.timed_out or (self.attempt_deadline is not None and time.monotonic() >= self.attempt_deadline):
+            raise JobTimeoutError(
+                f"任务超过 {self.timeout_sec:.0f}s 未完成，已标记超时。",
+                detail={"timeoutSec": self.timeout_sec, "attempts": self.attempts},
+            )
 
     def note(self, message: str) -> None:
         self.progress.append(f"{time.strftime('%H:%M:%S')} {message}")
@@ -268,12 +281,14 @@ class TaskManager:
             job.attempts += 1
             job.started_at = job.started_at or time.time()
             job.timed_out = False
+            job.attempt_queue_ms = round((time.monotonic() - job.enqueued_at) * 1000, 3)
             self._current = job.id
         job.note(f"开始执行（第 {job.attempts} 次尝试）")
         self._persist(job)
 
         timer = threading.Timer(job.timeout_sec, self._mark_timeout, args=(job,))
         timer.daemon = True
+        job.attempt_deadline = time.monotonic() + job.timeout_sec
         timer.start()
 
         outcome: dict[str, Any] | None = None
@@ -352,6 +367,7 @@ class TaskManager:
             if recover:
                 self._recover_session(job)
             time.sleep(min(2.0 * job.attempts, 5.0))
+            job.enqueued_at = time.monotonic()
             self._queue.put(job.id)
             return
 

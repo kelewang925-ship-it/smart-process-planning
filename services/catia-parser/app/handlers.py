@@ -9,16 +9,20 @@
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
+from .config import _env_bool
 from .core.com_manager import CatiaUnavailable
 from .core.errors import ExtractionFailedError
 from .core.session_manager import OpenedDocument, SessionManager, file_sha256
 from .core.task_manager import Job
+from .extractors.geometry_diagnostics import GeometryDiagnostics
 from .parser import build_model
 from .probe import build_report
 
+logger = logging.getLogger("catia_parser.geometry")
 
 def _source_facts(opened: OpenedDocument) -> dict[str, Any]:
     return {
@@ -61,15 +65,22 @@ def _export_step(job: Job, opened: OpenedDocument, model: dict[str, Any]) -> boo
     return True
 
 
-def _with_work_copy(job: Job, sessions: SessionManager, action) -> dict[str, Any]:
+def _with_work_copy(job: Job, sessions: SessionManager, action, *,
+                    diagnostics: GeometryDiagnostics | None = None) -> dict[str, Any]:
     """统一的文档生命周期：开副本 → 采集 → 关文档 → 校验原文件。"""
     if job.source is None:
         raise ExtractionFailedError("任务缺少 sourcePath。")
     job.note("复制并打开工作副本")
+    if diagnostics is not None:
+        diagnostics.phase("openWorkCopy")
+        job.checkpoint()
     opened = sessions.open_work_copy(job.source, job.out_dir, job_id=job.id)
     closed = False
     check: dict[str, Any]
     try:
+        if diagnostics is not None:
+            diagnostics.phase("prepareGeometry")
+            job.checkpoint()
         if not opened.owned:
             job.note("该文档在 CATIA 中原本已打开，归用户所有，服务不会关闭它")
             if job.kind in ("parse", "geometry"):
@@ -81,7 +92,11 @@ def _with_work_copy(job: Job, sessions: SessionManager, action) -> dict[str, Any
             raise ExtractionFailedError("会话在打开文档后丢失，无法采集数据。")
         result = action(session, opened, _source_facts(opened))
     finally:
+        if diagnostics is not None:
+            diagnostics.phase("closeDocument")
         closed = sessions.close_document(opened)
+        if diagnostics is not None:
+            diagnostics.phase("verifyAndRegisterEvidence")
         try:
             check = sessions.verify_original_untouched(opened)
         except OSError as error:  # noqa: BLE001 - 校验失败不覆盖主错误
@@ -187,13 +202,20 @@ def handle_geometry(job: Job, sessions: SessionManager) -> dict[str, Any]:
     不能挂在解析主链上拖慢所有任务；需要几何证据时显式发起。
     """
 
+    diagnostics = GeometryDiagnostics(enabled=_env_bool("CATIA_PARSER_GEOMETRY_PROFILE", False), note=job.note)
+    reuse_interfaces = _env_bool("CATIA_PARSER_GEOMETRY_REUSE_INTERFACES", False)
+
     def action(session, opened: OpenedDocument, source: dict[str, Any]) -> dict[str, Any]:
         from .extractors.geometry import extract_native_geometry  # noqa: PLC0415
         from .parser import require_part  # noqa: PLC0415
 
         job.note("采集原生几何（面/边形心、平面、轴线、构造特征链）")
         payload = extract_native_geometry(session.application, opened.document,
-                                          require_part(opened.document), source=source)
+                                          require_part(opened.document), source=source,
+                                          reuse_interfaces=reuse_interfaces, diagnostics=diagnostics,
+                                          checkpoint=job.checkpoint)
+        job.checkpoint()
+        diagnostics.phase("writeGeometry")
         _write_json(job.out_dir / "native-geometry.json", payload)
         inventory = payload.get("inventory") or {}
         return {
@@ -209,7 +231,16 @@ def handle_geometry(job: Job, sessions: SessionManager) -> dict[str, Any]:
             },
         }
 
-    return _with_work_copy(job, sessions, action)
+    try:
+        result = _with_work_copy(job, sessions, action, diagnostics=diagnostics)
+        job.checkpoint()
+        return result
+    finally:
+        if diagnostics.enabled:
+            logger.info("geometry_profile %s", json.dumps({
+                "jobId": job.id, "attempt": job.attempts, "queueMs": job.attempt_queue_ms,
+                "reuseInterfaces": reuse_interfaces, **diagnostics.report(),
+            }, sort_keys=True))
 
 
 HANDLERS = {"parse": handle_parse, "probe": handle_probe, "geometry": handle_geometry}
