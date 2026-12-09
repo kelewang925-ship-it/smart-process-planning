@@ -1,0 +1,95 @@
+# CAD 双引擎 V2 重构阶段报告 · S4.0 复审
+
+**复审日期 2026-12-09 · 阶段状态 PARTIAL · S4.1 门禁 BLOCKED**
+
+本次修复代码版本为 `1ba424e`。
+
+## 1. 接管基线与环境
+
+- 开工位于 `refactor/cad-dual-engine-v2-s4`，HEAD `b576554`。Git 未报告工作区变更，两个旧 pytest 缓存目录访问受限。未发现仓库 `AGENTS.md`。本地远程跟踪引用最初为 `2480521`。
+- 远端 `refactor/cad-dual-engine-v2-s3` 实际为 `af6391eb73f62df4bc610b33f91a8df2c9162dcc`。`2480521..af6391e` 只增加 CAD-EXT-01～06 六份文档。本地 S4 已有 `01d471d` 的修复和 `b576554` 的记录。复审分支 `codex/cad-dual-engine-s4-review` 在 `81e322d` 汇合两边历史。与 `main` 的共同基线为 `53a8f2b`。
+- 验证环境为 Windows、PowerShell、仓库 `.venv-cad` 的 Python 3.12.14、Codex 随附 Node v24.22.3、现有 `frontend/node_modules`、Vitest 2.1.9。默认 Python/Node 入口不可用，改用绝对路径。测试使用独立输出目录和 pytest basetemp，未使用业务数据库。
+
+## 2. S0～S3 实际交付与报告差异
+
+| 阶段 | 状态 | 源码与审查结论 |
+|---|---|---|
+| S0 | VERIFIED | `e666e7f` 总方案、`d9779a6` 报告及台账形成审计清单。不能把预订验收或历史计数当成本次执行结果。 |
+| S1 | PARTIAL | `9f1a7ee` 接通 `cadEvidence.js`、`nativeRecognition.js`、`cadRequirements.js`、`localCadAnalysis.js`，供 Node 的 GET、制造要求审核和归档使用。原生数据与 STEP 派生同时保留，角色权限和审核 revision 沿用业务层。新关联产物仍未进入这一层。 |
+| S1.1 | PARTIAL | `5465a0a` 增加原生证据删改门禁、状态及身份测试。旧结论称重解析经统一证据入口，实际 retry 仍直接复制原件及复用的 STEP，原件改写可以创建新作业。归档和 release 另有文件验证，现场 Java 同等能力缺少入口证据。 |
+| S2 | PARTIAL | `60dc207` 增加 `app/s2_probe.py`、能力报告和 `frontend/tests/e2e/cad-s2-e2e.mjs`。历史自动脚本可验证链路和草稿归档。选首面与批量确认不能验证几何目标正确性。 |
+| S3 | PARTIAL | `0835400` 新增原生几何采集、规范注册表、映射、关联、语义和双摘要。语义 builder 由 parser 实际调用，注册表与识别共用 OCCT 面集合。原生 geometry 有独立任务处理器，Node 提交的是 parse。映射、关联、身份审计主要走离线入口，业务未消费其整套结果。 |
+| 继承的 S4.0 | PARTIAL | `01d471d` 收紧矛盾证据、拆分、PMI 字段和离线人工门禁，保留原因和候选。旧报告的门禁通过结论覆盖了较窄范围，A02、A07、A08、A10、A11 尚有边界或业务缺口。 |
+
+旧 S3 的 165/213 是单件几何计数，117+48 是算法输出。报告的 16/17 尺寸类型确认包含候选证据，已不能沿用。旧 S4 报告使用既有实机产物重新映射，历史 0/17 确认应标为重算口径。各指标需独立记录几何覆盖、算法一致率与人工真值正确率。
+
+## 3. CAD-EXT-05 A01～A11
+
+| ID | 状态 | 代码位置、根因、修复与剩余门禁 |
+|---|---|---|
+| A01 | PARTIAL | `geometry_mapping.py:159` 的 `build_candidates`、`contradictions`、`classify` 已将半径、周长、方向及可用形心矛盾列为否决。新增反例复现轴线平行但横向偏移仍 VERIFIED。现在坐标系核验后才检查轴线偏移，VERIFIED 使用同一位置候选集合。缺轴线数据时仍需独立证明。 |
+| A02 | PARTIAL | `split_merge_candidates`、`_surface_agree` 已核对部分同面参数、邻接和加权形心。未验证坐标系及多解留待审核。两片上限显式记录，锥面和三片以上能力有限。面积和、邻接、形心仍无法验证所有裁剪边界、无重叠和完整覆盖。 |
+| A03 | PARTIAL | `map_geometry`、`_many_to_one_pass`、`_relation_groups`、`audit` 有分组和确认字段门禁。原有记录切片为 8 个面证据、3 个候选和 40 个拆分组合。新增反例后保留完整候选及拆分正反证据，冲突保留待核引用。未验证多体、大规模候选成本和业务消费方。 |
+| A04 | PARTIAL | `semantics/builder.py::_dimension_entity` 与 `rules.py::classify_dimension` 对几何推断要求确认级证据，普通候选仅产生假设。历史 16/17 作废。当前 Node 主要从原生字段构造候选，未使用全套跨引擎语义产物。 |
+| A05 | PARTIAL | `builder.py::tolerance_read_state`、`rules.py::normalize_tolerance` 区分不可读、未注、表示未知与冲突，保留 0 和 null。现规则不按公称值比例确定表示。基准数组保持顺序，材料条件来自已读字段。复合框、真实偏差表示与 Java 业务序列化覆盖仍不足。 |
+| A06 | PARTIAL | `pmi_association.py::_candidate/_verdict/_finalize/confirm` 将候选与确认分开，特征级引用与唯一候选不足以确认目标。离线确认参数可检查授权、作用域、几何、理由、冲突和版本。其授权上下文与 payload 仍由调用方传入，未形成生产 API 强制校验。Node 未接入关联产物，未确认要求仍需在审核列表保留。 |
+| A07 | PARTIAL | `extractors/geometry.py::scope_check/edges` 主要使用体收集和名称线索，`GetCenter` 仍写成 midpoint，几何映射未使用该边中点。 `geometry_mapping.py::frame_check` 基于有限样本及中位偏差。同轴样本不足以证明一般 3D 变换、单位和多体归属。 |
+| A08 | PARTIAL | `localCadAnalysis.js::evidenceFor` 现从已校验字节解码，retry 使用校验后原件、STEP、识别包及已登记原生证据，读取继承特征的结果时校验结果。离线 `identity.py` 区分文件 SHA256、JSON 摘要和语义摘要。几何、映射、关联、语义文件尚未登记到业务证据清单。重复名作用域和跨版本审核仍缺正式链路校验。旧缺摘要证据可读且原生视图标未校验。 |
+| A09 | PARTIAL | `StepPmiDetails.test.js` 重新触发冲突验证，保留阻止保存及确认后结构化载荷断言。A092-0003 及其他样件缺签署真值，单件算法输出不支持制造正确率。 |
+| A10 | PARTIAL | `analyze.py` 先在内存构造 registry，`GeometryContext` 从磁盘读已有 hints，然后识别和网格化，最后写 registry。上传入口未在识别前运行融合及生成提示。`main.py` 的 `match/fuse/recognize` 和旧 `unified_package.py` 仍可离线调用，不能接作业务事实生产器。 |
+| A11 | PARTIAL | `nativeCatiaClient.js` 向 CATIA 服务传共享盘路径，按任务成功与本地文件存在搬运。缺 job/attempt 与父哈希的跨产物绑定。纯融合模块与 COM 服务有分层，`core/task_manager.py` 在模块级导入 pythoncom。当前 WSL 探测返回 `E_ACCESSDENIED`，Linux 实际导入及生产链未验收。 |
+
+## 4. 调用关系、后续技术顺序
+
+现有 Node 开发调用是 `nativeCatiaClient(parse)` → STEP → `analyze.py` → 本地审核及归档 → 规划快照。Python 规范几何来自同一次读取。S4 待建立的边界是**同一 STEP 快照的几何提取与注册 → 受验证的多源融合 → 原生提示 → 既有特征算法 → 同一制造模型**。加工特征策略沿用已发布版本。
+
+1. S4.1 在用户阶段验收及当前 P0 关闭后建立 provider 接口和可信输入清单，区分同机开发、STEP-only、Windows 终端采集。Linux Java 负责授权、作业/尝试、证据真值与归档。终端进程只在用户已授权的 CATIA 会话中串行处理工作副本，通过内网交付已校验的产物。
+2. S4.2～S4.4 把几何、融合和识别拆为同一注册表和拓扑身份上的阶段。在识别前注入受约束 hints。阻断旧配对/旧包生成器绕过确认字段和来源校验。
+3. S4.5～S4.6 验证 Java 正式链与 Node 开发链的一致性，覆盖 GET、审核、归档、新版本重解析、规划准入、降级和多样件。待无人值守及签署真值补齐后再评估正式采信。
+4. CATIA V5R20 的 AP203/AP214 工件路线不依赖 AP242。eDOCr2 的标注图形辅助识别与 Quiddity 的特征影子校验可各自按设计单独验证。AP242 属于可选派生和验证路线。
+
+## 5. 本次回归记录
+
+复现环境依赖为 pytest 9.2.0、CadQuery 2.8.0、OCP 7.9.3.1.1、pycatia 0.10.1、pywin32 312。以下命令的 `python` 使用根目录 `.venv-cad/Scripts/python.exe`，`node` 使用 Codex 附带 Node 并加入进程 PATH。Python 用例关闭缓存扫描并指定新的独立 basetemp。
+
+| 检查 | 修复前 | 修复后 / 本次状态 |
+|---|---|---|
+| 原件完整性反例 | 新增单测确认 CATPart 原件改写后 retry 仍创建作业 | CAD API 复测验证拒绝改写源文件，同时保留既有删改、版本、归档及降级断言 |
+| 映射反例 | 10 个等价可核候选只返回 3 个。平行但横向偏移 3 mm 的轴线被当作 VERIFIED，两项新增断言先失败 | 候选和逐项证据完整返回，轴线矛盾否决确认 |
+| CATIA 服务 pytest | 初跑 100 通过、3 个 setup 错误，旧临时目录权限受限。改 basetemp 后 103 个旧用例通过，新反例单独失败 | `python -m pytest -q -p no:cacheprovider --basetemp=../../backend/target/s40-py-catia-verified --tb=short` 105 项全部通过 |
+| OCCT 后端 pytest | 未正确设置 Node PATH 时，128 通过、13 个 JS worker 用例失败、27 跳过、54 子测试通过 | `CAD_FEATURE_TEST_NODE` 指向 Node 绝对路径。定向 `test_feature_engine.py` 为 19 通过、7 跳过。全量 `python -m pytest -q -p no:cacheprovider --basetemp=../target/s40-py-occt-verified -rs --tb=short` 为 **157 通过、2 失败、9 跳过、63 子测试通过**。失败为旧算法退役后占用释放检查（进入待审核）和精确面积查询（worker TIMEOUT）。9 个跳过包含 7 个缺可信 Docker 路径和镜像 ID 的容器测试、2 个缺 NIST 样件的测试 |
+| CAD API Vitest | CAD API 与功能联合运行共 133/134，失败为下行的界面用例 | `node node_modules/vitest/vitest.mjs run src/api/cad --maxWorkers=2 --minWorkers=1 --testTimeout=30000`，16 文件 100 项通过。并行重测时个别用例曾超过默认 5 秒，单项校验条件未放宽 |
+| CAD 功能 Vitest | StepPmiDetails 的来源冲突提示断言失败，复现历史问题 | 补核对理由和 Ant Design 异步提交等待，保留未勾选拒绝与勾选后合法提交断言。来源冲突定向验证通过。全目录 34 通过、1 失败，60 秒上限下投影原图与 OCR 对照用例超时。该对照用例单独执行在 87.26 秒通过，完整套件仍记录 PARTIAL |
+| ESLint | 通过 | `node node_modules/eslint/bin/eslint.js src tests` 退出 0 |
+| Vite 生产构建 | 通过 | `node node_modules/vite/bin/vite.js build --outDir ../backend/target/s40-vite-final --emptyOutDir` 退出 0。包含既有大 chunk 提示 |
+
+## 6. A092-0003 与旧格式
+
+- **独立 STEP 验证 VERIFIED**。将旧包的 `viewable.derived.stp` 复制为 `backend/target/s40-step-audit/input.step`，运行 `python backend/cad-analysis/analyze.py backend/target/s40-step-audit A092-0003.stp`，退出 0，输出 result.json、model.glb、geometry-context.json。注册几何 213 面，现有识别算法输出 117 项，STEP 语义 PMI 为 0。
+- **旧包导入 VERIFIED**。真实 `A092-0003.catia-recognition` 经 `readRecognitionFolder` 校验 8 个文件及清单，保留 40 条原 PMI，派生 STEP 880193 字节，结构版本 `langworld.catia-recognition/v1`。旧包 PMI 与 STEP 语义分别来自独立证据。
+- **CATIA 原生 PMI VERIFIED**。隔离账号的 `GetActiveObject` 返回 `0x800401E3`，启动后打开工作副本阻塞，已中断测试客户端。改从 Windows 用户会话以绝对路径运行 `app.main parse --part <工作副本绝对路径> --out <独立输出目录> --launch`，实际 R20 采集成功，输出 `backend/target/s40-native-audit/user-session-output/native-model.json`。记录 26 个设计形状、318 个参数、40 条 PMI 和 61 个几何引用。17 条尺寸无类型确认，13 条上下限不可读，另外 4 条表示为假设。COM 侧长度单位线索来自零件参数，缺标注直接佐证。
+- **CATIA 原生几何 VERIFIED**。在同一 Windows 用户会话经 `app.extractors.geometry --part <同一工作副本> --out <独立 native-geometry.json>` 采集，退出 0，165 面、362 边，165 面有形心、60 面有轴线。已验证采集能力。体归属和一般坐标变换仍需独立验证。
+- **CATIA 服务处理器导出 VERIFIED**。默认仅附着模式在单独调用时返回 `0x800401E3`。显式启用启动策略后，同一个 `handle_parse` 使用工作副本成功落盘 `native-model.json` 和 AP203 `input.step`，头部 schema 为 `CONFIG_CONTROL_DESIGN`，并报告 `workCopyClosed=true`、`originalUntouched=true`。产物在 `backend/target/s40-native-audit/service-export-launch`。该验证直接调用处理器，正式 HTTP 编排和 Linux 部署仍未获得实测结果。
+- **新导出 STEP 与当前融合复算 VERIFIED**。新导出的 AP203 经同一 `analyze.py` 成功解析，输出 213 个规范面、117 项加工特征和 0 条 STEP 语义 PMI。原件字节 SHA256 匹配 native-model 与 native-geometry 的源字段，导出 STEP 的字节摘要匹配本次 registry。使用新 registry 离线映射及关联后，117 组 VERIFIED、48 组 HIGH_CONFIDENCE。保留全部 40 条 PMI，37 候选、3 未解、0 确认关联。17 条尺寸为假设。八项几何自检通过。产物和复算摘要位于 `backend/target/s40-native-audit/fresh-occt` 与 `fresh-summary.txt`。
+- **历史实机产物离线复算 VERIFIED**。实测 CATPart 原件字节 SHA256 与旧 native-model 和旧 native-geometry 的源记录一致，旧 STEP 字节 SHA256 与旧 registry 的记录一致。以当前规则复算 `backend/target/s40-verified-replay`，165 原生面与 213 规范面产生 117 组 VERIFIED 和 48 组 HIGH_CONFIDENCE。40 条 PMI 全部保留，37 候选、3 未解、0 确认关联。17 条尺寸均为假设。文件字节摘要单独计算，八项几何守恒、排他及契约自检通过。此复算采用同一组既有文件，跨引擎文件的业务父链验证仍缺失。
+- **采集重跑一致性 VERIFIED**。用本次实机 native-model 和 native-geometry、相同历史 STEP 注册表再运行一次映射、关联和语义，原件与工作副本前后字节摘要一致，最终三份 JSON 的字节 SHA256 与历史输入的当前规则复算逐一相同，3/3。这个对照固定了规则与注册表，检验的是同样件重复采集之后的融合算法一致性。
+- **几何覆盖 / 特征算法一致 / 制造正确率**。本次算法覆盖 165/165 原生面及 213/213 规范面，PMI 有候选 37/40。按 feature ID 比较独立旧包 STEP 和新导出 AP203 的两批 result.json，加工特征 ID 集合相同，117/117 条特征 JSON 逐字段相等。缺签署真值，制造正确率和自动绑定准确率均无法统计。
+
+以下为实机新采集与复算产物的文件字节 SHA256。语义规范化摘要不替代这些值。
+
+| 文件 | SHA256 |
+|---|---|
+| CATPart 原件 | `b6a6e1c63c6cd9549b47f68015a4633d9a5221f8e496273a29f58322ae741b44` |
+| 服务处理器导出的 input.step | `1a517fb73959cbc0fef3de6583f4ed7e02463eb398906cb9dd3e361a643abee2` |
+| 服务处理器的 native-model.json | `8453ea70e8bed0759ae5055ce070c823ddfe83345bebaf5bb03dafd8aefc8132` |
+| 实机 native-geometry.json | `b44f2e9463b37b347d10774ea4c6587c3e6f516dc4d2021c7c65d1fdc7823ba2` |
+| 新 STEP 的 geometry-context.json | `b5ee035da44261b5c25e88c519b408063272e0c5c2736a7f296992416fae6d5b` |
+| geometry-mappings.json | `3f6550055b23941e371b7fb91d943bf7e7e32ff14051597e6229babc48f02ad6` |
+| pmi-associations.json | `1839fc505c53e146919868cdca7df590383417b0b1ed98a0629c0abc4160cd80` |
+| semantic-model.json | `ce3095d5d7004ec289864d79147045d77eae4dbb6e14c41cddf03f0930478606` |
+
+## 7. 回滚与阶段门禁
+
+当前 **S4.1 BLOCKED**。未完成的 P0 包括裁剪覆盖与作用域的可验证门禁、融合产物身份和前置调用、绑定证据的正式业务链。现有 Node、Windows/Linux 后续链需分别复核，用户阶段验收仍为必要条件。
+
+需要回滚本次代码增量时，可在复审分支执行 `git revert 1ba424e`，同时将台账更新为回滚状态。已汇入的六份设计文档及原分支提交历史可直接复用。测试产物写到独立 `backend/target/s40-*` 目录，保留供验收复核。
