@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { copyFile, mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -156,11 +156,13 @@ async function verifiedEvidenceBytes(folder, job, key, name) {
 async function evidenceFor(folder, job) {
   const files = cadEvidenceFiles(job);
   const unverified = [];
+  const evidenceBytes = new Map();
   for (const [key, name] of Object.entries(files)) {
-    const { registered } = await verifiedEvidenceBytes(folder, job, key, name);
+    const { bytes, registered } = await verifiedEvidenceBytes(folder, job, key, name);
+    evidenceBytes.set(join(folder, name), bytes);
     if (!registered) unverified.push(key);
   }
-  const evidence = await loadCadEvidence(folder, job);
+  const evidence = await loadCadEvidence(folder, job, { bytesByPath: evidenceBytes });
   // 登记过却解析不出内容：说明文件已被损坏，不能当成"无证据"继续。
   if (evidence === null && job?.artifactHashes?.[Object.keys(files)[0]] != null) {
     throw serviceError(409, 'CAD_EVIDENCE_INVALID', '解析作业的证据文件已损坏，无法解析，请重新解析。');
@@ -528,12 +530,39 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       ...(job?.intakeId && { intakeId: job.intakeId }),
       ...(partName && { partName }), ...(partNumber && { partNumber }),
       stages: [{ name: 'QUEUED', startedAt: Date.now() }] };
-    let carry;
+    let carry, sourceBytes, stepBytes, recognitionBytes;
+    const recognitionOriginals = new Map();
     if (job) {
+      ({ bytes: sourceBytes } = await verifiedEvidenceBytes(folder, job, 'original', sourceName));
+      ({ bytes: stepBytes } = await verifiedEvidenceBytes(folder, job, 'step', 'input.step'));
+      if (!sourceBytes) throw serviceError(409, 'CAD_ASSET_MISSING', 'CAD 作业原件已缺失。');
+      if (folderMode) {
+        ({ bytes: recognitionBytes } = await verifiedEvidenceBytes(folder, job, 'recognitionFolder', 'recognition-folder.json'));
+        if (!recognitionBytes) throw serviceError(409, 'CAD_ASSET_MISSING', 'CAD 原始识别包摘要已缺失。');
+        const pack = await loadCadEvidence(folder, job, {
+          bytesByPath: new Map([[join(folder, 'recognition-folder.json'), recognitionBytes]]),
+        });
+        const originals = join(folder, 'recognition-original');
+        const { bytes: manifest } = await verifiedEvidenceBytes(originals, job, 'recognitionChecksums', recognitionChecksumFile);
+        if (pack?.checksums) {
+          if (!manifest) throw serviceError(409, 'CAD_ASSET_MISSING', '识别包校验清单已缺失。');
+          recognitionOriginals.set(recognitionChecksumFile, manifest);
+          for (const [name, expected] of Object.entries(pack.checksums)) {
+            if (!recognitionFolderFiles.includes(name) || name === recognitionChecksumFile) {
+              throw serviceError(409, 'CAD_INVALID_SOURCE', '识别包包含未知证据引用。');
+            }
+            const { bytes } = await verifiedEvidenceBytes(originals, { artifactHashes: { [name]: expected } }, name, name);
+            if (!bytes || name === recognitionStepFile && !bytes.equals(sourceBytes)) {
+              throw serviceError(409, 'CAD_ASSET_HASH_MISMATCH', '识别包派生 STEP 与作业原件不一致。');
+            }
+            recognitionOriginals.set(name, bytes);
+          }
+        }
+      }
       const previousReview = await readJson(join(folder, 'review.json'));
       const features = previousReview?.features.filter(isPartFeature) ?? [];
       if (job.status === 'SUCCEEDED' && features.length) {
-        const previous = await readJson(join(folder, 'result.json'));
+        const previous = await readVerifiedResult(folder, job);
         if (previous) carry = { features, evidence: partFaceEvidence(features, previous.geometry) };
       } else if (job.status !== 'SUCCEEDED') {
         carry = await readJson(join(folder, 'part-features.json'));
@@ -544,26 +573,20 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     }
     await mkdir(destination, { recursive: true });
     if (job) {
-      await copyFile(join(folder, sourceName), join(destination, sourceName));
+      await writeFile(join(destination, sourceName), sourceBytes, { flag: 'wx' });
       if (folderMode) {
-        // 识别包同样先校验清单摘要，再复制；否则旧包的篡改会被新作业继承。
-        await verifiedEvidenceBytes(folder, job, 'recognitionFolder', 'recognition-folder.json');
-        await copyFile(join(folder, 'recognition-folder.json'), join(destination, 'recognition-folder.json'));
-        const pack = await readJson(join(folder, 'recognition-folder.json'));
-        if (pack?.checksums) {
+        await writeFile(join(destination, 'recognition-folder.json'), recognitionBytes, { flag: 'wx' });
+        if (recognitionOriginals.size) {
           const original = join(destination, 'recognition-original');
           await mkdir(original);
-          const files = Object.keys(pack.checksums).filter(name => recognitionFolderFiles.includes(name));
-          await Promise.all([...files, recognitionChecksumFile].map(name =>
-            copyFile(join(folder, 'recognition-original', name), join(original, name))));
+          await Promise.all([...recognitionOriginals].map(([name, bytes]) =>
+            writeFile(join(original, name), bytes, { flag: 'wx' })));
         }
       }
       if (carry) {
         // Reuse the same STEP conversion so job-local face IDs stay tied to the original topology.
-        if (inputKind === 'CATPART') {
-          await copyFile(join(folder, 'input.step'), join(destination, 'input.step')).catch(error => {
-            if (error.code !== 'ENOENT') throw error;
-          });
+        if (inputKind === 'CATPART' && stepBytes) {
+          await writeFile(join(destination, 'input.step'), stepBytes, { flag: 'wx' });
         }
         await saveJson(join(destination, 'part-features.json'), carry);
       }

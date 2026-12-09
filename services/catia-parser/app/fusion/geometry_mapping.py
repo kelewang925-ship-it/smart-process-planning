@@ -42,7 +42,7 @@ DIRECTION_DOT_TOL = 0.999
 # 硬证据：只要两侧都有值且明确不一致，就必须否决绑定。
 # S4.0 补强——S3 的判定只在"吻合项"上累加分数，没有否决项，于是
 # "面积+形心+周长吻合但半径 5 vs 6"仍能升到 VERIFIED（审查意见问题 1）。
-HARD_EVIDENCE = ("PERIMETER", "RADIUS", "DIRECTION", "AXIS_DIRECTION")
+HARD_EVIDENCE = ("PERIMETER", "RADIUS", "DIRECTION", "AXIS_DIRECTION", "AXIS_OFFSET")
 SOFT_EVIDENCE = ("KIND", "AREA")
 
 # 拆分组合最多几片。两片已覆盖"整周圆柱被剖半"这类真实拆分；
@@ -206,6 +206,11 @@ def build_candidates(face: dict[str, Any], records: list[dict[str, Any]],
         if axis_dot is not None and native_normal is None:
             evidence.append({"type": "AXIS_DIRECTION", "agree": axis_dot >= DIRECTION_DOT_TOL,
                              "dot": round(axis_dot, 6)})
+            if position_allowed and axis_dot >= DIRECTION_DOT_TOL:
+                offset = _point_line_distance(record.get("axisPoint"), face.get("axisPointMm"), native_dir)
+                if offset is not None:
+                    evidence.append({"type": "AXIS_OFFSET", "agree": offset <= POSITION_TOL_MM,
+                                     "distanceMm": round(offset, 4)})
 
         score = _score(evidence, position_allowed)
         candidates.append({"geometryId": record.get("geometryId"), "kind": record.get("kind"),
@@ -265,7 +270,7 @@ def contradictions(candidate: dict[str, Any], *, position_allowed: bool) -> list
         if item.get("agree") is not False:
             continue
         kind = item.get("type")
-        if kind == "POSITION" and not position_allowed:
+        if kind in ("POSITION", "AXIS_OFFSET") and not position_allowed:
             continue
         if kind not in HARD_EVIDENCE and kind != "POSITION":
             continue
@@ -277,7 +282,7 @@ def contradictions(candidate: dict[str, Any], *, position_allowed: bool) -> list
 
 
 def _surface_agree(face: dict[str, Any], member: dict[str, Any],
-                   kinds: tuple[str, ...]) -> tuple[bool, list[dict[str, Any]]]:
+                   kinds: tuple[str, ...], *, position_allowed: bool) -> tuple[bool, list[dict[str, Any]]]:
     """两片规范面是否**同一个支撑曲面**的拆分（半径 / 轴线 / 法向）。
 
     只看"面积加起来对"是不够的：一个 Ø20 圆柱面和一个 Ø12 圆柱面也可能面积和
@@ -304,7 +309,7 @@ def _surface_agree(face: dict[str, Any], member: dict[str, Any],
         checks.append({"type": "AXIS_DIRECTION", "agree": agree, "dot": round(dot, 6)})
         ok = ok and agree
     native_point = face.get("axisPointMm")
-    if native_point and member.get("axisPoint") and native_dir:
+    if position_allowed and native_point and member.get("axisPoint") and native_dir:
         distance = _point_line_distance(member["axisPoint"], native_point, native_dir)
         if distance is not None:
             agree = distance <= POSITION_TOL_MM
@@ -457,7 +462,7 @@ def split_merge_candidates(face: dict[str, Any], records: list[dict[str, Any]],
             surface_ok = True
             surface_checks: list[dict[str, Any]] = []
             for member in (first, second):
-                ok, checks = _surface_agree(face, member, kinds)
+                ok, checks = _surface_agree(face, member, kinds, position_allowed=position_allowed)
                 surface_ok = surface_ok and ok
                 surface_checks.append({"geometryId": member["geometryId"], "checks": checks})
             hit = {
@@ -501,7 +506,7 @@ def split_merge_candidates(face: dict[str, Any], records: list[dict[str, Any]],
     # 只有"两片凑不出来"时检查三片以上，否则这个标记没有信息量（会大面积误报）。
     limitation = _split_limitation(pool, target, tolerance) if not hits else {
         "maxPieces": SPLIT_MAX_PIECES, "exceeded": False}
-    return hits[:40], rejected[:20], limitation
+    return hits, rejected, limitation
 
 
 
@@ -571,7 +576,7 @@ def map_geometry(native_payload: dict[str, Any], registry: dict[str, Any], *,
             "status": status,
             "reasons": reasons,
             "candidateCount": len(candidates),
-            "candidates": candidates[:8],
+            "candidates": candidates,
             "contradictions": [],
             "consumable": False,
             "splitLimit": {"maxPieces": SPLIT_MAX_PIECES, "exceeded": False},
@@ -583,18 +588,18 @@ def map_geometry(native_payload: dict[str, Any], registry: dict[str, Any], *,
         if leading:
             top = max(leading, key=lambda candidate: candidate["score"])
             record["contradictions"] = contradictions(top, position_allowed=position_allowed)
-        if status != STATUS_VERIFIED and clean_leading:
-            best_score = max(candidate["score"] for candidate in clean_leading)
-            record["candidateGeometryIds"] = [candidate["geometryId"] for candidate in clean_leading
-                                              if candidate["score"] == best_score][:3]
+        if status != STATUS_VERIFIED:
+            record["candidateGeometryIds"] = [candidate["geometryId"] for candidate in clean_leading]
         if status == STATUS_VERIFIED:
-            best_score = max(candidate["score"] for candidate in clean_leading)
-            leaders = [candidate for candidate in clean_leading if candidate["score"] == best_score]
+            positioned = [candidate for candidate in clean_leading if any(
+                item["type"] == "POSITION" and item["agree"] for item in candidate["evidence"])]
+            best_score = max(candidate["score"] for candidate in positioned)
+            leaders = [candidate for candidate in positioned if candidate["score"] == best_score]
             if len(leaders) > 1:
                 # 等价候选并列：这不是"已验证"，是没区分开。
                 record["status"] = STATUS_AMBIGUOUS
                 record["reasons"] = [f"{len(leaders)} 个候选证据完全等价，无法区分"]
-                record["candidateGeometryIds"] = [item["geometryId"] for item in leaders][:3]
+                record["candidateGeometryIds"] = [item["geometryId"] for item in leaders]
                 record["candidateRelation"] = "MANY_TO_MANY"
             else:
                 chosen = leaders[0]
@@ -616,8 +621,6 @@ def map_geometry(native_payload: dict[str, Any], registry: dict[str, Any], *,
         elif status == STATUS_AMBIGUOUS:
             # 未解决的 N:M：候选并列，**不绑定**。给 geometryIds 会让覆盖率把
             # "没定下来"算成"已定位"，正是 S3.2 要杜绝的指标灌水。
-            leaders = [candidate for candidate in (clean_leading or leading)][:3]
-            record["candidateGeometryIds"] = [candidate["geometryId"] for candidate in leaders]
             record["candidateRelation"] = "MANY_TO_MANY"
             record["reasons"] = list(record["reasons"]) + ["N:M 未解决：只保留候选，不绑定"]
         elif status in (STATUS_CANDIDATE, STATUS_UNRESOLVED) and allow_split_merge:
@@ -627,8 +630,9 @@ def map_geometry(native_payload: dict[str, Any], registry: dict[str, Any], *,
                 face, records, used=set(claimed), position_allowed=position_allowed)
             record["splitLimit"] = limitation
             exact = [item for item in splits if abs(item["coverage"] - 1.0) <= AREA_REL_TOL]
+            record["splitCandidates"] = splits
+            record["rejectedSplits"] = rejected
             if rejected and not exact:
-                record["candidateGeometryIds"] = rejected[0]["geometryIds"]
                 record["reasons"] = [
                     "面积和与共享边成立，但支撑曲面不一致（半径/轴线/法向冲突），不绑定"]
             if exact:
@@ -637,11 +641,10 @@ def map_geometry(native_payload: dict[str, Any], registry: dict[str, Any], *,
                 if len(verified) > 1:
                     record["status"] = STATUS_AMBIGUOUS
                     record["candidateRelation"] = "ONE_TO_MANY"
-                    record["candidateGeometryIds"] = [geometry_id for item in verified[:3]
-                                                      for geometry_id in item["geometryIds"]]
+                    record["candidateGeometryIds"] = sorted({geometry_id for item in verified
+                                                             for geometry_id in item["geometryIds"]})
                     record["reasons"] = [
                         f"{len(verified)} 组拆分组合证据等价，无法区分；不绑定，等人工确认"]
-                    record["candidates"] = verified[:3]
                 elif verified:
                     best = verified[0]
                     record["relation"] = "ONE_TO_MANY"
@@ -651,12 +654,12 @@ def map_geometry(native_payload: dict[str, Any], registry: dict[str, Any], *,
                     record["reasons"] = [
                         "原生一个面被规范侧拆成两个相邻面：面积和、共享边、支撑曲面、"
                         "加权形心四项同时成立"]
-                    record["candidates"] = exact[:3]
                     claimed.update(best["geometryIds"])
                     for geometry_id in best["geometryIds"]:
                         claim.setdefault(geometry_id, []).append(face.get("nativeFaceId"))
                 else:
-                    record["candidateGeometryIds"] = exact[0]["geometryIds"]
+                    record["candidateGeometryIds"] = sorted({geometry_id for item in exact
+                                                             for geometry_id in item["geometryIds"]})
                     # 拆分组合成立但拿不到位置确认：这是"候选"，不是"未解决"——
                     # 报 UNRESOLVED 会让审核人以为几何根本对不上。
                     record["status"] = STATUS_CANDIDATE
@@ -678,6 +681,7 @@ def map_geometry(native_payload: dict[str, Any], registry: dict[str, Any], *,
                 if mapping.get("nativeFaceId") in owners and mapping["status"] in (
                         STATUS_VERIFIED, STATUS_HIGH):
                     mapping["status"] = STATUS_CONFLICT
+                    mapping["candidateGeometryIds"] = sorted(set(mapping["candidateGeometryIds"] + mapping["geometryIds"]))
                     mapping["geometryIds"] = []
                     mapping["consumable"] = False
                     mapping["reasons"] = [f"{geometry_id} 被 {len(owners)} 个原生面同时认领"]

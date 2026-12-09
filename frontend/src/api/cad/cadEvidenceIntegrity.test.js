@@ -94,6 +94,14 @@ test('carries verified native evidence into the reparse job with matching hashes
   expect(next.analysisLineageId ?? next.jobId).toBeTruthy();
 });
 
+test('rejects a changed original before creating a CATPart reparse job', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'cad-reparse-source-'));
+  const { folder } = await writeJob(directory);
+  await writeFile(join(folder, 'source.CATPart'), 'other-catpart');
+  await expect(analysisFor(directory)({ method: 'POST', jobId, action: 'retry', role: 'planner' }))
+    .rejects.toMatchObject({ code: 'CAD_ASSET_HASH_MISMATCH' });
+});
+
 test('records dual source as NOT_STARTED fusion instead of claiming FUSED', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'cad-status-'));
   const { folder, job } = await writeJob(directory, { engineMode: 'FUSED' });

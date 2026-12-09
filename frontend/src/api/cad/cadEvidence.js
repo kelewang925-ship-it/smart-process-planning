@@ -13,8 +13,11 @@ export const cadEvidenceFiles = job => ({
   ...(job?.inputKind === 'CATIA_FOLDER' ? { recognitionFolder: 'recognition-folder.json' } : {}),
 });
 
-async function readJson(path) {
-  try { return JSON.parse(await readFile(path, 'utf8')); }
+async function readJson(path, bytesByPath) {
+  try {
+    const bytes = bytesByPath?.has(path) ? bytesByPath.get(path) : await readFile(path);
+    return bytes === null ? null : JSON.parse(bytes.toString('utf8'));
+  }
   catch (error) {
     if (error.code === 'ENOENT') return null;
     if (error instanceof SyntaxError) throw new LocalApiError(409, 'CAD_EVIDENCE_INVALID', 'CAD 证据文件无法解析，请重新解析该作业。');
@@ -23,7 +26,7 @@ async function readJson(path) {
 }
 
 // 返回与"识别文件夹"同构的证据视图；没有证据返回 null，不伪造空包冒充完整。
-export async function loadCadEvidence(directory, job, { read = readJson } = {}) {
+export async function loadCadEvidence(directory, job, { bytesByPath, read = path => readJson(path, bytesByPath) } = {}) {
   if (job?.inputKind === 'CATIA_FOLDER') return read(join(directory, 'recognition-folder.json')).catch(error => {
     if (error.code === 'ENOENT') return null;
     throw error;

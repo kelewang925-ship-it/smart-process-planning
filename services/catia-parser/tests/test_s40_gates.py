@@ -129,6 +129,32 @@ def test_one_to_one_is_vetoed_by_conflicting_axis_direction():
     assert not row["geometryIds"]
 
 
+def test_equivalent_candidates_are_retained_for_review():
+    faces, records = anchors()
+    faces.append(native("NF-AMB", area=100.0, centroid=(0.0, 0.0, 100.0),
+                        perimeter=40.0, normal=(0.0, 0.0, 1.0)))
+    alternatives = [record(f"S001-F{index:06d}", "plane", area=100.0,
+                           centroid=(0.0, 0.0, 100.0), perimeter=40.0,
+                           normal=(0.0, 0.0, 1.0)) for index in range(100, 110)]
+    row = mapping_row(map_payload(faces, records + alternatives), "NF-AMB")
+    assert row["status"] == gm.STATUS_AMBIGUOUS
+    assert not row["geometryIds"]
+    assert set(row["candidateGeometryIds"]) == {item["geometryId"] for item in alternatives}
+    assert {item["geometryId"] for item in alternatives} <= {item["geometryId"] for item in row["candidates"]}
+
+
+def test_one_to_one_vetoes_parallel_but_offset_axes():
+    faces, records = anchors()
+    faces.append(native("NF-AXIS", "CylindricalFace", area=100.0, centroid=(0.0, 0.0, 100.0),
+                        perimeter=40.0, radius=5.0, axis=(0.0, 0.0, 1.0)))
+    records.append(record("S001-F000100", "cylinder", area=100.0, centroid=(0.0, 0.0, 100.0),
+                          perimeter=40.0, radius=5.0, axis_dir=(0.0, 0.0, 1.0), axis_point=(3.0, 0.0, 100.0)))
+    row = mapping_row(map_payload(faces, records), "NF-AXIS")
+    assert row["status"] != gm.STATUS_VERIFIED
+    assert not row["geometryIds"]
+    assert any(item["type"] == "AXIS_OFFSET" for item in row["contradictions"])
+
+
 # ---------------------------------------------------------------------------
 # 2/3/4. 1:N 补强
 # ---------------------------------------------------------------------------

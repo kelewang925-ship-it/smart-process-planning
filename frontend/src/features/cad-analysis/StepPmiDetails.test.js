@@ -1,5 +1,5 @@
 import { createElement, useState } from 'react';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import StepPmiDetails from './StepPmiDetails';
 import { RequirementEditor } from './RequirementReview';
@@ -28,11 +28,12 @@ test('prompts for the conflict acknowledgement and clears a previous save error 
   expect(screen.getByText('上次的保存错误')).toBeTruthy();
   fireEvent.change(screen.getByRole('textbox', { name: '基准代号' }), { target: { value: 'A' } });
   expect(screen.queryByText('上次的保存错误')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: '确认并保存' }));
+  fireEvent.change(screen.getByRole('textbox', { name: '核对依据' }), { target: { value: '核对原始标注' } });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: '确认并保存' })); });
   expect(await screen.findByText('请核对原图后勾选此项，再保存。')).toBeTruthy();
   expect(onSave).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('checkbox', { name: '已核对并解决来源冲突' }));
-  fireEvent.click(screen.getByRole('button', { name: '确认并保存' }));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: '确认并保存' })); });
   await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
     requirementId: row.id, value: '基准 A', resolveConflict: true,
     normalizedValue: { label: 'A', datumType: 'feature', targets: [] },
