@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import unittest
+from urllib.parse import quote
 from uuid import uuid4
 
 import cadquery as cq
@@ -76,12 +77,6 @@ class FeatureEngineTest(unittest.TestCase):
         cls.node = cls.node or "node"
         cls.geometry = cylinder_context()
 
-    def worker_for_geometry_contract(self):
-        # QuickJS's interrupt check uses elapsed wall time, so descheduling can
-        # exhaust the guest budget during a short valid calculation. These tests
-        # check results, with resource limits exercised separately below.
-        return JavaScriptWorker(self.node, wall_seconds=10, cpu_milliseconds=500)
-
     def test_script_and_config_determine_new_feature_matches(self):
         worker = JavaScriptWorker(self.node)
         yes = run_plan(self.geometry, [definition("NEW_DISK_FACE")], worker)
@@ -92,7 +87,7 @@ class FeatureEngineTest(unittest.TestCase):
 
     def test_async_geometry_queries_use_exact_current_model_area(self):
         result = run_plan(self.geometry, [definition("MEASURED_FACE", AREA_SOURCE)],
-                          self.worker_for_geometry_contract())
+                          JavaScriptWorker(self.node))
         self.assertEqual(result["executions"][0]["status"], "SUCCESS", result["executions"])
         self.assertAlmostEqual(result["features"][0]["parameters"]["area"], 78.53981633974483, places=12)
         self.assertEqual(self.geometry.compute("faceAreaMm2", ["other-task-face"])["status"], "INVALID_ARGUMENT")
@@ -128,7 +123,7 @@ class FeatureEngineTest(unittest.TestCase):
     def test_accepted_cutover_releases_the_retired_legacy_claims(self):
         face_id = next(row["id"] for row in self.geometry.snapshot()["faces"] if row["kind"] == "plane")
         existing = {"OLD_FACE": [{"id": "F099", "faceIds": [face_id]}]}
-        result = run_plan(self.geometry, [definition("OLD_FACE")], self.worker_for_geometry_contract(),
+        result = run_plan(self.geometry, [definition("OLD_FACE")], JavaScriptWorker(self.node),
                           legacy_results=existing, protect_legacy_claims=True,
                           retired_codes=("OLD_FACE",))
         self.assertFalse(result["reviewRequired"], result["executions"])
@@ -163,6 +158,41 @@ class FeatureEngineTest(unittest.TestCase):
                          {"STACK": "RESOURCE_LIMIT", "MEMORY": "RESOURCE_LIMIT",
                           "NONFINITE": "INVALID_OUTPUT", "EXTRA": "INVALID_OUTPUT"})
 
+    def test_guest_cpu_budget_does_not_count_host_descheduling(self):
+        # Advance the host worker's wall clock, independently of both its CPU
+        # usage and the parent process deadline. The real QuickJS VM still
+        # executes the same sources and applies its real resource limits.
+        preload = quote("""
+            let wallMilliseconds = 0;
+            Object.defineProperty(performance, 'now', {
+                value: () => (wallMilliseconds += 250)
+            });
+        """)
+
+        class DescheduledWorker(JavaScriptWorker):
+            def run_process(self, request, timeout):
+                worker = Path(__file__).parent / "recognition-worker"
+                return subprocess.run([self.node, "--max-old-space-size=64", "--import",
+                                       f"data:text/javascript,{preload}", str(worker / "worker.mjs")],
+                                      input=request, capture_output=True, timeout=timeout, cwd=worker)
+
+        face_id = next(row["id"] for row in self.geometry.snapshot()["faces"] if row["kind"] == "plane")
+        result = run_plan(
+            self.geometry,
+            [definition("OWNED"), definition("EXCLUDED", config={"minimum": 80}),
+             definition("MEMORY", "function recognize() { return new ArrayBuffer(64 * 1024 * 1024); }"),
+             definition("NONFINITE", SOURCE.replace("face.areaMm2}", "Infinity}"))],
+            DescheduledWorker(self.node), protect_legacy_claims=True,
+            legacy_results={"OLD_FACE": [{"id": "F099", "faceIds": [face_id]}]},
+        )
+        statuses = {row["code"]: row["status"] for row in result["executions"]}
+        self.assertEqual(statuses["EXCLUDED"], "NO_MATCH", statuses)
+        self.assertEqual(statuses["MEMORY"], "RESOURCE_LIMIT", statuses)
+        self.assertEqual(statuses["NONFINITE"], "INVALID_OUTPUT", statuses)
+        self.assertTrue(result["reviewRequired"])
+        self.assertTrue(all(face_id not in row["faceIds"] for row in result["features"]))
+        self.assertEqual(result["conflicts"][0]["otherId"], "F099")
+
     def test_composite_uses_only_the_declared_upstream_version(self):
         child = definition("CHILD")
         source = """function recognize(ctx) {
@@ -173,7 +203,8 @@ class FeatureEngineTest(unittest.TestCase):
                                execution={"stage": "COMPOSITE", "dependencies": [{"code": "CHILD", "version": 1}]})
         result = run_plan(self.geometry, [composite, child], JavaScriptWorker(self.node))
         children = [row["id"] for row in result["features"] if row["type"] == "child"]
-        self.assertEqual(result["features"][-1]["subFeatureIds"], children)
+        self.assertTrue(result["features"], result["executions"])
+        self.assertEqual(result["features"][-1]["subFeatureIds"], children, result["executions"])
 
     def test_composite_face_projection_keeps_upstream_scope_and_cannot_reference_unlinked_faces(self):
         child = definition("CHILD")

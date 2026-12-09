@@ -164,9 +164,13 @@ async function execute(request, geometryText) {
       + ',"upstream":' + JSON.stringify(request.upstream)
       + ',"measurements":' + JSON.stringify(request.measurements) + '}';
     const script = '(' + recognizeInSandbox.toString() + ')(' + JSON.stringify(input) + ',\n' + request.source + '\n)';
-    const deadline = performance.now() + request.cpuMilliseconds;
+    // The Python transport enforces the wall deadline. Charge this budget for
+    // CPU used by the worker during evaluation, excluding host scheduling pauses.
+    const startedCpu = process.cpuUsage();
+    const cpuBudgetMicros = request.cpuMilliseconds * 1000;
     runtime.setInterruptHandler(() => {
-      interrupted ||= performance.now() >= deadline;
+      const { user, system } = process.cpuUsage(startedCpu);
+      interrupted ||= user + system >= cpuBudgetMicros;
       return interrupted;
     });
     const result = vm.evalCode(script, 'recognition.js', { type: 'global', strict: true });

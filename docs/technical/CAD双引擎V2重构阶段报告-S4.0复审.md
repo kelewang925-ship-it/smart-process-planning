@@ -126,3 +126,23 @@
 **门禁边界**。CATIA R20 当前产物缺少可独立确认整个裁剪环的字段。实际拆分保留为可追溯的待核候选。旧 PMI 关联模块的具体特征候选仍需独立目标证据及业务确认门禁。以受信登记摘要验证融合清单仅证明来源和依赖一致。几何处理器这轮经 Python 直调验证，现行 HTTP 作业模型没有公开该任务类型。异构调度和 Linux 生产调用继续等待 S4.1 用户验收。
 
 回滚本轮代码可执行 `git revert 4e612d7`，开发客户端与 CATIA 服务需要一起回退。已采集产物及旧审核记录保持原样。本轮融合收据仅由支持该版本的校验器读取。
+
+## 9. OCCT 全量回归补验（2026-12-09）
+
+从 `e8d3d72` 继续定位 §8 全量复测的 3 个失败。共用根因位于 `backend/cad-analysis/recognition-worker/worker.mjs` 的 QuickJS 中断处理，原实现将 `cpuMilliseconds` 加到 `performance.now()`。工作进程暂停调度也会消耗这段时间，导致 guest 提前返回 `TIMEOUT`。
+
+| 失败场景 | 真实失败路径及回归断言 |
+|---|---|
+| 旧特征认领限制 | worker 中断后提前退出，未达到 `feature_engine.py` 的旧特征冲突判定。复测保留 `reviewRequired`、占用面拒绝及冲突 ID 为 `F099` 的断言。 |
+| 参数配置排除面 | 无匹配的正常算法被中断。保留配置排除后执行状态为 `NO_MATCH` 的断言。 |
+| 内存与输出分类 | 资源分配或结果校验前被中断。保留栈/内存 `RESOURCE_LIMIT` 与非有限数/超出契约字段 `INVALID_OUTPUT` 的断言。 |
+
+新增回归仅推进 Node 宿主的经过时间，仍由真实 QuickJS 运行原场景的算法源码。修复前稳定得到 4 个 `TIMEOUT`，包含旧要素认领、无匹配、内存限制和非有限数。修复后相关 7 项定向测试通过，包含原有无限循环超时检查。
+
+QuickJS 现在按 `process.cpuUsage` 的用户态及内核态差值执行 guest CPU 预算。Python 传输仍独立执行墙钟超时，原 QuickJS 内存、栈限制和输出校验仍生效。恢复前一轮两个用例临时使用的较大测试时间预算，采用与其他用例相同的默认 worker。已发布算法文件和配置未改动。
+
+第一次全量复测为 **159 通过、1 失败、9 跳过、63 子测试通过**。原三项全部通过，另一个组合特征版本用例因特征列表为空而失败。当时该用例没有输出执行状态。追加执行状态作为失败诊断，保留原有版本和子特征断言。随后在同一配置下定向跟踪该用例 10 次，20 次 worker 调用均返回 `OK`。该定向结果不计入全量通过。首轮日志位于 `backend/target/s40-worker-cpu-full.log`。
+
+**最终全量 VERIFIED**。在正常 Windows 用户会话使用同一 Python 3.12.14、pytest 9.2.0、Node 24.22.3，保持目录及默认测试选择不变。执行 `python -u -m pytest -v -p no:cacheprovider --basetemp=../target/s40-worker-cpu-acceptance -rs --tb=short`，其中 `CAD_FEATURE_TEST_NODE` 指向 Node 绝对路径。收集 169 项，**160 通过、0 失败、9 跳过、63 子测试通过**，用时 501.45 秒，退出码 0。原三项、组合特征版本用例、新回归及无限循环超时用例均在此完整运行中通过。日志位于 `backend/target/s40-worker-cpu-acceptance.log`。
+
+9 项跳过沿用仓库已有条件。7 项缺可信 Docker 路径及固定镜像 ID，另 2 项缺 NIST AP203 和 AP242-e1 STEP 夹具。固定 Docker 镜像需单独构建和验证后才能携带此次 worker 修复。S4.1 继续等待用户阶段验收。
