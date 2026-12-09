@@ -5,7 +5,7 @@
 > 基线：S0/S1 为 `main` / `e666e7f`；S1.1 + S2 审查基线 `main` / `d9779a6`（已合并为 `53a8f2b`）；S3 分支 `refactor/cad-dual-engine-v2-s3`（基于 `53a8f2b`）
 > 工作区：`D:/projectCode/smart-process-planning`
 > 状态取值：NOT_STARTED / IN_PROGRESS / BLOCKED / PARTIAL / VERIFIED
-> 最近更新：2026-12-09（S4.0 Docker 与 NIST 跳过项补验，见 §15）
+> 最近更新：2026-12-09（S4.1 开发链路，见 §16）
 
 ## 1. 环境与基线事实（S0 起，S3 更新）
 
@@ -398,4 +398,26 @@ git checkout -- backend/cad-analysis/analyze.py \
 | 七项 Docker 与两项 NIST 回归 | VERIFIED | 9 项原跳过用例全部进入同一轮全量且通过。容器结果覆盖本机 Linux 引擎，正式 Linux 服务验证仍待现场执行。 |
 | OCCT 完整后端复测 | VERIFIED | 收集 169 项，169 通过、0 失败、0 跳过，63 子测试通过，耗时 1015.44 秒，退出码 0。 |
 | S4.1 | BLOCKED | 继续等待用户阶段验收。 |
+
+## 16. S4.1 开发链路（2026-12-09）
+
+用户已通过 S4.0 阶段验收，并授权在开发环境接通几何与识别链路。基线 `784a2db`。本地 Vite 开发模式可设置 `CAD_NATIVE_FUSION=true`，配合 `CAD_NATIVE_CATIA_URL` 和 `CAD_ANALYSIS_PYTHON` 启用同机 CATIA provider。STEP-only 与复用既有 STEP 的重解析继续使用单一 OCCT 注册表。
+
+同机 CATPart 作业分别采集原生模型与原生几何，通过两个 HTTP 作业回执绑定原件、尝试和文件字节。`analyze.py` 用一次 STEP 导入生成规范面注册表，校验并生成融合产物，再把对应的原生提示送入现有 `GeometryContext` 和 QuickJS `nativeHints()`。已发布识别规则沿用原版本。开发结果记录融合清单摘要，候选关联继续保留在作业融合包中。提示只携带原生类别与可归到唯一名称的 PMI 引用，面引用待独立证据确认。
+
+| 事项 | 当前状态 | 证据与边界 |
+|---|---|---|
+| S4.0 阶段验收 | VERIFIED | 用户已确认，允许进入 S4.1 开发环境。 |
+| 同机 CATIA provider、融合与现有特征识别 | VERIFIED | A092-0003 开发作业 `77ed1e66-49ef-4ae2-a07b-e77c52536ab7` 完成两次实机工作副本采集。日志记录规范注册表、融合及识别的先后顺序。 |
+| QuickJS `nativeHints()` 接入 | VERIFIED | 用同次实机证据和既有默认 Docker 会话回放，验证算法读到提示、融合摘要及 OCCT 平面，返回 `NO_MATCH`，耗时 3.91 秒，无新增特征。 |
+| PMI 审核边界 | VERIFIED | 40 条 PMI 全部保留，37 条有候选、3 条未解、0 条确认。26 条原生提示中 5 条引用 PMI，21 条只带原生类别，0 条带面绑定。 |
+| STEP-only 与旧 STEP 文件 | VERIFIED | OCCT 针对性回归 3 项通过，覆盖新接入顺序、忽略目录中陈旧提示文件及旧 STEP 几何。 |
+| Linux 服务与 Windows 终端的跨机交接 | NOT_STARTED | 本次验证同机开发 provider。 |
+| 正式环境部署 | NOT_STARTED | 本阶段限于开发验证。 |
+
+实机 CATIA V5R20 解析与原生几何 HTTP 作业均在第 1 次尝试成功，关闭了副本并确认作业原件未变。得到 165 个原生面、213 个规范面，建立 117 组验证的一对一映射，48 组拆分仍为候选。融合清单文件 SHA-256 为 `bb5621f1f1ed3c547e98f45ce0c979060ae120bb508c5058720453cbea3f1cdb`，与开发作业结果登记一致。映射覆盖与候选数量用于描述证据分布。
+
+CATIA 服务全量 `119 passed`。CAD API 与功能 Vitest `23` 文件、`136` 项通过。ESLint 和 Vite 生产构建退出码均为 0，Vite 仍报已有大 chunk 提示。日志和验证产物位于 `backend/target/s41-*`，含厂内样件的验证产物仅在本机留存。关闭开发选项可回到既有解析路径。
+
+实机服务首次只复用现有会话时无法通过 `GetActiveObject` 取得 CATIA，随后仅在本机隔离服务启用 COM Dispatch 完成采集。首次证据回放的容器会话返回 `ENGINE_UNAVAILABLE`，后续诊断和新采证据的串行回放均通过。保留现有超时、资源配额和审核阻断，尚未验证负载下的时延稳定性。
 

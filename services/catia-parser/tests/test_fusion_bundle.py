@@ -99,6 +99,49 @@ def test_changed_derived_bytes_and_rehashed_wrong_parent_are_rejected(inputs):
         load_bundle(root, output, scope=scope, input_manifest_sha256=pin, output_manifest_sha256=repinned)
 
 
+@pytest.mark.parametrize('tamper', [None, 'job', 'source', 'parent', 'geometry'])
+def test_pre_recognition_registers_acquisitions_and_only_exposes_category_hints(inputs, tamper):
+    from app.fusion.pre_recognition import fuse_native_evidence
+
+    root, scope, manifest = inputs
+    job = root / scope['jobId']
+    job.mkdir()
+    for path in root.glob('*.*'):
+        path.rename(job / path.name)
+    model = json.loads((job / 'native-model.json').read_bytes())
+    model['designData'] = {'featureTree': {'bodies': [{'shapes': [{'name': 'Pocket.1', 'kind': 'pocket'}]}]}}
+    manifest['artifacts']['native-model.json']['sha256'] = write(job, 'native-model.json', model)
+
+    def receipt(job_id, *names):
+        return {'schemaVersion': 'langworld.catia-acquisition/v1', 'jobId': job_id, 'attemptId': 1,
+                'sourceSha256': scope['sourceSha256'], 'artifacts': {name: manifest['artifacts'][name] for name in names}}
+
+    acquisition = {'jobId': job.name, 'parse': receipt('catia-parse', 'input.step', 'native-model.json'),
+                   'geometry': receipt('catia-geometry', 'native-geometry.json')}
+    registry = json.loads((job / 'geometry-context.json').read_bytes())
+    if tamper == 'job':
+        acquisition['jobId'] = 'foreign'
+    elif tamper == 'source':
+        acquisition['geometry']['sourceSha256'] = 'a' * 64
+    elif tamper == 'parent':
+        acquisition['geometry']['artifacts']['native-geometry.json']['parents']['source.CATPart'] = 'b' * 64
+    elif tamper == 'geometry':
+        (job / 'native-geometry.json').write_bytes(b'{}')
+    if tamper:
+        with pytest.raises(ValueError, match='NATIVE_FUSION_INVALID'):
+            fuse_native_evidence(job, registry, acquisition=acquisition)
+        assert not (job / 'fusion' / 'native-design-hints.json').exists()
+        return
+
+    hints, metadata = fuse_native_evidence(job, registry, acquisition=acquisition)
+    assert hints['summary']['categoryOnly'] == 1
+    assert hints['hints'][0]['faceIds'] == []
+    assert hints['hints'][0]['geometryIds'] == []
+    assert hints['source']['fusionManifestSha256'] == metadata['manifestSha256']
+    pin = hashlib.sha256((job / 'fusion' / 'native-design-hints.json').read_bytes()).hexdigest()
+    assert metadata['nativeHintsSha256'] == pin
+
+
 def test_existing_catia_document_cannot_issue_an_acquisition_receipt(tmp_path):
     from types import SimpleNamespace
     from unittest.mock import Mock

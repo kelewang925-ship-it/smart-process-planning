@@ -169,7 +169,7 @@ def build_geometry_mappings(
     }
 
 
-def _collect_catia_feature_rows(native: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def collect_catia_feature_rows(native: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     design = native.get("designData") or {}
     features = native.get("features") or {}
     rows: list[dict[str, Any]] = []
@@ -343,7 +343,7 @@ def build_package(
         int(item["geometryId"].rsplit("_", 1)[-1]): item["geometryId"] for item in mappings
     }
 
-    catia_features, parameters = _collect_catia_feature_rows(native)
+    catia_features, parameters = collect_catia_feature_rows(native)
     occt_features = _collect_occt_feature_rows(occt_result, face_index_to_uniform)
     pmi_rows = _collect_pmi_annotations(semantic)
 

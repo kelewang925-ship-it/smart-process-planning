@@ -20,15 +20,15 @@ export function createNativeCatiaClient(baseUrl) {
   if (!baseUrl) return null;
   const base = String(baseUrl).replace(/\/+$/, '');
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-  // STEP 导出失败时，仍可返回已经验证的原生证据和采集清单。
-  return async (folder, onStage) => {
+  async function acquire(folder, onStage, kind, expectedSource) {
     const sourcePath = join(folder, 'source.CATPart');
     const sourceSha256 = sha256(await readFile(sourcePath));
-    const outDir = join(folder, 'native');
+    if (expectedSource && sourceSha256 !== expectedSource) throw new Error('CATIA 采集之间的原件摘要发生变化。');
+    const outDir = join(folder, kind === 'geometry' ? 'native-geometry' : 'native');
     await mkdir(outDir, { recursive: true });
     const submitted = await fetchJson(`${base}/v1/jobs`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ kind: 'parse', sourcePath, outDir }),
+      body: JSON.stringify({ kind, sourcePath, outDir }),
     });
     const id = submitted.id;
     if (!id) throw new Error('原生解析服务未返回任务 id');
@@ -37,7 +37,9 @@ export function createNativeCatiaClient(baseUrl) {
     let view = submitted;
     while (Date.now() < deadline) {
       view = await fetchJson(`${base}/v1/jobs/${id}`);
-      if (view.id !== id) throw new Error('原生解析服务返回了不匹配的作业。');
+      if (view.id !== id || (view.kind !== undefined && view.kind !== kind)) {
+        throw new Error('原生解析服务返回了不匹配的作业。');
+      }
       if (view.state === 'succeeded') break;
       if (['failed', 'timeout', 'cancelled'].includes(view.state)) {
         throw new Error(view.error?.message || `原生解析任务${view.state}`);
@@ -49,10 +51,11 @@ export function createNativeCatiaClient(baseUrl) {
     if (artifactManifest?.schemaVersion !== 'langworld.catia-acquisition/v1'
         || artifactManifest.jobId !== id || !Number.isSafeInteger(view.attempts) || view.attempts < 1
         || artifactManifest.attemptId !== view.attempts || artifactManifest.sourceSha256 !== sourceSha256
-        || sha256(await readFile(sourcePath)) !== sourceSha256 || typeof stepExported !== 'boolean') {
+        || sha256(await readFile(sourcePath)) !== sourceSha256 || (kind === 'parse' && typeof stepExported !== 'boolean')) {
       throw new Error('原生解析证据的作业、尝试或原件摘要不匹配。');
     }
-    const artifacts = stepExported ? ['native-model.json', 'input.step'] : ['native-model.json'];
+    const modelName = kind === 'geometry' ? 'native-geometry.json' : 'native-model.json';
+    const artifacts = stepExported && kind === 'parse' ? [modelName, 'input.step'] : [modelName];
     if (Object.keys(artifactManifest.artifacts ?? {}).length !== artifacts.length) {
       throw new Error('原生解析证据清单与已完成阶段不一致。');
     }
@@ -66,11 +69,17 @@ export function createNativeCatiaClient(baseUrl) {
       }
       verified.set(name, bytes);
     }
-    const native = JSON.parse(verified.get('native-model.json').toString('utf8'));
-    if (native.schemaVersion !== 'langworld.catia-native-model/v1' || native.source?.sha256 !== sourceSha256) {
-      throw new Error('native-model.json 的版本或源文件摘要不匹配。');
+    const native = JSON.parse(verified.get(modelName).toString('utf8'));
+    const schema = kind === 'geometry' ? 'langworld.native-geometry/v1' : 'langworld.catia-native-model/v1';
+    const digest = native.source?.sha256 ?? (kind === 'geometry' ? native.source?.partSha256 : undefined);
+    if (native.schemaVersion !== schema || digest !== sourceSha256
+        || (kind === 'geometry' && native.source?.partSha256 !== undefined && native.source.partSha256 !== sourceSha256)) {
+      throw new Error(`${modelName} 的版本或源文件摘要不匹配。`);
     }
     for (const [name, bytes] of verified) await writeFile(join(folder, name), bytes);
     return { native, stepExported, artifacts, artifactManifest };
-  };
+  }
+  const parse = (folder, onStage) => acquire(folder, onStage, 'parse');
+  parse.geometry = (folder, sourceSha256, onStage) => acquire(folder, onStage, 'geometry', sourceSha256);
+  return parse;
 }

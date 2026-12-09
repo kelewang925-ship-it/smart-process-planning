@@ -17,8 +17,8 @@ class JobSubmitRequest(BaseModel):
     sourcePath: str | None = Field(
         None, description="原始 CATPart 在解析节点上的绝对路径；session 任务可省略"
     )
-    kind: Literal["parse", "probe", "session"] = Field(
-        "parse", description="parse=原生模型；probe=能力矩阵；session=仅探活"
+    kind: Literal["parse", "probe", "geometry", "session"] = Field(
+        "parse", description="parse=原生模型；probe=能力矩阵；geometry=原生几何；session=仅探活"
     )
     outDir: str | None = Field(None, description="产物目录，缺省为 jobDir/<jobId>")
     jobDir: str | None = Field(None, description="任务根目录，缺省取服务配置")

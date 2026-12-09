@@ -31,13 +31,14 @@ router = APIRouter()
 
 ALLOWED_ARTIFACTS = {
     "native-model.json",
+    "native-geometry.json",
     "capability-report.json",
     "pmi-native.json",
     "job.json",
     "input.step",
 }
 
-PARSE_KINDS = ("parse", "probe")
+SOURCE_KINDS = ("parse", "probe", "geometry")
 
 
 def _tasks(request: Request) -> TaskManager:
@@ -56,9 +57,9 @@ def submit_job(payload: JobSubmitRequest, request: Request) -> JobView:
     config = request.app.state.config
     source: Path | None = None
 
-    if payload.kind in PARSE_KINDS:
+    if payload.kind in SOURCE_KINDS:
         if not payload.sourcePath:
-            raise HTTPException(status_code=400, detail="parse/probe 任务必须提供 sourcePath")
+            raise HTTPException(status_code=400, detail="parse/probe/geometry 任务必须提供 sourcePath")
         source = Path(payload.sourcePath).expanduser()
         if not source.is_absolute():
             raise HTTPException(status_code=400, detail="sourcePath 必须是绝对路径")

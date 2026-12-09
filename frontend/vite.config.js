@@ -20,6 +20,7 @@ export default defineConfig(({ mode }) => {
   };
   const cadAnalysisOptions = {
     python: env.CAD_ANALYSIS_PYTHON || undefined,
+    nativeFusionEnabled: mode === 'development' && env.CAD_NATIVE_FUSION === 'true',
     featureDocker: env.CAD_FEATURE_DOCKER || undefined,
     featureImage: env.CAD_FEATURE_IMAGE || undefined,
     pmiOcrPython: env.CAD_PMI_OCR_PYTHON || undefined,

@@ -116,8 +116,8 @@ export function assembleManufacturingModel(job, result, review, features, requir
       nativeSha256: assets.native?.sha256 ?? null, nativeOriginalSha256: job.nativeEvidence?.originalSha256 ?? null,
       pmiSource: assets.native ? 'CATIA_COM' : result.pmi?.stepSha256 ? 'STEP' : 'UNKNOWN',
       engineMode: job.engineMode ?? null,
-      // 拿到双源 ≠ 已完成融合：融合状态单独记录，S1 阶段只到 NOT_STARTED。
       fusionStatus: job.fusionStatus ?? (job.engineMode === 'DUAL_SOURCE' ? 'NOT_STARTED' : 'NOT_APPLICABLE'),
+      ...(result.nativeFusion?.status === 'VERIFIED' && { fusionManifestSha256: result.nativeFusion.manifestSha256 }),
       dataReadiness: job.dataReadiness ?? null },
     // 采集状态独立记录，避免把"没读到"当成"没有"。
     acquisition: { native: assets.native ? 'AVAILABLE' : job.inputKind === 'CATPART' ? 'UNAVAILABLE' : 'NOT_APPLICABLE',

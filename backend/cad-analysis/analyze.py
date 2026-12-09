@@ -34,25 +34,6 @@ def emit(stage, **fields):
     print(json.dumps({"stage": stage, **fields}), flush=True)
 
 
-def read_native_hints(directory):
-    """Optional second-engine input for configurable recognition algorithms.
-
-    The file is produced by the CATIA parser service. A missing, malformed or untrusted
-    bundle is ignored so an existing job keeps its exact previous behaviour.
-    """
-    path = Path(directory) / "native-design-hints.json"
-    if not path.is_file():
-        return None
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError, UnicodeDecodeError):
-        return None
-    if (isinstance(data, dict) and data.get("schemaVersion") == "1.0"
-            and isinstance(data.get("hints"), list) and isinstance(data.get("policy"), dict)):
-        return data
-    return None
-
-
 def convert(directory):
     from pycatia import catia
 
@@ -533,7 +514,7 @@ def export_glb(faces, geometry, destination):
     return triangle_count
 
 
-def analyze(directory, kind, *, recognition_trial=None, published_recognition=None):
+def analyze(directory, kind, *, recognition_trial=None, published_recognition=None, fusion_provider=None):
     from topology import SharedEdges, cavity_connectivity
 
     if kind == "CATPART":
@@ -564,7 +545,7 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
     faces = solid.Faces()
     if not faces or len(faces) > 1500:
         raise ValueError("MODEL_LIMIT")
-    emit("RECOGNIZING")
+    emit("EXTRACTING_GEOMETRY")
     owners = edge_owners(faces)
     topology = SharedEdges(faces, owners)
     geometry, features = describe_faces(faces, solid, owners)
@@ -575,7 +556,13 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
         "step": source.name, "stepSha256": pmi.get("stepSha256"),
         "inputFormat": pmi.get("inputFormat"), "unit": "mm", "engine": "Open CASCADE (OCP)",
         "job": directory.name})
+    write_geometry_context(directory, registry)
     emit("GEOMETRY_CONTEXT", faces=len(faces), signatureMs=round((perf_counter() - started) * 1000))
+    hints = fusion = None
+    if fusion_provider is not None:
+        emit("FUSING")
+        hints, fusion = fusion_provider(directory, registry)
+    emit("RECOGNIZING")
     rounds = find_rounds(topology, features)
     cavities = cavity_connectivity(solid, topology, features)
     rounded_cylinders = {face_id for row in rounds if row["kind"] == "cylinder" for face_id in row["faceIds"]}
@@ -587,7 +574,7 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
         from feature_engine import GeometryContext
 
         context = GeometryContext(geometry, features, topology, profile, cavities, rounds, pmi["annotations"],
-                                  native_hints=read_native_hints(directory))
+                                  native_hints=hints)
     cylindrical_slots = list(cylindrical_slot_candidates(profile, topology)) if profile else []
     if cylindrical_slots:
         floors = {face_id for _, roles, _ in cylindrical_slots for face_id in roles["floor"]}
@@ -808,6 +795,7 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
         "featureDefinitions": definitions,
         "manufacturingPlan": {"skipped": skipped, **({"dynamic": dynamic} if dynamic is not None else {})},
         "pmi": pmi,
+        **({"nativeFusion": fusion} if fusion is not None else {}),
         "warnings": ["基础几何识别覆盖平面、外圆、基础孔及部分倒角和圆角。相交孔和复杂面组需人工核对。"],
         "triangleCount": triangle_count, "volumeMm3": round(solid.Volume(), 6),
         "sizeMm": [round(value, 6) for value in (bounds.xlen, bounds.ylen, bounds.zlen)],
@@ -815,8 +803,6 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
     if dynamic is not None and dynamic.get("reviewRequired"):
         data["warnings"].append("动态加工特征识别存在异常或面归属冲突，正式保存前需要重新解析。")
     (directory / "result.json").write_text(json.dumps(data, allow_nan=False), encoding="utf-8")
-    # 与 result.json 同批产出：映射侧只读这个文件，不再自己读 STEP。
-    write_geometry_context(directory, registry)
 
 
 if __name__ == "__main__":
@@ -827,7 +813,14 @@ if __name__ == "__main__":
             from published_recognition import published_recognition
 
             published = published_recognition(directory)
-        analyze(directory, sys.argv[2], published_recognition=published)
+        provider = None
+        if len(sys.argv) > 3:
+            fusion_root = Path(__file__).resolve().parents[2] / 'services' / 'catia-parser'
+            sys.path.insert(0, str(fusion_root))
+            from app.fusion.pre_recognition import fuse_native_evidence
+
+            provider = partial(fuse_native_evidence, acquisition=json.loads(sys.argv[3]))
+        analyze(directory, sys.argv[2], published_recognition=published, fusion_provider=provider)
     except ModuleNotFoundError:
         emit("FAILED", code="ENGINE_UNAVAILABLE")
         sys.exit(1)

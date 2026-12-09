@@ -27,7 +27,8 @@ import './cad-analysis.css';
 const AnalysisViewer = lazy(() => import('./AnalysisViewer'));
 const ROOT = '/cad-analysis/jobs';
 const jobEndpoint = (method, id, action) => `${method} ${ROOT}${id ? '/' + encodeURIComponent(id) : ''}${action ? '/' + action : ''}`;
-const stages = { PENDING_ANALYSIS: '待解析', QUEUED: '排队', CONVERTING: 'CATIA 原生解析', IMPORTING: '导入精确几何', RECOGNIZING: '识别加工特征',
+const stages = { PENDING_ANALYSIS: '待解析', QUEUED: '排队', CONVERTING: 'CATIA 原生解析', CAPTURING_NATIVE_GEOMETRY: '采集 CATIA 几何',
+  IMPORTING: '导入精确几何', EXTRACTING_GEOMETRY: '提取几何与拓扑', GEOMETRY_CONTEXT: '登记规范几何', FUSING: '校验融合证据', RECOGNIZING: '识别加工特征',
   MESHING: '生成逐面网格', VALIDATING: '校验面映射', RECOGNIZING_PMI: '识别 PMI 标注', SUCCEEDED: '解析完成', FAILED: '解析失败' };
 const types = { external_cylinder: '外圆', cylinder: '圆柱面待确认', plane: '平面', through_hole: '通孔', blind_hole: '盲孔',
   hole_candidate: '孔候选', groove: '槽', pocket: '型腔', chamfer: '倒角', fillet: '圆角', other: '其他',
@@ -79,7 +80,11 @@ const featureFocus = (feature, shaftAxis) => feature?.faceIds?.length ? {
 const stageDetails = {
   QUEUED: '接收文件并等待解析进程',
   CONVERTING: '由 CATIA 原生服务读取 PMI/设计数据并导出 STEP',
+  CAPTURING_NATIVE_GEOMETRY: '从同一原件的工作副本采集面和边',
   IMPORTING: '由 OCCT 导入并校验闭合实体',
+  EXTRACTING_GEOMETRY: '提取面、边与邻接关系',
+  GEOMETRY_CONTEXT: '在同一 STEP 快照上登记规范面身份',
+  FUSING: '校验 CATIA 和 OCCT 产物并生成识别提示',
   RECOGNIZING: '识别加工特征并建立面组',
   MESHING: '生成逐面网格和 GLB 模型',
   VALIDATING: '校验几何面、特征引用及网格映射',

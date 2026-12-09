@@ -38,11 +38,13 @@ const failureMessages = {
   UNSUPPORTED_MODEL: '仅支持一个有效闭合实体，请检查装配、多实体或曲面模型。',
   MODEL_LIMIT: '模型超过解析大小或网格限制。',
   INVALID_FACE_MAP: '几何面和三维网格无法建立完整映射。',
+  NATIVE_FUSION_INVALID: '原生融合的作业、来源或产物摘要校验失败，作业结果未登记。',
   TIMEOUT: 'CAD 解析超时。',
   PARSE_FAILED: 'CAD 服务未能完成此文件的解析。',
   INTERRUPTED: '解析被服务重启打断，请重新解析。',
 };
-const stages = ['QUEUED', 'CONVERTING', 'IMPORTING', 'RECOGNIZING', 'MESHING', 'VALIDATING', 'RECOGNIZING_PMI'];
+const stages = ['QUEUED', 'CONVERTING', 'CAPTURING_NATIVE_GEOMETRY', 'IMPORTING', 'EXTRACTING_GEOMETRY',
+  'GEOMETRY_CONTEXT', 'FUSING', 'RECOGNIZING', 'MESHING', 'VALIDATING', 'RECOGNIZING_PMI'];
 const featureTypes = new Set(['plane', 'external_cylinder', 'cylinder', 'through_hole', 'blind_hole', 'hole_candidate',
   'groove', 'pocket', 'chamfer', 'fillet', 'other', ...featureDefinitions.map(definition => definition.type)]);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
@@ -189,9 +191,9 @@ function intakeText(data, field, label, maxLength) {
   return value.trim() || undefined;
 }
 
-function runPython(python, directory, inputKind, onStage, environment, publishedAlgorithmCount) {
+function runPython(python, directory, inputKind, onStage, environment, publishedAlgorithmCount, acquisition) {
   return new Promise(resolve => {
-    const child = spawn(python, ['-B', worker, directory, inputKind], {
+    const child = spawn(python, ['-B', worker, directory, inputKind, ...(acquisition ? [JSON.stringify(acquisition)] : [])], {
       env: environment, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'],
     });
     let failure;
@@ -213,7 +215,7 @@ function runPython(python, directory, inputKind, onStage, environment, published
   });
 }
 
-export function createLocalCadAnalysis({ directory, store, python = 'python', catiaEnabled, executable, nativeCatiaUrl, pmiGateway, pmiOcrPython,
+export function createLocalCadAnalysis({ directory, store, python = 'python', catiaEnabled, executable, nativeCatiaUrl, nativeFusionEnabled, pmiGateway, pmiOcrPython,
   pmiOcrWeights, pmiOcrWeightsDir, pmiAgentGateway, pmiAgentDefinitionId, featureDocker, featureImage }) {
   const environment = { ...process.env, ...(pmiOcrPython && { CAD_PMI_OCR_PYTHON: pmiOcrPython }),
     ...(pmiOcrWeightsDir && { CAD_PMI_OCR_WEIGHTS_DIR: pmiOcrWeightsDir }),
@@ -236,6 +238,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     };
     let failure;
     let native = null;
+    let acquisition;
     let stepAvailable = inputKind !== 'CATPART';
     let stepSource = inputKind === 'CATPART' ? null : 'UPLOAD';
     let nativeError = null;
@@ -256,6 +259,16 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
             nativeError = error;
             console.warn('native CATIA parse failed:', error?.message);
             diagnostics.push({ code: 'NATIVE_PARSE_FAILED', engine: 'CATIA_COM', message: String(error?.message ?? error) });
+          }
+          if (nativeFusionEnabled && native && stepAvailable) {
+            advance('CAPTURING_NATIVE_GEOMETRY');
+            try {
+              const geometry = await nativeClient.geometry(folder, job.nativeAcquisition.sourceSha256);
+              acquisition = { jobId: job.jobId, parse: job.nativeAcquisition, geometry: geometry.artifactManifest };
+            } catch (error) {
+              job.fusionStatus = 'UNAVAILABLE';
+              diagnostics.push({ code: 'NATIVE_GEOMETRY_UNAVAILABLE', engine: 'CATIA_COM', message: String(error?.message ?? error) });
+            }
           }
         }
         // 原生服务不可用，或原生成功但未导出 STEP 时，只有另一个真实可用的转换器才能降级为几何模式。
@@ -286,9 +299,10 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
         native = await readJson(join(folder, 'native-model.json')).catch(() => null);
       }
       if (!failure) failure = await runPython(python, folder, stepAvailable ? 'STEP' : inputKind,
-        advance, environment, job.publishedAlgorithmCount ?? 0);
+        advance, environment, job.publishedAlgorithmCount ?? 0, acquisition);
       const result = !failure && await readJson(join(folder, 'result.json'));
       if (!failure && !result) failure = 'PARSE_FAILED';
+      if (!failure && acquisition && result.nativeFusion?.status !== 'VERIFIED') failure = 'NATIVE_FUSION_INVALID';
       if (!failure && canOperate && pmiAgentDefinitionId && result.pmi) {
         try {
           const assisted = await reviewPmiFrames(result.pmi, job.jobId, pmiAgentGateway, pmiAgentDefinitionId);
@@ -321,10 +335,8 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       // 原生证据不复制进 result.json：单一来源留在 native-model.json，
       // 查询/审核/归档统一经 cadEvidence 读取，避免两套事实。
       if (!failure) {
-        // 引擎状态只说"拿到了什么源"，不代表两侧数据已经融合：
-        // S1 阶段双源只是并存，几何与原生语义尚未对齐，因此 fusionStatus 必须是 NOT_STARTED。
         job.engineMode = native ? 'DUAL_SOURCE' : inputKind === 'CATPART' ? 'GEOMETRY_ONLY' : 'STEP_ONLY';
-        job.fusionStatus = native ? 'NOT_STARTED' : 'NOT_APPLICABLE';
+        job.fusionStatus = result.nativeFusion?.status ?? job.fusionStatus ?? (native ? 'NOT_STARTED' : 'NOT_APPLICABLE');
         job.completion = 'COMPLETE';
         job.dataReadiness = native ? 'NATIVE_AND_GEOMETRY' : 'GEOMETRY_ONLY';
         job.artifactHashes = await cadArtifactHashes(folder, job,
@@ -336,6 +348,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       failure = 'PARSE_FAILED';
     }
     if (failure) {
+      if (failure === 'NATIVE_FUSION_INVALID') job.fusionStatus = 'FAILED';
       job.engineMode ??= 'FAILED';
       job.fusionStatus ??= 'NOT_APPLICABLE';
       job.completion ??= 'FAILED';
