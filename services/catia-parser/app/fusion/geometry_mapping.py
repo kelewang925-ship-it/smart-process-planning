@@ -422,6 +422,119 @@ def _split_limitation(pool: list[dict[str, Any]], target: float,
     return {"maxPieces": SPLIT_MAX_PIECES, "exceeded": False}
 
 
+def _trim_frame_matches(face: dict[str, Any], members: list[dict[str, Any]],
+                        boxes: list, kind: str, frame: dict[str, Any]) -> str | None:
+    origin, u, v = (frame.get(key) for key in ("originMm", "uDir", "vDir"))
+    if any(not isinstance(vec, (list, tuple)) or len(vec) != 3
+           or any(type(x) not in (int, float) or not math.isfinite(x) for x in vec)
+           for vec in (origin, u, v)):
+        return "INVALID_TRIM_FRAME"
+    if (not math.isclose(_dot(u, u), 1, abs_tol=1e-6) or not math.isclose(_dot(v, v), 1, abs_tol=1e-6)
+            or _dot(u, v) > 1e-6):
+        return "INVALID_TRIM_FRAME"
+    # For a cylinder v is the axial direction and u is the radial seam.
+    cross = [v[1]*u[2] - v[2]*u[1], v[2]*u[0] - v[0]*u[2], v[0]*u[1] - v[1]*u[0]]
+    if kind == "cylinder":
+        radius = float(face["radiusMm"])
+        axis = _face_axis_dir(face)
+        if radius <= 0 or (_dot(v, axis) or 0) < DIRECTION_DOT_TOL:
+            return "INVALID_TRIM_FRAME"
+        offset = _point_line_distance(origin, face.get("axisPointMm"), axis)
+        if offset is None or offset > POSITION_TOL_MM:
+            return "INVALID_TRIM_FRAME"
+    else:
+        plane = face.get("plane") or {}
+        anchor, normal = plane.get("originMm"), plane.get("normal")
+        if not anchor or not normal or (_dot(cross, normal) or 0) < DIRECTION_DOT_TOL:
+            return "INVALID_TRIM_FRAME"
+        if abs(sum((a-b)*n for a, b, n in zip(origin, anchor, normal))) > POSITION_TOL_MM:
+            return "INVALID_TRIM_FRAME"
+
+    for item, (u0, v0, u1, v1) in zip((face, *members), boxes):
+        height = (v0 + v1) / 2
+        if kind == "cylinder":
+            start, end = u0 / radius, u1 / radius
+            span = end - start
+            if span <= 0:
+                return "INVALID_TRIM_FRAME"
+            radial = radius * (math.sin(end) - math.sin(start)) / span
+            tangential = radius * (math.cos(start) - math.cos(end)) / span
+        else:
+            radial = (u0 + u1) / 2
+            tangential = 0
+        expected = [o + radial*a + height*b + tangential*c for o, a, b, c in zip(origin, u, v, cross)]
+        difference = _distance(expected, item.get("centroidMm"))
+        if difference is None or difference > POSITION_TOL_MM:
+            return "TRIM_CENTROID_MISMATCH"
+    return None
+
+
+def trim_coverage(face: dict[str, Any], members: list[dict[str, Any]], *,
+                  position_allowed: bool) -> dict[str, Any]:
+    """Verify a partition of exact rectangular trims in a common metric surface chart.
+
+    Bounds describe the entire trimmed region (one outer loop, no holes), not a
+    bounding box of an arbitrary face. Periodic cylinders require the same
+    unwrapped chart and seam on all three faces.
+    """
+    if not position_allowed:
+        return {"status": "UNVERIFIED", "reason": "COORDINATE_FRAME"}
+    parent = face.get("trimRegion") or {}
+    chart = parent.get("chartKey")
+    frame = parent.get("frame")
+    if len(members) != 2 or not isinstance(chart, str) or not chart or not isinstance(frame, dict):
+        return {"status": "UNVERIFIED", "reason": "COMMON_TRIM_CHART_MISSING"}
+    kind = members[0].get("kind")
+    if kind not in ("plane", "cylinder") or any(member.get("kind") != kind for member in members):
+        return {"status": "UNVERIFIED", "reason": "UNSUPPORTED_SURFACE"}
+
+    boxes = []
+    for item in (face, *members):
+        region = item.get("trimRegion") or {}
+        bounds = region.get("bounds")
+        if region.get("kind") != "RECTANGULAR_MM" or region.get("chartKey") != chart or region.get("frame") != frame:
+            return {"status": "UNVERIFIED", "reason": "COMMON_TRIM_CHART_MISSING"}
+        if (not isinstance(bounds, (list, tuple)) or len(bounds) != 4
+                or any(type(value) not in (float, int) or not math.isfinite(value) for value in bounds)):
+            return {"status": "CONFLICT", "reason": "INVALID_TRIM_BOUNDS"}
+        u0, v0, u1, v1 = bounds
+        area = (u1 - u0) * (v1 - v0)
+        if u1 <= u0 or v1 <= v0 or not _close(area, item.get("areaMm2"), rel=AREA_REL_TOL, absolute=AREA_ABS_TOL):
+            return {"status": "CONFLICT", "reason": "TRIM_AREA_MISMATCH"}
+        boxes.append(bounds)
+
+    for member in members:
+        _, checks = _surface_agree(face, member, (kind,), position_allowed=True)
+        required = {"RADIUS", "AXIS_DIRECTION", "AXIS_COLLINEARITY"} if kind == "cylinder" else {"NORMAL"}
+        if not required <= {check["type"] for check in checks if check["agree"]}:
+            return {"status": "UNVERIFIED", "reason": "SUPPORT_PARAMETERS_MISSING"}
+        if kind == "plane":
+            origin, normal = (face.get("plane") or {}).get("originMm"), (face.get("plane") or {}).get("normal")
+            point = member.get("centroidMm")
+            if not origin or not point:
+                return {"status": "UNVERIFIED", "reason": "PLANE_OFFSET_MISSING"}
+            if abs(sum((a - b) * n for a, b, n in zip(point, origin, normal))) > POSITION_TOL_MM:
+                return {"status": "CONFLICT", "reason": "PLANES_NOT_COPLANAR"}
+
+    outer, first, second = boxes
+    if kind == "cylinder" and outer[2] - outer[0] > math.tau * float(face["radiusMm"]) + 1e-6:
+        return {"status": "CONFLICT", "reason": "CYLINDER_TRIM_EXCEEDS_PERIOD"}
+    if any(box[0] < outer[0] or box[1] < outer[1] or box[2] > outer[2] or box[3] > outer[3]
+           for box in (first, second)):
+        return {"status": "CONFLICT", "reason": "OUTSIDE_NATIVE_TRIM"}
+    overlap_u = min(first[2], second[2]) - max(first[0], second[0])
+    overlap_v = min(first[3], second[3]) - max(first[1], second[1])
+    if overlap_u > 0 and overlap_v > 0:
+        return {"status": "CONFLICT", "reason": "OVERLAPPING_TRIMS"}
+    areas = [(box[2] - box[0]) * (box[3] - box[1]) for box in boxes]
+    if not math.isclose(areas[1] + areas[2], areas[0], rel_tol=0, abs_tol=1e-6):
+        return {"status": "CONFLICT", "reason": "UNCOVERED_NATIVE_TRIM"}
+    reason = _trim_frame_matches(face, members, boxes, kind, frame)
+    if reason:
+        return {"status": "CONFLICT", "reason": reason}
+    return {"status": "VERIFIED", "reason": "RECTANGULAR_PARTITION", "chartKey": chart}
+
+
 def split_merge_candidates(face: dict[str, Any], records: list[dict[str, Any]],
                            used: set[str], *, position_allowed: bool,
                            ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
@@ -476,6 +589,7 @@ def split_merge_candidates(face: dict[str, Any], records: list[dict[str, Any]],
                 "coverage": round(total / target, 6),
                 "surfaceOk": surface_ok,
                 "surfaceChecks": surface_checks,
+                "trimCoverage": trim_coverage(face, [first, second], position_allowed=position_allowed),
                 "relation": "ONE_TO_MANY",
             }
             if not surface_ok:
@@ -637,7 +751,8 @@ def map_geometry(native_payload: dict[str, Any], registry: dict[str, Any], *,
                     "面积和与共享边成立，但支撑曲面不一致（半径/轴线/法向冲突），不绑定"]
             if exact:
                 # 位置证据只有坐标系已验证时才参与确认；未验证时一律不绑（S4.0 门禁）。
-                verified = [item for item in exact if item.get("positionOk") is True]
+                verified = [item for item in exact if item.get("positionOk") is True
+                            and item["trimCoverage"]["status"] == "VERIFIED"]
                 if len(verified) > 1:
                     record["status"] = STATUS_AMBIGUOUS
                     record["candidateRelation"] = "ONE_TO_MANY"
@@ -653,19 +768,20 @@ def map_geometry(native_payload: dict[str, Any], registry: dict[str, Any], *,
                     record["consumable"] = True
                     record["reasons"] = [
                         "原生一个面被规范侧拆成两个相邻面：面积和、共享边、支撑曲面、"
-                        "加权形心四项同时成立"]
+                        "加权形心及无重叠的裁剪覆盖均成立"]
                     claimed.update(best["geometryIds"])
                     for geometry_id in best["geometryIds"]:
                         claim.setdefault(geometry_id, []).append(face.get("nativeFaceId"))
                 else:
                     record["candidateGeometryIds"] = sorted({geometry_id for item in exact
+                                                             if item["trimCoverage"]["status"] != "CONFLICT"
                                                              for geometry_id in item["geometryIds"]})
                     # 拆分组合成立但拿不到位置确认：这是"候选"，不是"未解决"——
                     # 报 UNRESOLVED 会让审核人以为几何根本对不上。
                     record["status"] = STATUS_CANDIDATE
                     record["candidateRelation"] = "ONE_TO_MANY"
                     if position_allowed:
-                        record["reasons"] = ["面积和、共享边、支撑曲面成立，但组合形心与原生面不吻合，不绑定"]
+                        record["reasons"] = ["组合形心或裁剪区域未通过完整覆盖校验，只保留候选"]
                     else:
                         record["reasons"] = ["面积和、共享边、支撑曲面成立，但坐标系未验证、"
                                              "位置证据不得参与确认，只保留候选"]
@@ -988,6 +1104,7 @@ def audit(payload: dict[str, Any], native_payload: dict[str, Any],
     faces = {face.get("nativeFaceId"): face
              for face in native_payload.get("faces") or [] if not face.get("readError")}
     records = {record.get("geometryId"): record for record in registry.get("faces") or []}
+    position_allowed = frame_check(list(faces.values()), list(records.values()))["positionEvidenceAllowed"]
     issues: list[dict[str, Any]] = []
 
     native_total = sum(float(face.get("areaMm2") or 0.0) for face in faces.values())
@@ -1005,6 +1122,7 @@ def audit(payload: dict[str, Any], native_payload: dict[str, Any],
     coverage_fail: list[str] = []
     position_fail: list[str] = []
     adjacency_fail: list[str] = []
+    trim_fail: list[str] = []
     group_fail: list[str] = []
 
     LOCATED = (STATUS_VERIFIED, STATUS_HIGH, STATUS_MANUAL)
@@ -1040,6 +1158,10 @@ def audit(payload: dict[str, Any], native_payload: dict[str, Any],
             shared = [item for item in geometry_ids[1:] if item in neighbours]
             if not shared:
                 adjacency_fail.append(f"{native_id}: {geometry_ids} 之间不共享边")
+            if row.get("status") != STATUS_MANUAL:
+                trim = trim_coverage(face, members, position_allowed=position_allowed)
+                if trim["status"] != "VERIFIED":
+                    trim_fail.append(f"{native_id}: {trim['reason']}")
 
     # 映射组：按组验面积守恒与认领唯一性（N:1 只有组视角才看得出来）。
     for group in payload.get("groups") or []:
@@ -1054,6 +1176,7 @@ def audit(payload: dict[str, Any], native_payload: dict[str, Any],
                               f"{(group.get('claimCheck') or {}).get('duplicates')}")
 
     for name, rows in (("COVERAGE", coverage_fail), ("POSITION", position_fail),
+                       ("SPLIT_TRIM_COVERAGE", trim_fail),
                        ("SPLIT_ADJACENCY", adjacency_fail), ("NOT_BOUND", orphan_native),
                        ("INVALID_BINDING", invalid_binding), ("GROUP_CONSERVATION", group_fail)):
         for detail in rows[:12]:
@@ -1076,6 +1199,7 @@ def audit(payload: dict[str, Any], native_payload: dict[str, Any],
             "POSITION": {"ok": not position_fail, "failed": len(position_fail)},
             "UNIQUE_CLAIM": {"ok": not duplicates, "duplicates": duplicates},
             "SPLIT_ADJACENCY": {"ok": not adjacency_fail, "failed": len(adjacency_fail)},
+            "SPLIT_TRIM_COVERAGE": {"ok": not trim_fail, "failed": len(trim_fail)},
             "NOT_BOUND": {"ok": not orphan_native, "failed": len(orphan_native)},
             "INVALID_BINDING": {"ok": not invalid_binding, "failed": len(invalid_binding)},
             "GROUP_CONSERVATION": {"ok": not group_fail, "failed": len(group_fail)},

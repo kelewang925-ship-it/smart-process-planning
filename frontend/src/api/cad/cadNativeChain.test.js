@@ -76,11 +76,20 @@ test('keeps native evidence and reports step export failure instead of discardin
   const folder = join(root, 'job');
   const outDir = join(folder, 'native');
   await mkdir(outDir, { recursive: true });
-  await writeFile(join(outDir, 'native-model.json'), JSON.stringify(nativeModelFixture()));
+  const source = 'catpart-bytes';
+  const sourceSha256 = sha256(source);
+  const nativeModel = JSON.stringify({ ...nativeModelFixture(), schemaVersion: 'langworld.catia-native-model/v1',
+    source: { sha256: sourceSha256 } });
+  await writeFile(join(folder, 'source.CATPart'), source);
+  await writeFile(join(outDir, 'native-model.json'), nativeModel);
+  const result = { artifacts: ['native-model.json'], stepExported: false, artifactManifest: {
+    schemaVersion: 'langworld.catia-acquisition/v1', jobId: 'job-1', attemptId: 1, sourceSha256,
+    artifacts: { 'native-model.json': { sha256: sha256(nativeModel), parents: { 'source.CATPart': sourceSha256 } } },
+  } };
   const responses = [
     { id: 'job-1', state: 'queued' },
     // 服务端采集成功但 STEP 导出失败：artifacts 只有 native-model.json。
-    { id: 'job-1', state: 'succeeded', result: { artifacts: ['native-model.json'], stepExported: false } },
+    { id: 'job-1', attempts: 1, state: 'succeeded', result },
   ];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => ({ ok: true, json: async () => responses.shift() });
@@ -88,8 +97,40 @@ test('keeps native evidence and reports step export failure instead of discardin
     const client = createNativeCatiaClient('http://127.0.0.1:8710');
     const parsed = await client(folder, () => {});
     expect(parsed.stepExported).toBe(false);
+    expect(parsed.artifactManifest).toEqual(result.artifactManifest);
     expect(parsed.native.pmi.annotations).toHaveLength(7);
     expect(JSON.parse(await readFile(join(folder, 'native-model.json'), 'utf8')).pmi.annotations).toHaveLength(7);
+    await expect(stat(join(folder, 'input.step'))).rejects.toMatchObject({ code: 'ENOENT' });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('rejects a STEP whose bytes differ from the CATIA attempt manifest', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'cad-client-mixed-'));
+  const outDir = join(folder, 'native');
+  await mkdir(outDir);
+  const source = 'catpart-bytes';
+  const sourceSha256 = sha256(source);
+  const native = JSON.stringify({ ...nativeModelFixture(), schemaVersion: 'langworld.catia-native-model/v1',
+    source: { sha256: sourceSha256 } });
+  await writeFile(join(folder, 'source.CATPart'), source);
+  await writeFile(join(outDir, 'native-model.json'), native);
+  await writeFile(join(outDir, 'input.step'), 'different-step');
+  const view = { id: 'job-1', attempts: 1, state: 'succeeded', result: {
+    stepExported: true, artifacts: ['native-model.json', 'input.step'], artifactManifest: {
+      schemaVersion: 'langworld.catia-acquisition/v1', jobId: 'job-1', attemptId: 1, sourceSha256,
+      artifacts: {
+        'native-model.json': { sha256: sha256(native), parents: { 'source.CATPart': sourceSha256 } },
+        'input.step': { sha256: sha256('registered-step'), parents: { 'source.CATPart': sourceSha256 } },
+      },
+    },
+  } };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, json: async () => view });
+  try {
+    await expect(createNativeCatiaClient('http://127.0.0.1:8710')(folder))
+      .rejects.toThrow(/input.step/);
     await expect(stat(join(folder, 'input.step'))).rejects.toMatchObject({ code: 'ENOENT' });
   } finally {
     globalThis.fetch = originalFetch;

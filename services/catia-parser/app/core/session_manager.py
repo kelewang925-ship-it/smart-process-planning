@@ -200,9 +200,12 @@ class SessionManager:
             )
 
         try:
+            original_sha256 = file_sha256(original)
             work_dir.mkdir(parents=True, exist_ok=True)
             work_copy = work_dir / WORK_COPY_NAME
             shutil.copyfile(original, work_copy)
+            if file_sha256(work_copy) != original_sha256:
+                raise WorkCopyFailedError("工作副本与原文件摘要不一致。")
         except OSError as error:
             raise WorkCopyFailedError(
                 f"生成工作副本失败：{error}",
@@ -245,7 +248,7 @@ class SessionManager:
             owned=owned,
             work_copy=work_copy,
             original=original,
-            original_sha256=file_sha256(original),
+            original_sha256=original_sha256,
         )
         self._documents[job_id] = opened
         return opened

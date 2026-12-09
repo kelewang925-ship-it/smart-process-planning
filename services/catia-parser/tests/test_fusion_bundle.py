@@ -1,0 +1,118 @@
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app.fusion.bundle import build_bundle, load_bundle  # noqa: E402
+
+
+def write(root, name, value):
+    data = value if isinstance(value, bytes) else json.dumps(value).encode()
+    (root / name).write_bytes(data)
+    return hashlib.sha256(data).hexdigest()
+
+
+@pytest.fixture
+def inputs(tmp_path):
+    source = write(tmp_path, "source.CATPart", b"catpart")
+    step = write(tmp_path, "input.step", b"step")
+    model = write(tmp_path, "native-model.json", {"schemaVersion": "langworld.catia-native-model/v1",
+                                                "source": {"sha256": source}, "pmi": {"annotations": []}})
+    native = write(tmp_path, "native-geometry.json", {"schemaVersion": "langworld.native-geometry/v1",
+                                                      "source": {"sha256": source}, "faces": []})
+    registry = write(tmp_path, "geometry-context.json", {"schemaVersion": "langworld.geometry-context/v1",
+                                                        "source": {"job": "job-1", "stepSha256": step}, "faces": []})
+    scope = {"jobId": "job-1", "attemptId": "actual-attempt", "sourceSha256": source}
+    manifest = {"schemaVersion": "langworld.fusion-inputs/v1", **scope, "artifacts": {
+        "source.CATPart": {"sha256": source, "parents": {}},
+        "input.step": {"sha256": step, "parents": {"source.CATPart": source}},
+        "native-model.json": {"sha256": model, "parents": {"source.CATPart": source}},
+        "native-geometry.json": {"sha256": native, "parents": {"source.CATPart": source}},
+        "geometry-context.json": {"sha256": registry, "parents": {"input.step": step}},
+    }}
+    return tmp_path, scope, manifest
+
+
+def build(root, scope, manifest):
+    pin = write(root, "fusion-inputs.json", manifest)
+    output = root / "fusion"
+    published = build_bundle(root, output, scope=scope, input_manifest_sha256=pin)
+    return output, pin, published
+
+
+def test_round_trip_validates_job_attempt_source_and_actual_parent_bytes(inputs):
+    root, scope, manifest = inputs
+    output, pin, published = build(root, scope, manifest)
+    result = load_bundle(root, output, scope=scope, input_manifest_sha256=pin,
+                         output_manifest_sha256=published)
+    assert set(result) == {"geometry-mappings.json", "pmi-associations.json", "semantic-model.json"}
+    association = result["pmi-associations.json"]["provenance"]
+    assert association["attemptId"] == scope["attemptId"]
+    assert association["parents"]["geometry-mappings.json"] == hashlib.sha256(
+        (output / "geometry-mappings.json").read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize("field", ["jobId", "attemptId", "sourceSha256"])
+def test_foreign_registration_is_rejected_even_when_its_bytes_are_pinned(inputs, field):
+    root, scope, manifest = inputs
+    manifest[field] = "foreign"
+    with pytest.raises(ValueError, match=field):
+        build(root, scope, manifest)
+    assert not (root / "fusion").exists()
+
+
+def test_changed_source_or_mixed_registry_is_rejected_before_build(inputs):
+    root, scope, manifest = inputs
+    write(root, "source.CATPart", b"other-catpart")
+    with pytest.raises(ValueError, match="source.CATPart"):
+        build(root, scope, manifest)
+    write(root, "source.CATPart", b"catpart")
+    registry = {"schemaVersion": "langworld.geometry-context/v1",
+                "source": {"job": "job-1", "stepSha256": "a" * 64}, "faces": []}
+    manifest["artifacts"]["geometry-context.json"]["sha256"] = write(root, "geometry-context.json", registry)
+    with pytest.raises(ValueError, match="stepSha256"):
+        build(root, scope, manifest)
+
+
+def test_input_parent_must_be_the_registered_source_hash(inputs):
+    root, scope, manifest = inputs
+    manifest["artifacts"]["input.step"]["parents"]["source.CATPart"] = "a" * 64
+    with pytest.raises(ValueError, match="input.step: registered parent"):
+        build(root, scope, manifest)
+
+
+def test_changed_derived_bytes_and_rehashed_wrong_parent_are_rejected(inputs):
+    root, scope, manifest = inputs
+    output, pin, published = build(root, scope, manifest)
+    association = json.loads((output / "pmi-associations.json").read_bytes())
+    association["provenance"]["parents"]["geometry-mappings.json"] = "b" * 64
+    new_hash = write(output, "pmi-associations.json", association)
+    with pytest.raises(ValueError, match="pmi-associations.json"):
+        load_bundle(root, output, scope=scope, input_manifest_sha256=pin, output_manifest_sha256=published)
+    forged = json.loads((output / "fusion-manifest.json").read_bytes())
+    forged["artifacts"]["pmi-associations.json"]["sha256"] = new_hash
+    repinned = write(output, "fusion-manifest.json", forged)
+    with pytest.raises(ValueError, match="parent"):
+        load_bundle(root, output, scope=scope, input_manifest_sha256=pin, output_manifest_sha256=repinned)
+
+
+def test_existing_catia_document_cannot_issue_an_acquisition_receipt(tmp_path):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from app.core.errors import ExtractionFailedError
+    from app.handlers import _with_work_copy
+
+    document = SimpleNamespace(owned=False)
+    sessions = Mock()
+    sessions.open_work_copy.return_value = document
+    sessions.close_document.return_value = False
+    sessions.verify_original_untouched.return_value = {"untouched": True}
+    job = Mock(kind="parse", source=tmp_path / "input.CATPart", out_dir=tmp_path, id="test")
+    action = Mock()
+    with pytest.raises(ExtractionFailedError, match="已打开"):
+        _with_work_copy(job, sessions, action)
+    action.assert_not_called()

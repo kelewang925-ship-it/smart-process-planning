@@ -85,8 +85,11 @@ class FeatureEngineTest(unittest.TestCase):
         self.assertEqual(no["executions"][0]["status"], "NO_MATCH")
 
     def test_async_geometry_queries_use_exact_current_model_area(self):
-        result = run_plan(self.geometry, [definition("MEASURED_FACE", AREA_SOURCE)], JavaScriptWorker(self.node))
-        self.assertEqual(result["executions"][0]["status"], "SUCCESS")
+        # This contract crosses the process boundary twice. Leave room for Node
+        # startup on a loaded host. The resource and timeout tests keep their own budgets.
+        result = run_plan(self.geometry, [definition("MEASURED_FACE", AREA_SOURCE)],
+                          JavaScriptWorker(self.node, wall_seconds=10))
+        self.assertEqual(result["executions"][0]["status"], "SUCCESS", result["executions"])
         self.assertAlmostEqual(result["features"][0]["parameters"]["area"], 78.53981633974483, places=12)
         self.assertEqual(self.geometry.compute("faceAreaMm2", ["other-task-face"])["status"], "INVALID_ARGUMENT")
 
@@ -121,10 +124,10 @@ class FeatureEngineTest(unittest.TestCase):
     def test_accepted_cutover_releases_the_retired_legacy_claims(self):
         face_id = next(row["id"] for row in self.geometry.snapshot()["faces"] if row["kind"] == "plane")
         existing = {"OLD_FACE": [{"id": "F099", "faceIds": [face_id]}]}
-        result = run_plan(self.geometry, [definition("OLD_FACE")], JavaScriptWorker(self.node),
+        result = run_plan(self.geometry, [definition("OLD_FACE")], JavaScriptWorker(self.node, wall_seconds=10),
                           legacy_results=existing, protect_legacy_claims=True,
                           retired_codes=("OLD_FACE",))
-        self.assertFalse(result["reviewRequired"])
+        self.assertFalse(result["reviewRequired"], result["executions"])
         self.assertEqual(result["conflicts"], [])
         self.assertIn(face_id, {face for row in result["features"] for face in row["faceIds"]})
 

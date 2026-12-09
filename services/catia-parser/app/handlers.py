@@ -14,7 +14,7 @@ from typing import Any
 
 from .core.com_manager import CatiaUnavailable
 from .core.errors import ExtractionFailedError
-from .core.session_manager import OpenedDocument, SessionManager
+from .core.session_manager import OpenedDocument, SessionManager, file_sha256
 from .core.task_manager import Job
 from .parser import build_model
 from .probe import build_report
@@ -72,6 +72,8 @@ def _with_work_copy(job: Job, sessions: SessionManager, action) -> dict[str, Any
     try:
         if not opened.owned:
             job.note("该文档在 CATIA 中原本已打开，归用户所有，服务不会关闭它")
+            if job.kind in ("parse", "geometry"):
+                raise ExtractionFailedError("CATIA 返回已打开的文档，无法将内存模型绑定到工作副本字节。")
         else:
             job.note(f"已打开工作副本：{opened.work_copy.name}")
         session = sessions.session
@@ -94,6 +96,18 @@ def _with_work_copy(job: Job, sessions: SessionManager, action) -> dict[str, Any
         "ownedByService": opened.owned,
     }
     result["originalFile"] = check
+    if job.kind in ("parse", "geometry"):
+        if check.get("untouched") is not True or file_sha256(opened.work_copy) != opened.original_sha256:
+            raise ExtractionFailedError("原文件或工作副本的摘要变化，无法登记本次证据。")
+        result["artifactManifest"] = {
+            "schemaVersion": "langworld.catia-acquisition/v1",
+            "jobId": job.id,
+            "attemptId": job.attempts,
+            "sourceSha256": opened.original_sha256,
+            "artifacts": {name: {"sha256": file_sha256(job.out_dir / name),
+                                 "parents": {"source.CATPart": opened.original_sha256}}
+                          for name in result["artifacts"]},
+        }
     return result
 
 

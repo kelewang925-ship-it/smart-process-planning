@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import math
 import sys
 from pathlib import Path
 
@@ -121,12 +122,22 @@ def test_scenario_periodic_face_split_into_equal_halves():
     faces, records = anchors()
     faces.append(native("NF-D1", "CylindricalFace", area=628.32, centroid=(0.0, 50.0, 0.0),
                         perimeter=219.91, radius=10.0, axis=[0.0, 1.0, 0.0]))
-    records.append(record("S001-F000120", "cylinder", area=314.16, centroid=(10.0, 50.0, 0.0),
+    records.append(record("S001-F000120", "cylinder", area=314.16, centroid=(0.0, 50.0, -20 / math.pi),
                           perimeter=110.0, radius=10.0, axis_dir=[0.0, 1.0, 0.0],
                           neighbours=["S001-F000121"]))
-    records.append(record("S001-F000121", "cylinder", area=314.16, centroid=(-10.0, 50.0, 0.0),
+    records.append(record("S001-F000121", "cylinder", area=314.16, centroid=(0.0, 50.0, 20 / math.pi),
                           perimeter=109.91, radius=10.0, axis_dir=[0.0, 1.0, 0.0],
                           neighbours=["S001-F000120"]))
+    half_period = 10 * math.pi
+    period = 2 * half_period
+    for face, bounds in zip((faces[-1], *records[-2:]),
+                            ((0, 0, period, 10), (0, 0, half_period, 10), (half_period, 0, period, 10))):
+        face["trimRegion"] = {"kind": "RECTANGULAR_MM", "chartKey": "cyl-axis-y-unwrapped",
+                              "frame": {"originMm": [0, 45, 0], "uDir": [1, 0, 0], "vDir": [0, 1, 0]},
+                              "bounds": bounds}
+    faces[-1]["axisPointMm"] = [0, 0, 0]
+    for piece in records[-2:]:
+        piece["axisPoint"] = [0, 0, 0]
     payload = run(faces, records)
     item = row(payload, "NF-D1")
     assert item["relation"] == "ONE_TO_MANY"
@@ -155,7 +166,38 @@ def test_scenario_periodic_face_split_into_unequal_pieces():
 
     payload = run(faces, records)
     item = row(payload, "NF-E1")
-    assert set(item["geometryIds"]) == {"S001-F000093", "S001-F000162"}, item["reasons"]
+    assert not item["geometryIds"], item["reasons"]
+    assert set(item["candidateGeometryIds"]) == {"S001-F000093", "S001-F000162"}
+    assert item["splitCandidates"][0]["positionOk"] is True
+    assert item["splitCandidates"][0]["trimCoverage"]["status"] == "UNVERIFIED"
+
+
+def test_split_shared_edge_area_and_centroid_do_not_exclude_overlap_or_outside():
+    faces, records = anchors()
+    faces.append(native("NF-TRIM", area=50, centroid=(0, 100, 0), normal=(0, 1, 0)))
+    pieces = ["S001-F000128", "S001-F000129"]
+    records.extend(record(part, "plane", area=25, centroid=(0, 100, 0), normal=(0, 1, 0),
+                          neighbours=[other]) for part, other in (pieces, pieces[::-1]))
+    for face, bounds in zip((faces[-1], *records[-2:]), ((0, 0, 10, 5), (0, 0, 5, 5), (4, 0, 9, 5))):
+        face["trimRegion"] = {"kind": "RECTANGULAR_MM", "chartKey": "plane-y100", "bounds": bounds,
+                              "frame": {"originMm": [-5, 100, -2.5], "uDir": [1, 0, 0], "vDir": [0, 0, 1]}}
+    overlap = row(run(faces, records), "NF-TRIM")
+    assert not overlap["geometryIds"]
+    assert overlap["splitCandidates"][0]["trimCoverage"]["status"] == "CONFLICT"
+    records[-1]["trimRegion"]["bounds"] = (6, 0, 11, 5)
+    outside = row(run(faces, records), "NF-TRIM")
+    assert not outside["geometryIds"]
+    assert outside["splitCandidates"][0]["trimCoverage"]["status"] == "CONFLICT"
+    claimed = {"mappings": [{**outside, "status": gm.STATUS_HIGH, "geometryIds": pieces}]}
+    assert not gm.audit(claimed, {"faces": faces}, {"faces": records})["checks"]["SPLIT_TRIM_COVERAGE"]["ok"]
+    records[-1]["trimRegion"]["bounds"] = (5, 0, 10, 5)
+    false_disjoint = row(run(faces, records), "NF-TRIM")
+    assert not false_disjoint["geometryIds"]
+    assert false_disjoint["splitCandidates"][0]["trimCoverage"]["reason"] == "TRIM_CENTROID_MISMATCH"
+    records[-2]["centroidMm"] = [-2.5, 100, 0]
+    records[-1]["centroidMm"] = [2.5, 100, 0]
+    real_disjoint = row(run(faces, records), "NF-TRIM")
+    assert set(real_disjoint["geometryIds"]) == set(pieces)
 
 
 def test_scenario_axial_hole_versus_radial_hole():

@@ -247,6 +247,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
           try {
             const parsed = await nativeClient(folder, advance);
             native = parsed.native;
+            job.nativeAcquisition = parsed.artifactManifest;
             stepAvailable = parsed.stepExported;
             if (stepAvailable) stepSource = 'CATIA_EXPORT';
             else diagnostics.push({ code: 'STEP_EXPORT_FAILED', engine: 'CATIA_COM',

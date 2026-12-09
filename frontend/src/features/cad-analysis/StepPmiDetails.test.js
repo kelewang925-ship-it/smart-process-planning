@@ -304,25 +304,25 @@ test('compares a projected original with current OCR and review evidence without
   expect(screen.getByText('0.8')).toBeTruthy();
   expect(screen.getByText('有冲突')).toBeTruthy();
   expect(screen.queryByText('999')).toBeNull();
-  fireEvent.click(await screen.findByRole('button', { name: '放大原始图形 PMI:#1' }));
+  fireEvent.click(await screen.findByLabelText('放大原始图形 PMI:#1', { selector: 'button' }));
   const dialog = within(await screen.findByRole('dialog'));
-  const image = dialog.getByRole('img', { name: 'STEP PMI 原始图形 PMI:#1' });
-  fireEvent.click(dialog.getByRole('button', { name: '左旋转' }));
+  const image = dialog.getByAltText('STEP PMI 原始图形 PMI:#1', { selector: 'img' });
+  fireEvent.click(dialog.getByText('左旋转', { exact: true }).closest('button'));
   expect(image.style.transform).toBe('rotate(-90deg)');
-  fireEvent.click(dialog.getByRole('button', { name: '右旋转' }));
+  fireEvent.click(dialog.getByText('右旋转', { exact: true }).closest('button'));
   expect(image.style.transform).toBe('rotate(0deg)');
-  fireEvent.click(dialog.getByRole('button', { name: '右旋转' }));
+  fireEvent.click(dialog.getByText('右旋转', { exact: true }).closest('button'));
   expect(image.style.transform).toBe('rotate(90deg)');
   expect(screen.getAllByText('Ra 0.8').some(node => node.closest('[role="dialog"]'))).toBe(true);
   expect(onViewGraphic).not.toHaveBeenCalled();
-  fireEvent.click(dialog.getByRole('button', { name: '修改', exact: true }));
-  fireEvent.change(dialog.getByRole('textbox', { name: '确认值或原文' }), { target: { value: 'Ra 0.8 μm' } });
-  fireEvent.change(dialog.getByRole('textbox', { name: '核对依据' }), { target: { value: '原图核对' } });
+  fireEvent.click(dialog.getByText('修改', { exact: true }).closest('button'));
+  fireEvent.change(dialog.getByLabelText('确认值或原文'), { target: { value: 'Ra 0.8 μm' } });
+  fireEvent.change(dialog.getByLabelText('核对依据'), { target: { value: '原图核对' } });
   expect(image.style.transform).toBe('rotate(90deg)');
-  fireEvent.click(dialog.getByRole('button', { name: '保存修改' }));
-  expect(await dialog.findByRole('button', { name: '修改', exact: true })).toBeTruthy();
+  await act(async () => { fireEvent.click(dialog.getByText('保存修改', { exact: true }).closest('button')); });
+  expect((await dialog.findByText('修改', { exact: true })).closest('button')).toBeTruthy();
   expect(onSaveReview).toHaveBeenCalledWith(expect.objectContaining({ requirementId: annotationId, status: 'confirmed', value: 'Ra 0.8 μm' }));
-  expect(dialog.getByRole('img', { name: 'STEP PMI 原始图形 PMI:#1' })).toBeTruthy();
+  expect(dialog.getByAltText('STEP PMI 原始图形 PMI:#1', { selector: 'img' })).toBeTruthy();
 }, 60_000);
 
 test('opens confirm and edit for the matched requirement and renders the saved review value', () => {
