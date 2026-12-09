@@ -8,7 +8,7 @@ MIGRATION_FIELDS = {"legacyCode", "cutover", "acceptanceId", "acceptedAt"}
 LIMIT_ACCEPTANCE_ID = 80
 
 
-def merge_prefetch(plan, executions):
+def merge_prefetch(plan, executions, *, cleanup_failed=False):
     """Replace the placeholder records with the real prefetch run and keep the review gate honest.
 
     The published pass reuses precomputed rows and records them as successful, so a timeout or
@@ -20,6 +20,9 @@ def merge_prefetch(plan, executions):
         if code in merged:
             merged[code] = {**execution, "prefetched": True}
     plan["executions"] = list(merged.values())
+    if cleanup_failed:
+        plan["cleanupFailed"] = True
+        plan["reviewRequired"] = True
     if not plan.get("reviewRequired"):
         plan["reviewRequired"] = any(row["status"] not in COMPLETE_STATES for row in merged.values())
     return plan
@@ -85,11 +88,13 @@ def published_recognition(directory):
             for item in by_code[code].get("execution", {}).get("dependencies", [])))
     prefetched = {}
     prefetch_executions = {}
+    prefetch_cleanup_failed = False
     provenance = {"definitionSnapshotHash": sha256(raw), "engineReady": engine_ready,
                   "cutover": sorted(cutover), "retiredLegacy": sorted(retired),
                   "prefetched": sorted(prefetchable)}
 
     def prefetch(context, legacy):
+        nonlocal prefetch_cleanup_failed
         if not prefetchable:
             return {}
         plan = [row for row in definitions if row.get("code") in prefetchable]
@@ -98,6 +103,7 @@ def published_recognition(directory):
                              legacy_results={}, protect_legacy_claims=False)
         except ValueError:
             return {}
+        prefetch_cleanup_failed |= built.get("cleanupFailed", False)
         for row in built["features"]:
             prefetched.setdefault(row["definition"]["code"], []).append(row)
         for execution in built["executions"]:
@@ -115,7 +121,7 @@ def published_recognition(directory):
                             retired_codes=retired, precomputed=prefetched)
             # Keep the real execution record (elapsed time, source hash) of the prefetched
             # algorithms instead of the placeholder created by the published pass.
-            plan = merge_prefetch(plan, prefetch_executions)
+            plan = merge_prefetch(plan, prefetch_executions, cleanup_failed=prefetch_cleanup_failed)
         else:
             plan = {"features": [], "reviewRequired": True,
                     "executions": [{"code": row.get("code"), "status": "ENGINE_UNAVAILABLE"}

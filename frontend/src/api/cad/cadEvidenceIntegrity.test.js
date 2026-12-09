@@ -14,7 +14,7 @@ const sha256 = value => createHash('sha256').update(value).digest('hex');
 const ownerDir = directory => join(directory, sha256('U-01'));
 const jobId = '44444444-4444-4444-8444-444444444444';
 
-async function writeJob(directory, { engineMode = 'DUAL_SOURCE' } = {}) {
+async function writeJob(directory, { engineMode = 'DUAL_SOURCE', fusionStatus = 'NOT_STARTED' } = {}) {
   const folder = join(ownerDir(directory), jobId);
   await mkdir(folder, { recursive: true });
   await writeFile(join(folder, 'source.CATPart'), 'catpart-bytes');
@@ -23,7 +23,7 @@ async function writeJob(directory, { engineMode = 'DUAL_SOURCE' } = {}) {
   await writeFile(join(folder, 'result.json'), JSON.stringify(catpartResultFixture()));
   await writeFile(join(folder, 'native-model.json'), JSON.stringify(nativeModelFixture()));
   const job = { jobId, fileName: 'DEMO-001.CATPart', fileSize: 13, inputKind: 'CATPART', status: 'SUCCEEDED',
-    engineMode, fusionStatus: 'NOT_STARTED', completion: 'COMPLETE', dataReadiness: 'NATIVE_AND_GEOMETRY',
+    engineMode, fusionStatus, completion: 'COMPLETE', dataReadiness: 'NATIVE_AND_GEOMETRY',
     stages: [{ name: 'QUEUED', startedAt: Date.now() }] };
   job.artifactHashes = await cadArtifactHashes(folder, job);
   await writeFile(join(folder, 'job.json'), JSON.stringify(job));
@@ -112,6 +112,16 @@ test('records dual source as NOT_STARTED fusion instead of claiming FUSED', asyn
   expect(view.completion).toBe('COMPLETE');
   expect(job.status).toBe('SUCCEEDED');
   expect(folder).toBeTruthy();
+});
+
+test('reports unavailable native geometry as partial and preserves the existing evidence', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'cad-partial-'));
+  const { folder, job } = await writeJob(directory, { fusionStatus: 'UNAVAILABLE' });
+  const view = await analysisFor(directory)({ method: 'GET', jobId, role: 'planner' });
+  expect(view).toMatchObject({ status: 'SUCCEEDED', completion: 'PARTIAL', fusionStatus: 'UNAVAILABLE',
+    dataReadiness: 'NATIVE_AND_GEOMETRY' });
+  expect(view.recognitionFolder.pmi).toHaveLength(7);
+  expect(JSON.parse(await readFile(join(folder, 'job.json'), 'utf8'))).toEqual(job);
 });
 
 test('keeps old CATIA recognition folder source, evidence reference and raw fields', async () => {

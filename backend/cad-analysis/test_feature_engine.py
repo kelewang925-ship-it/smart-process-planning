@@ -3,8 +3,12 @@ from io import BytesIO
 import json
 import os
 from pathlib import Path
+from queue import Queue
 import shutil
 import subprocess
+from tempfile import TemporaryDirectory
+from threading import Event
+from time import perf_counter
 import unittest
 from unittest.mock import Mock, patch
 from urllib.parse import quote
@@ -13,6 +17,7 @@ from uuid import uuid4
 import cadquery as cq
 
 from analyze import describe_faces, shaft_profile
+from container_slots import ContainerSlots
 from feature_engine import ContainerSessionWorker, ContainerWorker, GeometryContext, JavaScriptWorker, run_plan
 from shaft_edges import edge_owners
 from topology import SharedEdges
@@ -101,6 +106,18 @@ class FeatureEngineTest(unittest.TestCase):
         result = worker.run_process(frames, worker.wall_seconds)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([json.loads(line) for line in result.stdout.splitlines()], [{"status": "READY"}] * 2)
+
+    def test_worker_traces_resource_stages_to_stderr_only(self):
+        worker = JavaScriptWorker(self.node)
+        command, options = worker._local_launch()
+        options["env"]["CAD_WORKER_TRACE"] = "1"
+        result = subprocess.run(command, **options, input=b'{"op":"init","geometry":{}}\n',
+                                capture_output=True, timeout=worker.wall_seconds, check=True)
+        self.assertEqual(json.loads(result.stdout), {"status": "READY"})
+        events = [json.loads(line) for line in result.stderr.splitlines()]
+        self.assertEqual([event["stage"] for event in events], ["worker_boot", "snapshot_ready", "worker_exit"])
+        for event in events:
+            self.assertTrue({"processCpuUs", "threadCpuUs", "wallMs", "rssBytes", "delta"} <= event.keys())
 
     def test_script_and_config_determine_new_feature_matches(self):
         worker = JavaScriptWorker(self.node)
@@ -293,7 +310,145 @@ class FeatureEngineTest(unittest.TestCase):
         self.assertEqual([(row["code"], row["status"]) for row in result["executions"]],
                          [("A", "NO_MATCH"), ("B", "NO_MATCH")])
 
+class LocalWorkerTransportTest(unittest.TestCase):
+    def test_process_wait_timeout_leaves_client_for_a_later_cleanup_attempt(self):
+        worker = JavaScriptWorker(str(Path("node").resolve()))
+        worker._local_process = client = Mock()
+        client.poll.return_value = None
+        client.wait.side_effect = [subprocess.TimeoutExpired("node", 5), 0]
+        self.assertFalse(worker.close())
+        self.assertIs(worker._local_process, client)
+        client.stdin.close.assert_not_called()
+        self.assertTrue(worker.close())
+        self.assertIsNone(worker._local_process)
+        client.stdin.close.assert_called_once()
+
+
 class ContainerSessionStartupTest(unittest.TestCase):
+    def setUp(self):
+        directory = self.enterContext(TemporaryDirectory())
+        self.enterContext(patch.dict(os.environ, {"CAD_FEATURE_SLOT_DIR": directory}))
+
+    def test_overlong_stdout_is_rejected_without_reading_the_whole_line(self):
+        worker = ContainerSessionWorker(str(Path("docker").resolve()), "sha256:" + "a" * 64)
+        stream = BytesIO(b"x" * (1024 * 1024) + b"\n")
+        worker._queue = Queue(maxsize=2)
+        worker._pump(stream, worker._queue, worker._stdout_failed)
+        self.assertEqual(worker._read(0.1), {"status": "ENGINE_ERROR"})
+        self.assertLess(stream.tell(), 1024 * 1024)
+
+    def test_single_use_container_bounds_its_response_frame(self):
+        worker = ContainerWorker(str(Path("docker").resolve()), "sha256:" + "a" * 64)
+        self.assertEqual(worker.identity, f"docker/{worker.image}")
+        stream = Mock(wraps=BytesIO(b"x" * (1024 * 1024) + b"\n"))
+        client = Mock(stdout=stream, stdin=BytesIO())
+        client.poll.return_value = 0
+        with patch("feature_engine.subprocess.Popen", return_value=client):
+            outcome = worker._one_shot("cad-recognition-probe", b"{}\n", perf_counter() + 3)
+        self.assertNotEqual(outcome.returncode, 0)
+        self.assertEqual(outcome.stdout, b"")
+        self.assertLess(stream.readline.call_args.args[0], 1024 * 1024)
+        stream.read.assert_not_called()
+
+    def test_cleanup_failure_retains_slot_until_removal_is_confirmed(self):
+        worker = ContainerSessionWorker(str(Path("docker").resolve()), "sha256:" + "a" * 64)
+        worker._slots = ContainerSlots(count=1)
+        name = f"cad-recognition-{uuid4().hex}"
+        worker._lease = worker._slots.acquire(0, worker._recover_slot)
+        worker._lease.reserve(name, confirmed=True)
+        container_id = "b" * 64
+        with patch("feature_engine.subprocess.run", side_effect=[
+            subprocess.CompletedProcess([], 1, stderr=b"daemon unavailable"),
+            subprocess.CompletedProcess([], 0, stdout=f"{container_id} {name}".encode("ascii")),
+            subprocess.CompletedProcess([], 0),
+        ]) as docker:
+            self.assertFalse(worker._stop())
+            self.assertTrue(worker.cleanup_failed)
+            self.assertIsNone(worker._slots.acquire(0, worker._recover_slot))
+            with worker._slots.acquire(1, worker._recover_slot) as recovered:
+                self.assertIsNone(recovered.read())
+        self.assertEqual([call.args[0][-1] for call in docker.call_args_list], [name, name, container_id])
+
+    def test_timeout_before_docker_create_ack_does_not_release_a_missing_name(self):
+        worker = ContainerSessionWorker(str(Path("docker").resolve()), "sha256:" + "a" * 64)
+        worker._slots = ContainerSlots(count=1)
+        missing = subprocess.CompletedProcess([], 1, stderr=b"No such container")
+        with patch.object(worker, "_await_pending_cleanup", return_value=False), patch("feature_engine.subprocess.run", side_effect=[
+            subprocess.TimeoutExpired("docker create", 1), missing, missing,
+        ]) as docker:
+            status, _ = worker.execute(EMPTY_SOURCE, {}, {}, {}, compute=None)
+            self.assertEqual(status, "TIMEOUT")
+            self.assertTrue(worker.cleanup_failed)
+            self.assertIsNone(worker._slots.acquire(0.01, worker._recover_slot, wait=False))
+        self.assertEqual([call.args[0][-1] for call in docker.call_args_list[1:]], [worker.last_name])
+
+    def test_pending_cleanup_retries_within_one_cleanup_budget(self):
+        worker = ContainerSessionWorker(str(Path("docker").resolve()), "sha256:" + "a" * 64)
+        name = f"cad-recognition-{uuid4().hex}"
+        with patch.object(worker, "_recover_slot", side_effect=[False, True]) as recover, patch("feature_engine.sleep"):
+            self.assertTrue(worker._await_pending_cleanup(name, 1))
+        self.assertEqual(recover.call_count, 2)
+        for call in recover.call_args_list:
+            self.assertEqual(call.args[:2], (name, False))
+            self.assertGreater(call.args[2], 0)
+            self.assertLessEqual(call.args[2], 1)
+
+    def test_missing_daemon_socket_does_not_quarantine_an_unsubmitted_create(self):
+        worker = ContainerSessionWorker(str(Path("docker").resolve()), "sha256:" + "a" * 64)
+        worker._slots = ContainerSlots(count=1)
+        message = (f"failed to connect to the docker API at {worker.command[-1]}; "
+                   "check if the path is correct and if the daemon is running: "
+                   "open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.\n")
+        with patch("feature_engine.subprocess.run", return_value=subprocess.CompletedProcess([], 1,
+                   stderr=message.encode("ascii"))) as docker:
+            self.assertEqual(worker.execute(EMPTY_SOURCE, {}, {}, {}, compute=None)[0], "ENGINE_UNAVAILABLE")
+            self.assertFalse(worker.cleanup_failed)
+            docker.assert_called_once()
+        with worker._slots.acquire(0, worker._recover_slot) as lease:
+            self.assertIsNone(lease.read())
+
+    def test_recovery_does_not_remove_a_container_with_the_wrong_owner_label(self):
+        worker = ContainerSessionWorker(str(Path("docker").resolve()), "sha256:" + "a" * 64)
+        name = f"cad-recognition-{uuid4().hex}"
+        inspected = subprocess.CompletedProcess([], 0, stdout=b"b" * 64 + b" another-owner")
+        with patch("feature_engine.subprocess.run", return_value=inspected) as docker:
+            self.assertFalse(worker._recover_slot(name, True, 1))
+            docker.assert_called_once()
+
+    def test_blocked_container_stdin_times_out_and_terminates_client(self):
+        worker = ContainerSessionWorker(str(Path("docker").resolve()), "sha256:" + "a" * 64,
+                                        wall_seconds=0.1)
+        release_pipe = Event()
+        worker._process = process = Mock()
+        worker._geometry = geometry = {}
+        process.stdin.write.side_effect = lambda _data: release_pipe.wait(2)
+        process.kill.side_effect = release_pipe.set
+        process.poll.return_value = None
+        try:
+            status, _ = worker.execute(EMPTY_SOURCE, geometry, {}, {}, compute=None)
+            self.assertEqual(status, "TIMEOUT")
+            process.kill.assert_called_once()
+        finally:
+            release_pipe.set()
+
+    def test_handshake_spends_the_same_deadline_as_the_algorithm(self):
+        worker = ContainerSessionWorker(str(Path("docker").resolve()), "sha256:" + "a" * 64,
+                                        wall_seconds=1)
+        elapsed = 0.0
+
+        def handshake(*_args):
+            nonlocal elapsed
+            elapsed = 1.1
+
+        with (
+            patch("feature_engine.perf_counter", side_effect=lambda: elapsed),
+            patch.object(worker, "_start", side_effect=handshake),
+            patch.object(worker, "_call", return_value={"id": 1, "status": "OK"}) as call,
+        ):
+            status, _ = worker.execute(EMPTY_SOURCE, {}, {}, {}, compute=None)
+        self.assertEqual(status, "TIMEOUT")
+        call.assert_not_called()
+
     def test_launch_timeout_cleans_up_the_reserved_container_name(self):
         docker = str(Path("docker").resolve())
         worker = ContainerSessionWorker(docker, "sha256:" + "a" * 64)
@@ -302,25 +457,29 @@ class ContainerSessionStartupTest(unittest.TestCase):
         process = Mock(stdin=BytesIO(), stdout=BytesIO())
 
         def launch(command, **_options):
-            self.assertEqual(command[len(worker.command)], "run")
-            created.append(command[command.index("--name") + 1])
+            self.assertEqual(command[len(worker.command)], "start")
+            self.assertEqual(command[-1], created[0])
             return process
 
         def docker_call(command, **_options):
-            removed.append(command[-1])
+            if command[len(worker.command)] == "create":
+                created.append(command[command.index("--name") + 1])
+            else:
+                removed.append(command[-1])
             return subprocess.CompletedProcess(command, 0)
 
         with (
             patch("feature_engine.subprocess.Popen", side_effect=launch),
             patch("feature_engine.subprocess.run", side_effect=docker_call),
             patch("feature_engine.Thread"),
+            patch.object(worker, "_write"),
             patch.object(worker, "_read", return_value=None),
         ):
             status, _ = worker.execute(EMPTY_SOURCE, {}, {}, {}, compute=None)
         self.assertEqual(status, "TIMEOUT")
         self.assertEqual(len(created), 1)
         self.assertEqual(removed, created)
-        self.assertFalse(worker._slot)
+        self.assertIsNone(worker._lease)
         process.wait.assert_called_once()
 
 
@@ -334,20 +493,46 @@ class DockerBoundaryTest(unittest.TestCase):
         cls.docker, cls.image = docker, image
         cls.worker = ContainerWorker(docker, image)
 
+    def test_real_docker_recovers_a_container_registered_after_timeout(self):
+        worker = ContainerSessionWorker(self.docker, self.image)
+        directory = self.enterContext(TemporaryDirectory())
+        worker._slots = ContainerSlots(Path(directory), count=1)
+        real_run = subprocess.run
+        late_create = []
+
+        def defer_create(command, **options):
+            if command[len(worker.command)] == "create":
+                late_create.append(command)
+                raise subprocess.TimeoutExpired(command, options["timeout"])
+            return real_run(command, **options)
+
+        with patch.object(worker, "_await_pending_cleanup", return_value=False), patch(
+            "feature_engine.subprocess.run", side_effect=defer_create,
+        ):
+            self.assertEqual(worker.execute(EMPTY_SOURCE, {}, {}, {}, compute=None)[0], "TIMEOUT")
+        self.assertTrue(worker.cleanup_failed)
+        self.assertIsNone(worker._slots.acquire(0.1, worker._recover_slot))
+        self.assertEqual(len(late_create), 1)
+        try:
+            real_run(late_create[0], capture_output=True, timeout=15, check=True)
+            with worker._slots.acquire(5, worker._recover_slot) as lease:
+                self.assertIsNone(lease.read())
+            inspect = real_run([*worker.command, "container", "inspect", worker.last_name], capture_output=True, timeout=5)
+            self.assertNotEqual(inspect.returncode, 0)
+        finally:
+            real_run([*worker.command, "rm", "--force", worker.last_name], capture_output=True, timeout=5)
+
     def test_configured_kernel_boundary_and_exact_geometry(self):
         name = f"cad-recognition-probe-{uuid4().hex}"
         command = self.worker.create_args(name)
         probe = """
-const fs = require('node:fs'), os = require('node:os');
-let writeError;
-try { fs.writeFileSync('/tmp/probe', 'probe'); } catch (e) { writeError = e.code; }
-const status = fs.readFileSync('/proc/self/status', 'utf8');
-process.stdout.write(JSON.stringify({uid: process.getuid(), interfaces: Object.keys(os.networkInterfaces()),
-  writeError, noNewPrivileges: /^NoNewPrivs:\\s+1$/m.test(status),
-  emptyCapabilities: /^CapEff:\\s+0+$/m.test(status)}));
+id -u
+for interface in /sys/class/net/*; do basename "$interface"; done
+awk '/^NoNewPrivs:/ {priv = $2} /^CapEff:/ {cap = $2} END {print priv; print cap}' /proc/self/status
+{ printf probe > /tmp/probe; } 2>&1
 """
         try:
-            subprocess.run([*command[:-1], "--entrypoint", "/usr/local/bin/node", command[-1], "-e", probe],
+            subprocess.run([*command[:-1], "--entrypoint", "/bin/sh", command[-1], "-c", probe + "\nexit 0"],
                            capture_output=True, check=True, timeout=10)
             inspected = subprocess.check_output([*self.worker.command, "inspect", name], timeout=10)
             config = json.loads(inspected)[0]
@@ -357,9 +542,12 @@ process.stdout.write(JSON.stringify({uid: process.getuid(), interfaces: Object.k
                              ("none", True, 32))
             self.assertEqual((limits["Memory"], limits["MemorySwap"], limits["NanoCpus"]),
                              (134217728, 134217728, 500000000))
-            actual = subprocess.check_output([*self.worker.command, "start", "--attach", name], timeout=10)
-            self.assertEqual(json.loads(actual), {"uid": 65532, "interfaces": ["lo"], "writeError": "EROFS",
-                                                 "noNewPrivileges": True, "emptyCapabilities": True})
+            execution = subprocess.run([*self.worker.command, "start", "--attach", name], capture_output=True,
+                                       check=True, timeout=10, text=True)
+            uid, interface, no_new_privileges, capabilities, write_error = execution.stdout.strip().splitlines()
+            self.assertEqual((uid, interface, no_new_privileges), ("65532", "lo", "1"))
+            self.assertEqual(int(capabilities, 16), 0)
+            self.assertIn("Read-only file system", write_error)
         finally:
             subprocess.run([*self.worker.command, "rm", "--force", name], capture_output=True, timeout=10)
         result = run_plan(cylinder_context(), [definition("DOCKER_FACE", AREA_SOURCE)], self.worker)
@@ -371,8 +559,7 @@ process.stdout.write(JSON.stringify({uid: process.getuid(), interfaces: Object.k
             def create_args(self, name):
                 self.test_name = name
                 command = super().create_args(name)
-                return [*command[:-1], "--entrypoint", "/usr/local/bin/node", command[-1],
-                        "-e", "setTimeout(() => {}, 30000)"]
+                return [*command[:-1], "--entrypoint", "/bin/sleep", command[-1], "30"]
 
         worker = SleepingWorker(self.worker.command[0], self.worker.image, wall_seconds=2)
         result = run_plan(cylinder_context(), [definition("DEADLINE")], worker)
@@ -466,6 +653,14 @@ class CutoverPlanTest(unittest.TestCase):
         merge_prefetch(plan, {"A": {"code": "A", "status": "NO_MATCH"}})
         self.assertEqual(plan["executions"], [{"code": "A", "status": "NO_MATCH", "prefetched": True}])
         self.assertFalse(plan["reviewRequired"])
+
+    def test_prefetch_cleanup_failure_survives_a_successful_published_pass(self):
+        from published_recognition import merge_prefetch
+
+        plan = {"reviewRequired": False, "executions": [{"code": "A", "status": "SUCCESS"}]}
+        merge_prefetch(plan, {"A": {"code": "A", "status": "NO_MATCH"}}, cleanup_failed=True)
+        self.assertTrue(plan["cleanupFailed"])
+        self.assertTrue(plan["reviewRequired"])
 
     def test_legacy_recognition_skips_retired_codes(self):
         from legacy_recognition import LegacyRecognition

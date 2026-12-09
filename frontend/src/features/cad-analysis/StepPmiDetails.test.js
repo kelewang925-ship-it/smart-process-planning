@@ -5,6 +5,9 @@ import StepPmiDetails from './StepPmiDetails';
 import { RequirementEditor } from './RequirementReview';
 import { reviewedTextValue } from '../../api/cad/manufacturingValues';
 
+// JSDOM does not lay out the page. Keep Ant Design's validation without its scrolling side effect.
+vi.mock('scroll-into-view-if-needed', () => ({ default: vi.fn() }));
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -26,14 +29,15 @@ test('prompts for the conflict acknowledgement and clears a previous save error 
   }
   render(createElement(Editor));
   expect(screen.getByText('上次的保存错误')).toBeTruthy();
-  fireEvent.change(screen.getByRole('textbox', { name: '基准代号' }), { target: { value: 'A' } });
+  fireEvent.change(screen.getByLabelText('基准代号'), { target: { value: 'A' } });
   expect(screen.queryByText('上次的保存错误')).toBeNull();
-  fireEvent.change(screen.getByRole('textbox', { name: '核对依据' }), { target: { value: '核对原始标注' } });
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: '确认并保存' })); });
+  fireEvent.change(screen.getByLabelText('核对依据'), { target: { value: '核对原始标注' } });
+  const save = screen.getByText('确认并保存').closest('button');
+  await act(async () => { fireEvent.click(save); });
   expect(await screen.findByText('请核对原图后勾选此项，再保存。')).toBeTruthy();
   expect(onSave).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('checkbox', { name: '已核对并解决来源冲突' }));
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: '确认并保存' })); });
+  fireEvent.click(screen.getByLabelText('已核对并解决来源冲突'));
+  await act(async () => { fireEvent.click(save); });
   await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
     requirementId: row.id, value: '基准 A', resolveConflict: true,
     normalizedValue: { label: 'A', datumType: 'feature', targets: [] },

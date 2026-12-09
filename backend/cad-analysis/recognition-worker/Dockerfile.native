@@ -1,0 +1,25 @@
+# Supply the pinned upstream vendor/quickjs directory as the quickjs build context.
+ARG NODE_IMAGE=node:24.3.0-alpine
+ARG ALPINE_IMAGE=alpine:3.22
+FROM ${NODE_IMAGE} AS assets
+WORKDIR /build
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+COPY guest-runtime.mjs source-validation.mjs ./
+COPY native/prepare.mjs native/prepare.mjs
+RUN node native/prepare.mjs > assets.h
+
+FROM ${ALPINE_IMAGE} AS build
+RUN apk add --no-cache build-base
+COPY --from=quickjs / /build/quickjs/
+WORKDIR /build
+RUN test "$(tr -d '\r\n' < quickjs/VERSION)" = 2025-09-13 && make -C quickjs -j2 libquickjs.a
+COPY --from=assets /build/assets.h ./
+COPY native/worker.c ./
+RUN cc -std=gnu11 -O2 -Wall -Wextra -Werror -isystem quickjs worker.c quickjs/libquickjs.a \
+    -lm -pthread -o /recognition-worker
+
+FROM ${ALPINE_IMAGE}
+COPY --from=build /recognition-worker /usr/local/bin/recognition-worker
+USER 65532:65532
+ENTRYPOINT ["/usr/local/bin/recognition-worker"]

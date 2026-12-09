@@ -3,19 +3,22 @@ from collections import defaultdict
 from copy import deepcopy
 import hashlib
 import json
+import logging
 import math
 import os
 from pathlib import Path
 import re
 import subprocess
-from queue import Empty, Queue
-from threading import BoundedSemaphore, Thread
-from time import perf_counter
+import sys
+from queue import Empty, Full, Queue
+from threading import Event, Thread
+from time import perf_counter, sleep, time_ns
 from uuid import uuid4
 
 from cadquery import Vector
 from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
 
+from container_slots import ContainerSlots
 from shaft_edges import coaxial_arc
 
 
@@ -24,17 +27,19 @@ STAGES = ("SPECIALIZED", "BASE", "RESIDUAL", "COMPOSITE")
 # Execution states that mean "the algorithm ran and produced a trustworthy answer".
 COMPLETE_STATES = frozenset({"SUCCESS", "NO_MATCH", "NOT_APPLICABLE", "DISABLED", "EVIDENCE_REQUIRED", "NOT_PUBLISHED"})
 LIMIT_INPUT = 4 * 1024 * 1024
+LIMIT_RESPONSE_FRAME = 256 * 1024 + 128
 LIMIT_ALGORITHMS = 32
 LIMIT_SOURCE = 64 * 1024
 LIMIT_CANDIDATES = 256
 MAX_GEOMETRY_CALLS = 32
 MAX_GEOMETRY_PASSES = 4
 MAX_JOB_MEASUREMENTS = 128
-CONTAINER_SLOTS = BoundedSemaphore(2)
+OWNER_LABEL = "com.smart-process-planning.recognition-owner"
 SAFE_KEY = re.compile(r"[a-zA-Z][a-zA-Z0-9_]{0,79}\Z")
 SAFE_CODE = re.compile(r"[A-Z][A-Z0-9_]{0,79}\Z")
 SAFE_TYPE = re.compile(r"[a-z][a-z0-9_]{0,79}\Z")
 RESERVED_KEYS = {"constructor", "prototype", "toJSON"}
+logger = logging.getLogger(__name__)
 
 
 def json_data(value):
@@ -191,19 +196,24 @@ class JavaScriptWorker:
         self.cpu_milliseconds = min(max(cpu_milliseconds, 10), 1000)
         self._reuse_local_process = False
         self._local_process = None
+        self.cleanup_failed = False
 
     def open(self):
         """Reuse the local host between algorithms and geometry measurement passes."""
+        self.cleanup_failed = False
         self._reuse_local_process = type(self).run_process is JavaScriptWorker.run_process
         return self
 
     def close(self):
         self._reuse_local_process = False
-        self._stop_local_process()
+        return self._stop_local_process()
 
     def execute(self, source, geometry, config, upstream, cpu_milliseconds=None, *, compute):
+        return self._execute_until(source, geometry, config, upstream, cpu_milliseconds,
+                                   compute, perf_counter() + self.wall_seconds)
+
+    def _execute_until(self, source, geometry, config, upstream, cpu_milliseconds, compute, deadline):
         answers = []
-        deadline = perf_counter() + self.wall_seconds
         for _ in range(MAX_GEOMETRY_PASSES):
             remaining = deadline - perf_counter()
             if remaining <= 0:
@@ -262,7 +272,8 @@ class JavaScriptWorker:
         deadline = perf_counter() + timeout
         process = self._local_process
         if process is None or process.poll() is not None:
-            self._stop_local_process()
+            if not self._stop_local_process():
+                raise OSError("Previous local recognition process cleanup is pending")
             command, options = self._local_launch()
             process = self._local_process = subprocess.Popen(
                 command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, **options)
@@ -273,8 +284,8 @@ class JavaScriptWorker:
                 process.stdin.write(request)
                 process.stdin.flush()
                 reply.put(process.stdout.readline(256 * 1024 + 1))
-            except OSError as error:
-                reply.put(error)
+            except (OSError, ValueError) as error:
+                reply.put(OSError("Local recognition pipe failed", error))
 
         pipe_thread = Thread(target=exchange, daemon=True)
         pipe_thread.start()
@@ -291,13 +302,21 @@ class JavaScriptWorker:
         return result
 
     def _stop_local_process(self):
-        process, self._local_process = self._local_process, None
-        if process is not None:
+        process = self._local_process
+        if process is None:
+            return True
+        try:
             if process.poll() is None:
                 process.kill()
-            process.wait()
+            process.wait(timeout=5)
             for stream in (process.stdin, process.stdout):
                 stream.close()
+        except (OSError, subprocess.SubprocessError):
+            self.cleanup_failed = True
+            logger.warning("Local recognition process cleanup pending")
+            return False
+        self._local_process = None
+        return True
 
     @property
     def identity(self):
@@ -313,52 +332,182 @@ class ContainerWorker(JavaScriptWorker):
         endpoint = "npipe:////./pipe/dockerDesktopLinuxEngine" if os.name == "nt" else "unix:///var/run/docker.sock"
         self.command = [str(docker), "--host", endpoint]
         self.image = image
+        self.trace = os.environ.get("CAD_WORKER_TRACE") == "1"
+        self._slots = ContainerSlots()
+        self._lease = None
 
     @property
     def identity(self):
-        return f"{super().identity}/{self.image}"
+        return f"docker/{self.image}"
 
     def create_args(self, name):
         return [*self.command, "create", *self.container_args(name)]
 
     def container_args(self, name):
-        return ["--name", name, "--pull", "never", "--interactive", "--rm",
+        return ["--name", name, "--label", f"{OWNER_LABEL}={name}", "--pull", "never", "--interactive", "--rm",
                 "--network", "none", "--read-only", "--user", "65532:65532", "--cap-drop", "ALL",
                 "--security-opt", "no-new-privileges", "--ipc", "none", "--pids-limit", "32",
                 "--memory", "128m", "--memory-swap", "128m", "--cpus", "0.5",
-                "--ulimit", "cpu=2:3", "--ulimit", "nofile=64:64", "--log-driver", "none", self.image]
+                "--ulimit", "cpu=2:3", "--ulimit", "nofile=64:64", "--log-driver", "none",
+                *(["--env", "CAD_WORKER_TRACE=1"] if self.trace else []), self.image]
 
     def execute(self, source, geometry, config, upstream, cpu_milliseconds=None, *, compute):
-        if not CONTAINER_SLOTS.acquire(blocking=False):
+        deadline = perf_counter() + self.wall_seconds
+        try:
+            self._lease = self._slots.acquire(self._remaining(deadline), self._recover_slot, wait=False)
+        except OSError:
+            return "ENGINE_UNAVAILABLE", None
+        if self._lease is None:
             return "RESOURCE_LIMIT", None
         try:
-            return super().execute(source, geometry, config, upstream, cpu_milliseconds, compute=compute)
+            with self._lease:
+                return self._execute_until(source, geometry, config, upstream, cpu_milliseconds, compute, deadline)
         finally:
-            CONTAINER_SLOTS.release()
+            self._lease = None
+
+    def _remove_owned(self, target, confirmed, timeout):
+        try:
+            result = subprocess.run([*self.command, "rm", "--force", target], capture_output=True, timeout=timeout)
+        except (subprocess.SubprocessError, OSError):
+            return False
+        return result.returncode == 0 or (confirmed and b"No such container" in result.stderr)
+
+    def _recover_slot(self, name, confirmed, timeout):
+        deadline = perf_counter() + min(timeout, 5)
+        if timeout <= 0:
+            return False
+        try:
+            inspected = subprocess.run([*self.command, "container", "inspect", "--format",
+                                        '{{.Id}} {{index .Config.Labels "' + OWNER_LABEL + '"}}', name],
+                                       capture_output=True, timeout=min(timeout, 5))
+        except (subprocess.SubprocessError, OSError):
+            return False
+        if inspected.returncode:
+            return confirmed and b"No such container" in inspected.stderr
+        fields = inspected.stdout.split()
+        if len(fields) != 2 or not re.fullmatch(rb"[a-f0-9]{64}", fields[0]) or fields[1] != name.encode("ascii"):
+            return False
+        remaining = deadline - perf_counter()
+        return remaining > 0 and self._remove_owned(fields[0].decode("ascii"), True, remaining)
+
+    def _cleanup_lease(self, lease):
+        record = lease.read()
+        if record is None:
+            return True
+        name, confirmed = record
+        # Docker rm --force can return zero for a name the daemon has not registered yet.
+        removed = self._remove_owned(name, True, 5) if confirmed else self._await_pending_cleanup(name, 5)
+        if not removed:
+            self.cleanup_failed = True
+            logger.warning("Recognition container cleanup pending for %s", name)
+            return False
+        lease.clear()
+        return True
+
+    def _await_pending_cleanup(self, name, timeout):
+        deadline = perf_counter() + timeout
+        while (remaining := deadline - perf_counter()) > 0:
+            if self._recover_slot(name, False, remaining):
+                return True
+            sleep(min(0.2, max(0.0, deadline - perf_counter())))
+        return False
+
+    def _create(self, name, deadline):
+        remaining = self._remaining(deadline)
+        started = perf_counter()
+        self._lease.reserve(name)
+        self._trace_host("create_requested", name, started)
+        try:
+            creation = subprocess.run(self.create_args(name), capture_output=True, timeout=remaining)
+        except FileNotFoundError:
+            self._lease.clear()
+            raise
+        except subprocess.TimeoutExpired:
+            self._trace_host("create_timed_out", name, started)
+            raise
+        if creation.returncode:
+            unavailable_endpoint = f"failed to connect to the docker API at {self.command[-1]};".encode("ascii")
+            disconnected = creation.stderr.startswith(unavailable_endpoint) and (
+                b"cannot find the file specified" in creation.stderr.lower()
+                or b"connect: no such file or directory" in creation.stderr.lower()
+            )
+            if disconnected or b"No such image" in creation.stderr:
+                self._lease.clear()
+            self._trace_host("create_not_submitted" if disconnected else "create_rejected", name, started)
+            raise OSError("Container creation failed")
+        self._lease.reserve(name, confirmed=True)
+        self._trace_host("create_confirmed", name, started)
+
+    def _trace_host(self, stage, name, started):
+        if self.trace:
+            print(json.dumps({"hostStage": stage, "container": name, "timestampUs": time_ns() // 1000,
+                              "elapsedMs": round((perf_counter() - started) * 1000, 3)}), file=sys.stderr, flush=True)
 
     def run_process(self, request, timeout):
         name = f"cad-recognition-{uuid4().hex}"
-        created = False
         deadline = perf_counter() + timeout
         try:
-            creation = subprocess.run(self.create_args(name), capture_output=True, timeout=timeout)
-            if creation.returncode:
-                raise OSError("Container creation failed")
-            created = True
-            return subprocess.run([*self.command, "start", "--attach", "--interactive", name], input=request,
-                                  capture_output=True, timeout=max(0.001, deadline - perf_counter()))
-        except subprocess.TimeoutExpired:
-            # Creation can time out after the daemon registered the name.
-            created = True
-            raise
+            self._create(name, deadline)
+            return self._one_shot(name, request, deadline)
         finally:
-            if created:
-                try:
-                    cleanup = subprocess.run([*self.command, "rm", "--force", name], capture_output=True, timeout=3)
-                    if cleanup.returncode and b"No such container" not in cleanup.stderr:
-                        raise OSError("Container cleanup failed")
-                except (subprocess.SubprocessError, OSError) as error:
-                    raise OSError("Container cleanup failed") from error
+            self._cleanup_lease(self._lease)
+
+    def _one_shot(self, name, request, deadline):
+        command = [*self.command, "start", "--attach", "--interactive", name]
+        self._remaining(deadline)
+        process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   stderr=None if self.trace else subprocess.DEVNULL)
+        result = Queue(maxsize=1)
+
+        def send():
+            try:
+                with process.stdin as stream:
+                    stream.write(request)
+            except (OSError, ValueError):
+                # The reader observes EOF if the worker exited before consuming the frame.
+                pass
+
+        def receive():
+            try:
+                line = process.stdout.readline(LIMIT_RESPONSE_FRAME + 1)
+                if len(line) > LIMIT_RESPONSE_FRAME or not line.endswith(b"\n") or process.stdout.read(1):
+                    line = b""
+                result.put_nowait(line)
+            except (OSError, ValueError):
+                result.put_nowait(b"")
+
+        writer = Thread(target=send, daemon=True)
+        reader = Thread(target=receive, daemon=True)
+        try:
+            writer.start()
+            reader.start()
+            try:
+                output = result.get(timeout=self._remaining(deadline))
+            except Empty as error:
+                raise subprocess.TimeoutExpired(command, self.wall_seconds) from error
+            if not output:
+                return subprocess.CompletedProcess(command, 1, b"")
+            return subprocess.CompletedProcess(command, process.wait(timeout=self._remaining(deadline)), output)
+        finally:
+            try:
+                if process.poll() is None:
+                    process.kill()
+                process.wait(timeout=5)
+                reader.join(timeout=0.1)
+                writer.join(timeout=0.1)
+                if not reader.is_alive():
+                    process.stdout.close()
+                if not writer.is_alive():
+                    process.stdin.close()
+            except (OSError, subprocess.SubprocessError):
+                self.cleanup_failed = True
+                logger.warning("Recognition Docker client cleanup pending")
+
+    def _remaining(self, deadline):
+        remaining = deadline - perf_counter()
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired(self.command, 0)
+        return remaining
 
 
 class ContainerSessionWorker(ContainerWorker):
@@ -374,31 +523,27 @@ class ContainerSessionWorker(ContainerWorker):
     def __init__(self, docker, image, *, wall_seconds=12.0, cpu_milliseconds=1000):
         super().__init__(docker, image, wall_seconds=wall_seconds, cpu_milliseconds=cpu_milliseconds)
         self._process = None
-        self._name = None
         self._geometry = None
         self._geometry_hash = None
         self._queue = None
-        self._slot = False
+        self._stdout_failed = Event()
+        self._writer = None
         self.starts = 0
         self.requests = 0
         self.last_name = None
 
-    def open(self):
-        return self
-
     def close(self):
-        self._stop()
+        return self._stop()
 
     def execute(self, source, geometry, config, upstream, cpu_milliseconds=None, *, compute):
         answers = []
         deadline = perf_counter() + self.wall_seconds
         for _ in range(MAX_GEOMETRY_PASSES):
-            remaining = deadline - perf_counter()
-            if remaining <= 0:
+            if perf_counter() >= deadline:
                 self._stop()
                 return "TIMEOUT", None
             status, output = self.execute_once(source, geometry, config, upstream, cpu_milliseconds,
-                                               answers, remaining)
+                                               answers, deadline)
             if status != "GEOMETRY_REQUEST":
                 return status, output
             if not isinstance(output, list) or not 1 <= len(output) <= MAX_GEOMETRY_CALLS - len(answers):
@@ -408,7 +553,7 @@ class ContainerSessionWorker(ContainerWorker):
             answers.extend([item, compute(*item)] for item in output)
         return "RESOURCE_LIMIT", None
 
-    def execute_once(self, source, geometry, config, upstream, cpu_milliseconds, answers, timeout):
+    def execute_once(self, source, geometry, config, upstream, cpu_milliseconds, answers, deadline):
         try:
             request = json_data({
                 "op": "run", "id": self.requests + 1, "source": source, "config": config, "upstream": upstream,
@@ -421,9 +566,11 @@ class ContainerSessionWorker(ContainerWorker):
             return "RESOURCE_LIMIT", None
         try:
             if not self._alive(geometry):
-                self._start(geometry, timeout)
+                self._start(geometry, deadline)
+            self._remaining(deadline)
             self.requests += 1
-            response = self._call(request, timeout)
+            response = self._call(request, deadline)
+            self._remaining(deadline)
         except subprocess.TimeoutExpired:
             self._stop()
             return "TIMEOUT", None
@@ -451,76 +598,131 @@ class ContainerSessionWorker(ContainerWorker):
         self._geometry = geometry
         return True
 
-    def _start(self, geometry, timeout):
-        self._stop()
-        if not CONTAINER_SLOTS.acquire(timeout=max(0.001, timeout)):
-            raise OSError("No container slot is available")
-        self._slot = True
+    def _start(self, geometry, deadline):
+        if not self._stop():
+            raise OSError("Previous container cleanup is pending")
+        self._lease = self._slots.acquire(self._remaining(deadline), self._recover_slot)
+        if self._lease is None:
+            raise subprocess.TimeoutExpired(self.command, self.wall_seconds)
         name = f"cad-recognition-{uuid4().hex}"
-        # Record the name before launch. Docker may register it even if attachment fails.
-        self._name = name
         try:
-            # One CLI invocation attaches while creating and starting the container.
-            process = subprocess.Popen([*self.command, "run", *self.container_args(name)],
-                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-            queue = Queue()
-            Thread(target=self._pump, args=(process.stdout, queue), daemon=True).start()
-            self._process, self._name, self._queue = process, name, queue
-            self.last_name = name
-            self.starts += 1
             init = json_data({"op": "init", "geometry": geometry})
             if len(init) > LIMIT_INPUT:
                 raise OSError("Geometry snapshot exceeds the transport limit")
+            self._remaining(deadline)
+            self.last_name = name
+            self._create(name, deadline)
+            self._remaining(deadline)
+            started = perf_counter()
+            process = subprocess.Popen([*self.command, "start", "--attach", "--interactive", name],
+                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                       stderr=None if self.trace else subprocess.DEVNULL)
+            queue = Queue(maxsize=2)
+            self._stdout_failed = Event()
+            self._process, self._queue = process, queue
+            Thread(target=self._pump, args=(process.stdout, queue, self._stdout_failed), daemon=True).start()
+            self.starts += 1
             # READY carries no id, so it is read directly instead of through the request counter.
-            self._write(init)
-            ready = self._read(timeout)
+            self._remaining(deadline)
+            self._write(init, deadline)
+            ready = self._read(self._remaining(deadline))
             if ready is None:
-                raise subprocess.TimeoutExpired(self.command, timeout)
+                raise subprocess.TimeoutExpired(self.command, self.wall_seconds)
             if ready.get("status") != "READY":
                 raise OSError("Worker did not accept the geometry snapshot")
+            self._trace_host("ready_received", name, started)
             self._geometry = geometry
             self._geometry_hash = sha256(json_data(geometry))
         except BaseException:
             self._stop()
             raise
 
-    def _call(self, request, timeout):
-        self._write(request)
-        return self._read(timeout)
+    def _call(self, request, deadline):
+        self._write(request, deadline)
+        return self._read(self._remaining(deadline))
 
-    def _write(self, payload):
-        self._process.stdin.write(payload + b"\n")
-        self._process.stdin.flush()
+    def _write(self, payload, deadline):
+        stream = self._process.stdin
+        completion = Queue(maxsize=1)
+
+        def send():
+            try:
+                stream.write(payload + b"\n")
+                stream.flush()
+            except (OSError, ValueError) as error:
+                completion.put(OSError("Container input pipe failed", error))
+            else:
+                completion.put(None)
+
+        self._remaining(deadline)
+        self._writer = Thread(target=send, daemon=True)
+        self._writer.start()
+        try:
+            error = completion.get(timeout=self._remaining(deadline))
+        except Empty as error:
+            raise subprocess.TimeoutExpired(self.command, self.wall_seconds) from error
+        self._writer = None
+        if error is not None:
+            raise error
 
     def _read(self, timeout):
         try:
             line = self._queue.get(timeout=max(0.001, timeout))
         except Empty:
             return None
-        if line is None:
+        if line is None or self._stdout_failed.is_set():
             # The container died mid-request. A status without the request id is reported as an
             # engine error, never as a silent success.
             return {"status": "ENGINE_ERROR"}
         try:
             response = json.loads(line)
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, RecursionError):
             return {"status": "ENGINE_ERROR"}
         return response if isinstance(response, dict) else {"status": "ENGINE_ERROR"}
 
     @staticmethod
-    def _pump(stream, queue):
+    def _pump(stream, queue, failed):
         try:
-            for line in iter(stream.readline, b""):
-                queue.put(line)
+            while line := stream.readline(LIMIT_RESPONSE_FRAME + 1):
+                if len(line) > LIMIT_RESPONSE_FRAME or not line.endswith(b"\n"):
+                    failed.set()
+                    return
+                queue.put_nowait(line)
+        except (Full, OSError, ValueError):
+            failed.set()
         finally:
-            queue.put(None)
+            try:
+                queue.put_nowait(None)
+            except Full:
+                failed.set()
 
     def _stop(self):
-        process, name, self._process, self._name, self._queue = self._process, self._name, None, None, None
+        process, self._process, self._queue = self._process, None, None
         self._geometry = None
+        writer, self._writer = self._writer, None
+        client_stopped = True
+        try:
+            self._stop_client(process, writer)
+        except (subprocess.SubprocessError, OSError):
+            client_stopped = False
+            self.cleanup_failed = True
+            logger.warning("Recognition Docker client cleanup pending")
+        finally:
+            lease, self._lease = self._lease, None
+            container_removed = True
+            if lease is not None:
+                with lease:
+                    container_removed = self._cleanup_lease(lease)
+        return client_stopped and container_removed
+
+    @staticmethod
+    def _stop_client(process, writer):
         if process is not None:
+            blocked_writer = writer is not None and writer.is_alive()
+            if blocked_writer and process.poll() is None:
+                process.kill()
             try:
-                if process.stdin:
+                if process.stdin and not blocked_writer:
                     process.stdin.close()
             except OSError:
                 pass
@@ -529,22 +731,16 @@ class ContainerSessionWorker(ContainerWorker):
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait(timeout=5)
+            if blocked_writer:
+                writer.join(timeout=0.1)
+                if not writer.is_alive():
+                    process.stdin.close()
             for stream in (process.stdout,):
                 try:
                     if stream:
                         stream.close()
                 except OSError:
                     pass
-        if name:
-            try:
-                cleanup = subprocess.run([*self.command, "rm", "--force", name], capture_output=True, timeout=5)
-                if cleanup.returncode and b"No such container" not in cleanup.stderr:
-                    raise OSError("Container cleanup failed")
-            except (subprocess.SubprocessError, OSError):
-                pass
-        if self._slot:
-            self._slot = False
-            CONTAINER_SLOTS.release()
 
 
 def require(condition):
@@ -888,7 +1084,7 @@ def run_plan(geometry, definitions, worker, *, trial=False, first_feature_number
                    candidateCount=len(rows), diagnostics=diagnostics, **detail)
 
     finally:
-        worker.close()
+        cleanup_failed = worker.close() is False or getattr(worker, "cleanup_failed", False)
 
     visible = []
     for code, execution in executions.items():
@@ -904,7 +1100,7 @@ def run_plan(geometry, definitions, worker, *, trial=False, first_feature_number
             else:
                 visible.append(row)
     review = any(item["status"] == "REQUIRE_REVIEW" for item in conflicts)
-    degraded = review or any(row["status"] not in COMPLETE_STATES for row in executions.values())
+    degraded = cleanup_failed or review or any(row["status"] not in COMPLETE_STATES for row in executions.values())
     return {"trial": trial, "snapshotId": snapshot_hash, "planHash": plan_hash, "geometryApiVersion": API_VERSION,
             "worker": worker.identity, "features": visible, "executions": list(executions.values()),
-            "conflicts": conflicts, "reviewRequired": degraded}
+            "conflicts": conflicts, "reviewRequired": degraded, **({"cleanupFailed": True} if cleanup_failed else {})}

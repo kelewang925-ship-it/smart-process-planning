@@ -1,6 +1,11 @@
 *
 !Dockerfile
+!Dockerfile.native
 !package.json
 !package-lock.json
 !worker.mjs
+!guest-runtime.mjs
 !source-validation.mjs
+!native/
+!native/prepare.mjs
+!native/worker.c

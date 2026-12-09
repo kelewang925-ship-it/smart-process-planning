@@ -337,7 +337,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       if (!failure) {
         job.engineMode = native ? 'DUAL_SOURCE' : inputKind === 'CATPART' ? 'GEOMETRY_ONLY' : 'STEP_ONLY';
         job.fusionStatus = result.nativeFusion?.status ?? job.fusionStatus ?? (native ? 'NOT_STARTED' : 'NOT_APPLICABLE');
-        job.completion = 'COMPLETE';
+        job.completion = job.fusionStatus === 'UNAVAILABLE' ? 'PARTIAL' : 'COMPLETE';
         job.dataReadiness = native ? 'NATIVE_AND_GEOMETRY' : 'GEOMETRY_ONLY';
         job.artifactHashes = await cadArtifactHashes(folder, job,
           native ? {} : { keys: ['original', 'step', 'result', 'model'] });
@@ -378,7 +378,11 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     const job = await readJson(join(folder, 'job.json'));
     if (!job) return job;
     // 旧作业把"双源都在"写成了 FUSED，容易让人以为已经融合；读出来时按新口径归一。
-    const normalized = job.engineMode === 'FUSED' ? { ...job, engineMode: 'DUAL_SOURCE' } : job;
+    const normalized = {
+      ...job,
+      ...(job.engineMode === 'FUSED' && { engineMode: 'DUAL_SOURCE' }),
+      ...(job.fusionStatus === 'UNAVAILABLE' && job.completion === 'COMPLETE' && { completion: 'PARTIAL' }),
+    };
     return normalized.status === 'QUEUED'
       ? { ...normalized, status: 'FAILED', error: { code: 'INTERRUPTED', message: failureMessages.INTERRUPTED } }
       : normalized;
