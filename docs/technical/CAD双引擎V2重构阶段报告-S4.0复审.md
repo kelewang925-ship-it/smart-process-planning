@@ -2,7 +2,7 @@
 
 **复审日期 2026-12-09 · 阶段状态 PARTIAL · S4.1 门禁 BLOCKED**
 
-本次修复代码版本为 `1ba424e`。
+首轮复审修复代码版本为 `1ba424e`。本轮补闭环的当前口径见 §8。
 
 ## 1. 接管基线与环境
 
@@ -93,3 +93,36 @@
 当前 **S4.1 BLOCKED**。未完成的 P0 包括裁剪覆盖与作用域的可验证门禁、融合产物身份和前置调用、绑定证据的正式业务链。现有 Node、Windows/Linux 后续链需分别复核，用户阶段验收仍为必要条件。
 
 需要回滚本次代码增量时，可在复审分支执行 `git revert 1ba424e`，同时将台账更新为回滚状态。已汇入的六份设计文档及原分支提交历史可直接复用。测试产物写到独立 `backend/target/s40-*` 目录，保留供验收复核。
+
+## 8. P0 补闭环复审（2026-12-09）
+
+基线为 `df3af56`，本轮功能代码为 `4e612d7`，后端测试预算调整为 `fa5fbfa`。继续使用 `codex/cad-dual-engine-s4-review`，前文数字保留为上一轮实测。
+
+| 核对项 | 根因与实际变更 | 验证依据 |
+|---|---|---|
+| A02 拆分覆盖 | `geometry_mapping.py::trim_coverage` 在同一已验证坐标系和裁剪参数图下，核查平面共面或圆柱同轴同半径，核对整个无孔矩形裁剪区的面积，再验证子区无越界、无重叠、无遗漏。圆柱裁剪图要求统一展开接缝，长度限制在一个周期内。缺裁剪证据、复杂裁剪和未知坐标系只保留候选，显式冲突保留诊断且不流入关联候选 ID。自动确认拆分由 `audit` 从原输入重新检查。 | 旧逻辑在两组反例中会写确认 ID，其中一组面积、邻接和形心均符合但覆盖有重叠。补充用例也覆盖越界和有明确裁剪证据的圆柱拆分。 |
+| A08 与 A11 采集交接 | `session_manager.py` 在 COM 打开前检查工作副本。 `handlers.py` 在采集后检查源文件及副本，登记本次作业、尝试、原件字节摘要和各产物的父摘要。 `nativeCatiaClient.js` 按本次服务响应及本地原件逐字节校验，复制同一份校验过的字节。 `localCadAnalysis.js` 留存采集清单。 | 可复现旧客户端成功接受字节不匹配的 STEP。接口测试保留原生证据可用且 STEP 导出失败的正常场景。对接需要同版本客户端和 CATIA 服务。 |
+| A08 与 A11 融合派生包 | `app.fusion.bundle` 提供显式 build/verify 入口。调用方从可信登记处传 jobId、attemptId、sourceSha256 和已保存的输入清单字节摘要。规定父链为原件→STEP/原生 JSON，STEP→注册表，原生几何+注册表→映射，原生模型+原生几何+映射→关联，原生模型+关联→语义。输出携带父摘要和共同作用域。读取必须另有独立固定的输出清单摘要。 | 夹具覆盖抢用另一作业或尝试、改写原件、登记错误父摘要、错 STEP 注册表、改写派生文件以及重新计算了派生摘要仍混入错误父引用。旧散文件用于诊断仍可读，不能通过严格入口直接登记成受信产物。 |
+| A09 既有回归 | 两个后端失败在隔离环境原断言均通过。精确面积查询需要跨 Node 进程执行几何往返，原失败明确为 worker TIMEOUT。退役占用用例原断言只检查待审核，缺执行状态。两条功能测试使用现有可配置的测试用 worker 墙钟预算，并在失败时输出执行状态。前端超时用例在改动前单独运行约 78 秒。减少打开预览后反复做可访问性树名称搜索，使用对话框内的原有标签和按钮文字，显式等待表单提交，保留转角、证据隔离、审核载荷和原图留在窗口内的断言。 | 已发布特征算法、生产 worker 的默认时间和资源上限测试均沿用原契约。详见本节回归结果。 |
+
+严格路径使用 `python -m app.fusion.bundle build --input <目录> --output <新目录> --job-id <作业> --attempt-id <尝试> --source-sha256 <原件摘要> --input-manifest-sha256 <登记摘要>`。读取时改用 `verify` 并传入 `--output-manifest-sha256 <保存的发布摘要>`。两种命令均须从受信登记记录取得参数。并列的旧诊断 CLI 不具备发布权限。
+
+后端故障注入让相同的本地 worker 传输抛出 `TimeoutExpired`，两个场景均产生 `execution=TIMEOUT`、`reviewRequired=true`、空冲突列表。补充执行记录后，并行全量重跑的退役用例在 `elapsedMs=2733.588` 返回 `TIMEOUT`，低于 10 秒的外层预算。 `worker.mjs` 的 QuickJS 中断截止时间来自 `performance.now() + cpuMilliseconds`，内层 200 ms 限时计入主机调度停顿。精确面积场景已在这轮全量通过。两条结果契约测试使用独立的 10 秒外层和 500 ms 内层测试预算，生产默认值及资源限制用例均沿用原契约。
+
+复测使用相同 Windows Python 3.12.14、Node 24.22.3。 `CAD_FEATURE_TEST_NODE` 指向可信 Node 绝对路径。前端用单 worker 运行 CAD API 和 CAD 功能两套测试，用例原有的显式时限保留。验证 `app.fusion.bundle` 可在当前 Python 导入且不加载 COM 模块。该检查属于依赖隔离验证，真实 Linux 端到端由后续业务编排验收。
+
+| 本轮检查 | 最终命令与实测结果 |
+|---|---|
+| CATIA 服务 pytest | `python -m pytest -q -p no:cacheprovider --basetemp=../../backend/target/s40-close-py-catia-reviewed --tb=short`，114 通过。 |
+| OCCT 后端 pytest | `python -m pytest -q -p no:cacheprovider --basetemp=../target/s40-close-py-backend-isolated -rs --tb=short`，**156 通过、3 失败、9 跳过、63 子测试通过**。原退役切换及精确面积两个用例均通过，同配置定向运行也为 2/2。 |
+| CAD API 与功能 Vitest | `node node_modules/vitest/vitest.mjs run src/api/cad src/features/cad-analysis --maxWorkers=1 --minWorkers=1 --testTimeout=30000`，23 文件、136 项全部通过。投影对照用例 4.83 秒。 |
+| ESLint | `node node_modules/eslint/bin/eslint.js src tests` 退出 0。 |
+| 生产构建 | `node node_modules/vite/bin/vite.js build --outDir ../backend/target/s40-close-vite --emptyOutDir` 退出 0。保留原有大 chunk 提示。 |
+
+后端完整套件仍为 **PARTIAL**。三个额外失败为旧特征认领限制检查（未产生期望的冲突记录）、配置排除面（期望 `NO_MATCH`，得到 `TIMEOUT`）和 worker 资源/输出分类（内存与非有限数字的输出均先触发 `TIMEOUT`）。同批三项隔离执行全部通过，耗时分别为 0.42、0.57、1.02 秒。与上一轮同时运行的全量结果（158 通过、1 失败、9 跳过）相比，失败用例随运行条件变化。保留全部原断言和生产沙箱预算。跳过项为未配置可信 Docker 与镜像的 7 个容器用例和缺 2 份 NIST STEP 夹具。日志为 `backend/target/s40-close-backend-isolated.log`。
+
+**A092-0003 实机回归 VERIFIED**。Windows CATIA 的 parse 与 geometry 处理器用同一原件的独立工作副本采集，两个处理器均确认原件未变并返回本次尝试的清单。新 STEP 解析得 213 个规范面、117 项加工特征和 0 条 STEP PMI。经严格 build/verify 的融合输出保留 117 组 VERIFIED 一对一和 48 组 CANDIDATE 拆分。117/165 原生面、117/213 规范面有确认映射，165/165 原生面仍有映射可能。全部 40 条 PMI 保留，37 条有候选、3 条未解、0 条确认，17 条尺寸类别仍为假设。旧识别包仍可导入 8 个配套文件和 40 条 PMI。实机文件及日志位于 `backend/target/s40-close-real`。
+
+**门禁边界**。CATIA R20 当前产物缺少可独立确认整个裁剪环的字段。实际拆分保留为可追溯的待核候选。旧 PMI 关联模块的具体特征候选仍需独立目标证据及业务确认门禁。以受信登记摘要验证融合清单仅证明来源和依赖一致。几何处理器这轮经 Python 直调验证，现行 HTTP 作业模型没有公开该任务类型。异构调度和 Linux 生产调用继续等待 S4.1 用户验收。
+
+回滚本轮代码可执行 `git revert 4e612d7`，开发客户端与 CATIA 服务需要一起回退。已采集产物及旧审核记录保持原样。本轮融合收据仅由支持该版本的校验器读取。
