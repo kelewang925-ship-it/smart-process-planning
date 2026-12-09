@@ -7,9 +7,11 @@ import { join } from 'node:path';
 
 const REQUEST_TIMEOUT_MS = 20_000;
 const JOB_DEADLINE_MS = 360_000;
+const transientSocketErrors = new Set(['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EPIPE', 'UND_ERR_SOCKET',
+  'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT']);
 
-async function fetchJson(url, options = {}) {
-  const response = await fetch(url, { ...options, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+async function fetchJson(url, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
+  const response = await fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
   if (!response.ok) throw new Error(`原生解析服务请求失败：HTTP ${response.status}`);
   return response.json();
 }
@@ -36,8 +38,17 @@ export function createNativeCatiaClient(baseUrl) {
     const queueDeadline = Date.now() + JOB_DEADLINE_MS;
     let executionDeadline = submitted.state === 'running' ? queueDeadline : null;
     let view = submitted;
-    while (Date.now() < (executionDeadline ?? queueDeadline)) {
-      view = await fetchJson(`${base}/v1/jobs/${id}`);
+    while (true) {
+      const remaining = (executionDeadline ?? queueDeadline) - Date.now();
+      if (remaining <= 0) break;
+      try {
+        view = await fetchJson(`${base}/v1/jobs/${id}`, {}, Math.min(REQUEST_TIMEOUT_MS, remaining));
+      } catch (error) {
+        // Retry only the status read. Submitting again could start a second COM job.
+        if (error?.name !== 'TimeoutError' && !transientSocketErrors.has(error?.cause?.code)) throw error;
+        await sleep(500);
+        continue;
+      }
       if (view.id !== id || (view.kind !== undefined && view.kind !== kind)) {
         throw new Error('原生解析服务返回了不匹配的作业。');
       }

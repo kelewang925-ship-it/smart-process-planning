@@ -1,11 +1,12 @@
 import hashlib
+from io import BytesIO
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.parse import quote
 from uuid import uuid4
 
@@ -94,6 +95,13 @@ class FeatureEngineTest(unittest.TestCase):
         result = run_plan(self.geometry, plan, JavaScriptWorker(self.node))
         self.assertEqual(result["executions"][0]["status"], "NO_MATCH")
 
+    def test_worker_replies_to_each_complete_frame_in_one_pipe_write(self):
+        frames = b'{"op":"init","geometry":{}}\n{"op":"init","geometry":{}}\n'
+        worker = JavaScriptWorker(self.node)
+        result = worker.run_process(frames, worker.wall_seconds)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([json.loads(line) for line in result.stdout.splitlines()], [{"status": "READY"}] * 2)
+
     def test_script_and_config_determine_new_feature_matches(self):
         worker = JavaScriptWorker(self.node)
         yes = run_plan(self.geometry, [definition("NEW_DISK_FACE")], worker)
@@ -103,8 +111,9 @@ class FeatureEngineTest(unittest.TestCase):
         self.assertEqual(no["executions"][0]["status"], "NO_MATCH")
 
     def test_async_geometry_queries_use_exact_current_model_area(self):
-        result = run_plan(self.geometry, [definition("MEASURED_FACE", AREA_SOURCE)],
-                          JavaScriptWorker(self.node))
+        with patch("feature_engine.subprocess.Popen", wraps=subprocess.Popen) as launch:
+            result = run_plan(self.geometry, [definition("MEASURED_FACE", AREA_SOURCE)], JavaScriptWorker(self.node))
+        self.assertEqual(launch.call_count, 1)
         self.assertEqual(result["executions"][0]["status"], "SUCCESS", result["executions"])
         self.assertAlmostEqual(result["features"][0]["parameters"]["area"], 78.53981633974483, places=12)
         self.assertEqual(self.geometry.compute("faceAreaMm2", ["other-task-face"])["status"], "INVALID_ARGUMENT")
@@ -184,6 +193,11 @@ class FeatureEngineTest(unittest.TestCase):
             Object.defineProperty(performance, 'now', {
                 value: () => (wallMilliseconds += 250)
             });
+            if (typeof process.threadCpuUsage === 'function') {
+                Object.defineProperty(process, 'cpuUsage', {
+                    value: start => ({user: start ? 1000000 : 0, system: 0})
+                });
+            }
         """)
 
         class DescheduledWorker(JavaScriptWorker):
@@ -280,25 +294,34 @@ class FeatureEngineTest(unittest.TestCase):
                          [("A", "NO_MATCH"), ("B", "NO_MATCH")])
 
 class ContainerSessionStartupTest(unittest.TestCase):
-    def test_create_timeout_cleans_up_the_reserved_container_name(self):
+    def test_launch_timeout_cleans_up_the_reserved_container_name(self):
         docker = str(Path("docker").resolve())
         worker = ContainerSessionWorker(docker, "sha256:" + "a" * 64)
         created = []
         removed = []
+        process = Mock(stdin=BytesIO(), stdout=BytesIO())
 
-        def docker_call(command, **options):
-            if "create" in command:
-                created.append(command[command.index("--name") + 1])
-                raise subprocess.TimeoutExpired(command, options["timeout"])
+        def launch(command, **_options):
+            self.assertEqual(command[len(worker.command)], "run")
+            created.append(command[command.index("--name") + 1])
+            return process
+
+        def docker_call(command, **_options):
             removed.append(command[-1])
             return subprocess.CompletedProcess(command, 0)
 
-        with patch("feature_engine.subprocess.run", side_effect=docker_call):
+        with (
+            patch("feature_engine.subprocess.Popen", side_effect=launch),
+            patch("feature_engine.subprocess.run", side_effect=docker_call),
+            patch("feature_engine.Thread"),
+            patch.object(worker, "_read", return_value=None),
+        ):
             status, _ = worker.execute(EMPTY_SOURCE, {}, {}, {}, compute=None)
         self.assertEqual(status, "TIMEOUT")
         self.assertEqual(len(created), 1)
         self.assertEqual(removed, created)
         self.assertFalse(worker._slot)
+        process.wait.assert_called_once()
 
 
 class DockerBoundaryTest(unittest.TestCase):

@@ -5,7 +5,7 @@
 > 基线：S0/S1 为 `main` / `e666e7f`；S1.1 + S2 审查基线 `main` / `d9779a6`（已合并为 `53a8f2b`）；S3 分支 `refactor/cad-dual-engine-v2-s3`（基于 `53a8f2b`）
 > 工作区：`D:/projectCode/smart-process-planning`
 > 状态取值：NOT_STARTED / IN_PROGRESS / BLOCKED / PARTIAL / VERIFIED
-> 最近更新：2026-12-09（S4.1 冷启动与并发稳定性复查，见 §17）
+> 最近更新：2026-12-09（S4.1 冷启动与并发复测，见 §18）
 
 ## 1. 环境与基线事实（S0 起，S3 更新）
 
@@ -456,4 +456,34 @@ CATIA 服务全量 `119 passed`。CAD API 与功能 Vitest `23` 文件、`136` �
 两路重跑的 CATIA 服务端随后均完成了 `parse`，实测排队 294.22 秒与 329.47 秒。客户端此前已因 HTTP 超时退出，之后未提交新的几何任务。临时 HTTP 服务在本轮作业结束后关闭。稳定性门禁继续 **BLOCKED**。
 
 CATPart 的交付路径由工艺员 Windows 终端的连接器在用户会话内调用本机 CATIA，Linux 平台调度任务并接收经校验的产物。当前只有同机开发验证能力。STEP 文件可独立进入 OCCT 路径。正式连接器与 Linux 部署未在本轮推进。
+
+## 18. S4.1 冷启动与并发复测（2026-12-09）
+
+基线 `a44a851`，复测仍在同机 Windows 开发环境。A092-0003 工作副本、回执、验证日志及临时工具均在本机 `backend/target/s41-recovery` 留存。
+
+| 路径 | 复现和本次改动 |
+|---|---|
+| OCCT 原三项失败 | 基线定向运行中，退役特征认领与精确面积通过，快照切换仍在第一份快照返回 `TIMEOUT`。定向结果用于诊断。 |
+| Worker 管道与冷启动 | 单次管道写入两条合法帧，旧 worker 只回一条。改为有界的异步收帧并等待回执写出，启动握手完成后才按需加载算法依赖。QuickJS 的原 CPU 数值应用于执行线程，Docker 的进程 watchdog 继续覆盖整个容器。 |
+| Docker 硬限额 | 第一轮改动后定向运行，Docker 内核仍在 `15:19:17` 记录 `V8Worker` 触发硬限额。最终方案用一次 `docker run` 完成创建与附着，沿用临时名称清理。Node 只用一个 V8 后台线程并关闭 WASM 向高优化层重编译。Docker CPU、内存、进程限额、只读文件系统、网络隔离与原测试断言沿用原值。 |
+| 本机 OCCT 识别 | 精确面积复测曾在已有一次几何查询后耗尽 3 秒墙钟限时。识别计划复用一个本机 Node 进程，每次算法调用仍创建独立 QuickJS 沙箱。保留 3 秒限时和精确面积原断言，并新增单进程断言。 |
+| 并发 CATIA HTTP | 上轮两个作业在服务端均已接收，客户端退出前仍有对应 ID 的 GET 成功记录。回归覆盖 `TimeoutError` 和底层 socket 断连。客户端现在继续轮询同一 ID，每次 GET 使用原 20 秒上限和作业剩余时限中的较小值。保持原排队和执行时限。CATIA 客户端最终 10 项回归通过。 |
+
+最终验证用 worker 镜像为 `sha256:b2f880b1ed96b3820573597b0a021b3b21c7db9c92aee8b8a61912e9eb9bb2f1`。容器冷启动指为该作业重新创建受限容器，Docker Desktop daemon 保持运行。三项实机作业均重新采集了 A092-0003 的原生模型和几何，两个采集回执均为第 1 次尝试。每个作业得到 213 个规范面和 40 条 PMI，融合状态均为 `VERIFIED`。
+
+| 复测项 | 状态 | 最终结果 |
+|---|---|---|
+| 原三项 OCCT 失败 | VERIFIED | 退役特征认领、精确面积和 Docker 快照切换均在同一次全量运行中通过。 |
+| 本机 worker 与清理定向回归 | VERIFIED | 18 项通过，含多帧、guest 限时、只读快照、精确查询和容器启动超时清理。 |
+| CATIA HTTP 并发采集 | VERIFIED | 两个同时提交的完整作业均经串行 COM 完成 `parse`、`geometry` 和融合，状态读取未再中断链路。 |
+| A092-0003 冷容器完整链路 | PARTIAL | 作业 `05cf5a02-4a85-4951-98e7-a06f6544e626` 通过融合，识别 probe 约 12.14 秒后返回 `ENGINE_ERROR`。Docker 内核记录 15:52:44 的 CPU 硬限额，容器退出 137。 |
+| A092-0003 两路并发完整链路 | PARTIAL | `7e0ad571-5074-43f1-880a-8dde60150a8f` 的识别 probe 返回预期 `NO_MATCH`，约 6.68 秒。`5376995e-40f3-4de8-a5e2-ed25596f9f7f` 的 probe 约 11.98 秒后返回 `ENGINE_ERROR`。 |
+| OCCT 完整后端 | VERIFIED | 174 通过、0 失败、0 跳过，63 子测试通过，耗时 609.68 秒，退出码 0。 |
+| S4.1 稳定性门禁及后续阶段 | BLOCKED | A092 的冷启动及并发完整链路仍有容器失败。 |
+
+从 `backend/cad-analysis` 使用 Python 3.12.14、pytest 9.2.0、Node 24.22.3 和 Docker Desktop Linux 29.7.2 执行 `python -u -m pytest -v -p no:cacheprovider --basetemp=../target/s41-recovery-occt-full -rs --tb=short`。Docker 和 NIST 用例全部纳入。全量、实机冷启动和并发日志分别为 `occt-full.log`、`cold-r3.log`、`parallel-r3.log`。
+
+诊断镜像对同一 A092 快照记录了容器内进程 CPU。进入 Node 脚本约 2.07 秒，编译 QuickJS 调用后约 2.92 秒，尚未完成实际求值就退出。同步 WASM 编译变体仍无法及时返回 `READY`。另一次同镜像 `--init` 对照中进入 Node 脚本约 1.65 秒，后续仍退出。这两种诊断设置均未进入运行配置。现有 CPU 限额保留，真实 A092 的容器冷启动和并发识别尚未闭环。
+
+本轮继续使用 Windows 用户会话内的 CATIA，Linux 生产服务和 Windows 本地连接器的跨机交接仍待后续阶段。正式环境保持未部署。
 

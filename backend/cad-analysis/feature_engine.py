@@ -189,13 +189,17 @@ class JavaScriptWorker:
         self.node = str(node)
         self.wall_seconds = min(max(wall_seconds, 0.1), 15.0)
         self.cpu_milliseconds = min(max(cpu_milliseconds, 10), 1000)
+        self._reuse_local_process = False
+        self._local_process = None
 
     def open(self):
-        """Prepare a transport that can serve one plan. Stateless workers do nothing."""
+        """Reuse the local host between algorithms and geometry measurement passes."""
+        self._reuse_local_process = type(self).run_process is JavaScriptWorker.run_process
         return self
 
     def close(self):
-        """Release a prepared transport. Stateless workers do nothing."""
+        self._reuse_local_process = False
+        self._stop_local_process()
 
     def execute(self, source, geometry, config, upstream, cpu_milliseconds=None, *, compute):
         answers = []
@@ -226,24 +230,74 @@ class JavaScriptWorker:
         if len(request) > LIMIT_INPUT:
             return "RESOURCE_LIMIT", None
         try:
-            result = self.run_process(request + b"\n", timeout)
+            if self._reuse_local_process:
+                output_bytes = self._exchange_local(request + b"\n", timeout)
+            else:
+                result = self.run_process(request + b"\n", timeout)
+                output_bytes = result.stdout if result.returncode == 0 else b""
         except subprocess.TimeoutExpired:
             return "TIMEOUT", None
         except OSError:
             return "ENGINE_UNAVAILABLE", None
-        if result.returncode or not result.stdout or len(result.stdout) > 256 * 1024:
+        if not output_bytes or len(output_bytes) > 256 * 1024:
             return "ENGINE_ERROR", None
         try:
-            response = json.loads(result.stdout)
+            response = json.loads(output_bytes)
             return response["status"], response.get("output")
         except (ValueError, KeyError, AttributeError, TypeError, RecursionError):
             return "ENGINE_ERROR", None
 
-    def run_process(self, request, timeout):
+    def _local_launch(self):
         worker = Path(__file__).resolve().parent / "recognition-worker"
         env = {key: os.environ[key] for key in ("SystemRoot", "WINDIR", "PATH") if key in os.environ}
-        return subprocess.run([self.node, "--max-old-space-size=64", str(worker / "worker.mjs")],
-                              input=request, capture_output=True, timeout=timeout, cwd=worker, env=env)
+        command = [self.node, "--max-old-space-size=64", "--no-wasm-tier-up",
+                   "--v8-pool-size=1", str(worker / "worker.mjs")]
+        return command, {"cwd": worker, "env": env}
+
+    def run_process(self, request, timeout):
+        command, options = self._local_launch()
+        return subprocess.run(command, input=request, capture_output=True, timeout=timeout, **options)
+
+    def _exchange_local(self, request, timeout):
+        deadline = perf_counter() + timeout
+        process = self._local_process
+        if process is None or process.poll() is not None:
+            self._stop_local_process()
+            command, options = self._local_launch()
+            process = self._local_process = subprocess.Popen(
+                command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, **options)
+        reply = Queue(maxsize=1)
+
+        def exchange():
+            try:
+                process.stdin.write(request)
+                process.stdin.flush()
+                reply.put(process.stdout.readline(256 * 1024 + 1))
+            except OSError as error:
+                reply.put(error)
+
+        pipe_thread = Thread(target=exchange, daemon=True)
+        pipe_thread.start()
+        try:
+            result = reply.get(timeout=max(0, deadline - perf_counter()))
+        except Empty as error:
+            self._stop_local_process()
+            raise subprocess.TimeoutExpired(process.args, timeout) from error
+        if isinstance(result, OSError):
+            self._stop_local_process()
+            raise result
+        if not result.endswith(b"\n"):
+            self._stop_local_process()
+        return result
+
+    def _stop_local_process(self):
+        process, self._local_process = self._local_process, None
+        if process is not None:
+            if process.poll() is None:
+                process.kill()
+            process.wait()
+            for stream in (process.stdin, process.stdout):
+                stream.close()
 
     @property
     def identity(self):
@@ -265,7 +319,10 @@ class ContainerWorker(JavaScriptWorker):
         return f"{super().identity}/{self.image}"
 
     def create_args(self, name):
-        return [*self.command, "create", "--name", name, "--pull", "never", "--interactive", "--rm",
+        return [*self.command, "create", *self.container_args(name)]
+
+    def container_args(self, name):
+        return ["--name", name, "--pull", "never", "--interactive", "--rm",
                 "--network", "none", "--read-only", "--user", "65532:65532", "--cap-drop", "ALL",
                 "--security-opt", "no-new-privileges", "--ipc", "none", "--pids-limit", "32",
                 "--memory", "128m", "--memory-swap", "128m", "--cpus", "0.5",
@@ -400,14 +457,11 @@ class ContainerSessionWorker(ContainerWorker):
             raise OSError("No container slot is available")
         self._slot = True
         name = f"cad-recognition-{uuid4().hex}"
-        # Docker may register a named container after its CLI create call has timed out.
-        # Record the intended name before create so both outcomes use the same cleanup path.
+        # Record the name before launch. Docker may register it even if attachment fails.
         self._name = name
         try:
-            creation = subprocess.run(self.create_args(name), capture_output=True, timeout=max(0.001, timeout))
-            if creation.returncode:
-                raise OSError("Container creation failed")
-            process = subprocess.Popen([*self.command, "start", "--attach", "--interactive", name],
+            # One CLI invocation attaches while creating and starting the container.
+            process = subprocess.Popen([*self.command, "run", *self.container_args(name)],
                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
             queue = Queue()
             Thread(target=self._pump, args=(process.stdout, queue), daemon=True).start()

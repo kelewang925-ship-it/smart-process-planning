@@ -142,6 +142,38 @@ test('gives queued geometry its own execution deadline once CATIA starts it', as
   }
 });
 
+test.each([
+  ['request timeout', new DOMException('Poll interrupted', 'TimeoutError')],
+  ['socket reset', new TypeError('fetch failed', { cause: { code: 'UND_ERR_SOCKET' } })],
+])('resumes CATIA polling after a %s without submitting another job', async (_label, pollError) => {
+  const folder = await mkdtemp(join(tmpdir(), 'cad-geometry-poll-'));
+  const outDir = join(folder, 'native-geometry');
+  await mkdir(outDir);
+  const source = 'catpart-bytes';
+  const sourceSha256 = sha256(source);
+  const native = JSON.stringify({ schemaVersion: 'langworld.native-geometry/v1', source: { sha256: sourceSha256 } });
+  await writeFile(join(folder, 'source.CATPart'), source);
+  await writeFile(join(outDir, 'native-geometry.json'), native);
+  const id = 'geometry-once';
+  const response = view => ({ ok: true, json: async () => ({ id, kind: 'geometry', ...view }) });
+  const request = vi.spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(response({ state: 'queued' }))
+    .mockRejectedValueOnce(pollError)
+    .mockResolvedValueOnce(response({ state: 'succeeded', attempts: 1, result: { artifactManifest: {
+      schemaVersion: 'langworld.catia-acquisition/v1', jobId: id, attemptId: 1, sourceSha256,
+      artifacts: { 'native-geometry.json': { sha256: sha256(native), parents: { 'source.CATPart': sourceSha256 } } },
+    } } }));
+  try {
+    const result = await createNativeCatiaClient('http://127.0.0.1:8710').geometry(folder, sourceSha256);
+    expect(result.artifactManifest.jobId).toBe(id);
+    expect(request.mock.calls.map(([url]) => new URL(url).pathname)).toEqual([
+      '/v1/jobs', '/v1/jobs/geometry-once', '/v1/jobs/geometry-once',
+    ]);
+  } finally {
+    request.mockRestore();
+  }
+});
+
 test('rejects a STEP whose bytes differ from the CATIA attempt manifest', async () => {
   const folder = await mkdtemp(join(tmpdir(), 'cad-client-mixed-'));
   const outDir = join(folder, 'native');

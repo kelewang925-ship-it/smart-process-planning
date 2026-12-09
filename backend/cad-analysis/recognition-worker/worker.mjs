@@ -1,8 +1,8 @@
-import { parse } from 'acorn';
-import { readSync } from 'node:fs';
-import { getQuickJS } from 'quickjs-emscripten';
-
 import { validateRecognitionSource } from './source-validation.mjs';
+
+const cpuUsage = process.threadCpuUsage ?? process.cpuUsage;
+let parserModule;
+let quickJsModule;
 
 // This function runs wholly inside QuickJS. The guest receives only JSON and guest-native functions.
 async function recognizeInSandbox(text, recognize) {
@@ -140,11 +140,13 @@ async function recognizeInSandbox(text, recognize) {
 }
 
 async function execute(request, geometryText) {
+  const { parse } = await (parserModule ??= import('acorn'));
   try {
     if (!validateRecognitionSource(parse, request.source)) return { status: 'INVALID_SOURCE' };
   } catch {
     return { status: 'INVALID_SOURCE' };
   }
+  const { getQuickJS } = await (quickJsModule ??= import('quickjs-emscripten'));
   const engine = await getQuickJS();
   const runtime = engine.newRuntime();
   let interrupted = false;
@@ -168,11 +170,11 @@ async function execute(request, geometryText) {
     // geometry frames never become JavaScript source literals or enter the guest's lexical scope.
     const script = '[(' + recognizeInSandbox.toString() + '),\n(' + request.source + '\n)]';
     // The Python transport enforces the wall deadline. Charge this budget for
-    // CPU used by the worker during evaluation, excluding host scheduling pauses.
-    const startedCpu = process.cpuUsage();
+    // CPU used by the QuickJS execution thread, excluding Node's background workers.
+    const startedCpu = cpuUsage();
     const cpuBudgetMicros = request.cpuMilliseconds * 1000;
     runtime.setInterruptHandler(() => {
-      const { user, system } = process.cpuUsage(startedCpu);
+      const { user, system } = cpuUsage(startedCpu);
       interrupted ||= user + system >= cpuBudgetMicros;
       return interrupted;
     });
@@ -200,39 +202,42 @@ async function execute(request, geometryText) {
   }
 }
 
-function readLine() {
-  // One framed JSON message per line. A read that ends early is treated as a broken stream.
+async function* readFrames(input) {
   const limit = 4 * 1024 * 1024;
-  const chunks = [];
+  let chunks = [];
   let size = 0;
-  while (size <= limit) {
-    const chunk = Buffer.alloc(65536);
-    const count = readSync(0, chunk, 0, chunk.length, null);
-    if (!count) return null;
-    const newline = chunk.subarray(0, count).indexOf(10);
-    const length = newline === -1 ? count : newline;
-    size += length;
-    if (size > limit) return null;
-    chunks.push(chunk.subarray(0, length));
-    if (newline !== -1) return Buffer.concat(chunks, size);
+  for await (const chunk of input) {
+    let start = 0;
+    while (start < chunk.length) {
+      const newline = chunk.indexOf(10, start);
+      const end = newline === -1 ? chunk.length : newline;
+      size += end - start;
+      if (size > limit) return;
+      chunks.push(chunk.subarray(start, end));
+      if (newline === -1) break;
+      const frame = Buffer.concat(chunks, size);
+      chunks = [];
+      size = 0;
+      start = end + 1;
+      yield frame;
+    }
   }
-  return null;
 }
 
 function respond(payload) {
-  process.stdout.write(JSON.stringify(payload) + '\n');
+  return new Promise((resolve, reject) => {
+    process.stdout.write(JSON.stringify(payload) + '\n', error => error ? reject(error) : resolve());
+  });
 }
 
 async function serve() {
   let geometryText = null;
-  for (;;) {
-    const line = readLine();
-    if (line === null) return;
+  for await (const line of readFrames(process.stdin)) {
     let message;
     try {
       message = JSON.parse(line);
     } catch {
-      respond({ status: 'ENGINE_ERROR' });
+      await respond({ status: 'ENGINE_ERROR' });
       return;
     }
     if (message?.op === 'init') {
@@ -240,23 +245,23 @@ async function serve() {
       try {
         geometryText = JSON.stringify(message.geometry);
       } catch {
-        respond({ status: 'INVALID_INPUT' });
+        await respond({ status: 'INVALID_INPUT' });
         return;
       }
-      respond({ status: 'READY' });
+      await respond({ status: 'READY' });
       continue;
     }
     if (message?.op === 'run') {
       const result = await execute(message, geometryText);
-      respond({ ...result, id: message.id });
+      await respond({ ...result, id: message.id });
       continue;
     }
-    respond(await execute(message));
+    await respond(await execute(message));
   }
 }
 
 try {
   await serve();
 } catch {
-  process.stdout.write(JSON.stringify({ status: 'ENGINE_ERROR' }) + '\n');
+  await respond({ status: 'ENGINE_ERROR' });
 }
