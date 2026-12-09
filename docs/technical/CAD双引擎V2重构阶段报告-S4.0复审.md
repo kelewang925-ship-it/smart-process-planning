@@ -146,3 +146,51 @@ QuickJS 现在按 `process.cpuUsage` 的用户态及内核态差值执行 guest 
 **最终全量 VERIFIED**。在正常 Windows 用户会话使用同一 Python 3.12.14、pytest 9.2.0、Node 24.22.3，保持目录及默认测试选择不变。执行 `python -u -m pytest -v -p no:cacheprovider --basetemp=../target/s40-worker-cpu-acceptance -rs --tb=short`，其中 `CAD_FEATURE_TEST_NODE` 指向 Node 绝对路径。收集 169 项，**160 通过、0 失败、9 跳过、63 子测试通过**，用时 501.45 秒，退出码 0。原三项、组合特征版本用例、新回归及无限循环超时用例均在此完整运行中通过。日志位于 `backend/target/s40-worker-cpu-acceptance.log`。
 
 9 项跳过沿用仓库已有条件。7 项缺可信 Docker 路径及固定镜像 ID，另 2 项缺 NIST AP203 和 AP242-e1 STEP 夹具。固定 Docker 镜像需单独构建和验证后才能携带此次 worker 修复。S4.1 继续等待用户阶段验收。
+
+## 10. 补验 OCCT 全量中的九项跳过（2026-12-09）
+
+在 `codex/cad-dual-engine-s4-review` 的 `4ef88aa` 上补齐测试输入。以下验收覆盖对应 §9 的 9 项跳过。
+
+| 原跳过用例 | 对 S4.0 验收的影响 |
+|---|---|
+| `test_configured_kernel_boundary_and_exact_geometry` | 校验容器 UID、网络、只读文件系统、能力、资源配额及精确几何回调，属于容器隔离门禁。 |
+| `test_parent_deadline_removes_container` | 校验父进程墙钟超时清理。QuickJS guest 改用 CPU 计时后，仍需验证外层超时生效。 |
+| `test_one_container_serves_every_algorithm_of_a_plan` | 校验生产容器会话的一计划一容器及逐算法执行。 |
+| `test_guest_timeout_keeps_the_container_for_the_next_algorithm` | 校验 guest 超时后，同一容器可以继续执行后续算法。 |
+| `test_a_different_snapshot_is_never_answered_from_the_cached_geometry` | 校验几何快照身份改变时不复用旧几何。 |
+| `test_session_cleanup_removes_its_container` | 校验容器会话结束后清理。 |
+| `test_guest_limits_allow_independent_algorithm_to_finish` | 校验容器内 guest 超时、内存限制与后续独立算法的状态分类，直接覆盖 §9 对 worker 的改动。 |
+| `test_nist_graphic_only_never_invents_dimension_values` | 校验 AP203 图形 PMI 不冒充尺寸制造事实。补充 S4.0 的旧协议回归覆盖。 |
+| `test_nist_semantics_and_exact_face_references` | 校验 AP242-e1 已有语义、实体面引用、单位、公差及基准组的读取。V5R20 的生产解析仍以现有导出协议为准。 |
+
+### NIST 夹具与字节校验
+
+从美国国家标准与技术研究院（NIST）的 MBE PMI Validation and Conformance Testing 项目获取官方归档，仅提取两份测试指定的 CTC 01 ASME1 STEP 文件。归档 SHA-256 为 `8fa78429e6d8d9b0d7681d223b6aa9ec98c3772185c55b1a0e3679b21c181911`。仓库用限定范围的 Git 属性保留这两份夹具的原始行尾和文件字节。[NIST 项目下载页](https://www.nist.gov/ctl/smart-connected-systems-division/smart-connected-manufacturing-systems-group/mbe-pmi-0) · [官方 ZIP](https://www.nist.gov/system/files/documents/noindex/2024/06/19/NIST-PMI-STEP-Files.zip)
+
+| 归档中的文件 | 字节数 | SHA-256 |
+|---|---:|---|
+| `AP203 with PMI/nist_ctc_01_asme1_ap203.stp` | 1190836 | `a3058f47323c7e0e24249eeaa19939867e66b243058805f67cd1b93c41f6c806` |
+| `nist_ctc_01_asme1_ap242-e1.stp` | 396445 | `85a5752da05f53c456ca3a9e038c90358e1d5a3141d1f0d6e5f0970f2356e821` |
+
+从 `backend/cad-analysis` 执行 `python -m pytest -v -p no:cacheprovider --basetemp=../target/s40-nine-nist test_step_pmi.py -k nist -rs --tb=short`。两项原断言均通过，耗时 116.59 秒。
+
+### Docker 测试配置
+
+本机 Docker Desktop Linux 引擎启动后响应正常，服务端版本为 29.7.2。以缓存的 `node:24.3.0-alpine` 为基础，从当前 checkout 的 `backend/cad-analysis/recognition-worker/Dockerfile` 构建本地测试镜像 `cad-recognition-worker:s40-4ef88aa`。使用镜像 ID `sha256:baf6241a94b000acd1a935ae7fb889abbbff40422677e4b50dcc8beecd3a9f06`，运行受限的 `sha256sum` 检查镜像中的 `worker.mjs` 与 checkout 字节一致，SHA-256 为 `73296d7f240eddbb0908f54f04883192f2bb0226b56bcc0469644b23a37fa5ce`。
+
+通过进程级 `CAD_FEATURE_TEST_DOCKER` 指定本机 Docker 可执行文件的绝对路径，`CAD_FEATURE_TEST_IMAGE` 指定上述镜像 ID。继续通过 `CAD_FEATURE_TEST_NODE` 指定 Node 24.22.3 的绝对路径。测试镜像与设置仅用于本机复测，生产运行时登记未变。
+
+### 全量复测与门禁
+
+在正常 Windows 用户会话中从 `backend/cad-analysis` 执行 `python -u -m pytest -v -p no:cacheprovider --basetemp=../target/s40-nine-full -rs --tb=short`，使用 Python 3.12.14、pytest 9.2.0 及上述三个环境变量。未指定测试筛选。日志位于 `backend/target/s40-nine-full.log`。
+
+| OCCT 完整后端 | 通过 | 失败 | 跳过 | 通过的子测试 |
+|---|---:|---:|---:|---:|
+| §9 补配置前 | 160 | 0 | 9 | 63 |
+| 本轮补齐后 | 169 | 0 | 0 | 63 |
+
+**全量回归 VERIFIED**。本轮收集 169 项，耗时 1015.44 秒，退出码 0。七项 Docker 和两项 NIST 均在这一次全量运行中通过。测试断言和已发布算法沿用原版本。
+
+本轮消除了这九项对 S4.0 后端验收的阻塞。容器隔离证据来自本机 Docker Desktop 的 Linux 引擎，正式 Linux 服务的部署编排、权限配置和跨作业资源管理仍待现场验证。A092-0003 CATIA 实机证据沿用 §8，本轮 OCCT 全量中的 A092 图形 PMI 回归通过。S4.1 仍为 **BLOCKED**，等待用户阶段验收。
+
+本轮仓库增量仅包括两份 NIST 夹具、对应的 Git 属性和验收文档。回滚时可在复审分支反向提交本轮增量。本机测试环境变量随该进程结束失效，测试镜像按独立标签保留供复跑。

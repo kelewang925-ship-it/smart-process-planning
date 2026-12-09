@@ -5,7 +5,7 @@
 > 基线：S0/S1 为 `main` / `e666e7f`；S1.1 + S2 审查基线 `main` / `d9779a6`（已合并为 `53a8f2b`）；S3 分支 `refactor/cad-dual-engine-v2-s3`（基于 `53a8f2b`）
 > 工作区：`D:/projectCode/smart-process-planning`
 > 状态取值：NOT_STARTED / IN_PROGRESS / BLOCKED / PARTIAL / VERIFIED
-> 最近更新：2026-12-08（S3 几何映射与制造语义重构，报告见 `CAD双引擎V2重构阶段报告-S3.md`）
+> 最近更新：2026-12-09（S4.0 Docker 与 NIST 跳过项补验，见 §15）
 
 ## 1. 环境与基线事实（S0 起，S3 更新）
 
@@ -386,4 +386,16 @@ git checkout -- backend/cad-analysis/analyze.py \
 | OCCT 完整后端复测 | VERIFIED | 最终收集 169 项，160 通过、0 失败、9 跳过、63 子测试通过，退出码 0。原 3 项和首轮间歇失败的组合特征用例均在完整运行中通过。 |
 | Docker 与缺失 NIST 夹具回归 | BLOCKED | 7 项未配置可信 Docker 与固定镜像，2 项缺对应 STEP 夹具。 |
 | S4.1 | BLOCKED | 继续等待阶段验收。 |
+
+## 15. Docker 与 NIST 跳过项补验（2026-12-09）
+
+§14 的 9 项跳过已逐项映射到验收要求。夹具来源、文件哈希、容器镜像与完整复测命令见 [S4.0 复审报告 §10](CAD双引擎V2重构阶段报告-S4.0复审.md#10-补验-occt-全量中的九项跳过2026-12-09)。
+
+| 事项 | 当前状态 | 证据与边界 |
+|---|---|---|
+| NIST CTC 01 ASME1 AP203 / AP242-e1 夹具 | VERIFIED | 两份官方原件已补齐。AP203 图形 PMI 与 AP242-e1 语义 PMI 的原断言均在定向测试中通过。V5R20 生产链继续采用现有 STEP 协议。 |
+| OCCT 测试用 Docker 配置 | VERIFIED | 本机 Docker Desktop Linux daemon 29.7.2 可用。独立测试镜像已按不可变 ID 验证，其中的 worker 与本分支字节一致。 |
+| 七项 Docker 与两项 NIST 回归 | VERIFIED | 9 项原跳过用例全部进入同一轮全量且通过。容器结果覆盖本机 Linux 引擎，正式 Linux 服务验证仍待现场执行。 |
+| OCCT 完整后端复测 | VERIFIED | 收集 169 项，169 通过、0 失败、0 跳过，63 子测试通过，耗时 1015.44 秒，退出码 0。 |
+| S4.1 | BLOCKED | 继续等待用户阶段验收。 |
 
