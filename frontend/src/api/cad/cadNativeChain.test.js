@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { cadArtifactHashes, createLocalCadAnalysis } from './localCadAnalysis.js';
 import { cadEvidenceFiles, copyCadEvidence, loadCadEvidence } from './cadEvidence.js';
 import { createNativeCatiaClient } from './nativeCatiaClient.js';
@@ -103,6 +103,42 @@ test('keeps native evidence and reports step export failure instead of discardin
     await expect(stat(join(folder, 'input.step'))).rejects.toMatchObject({ code: 'ENOENT' });
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+test('gives queued geometry its own execution deadline once CATIA starts it', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'cad-geometry-queue-'));
+  const outDir = join(folder, 'native-geometry');
+  await mkdir(outDir);
+  const source = 'catpart-bytes';
+  const sourceSha256 = sha256(source);
+  const native = JSON.stringify({ schemaVersion: 'langworld.native-geometry/v1', source: { sha256: sourceSha256 } });
+  await writeFile(join(folder, 'source.CATPart'), source);
+  await writeFile(join(outDir, 'native-geometry.json'), native);
+  const id = 'geo-job';
+  const views = [
+    { now: 0, state: 'queued' },
+    { now: 200_000, state: 'running' },
+    { now: 400_000, state: 'running' },
+    { now: 410_000, state: 'succeeded', attempts: 1, result: { artifactManifest: {
+      schemaVersion: 'langworld.catia-acquisition/v1', jobId: id, attemptId: 1, sourceSha256,
+      artifacts: { 'native-geometry.json': { sha256: sha256(native), parents: { 'source.CATPart': sourceSha256 } } },
+    } } },
+  ];
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(0);
+  const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+    const { now, ...view } = views.shift();
+    vi.setSystemTime(now);
+    return { ok: true, json: async () => ({ id, kind: 'geometry', ...view }) };
+  });
+  try {
+    const result = await createNativeCatiaClient('http://127.0.0.1:8710').geometry(folder, sourceSha256);
+    expect(result.artifactManifest.jobId).toBe(id);
+    expect(request).toHaveBeenCalledTimes(4);
+  } finally {
+    request.mockRestore();
+    vi.useRealTimers();
   }
 });
 

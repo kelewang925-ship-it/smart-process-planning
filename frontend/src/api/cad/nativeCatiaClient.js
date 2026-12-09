@@ -33,9 +33,10 @@ export function createNativeCatiaClient(baseUrl) {
     const id = submitted.id;
     if (!id) throw new Error('原生解析服务未返回任务 id');
     onStage?.('CONVERTING');
-    const deadline = Date.now() + JOB_DEADLINE_MS;
+    const queueDeadline = Date.now() + JOB_DEADLINE_MS;
+    let executionDeadline = submitted.state === 'running' ? queueDeadline : null;
     let view = submitted;
-    while (Date.now() < deadline) {
+    while (Date.now() < (executionDeadline ?? queueDeadline)) {
       view = await fetchJson(`${base}/v1/jobs/${id}`);
       if (view.id !== id || (view.kind !== undefined && view.kind !== kind)) {
         throw new Error('原生解析服务返回了不匹配的作业。');
@@ -44,9 +45,13 @@ export function createNativeCatiaClient(baseUrl) {
       if (['failed', 'timeout', 'cancelled'].includes(view.state)) {
         throw new Error(view.error?.message || `原生解析任务${view.state}`);
       }
+      if (view.state === 'running') executionDeadline ??= Date.now() + JOB_DEADLINE_MS;
       await sleep(500);
     }
-    if (view.state !== 'succeeded') throw new Error('原生解析超时');
+    if (view.state !== 'succeeded') {
+      await fetchJson(`${base}/v1/jobs/${id}/cancel`, { method: 'POST' }).catch(() => {});
+      throw new Error(executionDeadline === null ? '原生解析排队超时' : '原生解析执行超时');
+    }
     const { artifactManifest, stepExported } = view.result ?? {};
     if (artifactManifest?.schemaVersion !== 'langworld.catia-acquisition/v1'
         || artifactManifest.jobId !== id || !Number.isSafeInteger(view.attempts) || view.attempts < 1

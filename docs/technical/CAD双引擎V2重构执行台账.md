@@ -5,7 +5,7 @@
 > 基线：S0/S1 为 `main` / `e666e7f`；S1.1 + S2 审查基线 `main` / `d9779a6`（已合并为 `53a8f2b`）；S3 分支 `refactor/cad-dual-engine-v2-s3`（基于 `53a8f2b`）
 > 工作区：`D:/projectCode/smart-process-planning`
 > 状态取值：NOT_STARTED / IN_PROGRESS / BLOCKED / PARTIAL / VERIFIED
-> 最近更新：2026-12-09（S4.1 开发链路，见 §16）
+> 最近更新：2026-12-09（S4.1 冷启动与并发稳定性复查，见 §17）
 
 ## 1. 环境与基线事实（S0 起，S3 更新）
 
@@ -420,4 +420,40 @@ git checkout -- backend/cad-analysis/analyze.py \
 CATIA 服务全量 `119 passed`。CAD API 与功能 Vitest `23` 文件、`136` 项通过。ESLint 和 Vite 生产构建退出码均为 0，Vite 仍报已有大 chunk 提示。日志和验证产物位于 `backend/target/s41-*`，含厂内样件的验证产物仅在本机留存。关闭开发选项可回到既有解析路径。
 
 实机服务首次只复用现有会话时无法通过 `GetActiveObject` 取得 CATIA，随后仅在本机隔离服务启用 COM Dispatch 完成采集。首次证据回放的容器会话返回 `ENGINE_UNAVAILABLE`，后续诊断和新采证据的串行回放均通过。保留现有超时、资源配额和审核阻断，尚未验证负载下的时延稳定性。
+
+## 17. S4.1 冷启动与并发稳定性复查（2026-12-09）
+
+基线 `31e99bb`，Windows 开发主机，CATIA V5R20、Docker Desktop Linux 引擎 29.7.2、固定 Node 基础镜像 `node:24.3.0-alpine`。冷启动指每次为该作业创建全新的受限识别容器。Docker Desktop 已在运行，本轮未把 Docker daemon 重启计入冷启动覆盖。A092-0003 厂内样件、HTTP 回执、作业日志和 SHA-256 验证产物均保存在本机 `backend/target/s41-stability`。
+
+### 首次回放退出原因及修复
+
+- 上轮失败实例 `cad-recognition-2fa226a7ae0042928bba6aca0b1601bf` 的 Docker 内核日志在 13:51:58.858 和 13:52:01.724 先后记录 `CPU Watchdog Timeout (soft)` 与 `CPU Watchdog Timeout (hard)`，随后 stdin broken pipe，进程退出 137。随后才收到宿主清理请求。该实例在返回初始化 `READY` 前耗尽容器进程 CPU 限额。
+- 本轮对同一 A092 快照并发开启两个全新 worker，另外运行五个有时限的宿主 CPU 进程。基线 3 批 6 次均未达到识别预期，表现包括子进程退出和超时。诊断镜像实测 Node 进入帧处理前已累计约 1.13～1.28 秒进程 CPU，两个 `READY` 时累计约 1.45～1.58 秒。识别请求随后返回 `TIMEOUT`。初始镜像在真实冷启动的 HTTP 作业中也复现识别 `ENGINE_ERROR`。
+- `recognition-worker/worker.mjs` 通过 QuickJS 字符串句柄传输快照，缩短每个算法的源代码编译，并仅递归冻结算法实际可见的数据。保留 guest CPU、栈、内存、输出检查和 Docker CPU `2:3` watchdog、0.5 CPU、128 MiB 内存、只读文件系统及无网络设置。已发布算法定义沿用原版本。
+- `feature_engine.py` 在调用 Docker `create` 前登记临时容器名，创建失败与握手超时可走同一个清理入口。压测中证实旧路径留下两个 `Created` 测试容器，已按确切名称和镜像 ID 核实后清理。缺少 `READY` 回执归为 `TIMEOUT`。
+- `nativeCatiaClient.js` 对队列等待和开始执行分别计时，保留各阶段时限并在本地轮询超时后请求取消。真实并发中后一项曾等待约 180 秒，随后又触发 CATIA 服务的 300 秒 COM 超时标记。串行 COM 调用要在返回后才能安全关闭副本和收口取消。
+
+### 实测门禁
+
+| 事项 | 当前状态 | 证据与边界 |
+|---|---|---|
+| 首次 Docker 退出定位 | VERIFIED | 已从 Docker 内核和容器时间线区分 CPU watchdog、断管与后续清理。 |
+| 最终镜像的冷容器识别回放 | PARTIAL | 复用本轮真实 CATIA 回执重跑 OCCT 和融合，仍收到一次 `ENGINE_UNAVAILABLE`。另有并发提交中的新容器成功执行。 |
+| 两路完整 CATIA 开发作业 | PARTIAL | 第一轮一项完整识别，另一项 CATIA 几何超时后降级。再跑时两项均遇到本机 CATIA HTTP 请求超时。启用了各自开发作业目录，同一本机 CATIA 会话仍串行。 |
+| 两路识别及五个宿主 CPU 进程 | PARTIAL | 最终测试镜像 6/6 仍超时，包含 Docker create 阶段。当前压力结果不足以通过稳定性验收。 |
+| CATIA 客户端回归 | VERIFIED | `cadNativeChain.test.js` 单文件 8 项通过，包含排队与执行分别计时的新用例。 |
+| OCCT 完整后端复测 | PARTIAL | 收集 173 项，170 通过、3 失败、0 跳过、63 子测试通过。两份 NIST 夹具和新增的只读、创建超时清理用例均通过。 |
+| 下一阶段与正式部署 | BLOCKED | 继续等待 S4.1 开发问题闭环和用户验收。 |
+
+完整后端在正常 Windows 用户会话运行，Python 3.12.14、pytest 9.2.0、Node 24.22.3。`CAD_FEATURE_TEST_DOCKER` 为本机可信 Docker CLI，`CAD_FEATURE_TEST_IMAGE` 为本地测试镜像 `sha256:9d88e497f28145753a8407987753e0b14e67b70cb946a84f8fb936d210730690`。从 `backend/cad-analysis` 执行 `python -u -m pytest -v -p no:cacheprovider --basetemp=../target/s41-stability-occt-full -rs --tb=short`，未筛选用例，耗时 1552.59 秒，退出码 1。日志为 `backend/target/s41-stability/occt-full.log`。
+
+| 未通过的 OCCT 用例 | 本轮证据 |
+|---|---|
+| `test_accepted_cutover_releases_the_retired_legacy_claims` | 本机识别进程 3202.62 毫秒后为 `TIMEOUT`，保留 `reviewRequired`。 |
+| `test_async_geometry_queries_use_exact_current_model_area` | 本机识别进程 3021.41 毫秒后为 `TIMEOUT`，尚未发出面积查询。 |
+| `test_a_different_snapshot_is_never_answered_from_the_cached_geometry` | 容器会话在第一份快照就返回 `ENGINE_UNAVAILABLE`，未进入第二份快照，也未确认有串用缓存。其余六项 Docker 边界测试通过。 |
+
+两路重跑的 CATIA 服务端随后均完成了 `parse`，实测排队 294.22 秒与 329.47 秒。客户端此前已因 HTTP 超时退出，之后未提交新的几何任务。临时 HTTP 服务在本轮作业结束后关闭。稳定性门禁继续 **BLOCKED**。
+
+CATPart 的交付路径由工艺员 Windows 终端的连接器在用户会话内调用本机 CATIA，Linux 平台调度任务并接收经校验的产物。当前只有同机开发验证能力。STEP 文件可独立进入 OCCT 路径。正式连接器与 Linux 部署未在本轮推进。
 

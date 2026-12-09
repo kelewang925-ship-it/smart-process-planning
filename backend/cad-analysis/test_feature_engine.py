@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import unittest
+from unittest.mock import patch
 from urllib.parse import quote
 from uuid import uuid4
 
@@ -76,6 +77,22 @@ class FeatureEngineTest(unittest.TestCase):
             raise unittest.SkipTest("Install recognition-worker dependencies to run the isolated JS tests")
         cls.node = cls.node or "node"
         cls.geometry = cylinder_context()
+
+    def test_guest_reads_deeply_frozen_snapshot_views(self):
+        source = """function recognize(ctx, config) {
+            const faces = ctx.faces('plane');
+            const face = ctx.face(faces[0].id);
+            const hints = ctx.nativeHints();
+            const views = [faces, face, face.parameters, ctx.edges(), ctx.adjacentFaces(face.id),
+                           ctx.originalFaceIds(face.id), hints, hints.policy, config, config.nested];
+            if (faces[0] !== face || !views.every(Object.isFrozen) || typeof input !== 'undefined') {
+                return {unexpected: true};
+            }
+            return {candidates: []};
+        }"""
+        plan = [definition("FROZEN_VIEWS", source, config={"nested": {"label": 'Unicode "面"'}})]
+        result = run_plan(self.geometry, plan, JavaScriptWorker(self.node))
+        self.assertEqual(result["executions"][0]["status"], "NO_MATCH")
 
     def test_script_and_config_determine_new_feature_matches(self):
         worker = JavaScriptWorker(self.node)
@@ -261,6 +278,28 @@ class FeatureEngineTest(unittest.TestCase):
         result = run_plan(self.geometry, [a, b], JavaScriptWorker(self.node))
         self.assertEqual([(row["code"], row["status"]) for row in result["executions"]],
                          [("A", "NO_MATCH"), ("B", "NO_MATCH")])
+
+class ContainerSessionStartupTest(unittest.TestCase):
+    def test_create_timeout_cleans_up_the_reserved_container_name(self):
+        docker = str(Path("docker").resolve())
+        worker = ContainerSessionWorker(docker, "sha256:" + "a" * 64)
+        created = []
+        removed = []
+
+        def docker_call(command, **options):
+            if "create" in command:
+                created.append(command[command.index("--name") + 1])
+                raise subprocess.TimeoutExpired(command, options["timeout"])
+            removed.append(command[-1])
+            return subprocess.CompletedProcess(command, 0)
+
+        with patch("feature_engine.subprocess.run", side_effect=docker_call):
+            status, _ = worker.execute(EMPTY_SOURCE, {}, {}, {}, compute=None)
+        self.assertEqual(status, "TIMEOUT")
+        self.assertEqual(len(created), 1)
+        self.assertEqual(removed, created)
+        self.assertFalse(worker._slot)
+
 
 class DockerBoundaryTest(unittest.TestCase):
     @classmethod

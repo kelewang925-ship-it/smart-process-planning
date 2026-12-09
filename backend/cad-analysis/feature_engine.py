@@ -400,12 +400,13 @@ class ContainerSessionWorker(ContainerWorker):
             raise OSError("No container slot is available")
         self._slot = True
         name = f"cad-recognition-{uuid4().hex}"
-        created = False
+        # Docker may register a named container after its CLI create call has timed out.
+        # Record the intended name before create so both outcomes use the same cleanup path.
+        self._name = name
         try:
             creation = subprocess.run(self.create_args(name), capture_output=True, timeout=max(0.001, timeout))
             if creation.returncode:
                 raise OSError("Container creation failed")
-            created = True
             process = subprocess.Popen([*self.command, "start", "--attach", "--interactive", name],
                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
             queue = Queue()
@@ -419,16 +420,13 @@ class ContainerSessionWorker(ContainerWorker):
             # READY carries no id, so it is read directly instead of through the request counter.
             self._write(init)
             ready = self._read(timeout)
-            if not ready or ready.get("status") != "READY":
+            if ready is None:
+                raise subprocess.TimeoutExpired(self.command, timeout)
+            if ready.get("status") != "READY":
                 raise OSError("Worker did not accept the geometry snapshot")
             self._geometry = geometry
             self._geometry_hash = sha256(json_data(geometry))
-        except subprocess.TimeoutExpired:
-            self._stop()
-            raise
         except BaseException:
-            if created:
-                subprocess.run([*self.command, "rm", "--force", name], capture_output=True, timeout=5)
             self._stop()
             raise
 

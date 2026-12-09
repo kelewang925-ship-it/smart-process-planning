@@ -11,6 +11,7 @@ async function recognizeInSandbox(text, recognize) {
   const stringify = JSON.stringify;
   const keys = Object.keys;
   const freeze = Object.freeze;
+  const isFrozen = Object.isFrozen;
   const define = Object.defineProperty;
   const descriptor = Object.getOwnPropertyDescriptor;
   const getPrototype = Object.getPrototypeOf;
@@ -34,13 +35,13 @@ async function recognizeInSandbox(text, recognize) {
   freeze(objectPrototype);
   freeze(arrayPrototype);
   const deepFreeze = value => {
-    if (value && typeof value === 'object') {
+    if (value && typeof value === 'object' && !isFrozen(value)) {
       for (const key of keys(value)) deepFreeze(value[key]);
       freeze(value);
     }
     return value;
   };
-  const { geometry, config, upstream, measurements } = deepFreeze(input);
+  const { geometry, config, upstream, measurements } = input;
   const faces = new Map(geometry.faces.map(row => [row.id, row]));
   const edges = new Map(geometry.edges.map(row => [row.id, row]));
   const noRows = freeze([]);
@@ -51,34 +52,34 @@ async function recognizeInSandbox(text, recognize) {
   const pending = new Map();
   let limit = false;
   const ctx = freeze({
-    faces: kind => kind === undefined ? geometry.faces : freeze(geometry.faces.filter(row => row.kind === kind)),
-    face: id => faces.get(id) ?? null,
-    edges: id => id === undefined ? geometry.edges : freeze((faces.get(id)?.edgeIds ?? noRows).map(key => edges.get(key))),
-    adjacentFaces: id => faces.get(id)?.adjacentFaceIds ?? noRows,
-    sharedEdges: (a, b) => freeze((faces.get(a)?.edgeIds ?? noRows).map(id => edges.get(id))
+    faces: kind => deepFreeze(kind === undefined ? geometry.faces : geometry.faces.filter(row => row.kind === kind)),
+    face: id => deepFreeze(faces.get(id) ?? null),
+    edges: id => deepFreeze(id === undefined ? geometry.edges : (faces.get(id)?.edgeIds ?? noRows).map(key => edges.get(key))),
+    adjacentFaces: id => deepFreeze(faces.get(id)?.adjacentFaceIds ?? noRows),
+    sharedEdges: (a, b) => deepFreeze((faces.get(a)?.edgeIds ?? noRows).map(id => edges.get(id))
       .filter(edge => a !== b && edge.kind === 'shared' && edge.faceIds.includes(b))),
-    mainAxis: () => geometry.axis,
+    mainAxis: () => deepFreeze(geometry.axis),
     axisOf: id => {
       const parameters = faces.get(id)?.parameters;
-      return parameters?.axis ? known(freeze({ direction: parameters.axis, centerMm: parameters.centerMm })) : unknown;
+      return parameters?.axis ? known(deepFreeze({ direction: parameters.axis, centerMm: parameters.centerMm })) : unknown;
     },
     radius: id => {
       const diameter = faces.get(id)?.parameters?.diameterMm;
       return typeof diameter === 'number' ? known(diameter / 2) : unknown;
     },
     area: id => faces.has(id) ? known(faces.get(id).areaMm2) : unknown,
-    materialSide: id => faces.get(id)?.materialSide ?? unknown,
-    originalFaceIds: id => faces.get(id)?.originalFaceIds ?? noRows,
-    profileSegments: () => geometry.profile?.segments ?? noRows,
-    grooveOwnership: () => geometry.grooveOwnership ?? freeze({ floors: noRows, walls: noRows }),
-    primitives: kind => kind === undefined ? geometry.primitives : freeze(geometry.primitives.filter(row => row.kind === kind)),
-    roundTransitions: () => geometry.roundTransitions,
-    cavityConnectivity: () => geometry.cavityConnectivity,
-    relatedPmi: ids => freeze(geometry.pmiReferences.filter(row => row.faceIds.some(id => ids.includes(id)))),
+    materialSide: id => deepFreeze(faces.get(id)?.materialSide ?? unknown),
+    originalFaceIds: id => deepFreeze(faces.get(id)?.originalFaceIds ?? noRows),
+    profileSegments: () => deepFreeze(geometry.profile?.segments ?? noRows),
+    grooveOwnership: () => deepFreeze(geometry.grooveOwnership ?? { floors: noRows, walls: noRows }),
+    primitives: kind => deepFreeze(kind === undefined ? geometry.primitives : geometry.primitives.filter(row => row.kind === kind)),
+    roundTransitions: () => deepFreeze(geometry.roundTransitions),
+    cavityConnectivity: () => deepFreeze(geometry.cavityConnectivity),
+    relatedPmi: ids => deepFreeze(geometry.pmiReferences.filter(row => row.faceIds.some(id => ids.includes(id)))),
     // Second-engine evidence: CATIA native design hints carried through the unified package.
     // Absent when no hint bundle was staged, so existing algorithms see no behaviour change.
-    nativeHints: () => geometry.nativeDesignHints ?? freeze({hints: noRows, policy: {}, source: {}, summary: {}}),
-    features: code => upstream[code] ?? noRows,
+    nativeHints: () => deepFreeze(geometry.nativeDesignHints ?? {hints: noRows, policy: {}, source: {}, summary: {}}),
+    features: code => deepFreeze(upstream[code] ?? noRows),
     compute: (operation, ids) => {
       if (operation !== 'faceAreaMm2' || !isArray(ids) || !ids.length || ids.length > 32
           || !ids.every(id => typeof id === 'string' && faces.has(id)) || new Set(ids).size !== ids.length) {
@@ -86,7 +87,7 @@ async function recognizeInSandbox(text, recognize) {
       }
       const query = [operation, [...ids].sort()];
       const key = stringify(query);
-      if (measured.has(key)) return measured.get(key);
+      if (measured.has(key)) return deepFreeze(measured.get(key));
       if (pending.size >= 32 && !pending.has(key)) limit = true;
       if (!limit) pending.set(key, query);
       return unknown;
@@ -96,7 +97,7 @@ async function recognizeInSandbox(text, recognize) {
     : stringify({status: 'GEOMETRY_REQUEST', output: [...pending.values()]});
   let result;
   try {
-    result = await recognize(ctx, config);
+    result = await recognize(ctx, deepFreeze(config));
   } catch (error) {
     if (!pending.size) throw error;
   }
@@ -163,7 +164,9 @@ async function execute(request, geometryText) {
       + ',"config":' + JSON.stringify(request.config)
       + ',"upstream":' + JSON.stringify(request.upstream)
       + ',"measurements":' + JSON.stringify(request.measurements) + '}';
-    const script = '(' + recognizeInSandbox.toString() + ')(' + JSON.stringify(input) + ',\n' + request.source + '\n)';
+    // Compile only code. Inject the bounded snapshot through a VM string handle so large
+    // geometry frames never become JavaScript source literals or enter the guest's lexical scope.
+    const script = '[(' + recognizeInSandbox.toString() + '),\n(' + request.source + '\n)]';
     // The Python transport enforces the wall deadline. Charge this budget for
     // CPU used by the worker during evaluation, excluding host scheduling pauses.
     const startedCpu = process.cpuUsage();
@@ -173,7 +176,12 @@ async function execute(request, geometryText) {
       interrupted ||= user + system >= cpuBudgetMicros;
       return interrupted;
     });
-    const result = vm.evalCode(script, 'recognition.js', { type: 'global', strict: true });
+    const compiled = vm.evalCode(script, 'recognition.js', { type: 'global', strict: true });
+    if (compiled.error) return errorStatus(compiled.error);
+    const result = compiled.value.consume(functions =>
+      vm.getProp(functions, 0).consume(wrapper =>
+        vm.getProp(functions, 1).consume(recognize =>
+          vm.newString(input).consume(text => vm.callFunction(wrapper, vm.undefined, text, recognize)))));
     if (result.error) return errorStatus(result.error);
     return result.value.consume(promise => {
       const jobs = runtime.executePendingJobs(128);
