@@ -76,6 +76,12 @@ class FeatureEngineTest(unittest.TestCase):
         cls.node = cls.node or "node"
         cls.geometry = cylinder_context()
 
+    def worker_for_geometry_contract(self):
+        # QuickJS's interrupt check uses elapsed wall time, so descheduling can
+        # exhaust the guest budget during a short valid calculation. These tests
+        # check results, with resource limits exercised separately below.
+        return JavaScriptWorker(self.node, wall_seconds=10, cpu_milliseconds=500)
+
     def test_script_and_config_determine_new_feature_matches(self):
         worker = JavaScriptWorker(self.node)
         yes = run_plan(self.geometry, [definition("NEW_DISK_FACE")], worker)
@@ -85,10 +91,8 @@ class FeatureEngineTest(unittest.TestCase):
         self.assertEqual(no["executions"][0]["status"], "NO_MATCH")
 
     def test_async_geometry_queries_use_exact_current_model_area(self):
-        # This contract crosses the process boundary twice. Leave room for Node
-        # startup on a loaded host. The resource and timeout tests keep their own budgets.
         result = run_plan(self.geometry, [definition("MEASURED_FACE", AREA_SOURCE)],
-                          JavaScriptWorker(self.node, wall_seconds=10))
+                          self.worker_for_geometry_contract())
         self.assertEqual(result["executions"][0]["status"], "SUCCESS", result["executions"])
         self.assertAlmostEqual(result["features"][0]["parameters"]["area"], 78.53981633974483, places=12)
         self.assertEqual(self.geometry.compute("faceAreaMm2", ["other-task-face"])["status"], "INVALID_ARGUMENT")
@@ -124,7 +128,7 @@ class FeatureEngineTest(unittest.TestCase):
     def test_accepted_cutover_releases_the_retired_legacy_claims(self):
         face_id = next(row["id"] for row in self.geometry.snapshot()["faces"] if row["kind"] == "plane")
         existing = {"OLD_FACE": [{"id": "F099", "faceIds": [face_id]}]}
-        result = run_plan(self.geometry, [definition("OLD_FACE")], JavaScriptWorker(self.node, wall_seconds=10),
+        result = run_plan(self.geometry, [definition("OLD_FACE")], self.worker_for_geometry_contract(),
                           legacy_results=existing, protect_legacy_claims=True,
                           retired_codes=("OLD_FACE",))
         self.assertFalse(result["reviewRequired"], result["executions"])
