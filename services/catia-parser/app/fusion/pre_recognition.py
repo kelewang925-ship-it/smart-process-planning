@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .bundle import (INPUT_MANIFEST, INPUT_PARENTS, INPUT_SCHEMA, _encode, _load_inputs,
                      _sha256, build_bundle, load_bundle)
+from .identity import audit_bundle
 from .unified_package import collect_catia_feature_rows
 from ..recognition.native_hints import build_native_hints, hints_for_snapshot
 
@@ -53,8 +54,22 @@ def _fuse(directory: Path, registry: dict, acquisition: dict) -> tuple[dict, dic
     output_pin = build_bundle(directory, output, scope=scope, input_manifest_sha256=input_pin)
     fused = load_bundle(directory, output, scope=scope, input_manifest_sha256=input_pin,
                         output_manifest_sha256=output_pin)
-    features, _ = collect_catia_feature_rows(inputs['native-model.json'])
+    native_model = inputs['native-model.json']
+    mappings = fused['geometry-mappings.json']
     associations = fused['pmi-associations.json']
+    identity = audit_bundle(native_model, fused['semantic-model.json'], mappings)
+    identity['provenance'] = {
+        **scope, 'inputManifestSha256': input_pin,
+        'parents': {
+            'native-model.json': hashes['native-model.json'],
+            'geometry-mappings.json': _sha256(_encode(mappings)),
+            'semantic-model.json': _sha256(_encode(fused['semantic-model.json'])),
+            'fusion-manifest.json': output_pin,
+        },
+    }
+    identity_bytes = _encode(identity)
+    (output / 'evidence-identity.json').write_bytes(identity_bytes)
+    features, _ = collect_catia_feature_rows(native_model)
     # Feature-scope PMI references are insufficient to assert design-feature ownership of a face.
     # Only unique feature names carry PMI references, with no face IDs at this stage.
     names = Counter(row['id'] for row in features if row['id'])
@@ -67,6 +82,6 @@ def _fuse(directory: Path, registry: dict, acquisition: dict) -> tuple[dict, dic
     return hints_for_snapshot(hints), {
         'status': 'VERIFIED', 'inputManifestSha256': input_pin, 'manifestSha256': output_pin,
         'nativeHintsSha256': _sha256(hints_bytes), 'hintSummary': hints['summary'],
-        'mappingSummary': fused['geometry-mappings.json']['summary'],
+        'evidenceIdentitySha256': _sha256(identity_bytes), 'mappingSummary': mappings['summary'],
         'associationSummary': associations['summary'],
     }

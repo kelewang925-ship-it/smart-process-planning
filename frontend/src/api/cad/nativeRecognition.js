@@ -9,6 +9,7 @@ const NATIVE_KINDS = {
   FTA_DatumSimple: 'datum',
   FTA_ReferenceFrame: 'reference_frame',
   FTA_Text: 'text',
+  FTA_FlagNote: 'text',
 };
 
 // CATIA FTA 类型的中文名，界面直接展示，不做二次推断。
@@ -58,7 +59,8 @@ function toTolerance(fields) {
     fit: null,
     upper: null,
     lower: null,
-    unspecified: limit ? !limit.limitsSpecified : null,
+    // V5 can record false after a failed Limits call. The semantic model carries the read status.
+    unspecified: limit?.limitsSpecified === true ? false : null,
   };
 }
 
@@ -87,6 +89,7 @@ function toPmiRow(annotation, index) {
     ?? (annotation.name ? `${annotation.annotationSet ?? 'SET'}/${annotation.name}` : null);
   return {
     id: `N-${String(index + 1).padStart(3, '0')}`,
+    sourceAnnotationId: annotation.id ?? null,
     ordinal: index + 1,
     nativeId: nativeKey ?? annotation.id,
     identityStability: annotation.identityStability ?? (nativeKey ? 'STABLE' : 'ORDINAL'),
@@ -130,6 +133,14 @@ function toRequirements(native) {
   };
 }
 
+function uniquePmiRows(annotations) {
+  const rows = annotations.map(toPmiRow);
+  const counts = new Map();
+  for (const row of rows) counts.set(row.nativeId, (counts.get(row.nativeId) ?? 0) + 1);
+  return rows.map(row => counts.get(row.nativeId) > 1
+    ? { ...row, nativeId: row.id, identityStability: 'ORDINAL' } : row);
+}
+
 export function nativeRecognition(native) {
   if (!native) return null;
   const attributes = native.designData?.attributes?.attributes ?? {};
@@ -148,7 +159,7 @@ export function nativeRecognition(native) {
       kind: shape.kind ?? 'shape',
       sketch: shape.sketch ?? null,
     }))),
-    pmi: (native.pmi?.annotations ?? []).map(toPmiRow),
+    pmi: uniquePmiRows(native.pmi?.annotations ?? []),
     profile: { usable: false, segments: [] },
     requirements: toRequirements(native),
     diagnostics: native.issues ?? [],

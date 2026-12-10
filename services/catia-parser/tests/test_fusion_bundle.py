@@ -140,6 +140,13 @@ def test_pre_recognition_registers_acquisitions_and_only_exposes_category_hints(
     assert hints['source']['fusionManifestSha256'] == metadata['manifestSha256']
     pin = hashlib.sha256((job / 'fusion' / 'native-design-hints.json').read_bytes()).hexdigest()
     assert metadata['nativeHintsSha256'] == pin
+    identity_bytes = (job / 'fusion' / 'evidence-identity.json').read_bytes()
+    identity = json.loads(identity_bytes)
+    assert metadata['evidenceIdentitySha256'] == hashlib.sha256(identity_bytes).hexdigest()
+    assert identity['provenance']['jobId'] == job.name
+    assert identity['provenance']['attemptId'] == 'catia-parse:1/catia-geometry:1'
+    assert identity['provenance']['parents']['fusion-manifest.json'] == metadata['manifestSha256']
+    assert identity['semantic']['digest'] != identity['integrity']['combined']
 
 
 def test_existing_catia_document_cannot_issue_an_acquisition_receipt(tmp_path):

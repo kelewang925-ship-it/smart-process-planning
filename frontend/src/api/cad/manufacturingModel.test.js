@@ -128,6 +128,17 @@ test('uses cavity topology only when each node maps to one confirmed machining f
   expect(manufacturingPlanningFacts(ambiguous).relations).toEqual([]);
 });
 
+test('keeps unconfirmed children and their relations out of planning facts', () => {
+  const reviewed = [{ ...features[0], parameters: { childFeatureIds: ['child'], diameterMm: 40 } },
+    { ...features[1], status: 'pending' }];
+  const model = snapshot(base, { revision: 1, features: reviewed });
+  expect(model.features.find(row => row.id === 'parent').childFeatureIds).toEqual(['child']);
+  const facts = manufacturingPlanningFacts(model);
+  expect(facts.features).toEqual([expect.objectContaining({ id: 'parent', childFeatureIds: [],
+    parameters: { childFeatureIds: [], diameterMm: 40 }, machiningRoot: true })]);
+  expect(facts.relations).toEqual([]);
+});
+
 
 test('blocks a part whose machining features cover less than 80% of its faces', () => {
   const geometry = Array.from({ length: 10 }, (_, index) => ({ id: `G${index + 1}` }));

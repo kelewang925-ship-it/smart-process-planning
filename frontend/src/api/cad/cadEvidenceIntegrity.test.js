@@ -5,10 +5,12 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { expect, test } from 'vitest';
-import { cadArtifactHashes, createLocalCadAnalysis } from './localCadAnalysis.js';
+import { cadArtifactHashes, createCadAssetVerifier, createLocalCadAnalysis } from './localCadAnalysis.js';
+import { loadCadEvidence } from './cadEvidence.js';
 import { manufacturingRequirements } from './cadRequirements.js';
 import { nativeRecognition } from './nativeRecognition.js';
 import { catpartResultFixture, nativeModelFixture } from '../../../tests/fixtures/nativeModel.js';
+import { writeFusionFixture } from '../../../tests/fixtures/cadFusion.js';
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const ownerDir = directory => join(directory, sha256('U-01'));
@@ -30,11 +32,89 @@ async function writeJob(directory, { engineMode = 'DUAL_SOURCE', fusionStatus = 
   return { folder, job };
 }
 
-const analysisFor = directory => {
+const analysisFor = (directory, db = { settings: {} }) => createLocalCadAnalysis({
+  directory, store: { transaction: operation => operation(db) }, python: 'python', catiaEnabled: true,
+});
+
+async function writeFusedJob(directory, options) {
+  const { folder, job } = await writeJob(directory);
+  const model = nativeModelFixture();
+  model.schemaVersion = 'langworld.catia-native-model/v1';
+  model.source.sha256 = sha256('catpart-bytes');
+  await writeFile(join(folder, 'native-model.json'), JSON.stringify(model));
+  const { metadata } = await writeFusionFixture(folder, job.jobId, options);
+  const result = { ...catpartResultFixture(), nativeFusion: metadata };
+  await writeFile(join(folder, 'result.json'), JSON.stringify(result));
+  job.fusionStatus = 'VERIFIED';
+  delete job.artifactHashes;
+  return { folder, job, result };
+}
+
+test('archives the exact fusion graph and exposes only verified same-job PMI evidence', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'cad-fused-'));
+  const { folder, job } = await writeFusedJob(directory);
+  job.artifactHashes = await cadArtifactHashes(folder, job, { registerNewResult: true });
+  await writeFile(join(folder, 'job.json'), JSON.stringify(job));
   const db = { settings: {} };
-  return createLocalCadAnalysis({ directory, store: { transaction: operation => operation(db) },
-    python: 'python', catiaEnabled: true });
-};
+  const api = analysisFor(directory, db);
+  const view = await api({ method: 'GET', jobId, role: 'planner' });
+  expect(view.recognitionFolder.nativePmiFusion).toMatchObject({
+    associations: { rows: [{ confirmedGeometryIds: [], candidateGeometryIds: ['S001-F000001'] }] },
+    semantic: { entities: [{ nativeId: 'N-001' }] },
+  });
+  const saved = await api({ method: 'POST', jobId, action: 'save-result', role: 'planner',
+    data: { draft: true, expectedRevision: 0 } });
+  const entry = db['cad-results'].find(row => row.id === saved.id);
+  const { payload } = entry;
+  expect(payload.manufacturingModel.assets).toMatchObject({
+    geometryContext: { ref: 'geometry-context.json', hashMode: 'file', sha256: job.artifactHashes.geometryContext },
+    pmiAssociations: { ref: 'fusion/pmi-associations.json', hashMode: 'file', sha256: job.artifactHashes.pmiAssociations },
+    evidenceIdentity: { ref: 'fusion/evidence-identity.json', hashMode: 'file', sha256: job.artifactHashes.evidenceIdentity },
+  });
+  expect(payload.manufacturingModel.source).toMatchObject({ semanticDigest: 'c'.repeat(64),
+    evidenceIntegrityDigest: 'b'.repeat(64), partScopeKey: 'd'.repeat(64) });
+  expect(payload.catia.nativePmiFusion).toBeUndefined();
+  const verifyArchive = createCadAssetVerifier(directory);
+  await expect(verifyArchive(entry)).resolves.toBeUndefined();
+  await writeFile(join(folder, 'fusion/semantic-model.json'), '{"tampered":true}');
+  await expect(api({ method: 'GET', jobId, role: 'planner' }))
+    .rejects.toMatchObject({ code: 'CAD_ASSET_HASH_MISMATCH' });
+  await expect(api({ method: 'POST', action: 'save-result', jobId, role: 'planner', data: { draft: true, expectedRevision: 0 } }))
+    .rejects.toMatchObject({ code: 'CAD_ASSET_HASH_MISMATCH' });
+  await expect(verifyArchive(entry)).rejects.toMatchObject({ code: 'CAD_ASSET_HASH_MISMATCH' });
+});
+
+test('refuses a foreign or altered fusion parent even when the outer pins agree', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'cad-fused-forged-'));
+  const { folder, job } = await writeFusedJob(directory, { transformAssociation: row => ({
+    ...row, provenance: { ...row.provenance, parents: { ...row.provenance.parents, 'geometry-mappings.json': 'f'.repeat(64) } },
+  }) });
+  await expect(cadArtifactHashes(folder, job, { registerNewResult: true })).rejects.toMatchObject({ code: 'CAD_EVIDENCE_INVALID' });
+});
+
+test('keeps a verified historical fusion readable without promoting unregistered identity', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'cad-fused-legacy-'));
+  const { folder, job } = await writeFusedJob(directory, { legacy: true });
+  await expect(cadArtifactHashes(folder, job)).rejects.toMatchObject({ code: 'CAD_EVIDENCE_INVALID' });
+  job.artifactHashes = await cadArtifactHashes(folder, job, { registerNewResult: true });
+  expect(job.artifactHashes.evidenceIdentity).toBeUndefined();
+  await writeFile(join(folder, 'job.json'), JSON.stringify(job));
+  const view = await analysisFor(directory)({ method: 'GET', jobId, role: 'planner' });
+  expect(view.recognitionFolder.nativePmiFusion.associations.rows).toHaveLength(1);
+  await rm(join(folder, 'fusion/geometry-mappings.json'));
+  await expect(analysisFor(directory)({ method: 'GET', jobId, role: 'planner' }))
+    .rejects.toMatchObject({ code: 'CAD_ASSET_MISSING' });
+});
+
+test('does not accept inferred fusion evidence embedded in a legacy CATIA folder', async () => {
+  const pack = { source: 'CATIA_COM', schemaVersion: 'CATIA_COM_NATIVE', pmi: [{ id: 'legacy-1' }],
+    nativePmiFusion: { associations: { rows: [{ status: 'VERIFIED' }] } } };
+  const loaded = await loadCadEvidence('.', { inputKind: 'CATIA_FOLDER' }, { read: async () => pack });
+  expect(loaded.nativePmiFusion).toBeUndefined();
+  expect(loaded.source).toBe('CATIA_FOLDER');
+  expect(loaded.schemaVersion).not.toBe('CATIA_COM_NATIVE');
+  expect(loaded.pmi).toEqual(pack.pmi);
+});
 
 test('refuses to read a registered evidence file that was deleted', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'cad-missing-'));

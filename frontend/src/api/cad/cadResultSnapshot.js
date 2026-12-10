@@ -81,8 +81,15 @@ function requirementReviewRecord(result, features, target, user, input) {
   const structured = status === 'confirmed' && !originalOnly
     ? input.normalizedValue ?? candidateValue ?? reviewedTextValue(canonicalKind, value) : null;
   if (structured != null && !validManufacturingValue(canonicalKind, structured)) throw invalid('结构化制造值、单位、范围或基准引用不合法。');
+  if (structured && canonicalKind === 'geometric_tolerance' && target.nativeSemanticEvidence?.tolerance?.datum?.requirement === 'REQUIRED'
+    && !structured.datumReferences.length && !structured.frames?.every(frame => frame.datumReferences?.length)) {
+    throw invalid('此形位公差需要基准。请根据原始标注核对并录入基准引用顺序。');
+  }
   const binding = input.target ? explicitTarget(input.target, features, result.geometry ?? []) : target.review?.target && !target.evidenceChanged ? target.review.target : null;
   if (input.target && !binding) throw invalid('制造要求的适用范围、加工特征或面号无效。');
+  if (status === 'confirmed' && target.fusionAssociationStatus && !binding) {
+    throw invalid('确认原生融合 PMI 前须人工核对适用范围。');
+  }
   if (status === 'confirmed' && (target.systemRequired || sourceRequirementIsMandatory(target.source, canonicalKind) || input.required === true)) {
     if (!structured && !originalOnly) throw invalid('确认必核制造要求前须填写完整的结构化值和适用单位。');
     if (!binding && target.scopeType === 'unresolved') throw invalid('确认必核制造要求前须核对适用范围。');
@@ -127,13 +134,15 @@ export function buildCadSnapshot(job, result, review, folder) {
   }) };
   const requirements = manufacturingRequirements(result, review, folder, job.jobId);
   const manufacturingModel = assembleManufacturingModel(job, result, review, features, requirements, folder);
+  const catia = folder && { ...folder };
+  if (catia) delete catia.nativePmiFusion;
   return structuredClone({ schemaVersion: 2, manufacturingModel,
     source: { ...manufacturingModel.source, partNumber: manufacturingModel.part.partNumber },
     unit: result.unit, engine: result.engine, sizeMm: result.sizeMm, volumeMm3: result.volumeMm3,
     features, geometry: result.geometry, ignored: review.ignored ?? [], shaftProfile: result.shaftProfile,
     featureDefinitions: result.featureDefinitions, stepPmi, requirements, requirementReviewHistory: review.requirementReviewHistory ?? [],
     ...(roundTransitions && { roundTransitions }),
-    ...(folder && { catia: folder }) });
+    ...(folder && { catia }) });
 }
 
 export function releasedCadFacts(snapshot) {

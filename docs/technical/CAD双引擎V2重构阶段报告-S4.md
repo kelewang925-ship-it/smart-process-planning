@@ -1,5 +1,71 @@
 # CAD 双引擎 V2 重构阶段报告 — S4
 
+## 2026-12-10 S4 剩余业务融合
+
+当前开发分支 `codex/cad-dual-engine-s4-review`，开工基线 `d2c37b36e99a562c3ca453846ab21cc329796bf7`。用户已授权继续 S4.2 和 S4 剩余业务开发。S4.1 CATIA 实机、独立原生 Linux 资格和正式运行时迁移继续按单独门禁管理。以下旧 S4.0 章节保留原有历史口径；当前证据和验收按本节和清单核对。[S4 目标与验收清单](CAD双引擎V2重构-S4剩余开发目标与验收清单.md)
+
+**G01–G07 开发验收已核对，状态为 VERIFIED，交付后等待用户阶段确认。** S4.1 的新采集实机链路和独立原生 Linux 资格为 **BLOCKED**，正式运行时切换待批准，多样件制造真值覆盖仍为 **PARTIAL**。
+
+本轮使用 Windows 开发机、Python 3.12.16、pytest 9.2.0、cadquery-ocp 7.9.3.1.1、pycatia 0.10.1、Node 24.3.0 和 Docker Desktop Linux 29.7.2。开工时工作区已有一个 STEP 移出原目录及独立识别包 ZIP。保留原工作区样件改动。验证副本从 Git 基线提取固定样件并覆盖本轮源码、测试，A092 移出的 STEP 与基线原文件 Git blob 一致。
+
+### 已有功能与本轮接线
+
+R5 已在 Windows Docker Desktop 的开发候选上验证相同 A092 证据的冷启动与并发。它把六项计划缩减为一容器六请求，并稳定分配 30 个自由曲面作业编号。S4 继续使用现有注册表、几何映射与提示注入顺序，保留已发布算法及作业内快照复用。[R5 验证记录](CAD双引擎V2重构阶段报告-S4.1-R5稳定性收口与原生运行时认证.md)
+
+| Goal | 原有业务或离线实现 | 本轮变更 |
+|---|---|---|
+| G01 CAD 编排 | `analyze.py` 已按规范注册、融合、原生提示、加工特征识别的顺序运行；首次 CATPart 及 STEP 已登记作业。 | `localCadAnalysis.js` 重解析校验旧原件、STEP、原生和结果摘要；历史已验证采集登记到新作业并重新融合，保留明确回放来源。失败作业的新采集使用清洁目录，旧审核及已派生几何不会复制。 |
+| G02 PMI 审核 | 原生字段已保留，关联及语义文件由 Python 产出，原生审核适配原先不消费文件。 | `cadNativePmiFusion.js`、`cadRequirements.js`、`nativeRecognition.js`、`cadResultSnapshot.js` 和 `RequirementReview.jsx` 接入同作业已钉住证据。候选面、确认面和未知字段独立，人工审核需要当前范围与依据，含基准要求时校验基准引用。 |
+| G03 制造事实和证据 | `manufacturingModel` 已为归档和推理输入，Python 融合已有输入输出清单。 | `cadEvidence.js` 验证文件真实字节与父链，Python `pre_recognition.py` 生成与融合清单绑定的 `evidence-identity.json`。制造模型与 schema 登记资产、作业和语义摘要，兼容历史无身份文件的已验证融合。 |
+| G04 审核至规划 | 申请、版本化归档和规划输入已有实际开发接口。 | `localDataPlugin.js` 的档案详情、升版、发布及规划复核登记资产。规划模型排除未确认子特征及关系，保留档案中的候选与未决项。 |
+| G05 异构边界 | `nativeCatiaClient.js` 原先是同机路径映射；STEP 和旧包直接导入。 | `cadProvider.js` 统一按四种来源选择，`cadAcquisition.js` 验证语义和文件回执。远程适配仅接收任务身份、租约、文件字节和 manifest；实际 broker 和跨机终端交付待后续。 |
+
+开发业务接口由 `localDataPlugin.js`（Node/Vite）和 Python 解析服务提供。Java 当前已有特征治理及识别计划接口，正式 CAD 作业、档案及规划业务接口等价性尚待接入验证。Python 融合以 STEP/JSON 为边界，屏蔽 Windows COM 包时可导入。
+
+本轮另复现两个业务缺口。旧识别包完成解析时漏登记识别包及校验清单，随后归档返回 `CAD_ASSET_HASH_MISMATCH`，已统一按来源在作业成功时登记全部证据。手工零件特征曾按几何摘要匹配后原样跨作业复制，连同已确认状态和审核一并带入。修复后仅复用同已登记 STEP 字节、面证据一致的候选，用新作业内 ID 和待核状态保存来源。
+
+### 验收范围与遗留门禁
+
+历史实机证据回放、新采集实机证据、合成测试与模拟审核分别记录。S4 业务数据校验中的 `fusionStatus=VERIFIED` 表示融合产物的范围和来源已检查；制造正确率需要独立人工真值。当前重点是带未决项的制造事实链和开发业务验收。CATIA 打开工作副本、采集优化前后对照、双路真机、独立 Linux、正式 runtimeId 与多样件制造真值沿用独立门禁。
+
+通过回环开发 API 读取封存 A092，融合证据和制造要求可追溯。40 条原生 PMI 中 37 条有候选、3 条未解析、0 条有确认几何。模拟审核仅确认一个明确算法来源的环槽和一条原生材料要求，版本 2 归档为草案，规划投影恰有 1 个加工特征及 1 条材料要求，40 条待核 PMI 都留在审核和归档中。实际发布路由拒绝草案，修改临时副本的关联文件后，查询和重解析均返回摘要不匹配。此举只验证数据契约。
+
+另用单特征合成夹具走实际 HTTP 的审核、归档、发布和 `/tasks/{id}/planning-input` 路由。冻结版本包含唯一确认特征和试验材料条件，改写该合成 STEP 文件后读取规划输入返回 409。此用例验证正向发布及资产门禁，A092 仍保留其历史样件草案口径。证据为 `planning-http-contract.log`。
+
+新作业重解析从已钉住的历史原件、STEP 与两份 CATIA 回执生成自身几何注册表、融合、语义、身份和提示。首次验证目录过长，Windows 用错误 206 拒绝创建融合目录；缩短隔离目录后校验通过，新作业融合状态为 `VERIFIED`。该次记录六项执行为 `ENGINE_UNAVAILABLE`，Docker Desktop 的 Linux API 管道当时未创建。启动后 WSL 引导失败；受控重启中 Linux daemon 一度运行，随后 Windows 以 `0xc000012d` 与分页空间错误中止。原限额保留并单独记录候选补验。
+
+对保留的运行时不可用作业调实际业务处理程序，验证 40 条原生 PMI 仍可读取，六项执行记录均为 `ENGINE_UNAVAILABLE`，归档返回 `FEATURE_RECOGNITION_INCOMPLETE`。原生不可用及部分成功由 Provider 定向测试验证；融合的来源、父摘要、派生证据或作业不匹配时，业务按校验失败拒绝登记。证据为 `degraded-archive.log` 及当前 OCCT、CATIA、Vitest 结果。
+
+Docker 恢复后核对了 R5 镜像 `sha256:66b4f51558263ea87d9cecd5672feb30c4d6e2ff69b8a7230a2749c3476d3586`。不同隔离配置的第一次六项均正常执行，外圆候选数为 8，较历史的 6 有变化。比较发现 `feature-definitions.json` 有七项旧分析配置不同。同一份原件、STEP、回执和加工配置的对照中，六项算法状态及候选数均与基线一致，依次得到 3 个 `SUCCESS` 和 3 个 `NO_MATCH`。208 行特征除新作业快照摘要外一致，213 个规范面、几何映射、关联和提示摘要一致。几何确认覆盖为 117/165（70.91%），余 48 个原生面保留候选。算法一致性与制造正确率分别计量，人工真值门禁仍待补验。证据为 `real-history-http-pinned-config.log`，新作业 `13a32677-fade-4cf9-a4db-a4d53f8fabf0`。
+
+### 回归记录
+
+| 检查 | 实际命令与结果 |
+|---|---|
+| OCCT 全量 | 在验证副本的 `backend/cad-analysis` 运行 `python -B -u -m pytest -v -p no:cacheprovider --basetemp=<验证目录>/pytest-occt -rs --tb=short`。使用本轮锁定的 R5 镜像。**194 项和 63 个子测试通过**，0 失败，0 跳过，511.62 秒；真实 Docker 边界、NIST、四样件几何和已有工序产物测试均执行。 |
+| 原生提示消费 | `python -B -u backend/target/s4-business/hint-probe.py`。从 A092 封存原件、STEP 与两份采集回执新建快照，使用锁定候选运行隔离诊断 guest。通过 `ctx.nativeHints()` 读到 26 条冻结提示及要求几何确认的策略，原有提示没有确认面，诊断返回 `OK` 且租约释放。六项发布算法的使用策略留 S5。 |
+| 真实 STEP 与旧识别包 | `node frontend/tests/manufacturing-real-samples.mjs <已核对的 Python>`。同一轮完成 A092 STEP（213 面、38 条要求）、A092 CATIA_FOLDER（213 面、47 条要求）和 A095 STEP（216 面、27 条要求），均取得草案并完成校验。旧包原始 PMI 文件改写的反例被证据门禁拒绝。首轮曾复现旧包摘要漏登记，后续一次在 180 秒流程时限内未完成，最终复验保持原期限通过。 |
+| CATIA 服务全量 | 在 `services/catia-parser` 运行 `python -B -u -m pytest -q -p no:cacheprovider --basetemp=<本轮隔离目录> --tb=short tests`。首次 122 项通过；汇总复验复用临时目录受到 Windows 拒绝访问，16 项在 setup 中无法运行。新隔离目录重新执行全套后 **122 项通过**，0 失败，0 跳过，10.35 秒。 |
+| 首轮 CAD 前端 | 在 `frontend` 运行 `node node_modules/vitest/vitest.mjs run src/api/cad src/features/cad-analysis --minWorkers=1 --maxWorkers=1`。173 项通过，冲突确认旧用例超出 5 秒期限，1 项失败，0 跳过。ESLint 与 Vite 构建退出 0。 |
+| CAD 前端最终全量 | 原命令、原断言、原超时复跑同一 25 个文件。**174 项通过**，0 失败，0 跳过，210.73 秒。此前超时用例耗时 3.851 秒。 |
+| ESLint 和 Vite 最终 | `node node_modules/eslint/bin/eslint.js src tests` 与 `node node_modules/vite/bin/vite.js build` 均退出 0。Vite 耗时 22.22 秒，保留已有的大产物块提示。 |
+
+本机证据保留在 Git 忽略目录 `backend/target/s4-business`。实际 CAD 样件、连接器传输夹具派生文件和审核数据库副本保留在本机。
+
+### 本轮文件
+
+| 范围 | 文件 |
+|---|---|
+| Provider 与编排 | `frontend/src/api/cad/{cadAcquisition,cadProvider,nativeCatiaClient,localCadAnalysis}.js` |
+| PMI 与确认 | `frontend/src/api/cad/{cadNativePmiFusion,cadRequirements,nativeRecognition,cadResultSnapshot,partGrooves}.js`，`frontend/src/features/cad-analysis/RequirementReview.jsx` |
+| 融合、制造与规划 | `frontend/src/api/cad/{cadEvidence,manufacturingModel,localCadResults}.js`，`frontend/src/api/localDataPlugin.js`，`services/catia-parser/app/fusion/pre_recognition.py` |
+| 测试 | `frontend/src/api/cad/{cadEvidenceIntegrity,cadNativeRequirement,cadProvider,cadReparseFusion,localCadResults,manufacturingFeatures,manufacturingModel}.test.js`，`frontend/src/features/cad-analysis/RequirementReview.material.test.js`，`frontend/tests/fixtures/cadFusion.js`，`services/catia-parser/tests/test_fusion_bundle.py` |
+| 文档与契约 | 本报告、执行台账、剩余开发目标与验收清单、`manufacturing-model-v2.schema.json` |
+
+后续依次完成工艺员 Windows 本地连接器、Linux 调度和 PMI 补充识别，再推进 S5 特征融合、S6 审核与工艺推理、S7 综合验收。已有工序三维与工序图验证入口可独立使用真实 STEP 和受控工序参数展开技术验证，结果按不同工序和版本核对。[后续目标与验收](CAD双引擎V2重构-S4剩余开发目标与验收清单.md)
+
+---
+
 > 分支：`refactor/cad-dual-engine-v2-s4`（基于 `refactor/cad-dual-engine-v2-s3` 的 `2480521`）
 >
 > 本文件随 S4.1–S4.6 逐步补充。**当前已完成 §1（S4.0）**，其余小节在对应阶段落地后填写，

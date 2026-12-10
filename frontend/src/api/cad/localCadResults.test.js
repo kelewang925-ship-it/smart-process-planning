@@ -98,6 +98,17 @@ test('keeps the same draft ID and version when the same job is edited or saved a
   expect(db['cad-results']).toHaveLength(1);
 });
 
+test('checks the sealed model and payload before returning archived details', () => {
+  const db = database();
+  const base = { revision: 0, features: [feature] };
+  const entry = saveCadResult(db, planner, job, result, base);
+  expect(cadResultsRequest(db, planner, 'GET', entry.id).payload.manufacturingModel.source.jobId).toBe(job.jobId);
+  db['cad-results'][0].payload.manufacturingModel.features[0].status = 'pending';
+  expect(() => cadResultsRequest(db, planner, 'GET', entry.id))
+    .toThrow(expect.objectContaining({ code: 'CAD_ARCHIVE_INTEGRITY' }));
+  expect(() => upgrade(db, entry.id)).toThrow(expect.objectContaining({ code: 'CAD_ARCHIVE_INTEGRITY' }));
+});
+
 test('opens a new editable version without changing history even when both versions start with the same review', () => {
   const db = database();
   const base = { revision: 0, features: [feature] };

@@ -49,6 +49,42 @@ const readingSources = {
   OCR: 'OCR 候选', VECTOR_MATCH: '矢量候选', GPMI_RULE: '规则候选', AI_ASSISTED_RULE: 'AI 辅助候选',
 };
 
+const nativeToleranceStatuses = { UNREADABLE: '公差不可读', NOT_SPECIFIED: '未注公差',
+  REPRESENTATION_UNKNOWN: '公差表达待核', CONFLICT: '公差来源冲突' };
+const dimensionTypeNames = { DIAMETER: '直径', RADIUS: '半径', LENGTH: '线性尺寸', ANGLE: '角度' };
+
+function NativePmiEvidence({ row, detail = false }) {
+  const semantic = row.nativeSemanticEvidence;
+  if (!semantic) return null;
+  const toleranceStatus = row.kind === 'dimension' && Object.hasOwn(nativeToleranceStatuses, semantic.tolerance?.status)
+    ? nativeToleranceStatuses[semantic.tolerance.status] : null;
+  const dimensionType = dimensionTypeNames[semantic.dimensionType];
+  return <div className="cad-requirement-cell">
+    {semantic.dimensionTypeStatus && (semantic.dimensionTypeStatus === 'CONFIRMED_BY_GEOMETRY'
+      ? dimensionType && <small>来源尺寸类型 {dimensionType}</small>
+      : <small title={dimensionType}>尺寸类型待核</small>)}
+    {semantic.unitStatus && (semantic.unitStatus === 'CONFIRMED_BY_SOURCE'
+      ? semantic.unit && <small>来源单位 {semantic.unit}</small>
+      : <small title={semantic.unit ?? undefined}>单位待核</small>)}
+    {toleranceStatus && <small>{toleranceStatus}</small>}
+    {semantic.tolerance?.representationStatus === 'HYPOTHESIS' && <small>偏差或极限尺寸待核</small>}
+    {semantic.issues?.includes('TOLERANCE_VALUE_UNREADABLE') && <small>公差带数值不可读</small>}
+    {semantic.type === 'SURFACE_ROUGHNESS' && [undefined, null, 'UNKNOWN'].includes(semantic.roughness?.parameter) &&
+      <small>粗糙度参数待核</small>}
+    {['UNREADABLE', 'UNVERIFIED'].includes(semantic.tolerance?.datum?.status) && <small>基准引用待读</small>}
+    {semantic.issues?.includes('DATUM_LABEL_UNREADABLE') && <small>基准代号不可读</small>}
+    {semantic.datums?.length > 0 && <small>基准顺序 {semantic.datums.join(' → ')}</small>}
+    {detail && <details className="cad-requirement-disclosure"><summary>查看原生融合证据</summary>
+      <div>{row.fusionAssociationStatus}</div>
+      {semantic.tolerance?.zoneForm && <div>原始公差带形态 {semantic.tolerance.zoneForm}</div>}
+      {semantic.tolerance?.materialConditionNative && <div>原始材料条件 {semantic.tolerance.materialConditionNative}</div>}
+      {row.associationReasons?.map((reason, index) => <div key={index}>{reason}</div>)}
+      {semantic.issues?.map(issue => <div key={issue}>{issue}</div>)}
+      {semantic.tolerance?.raw && <code>{JSON.stringify(semantic.tolerance.raw)}</code>}
+    </details>}
+  </div>;
+}
+
 function RequirementReadings({ row }) {
   const readings = new Map();
   function add(text, source) {
@@ -62,6 +98,7 @@ function RequirementReadings({ row }) {
     const source = row.enteredValueSource ?? row.source;
     add(row.enteredValue, { manual: '人工录入', STEP: 'STEP 读数', CATIA: 'CATIA 读数' }[source] ?? '来源读数');
   }
+  if (isCatiaSource(row.source)) add(row.rawText, row.source === 'CATIA_FOLDER' ? 'CATIA 识别包读数' : 'CATIA COM 读数');
   for (const candidate of row.candidates ?? []) {
     if (candidate.evidenceStatus === 'source_mismatch' || candidate.recognitionMethod === 'STEP_NATIVE' && row.enteredValue) continue;
     const fields = candidate.normalizedValue ?? candidate.recognizedFields;
@@ -75,13 +112,14 @@ function RequirementReadings({ row }) {
     add(text, source?.toLowerCase() === 'ocr' ? 'OCR 候选' : '源标注文字');
   }
   if (row.recognition?.selectedText) add(row.recognition.selectedText, 'AI 辅助转写');
-  if (!readings.size) return <span className="muted">暂无可用读数</span>;
   const lines = Array.from(readings, ([value, labels]) => <div className="cad-requirement-reading" key={value}>
     <strong>{value}</strong><small>{[...labels].join(' · ')}</small>
   </div>);
   return <div className="cad-requirement-cell">
+    {!readings.size && <span className="muted">暂无可用读数</span>}
     {lines.slice(0, 2)}
     {lines.length > 2 && <details className="cad-requirement-disclosure"><summary>另有 {lines.length - 2} 条读数</summary>{lines.slice(2)}</details>}
+    <NativePmiEvidence row={row} />
   </div>;
 }
 
@@ -96,9 +134,11 @@ function RequirementReferences({ ids, names }) {
 }
 
 function RequirementScope({ row, featureNames, onLocate }) {
-  const { faceIds = [], featureIds = [], scopeType } = row;
+  const { faceIds = [], featureIds = [], candidateGeometryIds = [], scopeType } = row;
   const unresolved = scopeType === 'unresolved';
-  if (!faceIds.length && !featureIds.length) return <span className="muted">{scopeType === 'part' ? '整个零件' : '待关联'}</span>;
+  if (!faceIds.length && !featureIds.length && !candidateGeometryIds.length) {
+    return <span className="muted">{scopeType === 'part' ? '整个零件' : '待关联'}</span>;
+  }
   return <div className="cad-requirement-scope">
     {unresolved && <span className="muted">适用范围待核实</span>}
     {!!featureIds.length && <div className="cad-requirement-cell">
@@ -108,6 +148,13 @@ function RequirementScope({ row, featureNames, onLocate }) {
       <div className="cad-requirement-scope-heading"><small className="muted">{unresolved ? '参考几何面' : '几何面'}</small>
         {onLocate && <Button size="small" type="link" onClick={() => onLocate(faceIds)}>定位 {faceIds.length} 个面</Button>}</div>
       <RequirementReferences ids={faceIds} />
+    </div>}
+    {!!candidateGeometryIds.length && <div className="cad-requirement-cell">
+      <div className="cad-requirement-scope-heading"><small className="muted">候选几何面（待核）</small>
+        {onLocate && <Button size="small" type="link" onClick={() => onLocate(candidateGeometryIds)}>
+          查看 {candidateGeometryIds.length} 个候选面
+        </Button>}</div>
+      <RequirementReferences ids={candidateGeometryIds} />
     </div>}
   </div>;
 }
@@ -174,8 +221,13 @@ const fieldDefaults = {
 const datumKey = ref => ref?.label ?? ref?.datumAnnotationId ?? ref?.id;
 const datumKeys = refs => Array.isArray(refs) ? refs.map(datumKey).filter(Boolean) : [];
 
-function fieldValues(kind, value) {
-  const fields = { ...fieldDefaults[kind], ...value };
+function fieldValues(kind, value, nativeSource) {
+  const defaults = { ...fieldDefaults[kind] };
+  if (nativeSource) {
+    delete defaults.dimensionType;
+    delete defaults.unit;
+  }
+  const fields = { ...defaults, ...value };
   if (kind === 'geometric_tolerance') fields.datumLabels = datumKeys(fields.datumReferences).join(', ');
   return fields;
 }
@@ -239,15 +291,18 @@ function fieldDisplay(kind, value) {
   return pmiCandidateDisplay(kind, value);
 }
 
-function RequirementValueFields({ kind, value = {}, onChange, ...groupProps }) {
+function RequirementValueFields({ kind, value = {}, onChange, nativeSource, ...groupProps }) {
   const prefix = useId();
+  const fields = nativeSource && kind === 'surface_roughness' ? [
+    requirementFields.surface_roughness[0], ['value', '粗糙度数值', 'number'], ['unit', '单位', { um: '微米（μm）' }],
+  ] : requirementFields[kind];
   return <div {...groupProps} className="cad-requirement-value-fields" role="group" aria-label="制造要求字段">
-    {requirementFields[kind].map(([key, label, type]) => {
+    {fields.map(([key, label, type]) => {
       const id = `${prefix}-${key}`;
       const current = value[key];
       function update(next) {
         const nextValue = { ...value, [key]: next };
-        if (key === 'dimensionType') nextValue.unit = next === 'angle' ? 'deg' : 'mm';
+        if (key === 'dimensionType' && !nativeSource) nextValue.unit = next === 'angle' ? 'deg' : 'mm';
         onChange(nextValue);
       }
       const options = type && type !== 'number' ? Object.entries(type).map(([value, label]) => ({ value, label })) : [];
@@ -266,6 +321,7 @@ function RequirementValueFields({ kind, value = {}, onChange, ...groupProps }) {
 export function RequirementEditor({ row, busy, onClose, onSave, inline = false, hasOriginalGraphic = false, saveError, onClearSaveError }) {
   const [form] = Form.useForm();
   const { pmiReviewAction } = row;
+  const nativeSource = isCatiaSource(row.source);
   const initialStatus = pmiReviewAction ? 'confirmed' : row.status;
   const initialValue = row.value ?? row.enteredValue;
   const suggestion = stepPmiSuggestion(row);
@@ -340,7 +396,7 @@ export function RequirementEditor({ row, busy, onClose, onSave, inline = false, 
       valueMode: hasFieldEditor ? 'fields' : 'structured',
       candidateId: undefined,
       structured: JSON.stringify(values, null, 2),
-      fieldValue: fieldValues(kind, values),
+      fieldValue: fieldValues(kind, values, nativeSource),
       ...(reading && (!reason || reason === suggested?.reason) && { reason: reading.reason }),
     });
     onClearSaveError?.();
@@ -358,7 +414,7 @@ export function RequirementEditor({ row, busy, onClose, onSave, inline = false, 
       } else if (!form.isFieldTouched('fieldValue')) {
         value = reviewedTextValue(kind, form.getFieldValue('value')) ?? value;
       }
-      form.setFieldValue('fieldValue', fieldValues(kind, value));
+      form.setFieldValue('fieldValue', fieldValues(kind, value, nativeSource));
     } else if (next === 'structured' && mode === 'fields') {
       const value = normalizedFields(kind, form.getFieldValue('fieldValue'));
       form.setFieldValue('structured', JSON.stringify(value, null, 2));
@@ -382,6 +438,8 @@ export function RequirementEditor({ row, busy, onClose, onSave, inline = false, 
   const fields = <>
     <p>{row.name} · {row.source}</p>
     {row.rawText && <p>来源原文 {row.rawText}</p>}
+    <NativePmiEvidence row={row} detail />
+    {row.candidateGeometryIds?.length > 0 && <p>候选几何面 {row.candidateGeometryIds.length} 个。请核对后填写作用范围。</p>}
     {status === 'confirmed' && (row.candidates ?? []).filter(candidate => candidate.rawText && candidate.kind === kind
       && !validManufacturingValue(kind, candidate.normalizedValue)
       && !pmiConfirmationCandidate(row, candidate)?.structured
@@ -402,8 +460,9 @@ export function RequirementEditor({ row, busy, onClose, onSave, inline = false, 
       canonicalKind: row.canonicalKind, valueMode: initialMode, candidateId: suggested?.candidateId,
       resolveConflict: !row.evidenceChanged && row.review?.resolveConflict,
       structured: row.normalizedValue && JSON.stringify(row.normalizedValue, null, 2),
-      fieldValue: fieldValues(row.canonicalKind, row.normalizedValue ?? recognizedFieldsForReview(row)),
-      scopeType: row.review?.target && !row.evidenceChanged ? row.scopeType : undefined,
+      fieldValue: fieldValues(row.canonicalKind, row.normalizedValue ?? recognizedFieldsForReview(row), nativeSource),
+      scopeType: !row.evidenceChanged && (row.review?.target || row.fusionAssociationStatus && row.confirmedGeometryIds?.length)
+        ? row.scopeType : undefined,
       faceIds: row.faceIds?.join(', '), featureIds: row.featureIds?.join(', ') }} onFinish={submit}>
       <Form.Item name="status" label="核对结果" rules={[{ required: true }]}>
         <Select options={Object.entries(states).map(([value, [label]]) => ({ value, label }))} />
@@ -413,7 +472,7 @@ export function RequirementEditor({ row, busy, onClose, onSave, inline = false, 
           <Select options={MANUFACTURING_KINDS.map(value => ({ value, label: MANUFACTURING_KIND_LABELS[value] }))}
             onChange={next => {
               form.setFieldsValue({ valueMode: 'text', candidateId: undefined, structured: undefined });
-              form.setFieldValue('fieldValue', fieldValues(next));
+              form.setFieldValue('fieldValue', fieldValues(next, undefined, nativeSource));
             }} />
         </Form.Item>
         <Form.Item name="valueMode" label="结构化确认方式">
@@ -464,7 +523,7 @@ export function RequirementEditor({ row, busy, onClose, onSave, inline = false, 
           if (kind === 'dimensional_size') throw new Error('请填写公称尺寸或一对极限尺寸。上偏差须大于或等于下偏差，数量须为正整数。');
           throw new Error('请检查制造要求字段并补齐数值。');
         } }]}>
-          <RequirementValueFields kind={kind} />
+          <RequirementValueFields kind={kind} nativeSource={nativeSource} />
         </Form.Item>}
         {mode === 'structured' && <Form.Item name="structured" label="结构化值（JSON）" rules={[{ validator: async (_, value) => {
           try { if (validManufacturingValue(kind, JSON.parse(value))) return; } catch { /* Report invalid JSON below. */ }
@@ -472,7 +531,8 @@ export function RequirementEditor({ row, busy, onClose, onSave, inline = false, 
         } }]}><Input.TextArea rows={4} maxLength={12000} /></Form.Item>}
         {inline && reasonField}
         {inline && conflictField}
-        <Form.Item name="scopeType" label="人工指定作用范围" extra={'当前范围 ' + (scopes[row.scopeType] ?? '待关联')}>
+        <Form.Item name="scopeType" label="人工指定作用范围" extra={'当前范围 ' + (scopes[row.scopeType] ?? '待关联')}
+          rules={[{ required: Boolean(row.fusionAssociationStatus), message: '请核对并选择适用范围。' }]}>
           <Select allowClear options={Object.entries(scopes).filter(([value]) => value !== 'unresolved')
             .map(([value, label]) => ({ value, label }))} />
         </Form.Item>

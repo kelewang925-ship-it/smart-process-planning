@@ -17,7 +17,17 @@
         "fileName": { "$ref": "#/$defs/id" },
         "originalSha256": { "$ref": "#/$defs/optionalHash" },
         "stepSha256": { "$ref": "#/$defs/optionalHash" },
-        "parserVersion": { "type": ["string", "null"] }
+        "parserVersion": { "type": ["string", "null"] },
+        "fusionManifestSha256": { "$ref": "#/$defs/hash" },
+        "geometryContextSha256": { "$ref": "#/$defs/hash" },
+        "fusionAttemptId": { "$ref": "#/$defs/id" },
+        "partScopeKey": { "$ref": "#/$defs/hash" },
+        "evidenceIntegrityDigest": { "$ref": "#/$defs/hash" },
+        "semanticDigest": { "$ref": "#/$defs/hash" },
+        "semanticRulesVersion": { "$ref": "#/$defs/id" },
+        "recognitionRuntime": { "$ref": "#/$defs/id" },
+        "recognitionPlanSha256": { "$ref": "#/$defs/hash" },
+        "recognitionDefinitionsSha256": { "$ref": "#/$defs/hash" }
       }
     },
     "part": {
@@ -140,6 +150,11 @@
         "normalizedValue": { "type": ["object", "null"] }, "candidates": { "type": "array", "items": { "$ref": "#/$defs/candidate" } },
         "evidence": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "jobId", "source", "ref"] } },
         "recognitionStatus": { "type": "string" }, "mappingStatus": { "enum": ["unlinked", "confirmed", "proposed"] },
+        "fusionAssociationStatus": { "$ref": "#/$defs/id" },
+        "confirmedGeometryIds": { "$ref": "#/$defs/ids" },
+        "candidateGeometryIds": { "$ref": "#/$defs/ids" },
+        "associationReasons": { "type": "array" },
+        "nativeSemanticEvidence": { "type": "object" },
         "confirmationStatus": { "enum": ["pending", "confirmed", "not_applicable"] }, "review": { "type": ["object", "null"] },
         "required": { "type": "boolean" }, "systemRequired": { "type": "boolean" }, "userRequired": { "type": "boolean" },
         "requiredReasons": { "$ref": "#/$defs/ids" }, "conflict": { "type": "boolean" }

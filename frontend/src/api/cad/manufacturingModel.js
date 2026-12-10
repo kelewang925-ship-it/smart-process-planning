@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { fusionAssetFiles } from './cadEvidence.js';
 import { isManufacturingFeature } from './manufacturingFeatures.js';
 import { canonicalJson, planningManufacturingValue, validManufacturingValue } from './manufacturingValues.js';
 
@@ -36,6 +37,9 @@ function evidenceAssets(job, result, folder) {
   const asset = (type, key, value, digest) => value == null && !digest ? null : {
     jobId: job.jobId, type, ref: key, sha256: digest ?? jsonSha256(value), hashMode: digest ? 'file' : 'canonical_json',
   };
+  const registeredFusion = Object.fromEntries(Object.entries({ geometryContext: 'geometry-context.json', ...fusionAssetFiles })
+    .filter(([key]) => job.artifactHashes?.[key])
+    .map(([key, file]) => [key, asset(key, file, null, job.artifactHashes[key])]));
   return {
     source: asset('original', job.inputKind === 'CATPART' ? 'source.CATPart' : 'input.step', null, job.artifactHashes?.original),
     step: asset('step', 'input.step', null, job.artifactHashes?.step ?? result.pmi?.stepSha256),
@@ -52,6 +56,7 @@ function evidenceAssets(job, result, folder) {
     recognitionChecksums: asset('recognitionChecksums', 'recognition-original/checksums.sha256', null, job.artifactHashes?.recognitionChecksums),
     // 原生证据是独立文件，不是 result.json 的一个字段：必须单独登记摘要，篡改才能被发现。
     native: asset('native', 'native-model.json', null, job.artifactHashes?.native),
+    ...registeredFusion,
   };
 }
 
@@ -62,6 +67,11 @@ export function assembleManufacturingModel(job, result, review, features, requir
     normalizedValue: row.normalizedValue, candidates: row.candidates,
     recognitionStatus: row.recognitionStatus ?? (row.source === 'manual' ? 'manual' : 'source_evidence'),
     mappingStatus: row.scopeType === 'unresolved' ? 'unlinked' : row.status === 'confirmed' ? 'confirmed' : 'proposed',
+    ...(row.fusionAssociationStatus && {
+      fusionAssociationStatus: row.fusionAssociationStatus, confirmedGeometryIds: row.confirmedGeometryIds ?? [],
+      candidateGeometryIds: row.candidateGeometryIds ?? [], associationReasons: row.associationReasons ?? [],
+    }),
+    ...(row.nativeSemanticEvidence && { nativeSemanticEvidence: row.nativeSemanticEvidence }),
     confirmationStatus: row.status, conflict: row.conflict, hadConflict: row.hadConflict,
     required: row.required, systemRequired: row.systemRequired, userRequired: row.userRequired, requiredReasons: row.requiredReasons,
     evidence: [
@@ -108,6 +118,9 @@ export function assembleManufacturingModel(job, result, review, features, requir
     id: row.id + ':contains:' + child, kind: 'contains', featureIds: [row.id, child], evidenceRef: row.id, status: row.status,
   })));
   const assets = evidenceAssets(job, result, folder);
+  const verifiedFusion = folder?.nativePmiFusion;
+  const identity = verifiedFusion?.identity;
+  const recognition = result.manufacturingPlan?.dynamic;
   const model = {
     schemaVersion: 2,
     source: { jobId: job.jobId, lineageId: job.analysisLineageId ?? job.jobId, reviewRevision: review.revision,
@@ -118,6 +131,13 @@ export function assembleManufacturingModel(job, result, review, features, requir
       engineMode: job.engineMode ?? null,
       fusionStatus: job.fusionStatus ?? (job.engineMode === 'DUAL_SOURCE' ? 'NOT_STARTED' : 'NOT_APPLICABLE'),
       ...(result.nativeFusion?.status === 'VERIFIED' && { fusionManifestSha256: result.nativeFusion.manifestSha256 }),
+      ...(assets.geometryContext && { geometryContextSha256: assets.geometryContext.sha256 }),
+      ...(verifiedFusion?.scope && { fusionAttemptId: verifiedFusion.scope.attemptId }),
+      ...(identity && { partScopeKey: identity.scope.scopeKey, evidenceIntegrityDigest: identity.integrity.combined,
+        semanticDigest: identity.semantic.digest, semanticRulesVersion: identity.semantic.rulesVersion }),
+      ...(recognition?.worker && { recognitionRuntime: recognition.worker }),
+      ...(recognition?.planHash && { recognitionPlanSha256: recognition.planHash }),
+      ...(recognition?.definitionSnapshotHash && { recognitionDefinitionsSha256: recognition.definitionSnapshotHash }),
       dataReadiness: job.dataReadiness ?? null },
     // 采集状态独立记录，避免把"没读到"当成"没有"。
     acquisition: { native: assets.native ? 'AVAILABLE' : job.inputKind === 'CATPART' ? 'UNAVAILABLE' : 'NOT_APPLICABLE',
@@ -258,22 +278,31 @@ export function validateManufacturingModel(model, faceIds, unit, parsedStepHash,
 export function manufacturingPlanningFacts(model) {
   const excluded = new Set(model.validation.blockingIssues.map(issue => issue.ref));
   const features = model.features.filter(row => row.status === 'confirmed' && !excluded.has(row.id));
-  const children = new Set(features.flatMap(row => row.childFeatureIds));
   const featureIds = new Set(features.map(row => row.id));
+  const children = new Set(features.flatMap(row => row.childFeatureIds).filter(id => featureIds.has(id)));
   const requirements = model.requirements.filter(row => row.confirmationStatus === 'confirmed' && row.mappingStatus === 'confirmed'
     && !row.conflict && !excluded.has(row.id) && row.featureIds.every(id => featureIds.has(id))
     && validManufacturingValue(row.kind, row.normalizedValue));
   const requirementIds = new Set(requirements.map(row => row.id));
+  const releaseParameters = parameters => {
+    if (!parameters) return parameters;
+    const released = { ...parameters };
+    if (Array.isArray(released.childFeatureIds)) released.childFeatureIds = released.childFeatureIds.filter(id => featureIds.has(id));
+    if (released.parentFeatureId && !featureIds.has(released.parentFeatureId)) delete released.parentFeatureId;
+    return released;
+  };
   return {
     geometrySummary: model.geometrySummary,
     features: features.map(({ id, name, type, code, faceIds, faceRoles, parameters, childFeatureIds, evidence }) =>
-      ({ id, name, type, code, faceIds, faceRoles, parameters, childFeatureIds, machiningRoot: !children.has(id), evidence })),
+      ({ id, name, type, code, faceIds, faceRoles, parameters: releaseParameters(parameters),
+        childFeatureIds: childFeatureIds.filter(child => featureIds.has(child)), machiningRoot: !children.has(id), evidence })),
     requirements: requirements.map(({ id, kind, scope, featureIds, faceIds, normalizedValue, evidence }) =>
       ({ id, kind, scope, featureIds, faceIds, normalizedValue: planningManufacturingValue(kind, normalizedValue),
         evidenceIds: evidence.map(row => row.id) })),
     datums: model.datums.filter(row => requirementIds.has(row.requirementId)).map(({ id, requirementId, featureIds, faceIds, ...value }) =>
       ({ ...planningManufacturingValue('datum', value), id, requirementId, featureIds, faceIds })),
-    relations: model.relations.filter(row => row.status === 'confirmed' && featureIds.has(row.featureIds[0])),
+    relations: model.relations.filter(row => row.status === 'confirmed' && row.featureIds.length
+      && row.featureIds.every(id => featureIds.has(id))),
     globalRequirements: model.globalRequirements.filter(id => requirementIds.has(id)),
     unresolved: model.validation.issues.filter(row => row.severity !== 'info'),
   };

@@ -21,7 +21,11 @@ test('keeps explicitly named multi-face combinations local, pending and deduplic
   const [feature] = activeCadFeatures(result, review);
   expect(feature).toMatchObject({ name: '检验组合', faceIds: ['A1', 'A2'], scope: 'part', source: 'assistant', customDefinition: true, status: 'pending' });
   expect(addCustomPartFeature(review, custom)).toMatchObject({ review, createdCount: 0, instanceIds: [feature.id] });
-  expect(reattachPartFeatures({ features: [feature], evidence: partFaceEvidence([feature], geometry) }, result)).toEqual([feature]);
+  const stepSha256 = 'a'.repeat(64);
+  const [candidate] = reattachPartFeatures({ features: [feature], evidence: partFaceEvidence([feature], geometry),
+    stepSha256, sourceJobId: 'old-job' }, { ...result, pmi: { stepSha256 } });
+  expect(candidate).toMatchObject({ name: feature.name, faceIds: feature.faceIds, status: 'pending', customDefinition: true });
+  expect(candidate.id).not.toBe(feature.id);
 });
 
 test('manual ring roles require distinct known faces of the expected surface types', () => {
@@ -73,7 +77,29 @@ test('part grooves are counted once, stay outside the automatic selection and ke
   expect(local).toMatchObject({ type: 'groove', faceIds: ['S1', 'S2', 'S3', 'S7'], source: 'assistant', scope: 'part', status: 'pending' });
   expect(activeCadFeatures(result, update.review).map(row => row.id)).toEqual(['F1', 'F2', local.id]);
   expect(addPartGrooves(update.review, groups, result)).toMatchObject({ changed: false, createdCount: 0 });
-  const carry = { features: [local], evidence: partFaceEvidence([local], geometry) };
-  expect(reattachPartFeatures(carry, result)).toEqual([local]);
-  expect(reattachPartFeatures(carry, { ...result, geometry: [{ ...geometry[0], areaMm2: 15 }, ...geometry.slice(1)] })).toEqual([]);
+  const stepSha256 = 'a'.repeat(64);
+  const carry = { features: [local], evidence: partFaceEvidence([local], geometry), stepSha256, sourceJobId: 'old-job' };
+  const replay = { ...result, pmi: { stepSha256 } };
+  const [candidate] = reattachPartFeatures(carry, replay);
+  expect(candidate).toMatchObject({ type: local.type, faceIds: local.faceIds, source: local.source, status: 'pending' });
+  expect(candidate.id).not.toBe(local.id);
+  expect(reattachPartFeatures(carry, { ...replay, geometry: [{ ...geometry[0], areaMm2: 15 }, ...geometry.slice(1)] })).toEqual([]);
+});
+
+test('a reparse treats previous part-feature decisions as fresh candidates on the same STEP only', () => {
+  const stepSha256 = 'a'.repeat(64);
+  const feature = { id: 'M-old', type: 'groove', status: 'confirmed', source: 'assistant', scope: 'part',
+    faceIds: ['A1', 'A2'], parameters: { width: 5 }, requirements: { roughness: 'Ra 1.6' },
+    manufacturingReview: { reviewerId: 'previous-reviewer', revision: 5 } };
+  const geometry = ['A1', 'A2'].map(id => ({ id, kind: 'plane', areaMm2: 14 }));
+  const result = { geometry, pmi: { stepSha256 } };
+  const carry = { features: [feature], evidence: partFaceEvidence([feature], geometry), stepSha256, sourceJobId: 'parent' };
+  const [candidate] = reattachPartFeatures(carry, result);
+  expect(candidate).toMatchObject({ status: 'pending', faceIds: feature.faceIds, parameters: {},
+    requirements: { tolerance: null, roughness: null },
+    reparseCandidate: { sourceJobId: 'parent', featureId: 'M-old' } });
+  expect(candidate.id).not.toBe(feature.id);
+  expect(candidate).not.toHaveProperty('manufacturingReview');
+  expect(reattachPartFeatures(carry, { ...result, pmi: { stepSha256: 'b'.repeat(64) } })).toEqual([]);
+  expect(reattachPartFeatures({ ...carry, stepSha256: undefined }, result)).toEqual([]);
 });

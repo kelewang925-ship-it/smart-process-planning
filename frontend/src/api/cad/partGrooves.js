@@ -85,6 +85,14 @@ export function partFaceEvidence(features, geometry) {
 }
 
 export function reattachPartFeatures(carry, result) {
+  if (!carry.stepSha256 || carry.stepSha256 !== result.pmi?.stepSha256) return [];
   const evidence = partFaceEvidence(carry.features, result.geometry);
-  return carry.features.filter(row => row.faceIds.every(id => evidence[id] && JSON.stringify(carry.evidence[id]) === JSON.stringify(evidence[id])));
+  const matches = carry.features.filter(row =>
+    row.faceIds.every(id => evidence[id] && JSON.stringify(carry.evidence[id]) === JSON.stringify(evidence[id])));
+  return matches.map(row => ({
+    id: `M-${randomUUID().slice(0, 8)}`, type: row.type, name: row.name, faceIds: [...row.faceIds],
+    scope: 'part', source: row.source, ...(row.customDefinition && { customDefinition: true }),
+    status: 'pending', parameters: {}, requirements: { tolerance: null, roughness: null },
+    reparseCandidate: { sourceJobId: carry.sourceJobId, featureId: row.id },
+  }));
 }

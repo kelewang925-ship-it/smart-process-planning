@@ -247,8 +247,12 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
               agentConnection: agents.connection, releasePolicy: publisher?.policy,
             });
             const segments = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
-            if (method === 'POST' && segments[0] === 'cad-results' && segments[2] === 'publish') {
-              await verifyCadAssets(db['cad-results'].find(row => row.id === result.analysisResultId));
+            if (segments[0] === 'cad-results' && segments[1]) {
+              if (method === 'GET' && !segments[2]) await verifyCadAssets(result);
+              if (method === 'POST' && ['publish', 'upgrade'].includes(segments[2])) {
+                const archiveId = segments[2] === 'publish' ? result.analysisResultId : result.id;
+                await verifyCadAssets(db['cad-results'].find(row => row.id === archiveId));
+              }
             } else if (segments[0] === 'tasks' && (segments[2] === 'planning-input' || method === 'POST' && ['nodes', 'inference'].includes(segments[2]))) {
               const task = db.tasks.find(row => row.id === segments[1]);
               if (task?.analysisResultId) {

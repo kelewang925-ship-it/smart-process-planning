@@ -1,6 +1,7 @@
 import { activeCadFeatures, isManufacturingFeature } from './manufacturingFeatures.js';
 import { exactStepPmiFaceIds, stepPmiKind } from '../../features/cad-analysis/stepPmiSummary.js';
 import { canonicalJson, MANUFACTURING_KINDS, MANUFACTURING_KIND_LABELS, reviewedTextValue, stepManufacturingValue, validManufacturingValue } from './manufacturingValues.js';
+import { nativePmiFusionEvidence } from './cadNativePmiFusion.js';
 
 export const requirementLabels = { tolerance: '公差', roughness: '粗糙度', dimension: '尺寸', datum: '基准', other: '其他制造要求' };
 // 原生证据来源：CATIA_COM（8710 现场采集）与 CATIA_FOLDER（旧识别包）字段结构不同，
@@ -61,7 +62,7 @@ function catiaAnnotationText(row, kind, source = 'CATIA_COM') {
     }
     const limits = row.limits;
     const suffix = limits?.specified
-      ? `上限 ${limits.upper ?? '—'} / 下限 ${limits.lower ?? '—'}`
+      ? `公差原始字段 upper=${limits.upper ?? '—'} / lower=${limits.lower ?? '—'}`
       : row.tolerance?.unspecified === true ? '未注公差' : null;
     return [value, suffix].filter(Boolean).join(' · ') || null;
   }
@@ -105,8 +106,9 @@ function nativeCandidate(row, canonicalKind, fields, normalizedValue = null, met
 
 function nativeAnnotationValues(row, kind, canonicalKind) {
   if (canonicalKind === 'dimensional_size') {
+    const limits = row.limits && { ...row.limits, specified: row.limits.specified ? true : null };
     const fields = { nominalValue: row.value ?? null, unit: row.unit ?? null,
-      dimensionType: row.dimensionType ?? null, ...(row.limits && { limits: row.limits }) };
+      dimensionType: row.dimensionType ?? null, ...(limits && { limits }) };
     return [fields, validManufacturingValue(canonicalKind, fields) ? fields : null];
   }
   if (canonicalKind === 'geometric_tolerance') {
@@ -117,7 +119,11 @@ function nativeAnnotationValues(row, kind, canonicalKind) {
     const value = reviewedTextValue(canonicalKind, row.prefix_suffix ?? '');
     return [{ parameter: value?.parameter ?? null, value: value?.value ?? row.value ?? null, unit: value?.unit ?? null }, value];
   }
-  if (canonicalKind === 'datum') return [{ label: row.datum_label ?? null }, null];
+  if (canonicalKind === 'datum') {
+    const datums = row.native_fields?.reference_frame?.datums;
+    return [{ label: row.datum_label ?? null, ...(Array.isArray(datums) && { datumReferences: datums
+      .map((label, index) => ({ label, order: index + 1 })).filter(ref => ref.label) }) }, null];
+  }
   return [null, null];
 }
 
@@ -151,19 +157,29 @@ function identityStabilityOf(row, origin) {
   return row.identityStability === 'STABLE' && row.nativeId ? 'STABLE' : 'ORDINAL';
 }
 
-function catiaRequirements(folder, jobId) {
+const fusionKinds = { DIMENSION: 'dimension', GEOMETRIC_TOLERANCE: 'tolerance',
+  SURFACE_ROUGHNESS: 'roughness', DATUM: 'datum', DATUM_SYSTEM: 'datum', TEXT_NOTE: 'text' };
+
+function catiaRequirements(folder, jobId, geometry) {
   const origin = catiaOrigin(folder);
   if (!origin) return [];
-  const annotations = (folder?.pmi ?? []).filter(row => row.id).map(row => {
-    const kind = row.kind === 'surface_roughness' ? 'roughness' : ['dimension', 'datum', 'text'].includes(row.kind) ? row.kind
-      : row.tolerance?.value || row.tolerance?.type || Number.isFinite(row.tolerance?.upper) ? 'tolerance' : 'other';
+  const fusionFor = nativePmiFusionEvidence(folder.nativePmiFusion, geometry);
+  const annotations = (folder?.pmi ?? []).filter(row => row.id).map(({ sourceAnnotationId, ...row }) => {
+    const { evidence: fusionEvidence = [], ...fusion } = (origin.source === 'CATIA_COM'
+      ? fusionFor(sourceAnnotationId, row.type) : null) ?? {};
+    const kind = fusionKinds[fusion.nativeSemanticEvidence?.type] ?? (
+      row.kind === 'surface_roughness' ? 'roughness' : row.kind === 'reference_frame' ? 'datum'
+        : ['dimension', 'datum', 'text'].includes(row.kind) ? row.kind
+          : row.tolerance?.value || row.tolerance?.type || Number.isFinite(row.tolerance?.upper) ? 'tolerance' : 'other');
     const canonicalKind = canonicalKinds[kind] ?? 'other';
     const [fields, normalizedValue] = origin.source === 'CATIA_COM'
       ? nativeAnnotationValues(row, kind, canonicalKind)
       : folderAnnotationValues(row, kind, canonicalKind);
     const semantic = origin.source === 'CATIA_COM' ? row.representation === 'semantic' : null;
     return { id: catiaRequirementId(row, jobId, origin), kind, canonicalKind, name: row.name ?? row.id,
-      source: origin.source, faceIds: [], featureIds: [], scopeType: 'unresolved', sourceFeatureIds: row.associated_feature_ids ?? [],
+      source: origin.source, ...fusion, faceIds: fusion.confirmedGeometryIds ?? [],
+      featureIds: [], scopeType: fusion.confirmedGeometryIds?.length ? 'face' : 'unresolved',
+      sourceFeatureIds: row.associated_feature_ids ?? [],
       identityStability: identityStabilityOf(row, origin),
       recognitionStatus: origin.source === 'CATIA_COM'
         ? semantic ? 'native_semantic' : 'native_non_semantic'
@@ -176,7 +192,7 @@ function catiaRequirements(folder, jobId) {
         ...(origin.source === 'CATIA_COM' && folder?.originalSha256 && { originalSha256: folder.originalSha256 }),
         ...(origin.source === 'CATIA_FOLDER' && folder?.pluginVersion && { pluginVersion: folder.pluginVersion }),
         ...(origin.source === 'CATIA_FOLDER' && folder?.checksums?.pmi_json && { pmiSha256: folder.checksums.pmi_json }),
-        raw: row }],
+        raw: row }, ...fusionEvidence],
       candidates: fields ? [nativeCandidate(row, canonicalKind, fields, normalizedValue,
         origin.source === 'CATIA_COM' ? 'CATIA_NATIVE' : 'CATIA_FOLDER_PMI')] : [] };
   });
@@ -244,7 +260,7 @@ function conflictingCandidates(candidates) {
 export function manufacturingRequirements(result, review, folder, jobId) {
   const features = activeCadFeatures(result, review).filter(row => isManufacturingFeature(row) && row.status !== 'rejected');
   const saved = new Map((review?.requirementReviews ?? []).map(row => [row.id, row]));
-  const sourceRows = [...stepRequirements(result, features, review, jobId), ...catiaRequirements(folder, jobId)];
+  const sourceRows = [...stepRequirements(result, features, review, jobId), ...catiaRequirements(folder, jobId, result.geometry)];
   addGraphicCandidates(sourceRows, result, jobId);
   const manual = features.flatMap(feature => manualKinds.map(kind => manualRequirement(feature, kind)))
     .filter(row => row.enteredValue || saved.has(row.id));
@@ -268,7 +284,7 @@ export function manufacturingRequirements(result, review, folder, jobId) {
       || sourceRequirementIsMandatory(row.source, audit?.canonicalKind);
     const userRequired = audit?.userRequired ?? audit?.required ?? false;
     const scopedCandidates = candidates.filter(candidate => candidate.evidenceStatus !== 'source_mismatch');
-    const hasConflict = conflictingCandidates(scopedCandidates)
+    const hasConflict = Boolean(row.fusionConflict) || conflictingCandidates(scopedCandidates)
       || scopedCandidates.some(candidate => candidate.issues?.some(issue => typeof issue === 'string' && issue.endsWith('_CONFLICT')));
     const conflict = hasConflict && !(confirmed && audit.resolveConflict);
     return { ...row, ...scope, candidates, sourceContext, evidenceScope, conflict, hadConflict: hasConflict,

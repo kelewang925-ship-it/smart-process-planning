@@ -132,6 +132,7 @@ export function cadResultsRequest(db, user, method, id, action, data) {
   }
   if (method === 'GET' && id && !action) {
     const entry = requiredRow(rows, 'id', id);
+    if (entry.modelSha256 || entry.payload?.schemaVersion === 2) verifyManufacturingArchive(entry);
     const [latest] = partVersions(rows, entry);
     return { ...entry, publicationMetrics: cadPublicationMetrics(entry.payload), isLatestVersion: latest.id === id };
   }
@@ -142,7 +143,10 @@ export function cadResultsRequest(db, user, method, id, action, data) {
     requireCadResultSave(user);
     const entry = requiredRow(rows, 'id', id);
     const [latest] = partVersions(rows, entry);
-    if (latest.previousVersionId === id) return summary(latest);
+    if (latest.previousVersionId === id) {
+      verifyManufacturingArchive(latest);
+      return summary(latest);
+    }
     if (latest.id !== id) throw conflict('CAD_ARCHIVE_SUPERSEDED', '请从最新版本升版。');
     verifyManufacturingArchive(entry);
     const { taskId: _taskId, publishedAt: _publishedAt, publication: _publication, updatedAt: _updatedAt, ...source } = entry;
