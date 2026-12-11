@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { fusionAssetFiles } from './cadEvidence.js';
-import { isManufacturingFeature } from './manufacturingFeatures.js';
+import { activeCadFeatures, isManufacturingFeature } from './manufacturingFeatures.js';
+import { isFeatureFusionConflict, isFeatureFusionConflictCategory, scopedFeatureFusion } from './cadFeatureFusion.js';
 import { canonicalJson, planningManufacturingValue, validManufacturingValue } from './manufacturingValues.js';
 
 export const jsonSha256 = value => createHash('sha256').update(canonicalJson(value)).digest('hex');
@@ -14,6 +15,26 @@ const list = value => Array.isArray(value) ? value : [];
 const unique = values => [...new Set(values)];
 const knownFormats = ['STEP', 'CATPART', 'CATIA_FOLDER'];
 const mandatory = row => row.required && row.confirmationStatus !== 'not_applicable';
+
+function featureStamp(feature) {
+  return jsonSha256({ id: feature.id, code: feature.code ?? feature.definition?.code ?? null,
+    type: feature.type, state: feature.status, faceIds: feature.faceIds, faceRoles: feature.faceRoles ?? {},
+    parameters: feature.parameters ?? {} });
+}
+
+export function resolveFeatureFusionConflict(job, result, review, user, index, note) {
+  const difference = scopedFeatureFusion(job, result)?.quiddity?.differences?.[index];
+  const reason = typeof note === 'string' ? note.trim() : '';
+  const resultSha256 = job.artifactHashes?.result;
+  if (!Number.isSafeInteger(index) || index < 0 || !resultSha256 || !isFeatureFusionConflict(difference)
+      || !reason || reason.length > 400) return null;
+  const byId = new Map(activeCadFeatures(result, review).map(row => [row.id, row]));
+  if (!difference.existingIds.every(id => byId.has(id))) return null;
+  const stamps = Object.fromEntries(difference.existingIds.map(id => [id, featureStamp(byId.get(id))]));
+  const resolution = { resultSha256, reviewerId: user.person.id, reviewedAt: new Date().toISOString(), reason, stamps };
+  return { ...review, revision: review.revision + 1, snapshot: null,
+    featureFusionReviews: { ...review.featureFusionReviews, [index]: resolution } };
+}
 
 function cavityRelations(result, features) {
   const cavity = result.cavityConnectivity;
@@ -50,6 +71,7 @@ function evidenceAssets(job, result, folder) {
     cavityConnectivity: asset('cavityConnectivity', 'result.json#/cavityConnectivity', result.cavityConnectivity),
     profile: asset('profile', 'result.json#/shaftProfile', result.shaftProfile),
     pmi: asset('pmi', 'result.json#/pmi', result.pmi),
+    ...(scopedFeatureFusion(job, result) && { featureFusion: asset('featureFusion', 'result.json#/featureFusion', result.featureFusion) }),
     // 识别包只属于 CATIA_FOLDER 作业；CATPart 的原生证据是独立文件，见 native。
     recognitionFolder: job.inputKind === 'CATIA_FOLDER'
       ? asset('recognitionFolder', 'recognition-folder.json', folder, job.artifactHashes?.recognitionFolder) : null,
@@ -61,6 +83,27 @@ function evidenceAssets(job, result, folder) {
 }
 
 export function assembleManufacturingModel(job, result, review, features, requirements, folder) {
+  const fusion = scopedFeatureFusion(job, result);
+  const currentFeatures = new Map(features.map(row => [row.id, row]));
+  const fusionByFeature = new Map();
+  const forFeature = id => {
+    if (!fusionByFeature.has(id)) fusionByFeature.set(id, { nativeHints: [], shadowDifferences: [] });
+    return fusionByFeature.get(id);
+  };
+  for (const row of list(fusion?.nativeCandidates)) {
+    forFeature(row.featureId).nativeHints.push({ hintId: row.hintId, status: row.status });
+  }
+  for (const [index, row] of list(fusion?.quiddity?.differences).entries()) {
+    const resolution = review.featureFusionReviews?.[index];
+    const resolved = isFeatureFusionConflict(row) && resolution?.reason &&
+      resolution.resultSha256 === job.artifactHashes?.result && row.existingIds.every(id =>
+        currentFeatures.has(id) && resolution.stamps?.[id] === featureStamp(currentFeatures.get(id)));
+    for (const id of list(row.existingIds)) forFeature(id).shadowDifferences.push({
+      ref: 'result.json#/featureFusion/quiddity/differences/' + index, category: row.category,
+      reviewStatus: resolved ? 'resolved' : 'pending',
+      ...(resolved && { review: { reviewerId: resolution.reviewerId, reviewedAt: resolution.reviewedAt, reason: resolution.reason } }),
+    });
+  }
   const rows = requirements.map(row => ({
     id: row.id, kind: row.canonicalKind, scope: row.scopeType, featureIds: row.featureIds, faceIds: row.faceIds,
     sourceFeatureIds: row.sourceFeatureIds ?? [], rawText: row.rawText ?? row.enteredValue ?? null,
@@ -90,6 +133,7 @@ export function assembleManufacturingModel(job, result, review, features, requir
     source: row.source ?? (sourceFeatures.has(row.id) ? 'geometry_rule' : 'manual'),
     status: row.status ?? 'pending', childFeatureIds: childrenOf(row),
     ...(row.recognition && { recognition: row.recognition, supportFaceIds: row.supportFaceIds ?? [] }),
+    ...(fusionByFeature.has(row.id) && { featureFusion: fusionByFeature.get(row.id) }),
     review: row.manufacturingReview ?? null,
     evidence: { jobId: job.jobId, sourceFeatureId: sourceFeatures.has(row.id) ? row.id : null, reviewRevision: review.revision },
     requirementIds: rows.filter(requirement => requirement.featureIds.includes(row.id)).map(requirement => requirement.id) });
@@ -183,6 +227,24 @@ export function validateManufacturingModel(model, faceIds, unit, parsedStepHash,
   if (parsedStepHash && parsedStepHash !== model.source.stepSha256) add('SOURCE_HASH_MISMATCH', 'error');
   if (!model.features.some(row => row.status === 'confirmed')) add('NO_CONFIRMED_FEATURES', 'error');
   const features = new Map(model.features.map(row => [row.id, row]));
+  const shadowHeld = new Set(model.features.filter(row => row.status === 'confirmed' &&
+    row.featureFusion?.shadowDifferences?.some(item => item.reviewStatus === 'pending' &&
+      isFeatureFusionConflictCategory(item.category))).map(row => row.id));
+  for (const id of shadowHeld) add('FEATURE_SHADOW_CONFLICT', 'error', id);
+  const parents = new Map();
+  for (const row of model.features.filter(item => item.status === 'confirmed')) {
+    for (const child of row.childFeatureIds) {
+      if (!parents.has(child)) parents.set(child, []);
+      parents.get(child).push(row.id);
+    }
+  }
+  for (const child of shadowHeld) {
+    for (const parent of parents.get(child) ?? []) {
+      if (shadowHeld.has(parent)) continue;
+      shadowHeld.add(parent);
+      add('FEATURE_CHILD_SHADOW_CONFLICT', 'error', parent);
+    }
+  }
   const faces = new Set(faceIds);
   const reqIds = new Set(model.requirements.map(row => row.id));
   if (features.size !== model.features.length || reqIds.size !== model.requirements.length || faces.size !== faceIds.length) {

@@ -1,5 +1,6 @@
 import json
 from functools import partial
+from hashlib import file_digest
 import math
 import struct
 import sys
@@ -514,7 +515,8 @@ def export_glb(faces, geometry, destination):
     return triangle_count
 
 
-def analyze(directory, kind, *, recognition_trial=None, published_recognition=None, fusion_provider=None):
+def analyze(directory, kind, *, recognition_trial=None, published_recognition=None, fusion_provider=None,
+            measure_features_only=False):
     from topology import SharedEdges, cavity_connectivity
 
     if kind == "CATPART":
@@ -526,9 +528,26 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
         raise ValueError("MODEL_LIMIT")
     validate_step_header(source)
     from step_pmi import link_features, read_step, report
+    from feature_fusion import configured_python, native_candidates, native_round_search, occt_step_faces, shadow_report
+
+    shadow_python = configured_python()
+    step_faces = {}
+    shadow_input_hash = None
+    if shadow_python:
+        with source.open("rb") as stream:
+            shadow_input_hash = file_digest(stream, "sha256").hexdigest()
+
+    def capture_step_faces(reader, transferred_faces):
+        try:
+            step_faces.update(occt_step_faces(source, reader, transferred_faces))
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            emit("STEP_IDENTITY_WARNING")
 
     try:
-        solid, pmi = read_step(source, single_solid)
+        if shadow_python:
+            solid, pmi = read_step(source, single_solid, on_transfer=capture_step_faces)
+        else:
+            solid, pmi = read_step(source, single_solid)
     except ValueError:
         solid = load_shape(source)
         pmi = report(source, [], issue="PMI_TRANSFER_FAILED")
@@ -574,7 +593,7 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
         from feature_engine import GeometryContext
 
         context = GeometryContext(geometry, features, topology, profile, cavities, rounds, pmi["annotations"],
-                                  native_hints=hints)
+                                  native_hints=hints, edge_normal_facts=bool(shadow_python))
     cylindrical_slots = list(cylindrical_slot_candidates(profile, topology)) if profile else []
     if cylindrical_slots:
         floors = {face_id for _, roles, _ in cylindrical_slots for face_id in roles["floor"]}
@@ -776,8 +795,10 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
     features.extend(matches)
     link_features(pmi, matches)
     bounds = solid.BoundingBox()
-    emit("MESHING")
-    triangle_count = export_glb(faces, geometry, directory / "model.glb")
+    triangle_count = None
+    if not measure_features_only:
+        emit("MESHING")
+        triangle_count = export_glb(faces, geometry, directory / "model.glb")
     emit("VALIDATING")
     ids = {row["id"] for row in geometry}
     mapped = features + round_transitions + (profile["segments"] + profile["arcs"] if profile else [])
@@ -785,7 +806,18 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
         raise ValueError("INVALID_FACE_MAP")
     from step_pmi_job_recognition import recognize_job_graphics
 
-    recognize_job_graphics(source, pmi, directory.name, on_start=lambda: emit("RECOGNIZING_PMI"))
+    if not measure_features_only:
+        recognize_job_graphics(source, pmi, directory.name, on_start=lambda: emit("RECOGNIZING_PMI"))
+    feature_fusion = {}
+    if hints:
+        feature_fusion["nativeCandidates"] = native_candidates(hints, matches)
+        feature_fusion["nativeSearchCandidates"] = native_round_search(hints, round_transitions, matches)
+    if shadow_python:
+        emit("SHADOW_RECOGNITION")
+        external = (shadow_report(shadow_python, source, shadow_input_hash, step_faces, registry, matches, profile)
+                    if shadow_input_hash == pmi["stepSha256"] else {"status": "INPUT_MISMATCH"})
+        feature_fusion["quiddity"] = external
+        feature_fusion["uncoveredGeometryIds"] = sorted(ids - {face for row in matches for face in row["faceIds"]})
     data = {
         "unit": "mm", "engine": "Open CASCADE (OCP)", "geometry": geometry, "features": features,
         "shaftProfile": profile,
@@ -795,6 +827,8 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
         "featureDefinitions": definitions,
         "manufacturingPlan": {"skipped": skipped, **({"dynamic": dynamic} if dynamic is not None else {})},
         "pmi": pmi,
+        **({"featureFusion": {"schemaVersion": 1, "mode": "shadow", "jobId": directory.name,
+                              "stepSha256": pmi["stepSha256"], **feature_fusion}} if feature_fusion else {}),
         **({"nativeFusion": fusion} if fusion is not None else {}),
         "warnings": ["基础几何识别覆盖平面、外圆、基础孔及部分倒角和圆角。相交孔和复杂面组需人工核对。"],
         "triangleCount": triangle_count, "volumeMm3": round(solid.Volume(), 6),
@@ -814,13 +848,15 @@ if __name__ == "__main__":
 
             published = published_recognition(directory)
         provider = None
-        if len(sys.argv) > 3:
+        measure_features_only = len(sys.argv) == 4 and sys.argv[3] == '--measure-features'
+        if len(sys.argv) > 3 and not measure_features_only:
             fusion_root = Path(__file__).resolve().parents[2] / 'services' / 'catia-parser'
             sys.path.insert(0, str(fusion_root))
             from app.fusion.pre_recognition import fuse_native_evidence
 
             provider = partial(fuse_native_evidence, acquisition=json.loads(sys.argv[3]))
-        analyze(directory, sys.argv[2], published_recognition=published, fusion_provider=provider)
+        analyze(directory, sys.argv[2], published_recognition=published, fusion_provider=provider,
+                measure_features_only=measure_features_only)
     except ModuleNotFoundError:
         emit("FAILED", code="ENGINE_UNAVAILABLE")
         sys.exit(1)

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { buildCadSnapshot, reviewManufacturingRequirement } from './cadResultSnapshot.js';
-import { manufacturingPlanningFacts } from './manufacturingModel.js';
+import { buildCadSnapshot, releasedCadFacts, reviewManufacturingRequirement } from './cadResultSnapshot.js';
+import { manufacturingPlanningFacts, resolveFeatureFusionConflict } from './manufacturingModel.js';
 import { reviewedTextValue, validManufacturingValue } from './manufacturingValues.js';
 import { preparePlanningConditions } from './processPlanningInput.js';
 
@@ -23,6 +23,39 @@ const base = { features, geometry: [{ id: 'F1' }, { id: 'F2' }], unit: 'mm',
 const snapshot = (result, review, folder) => buildCadSnapshot(job, result, review, folder).manufacturingModel;
 const audit = (result, review, id, input) => reviewManufacturingRequirement(result, review, user,
   { requirementId: id, status: 'confirmed', value: id, reason: '核对原始设计证据', ...input }, undefined, job.jobId);
+
+test('retains same-job shadow evidence without creating confirmed planning facts', () => {
+  const featureFusion = { schemaVersion: 1, mode: 'shadow', jobId: job.jobId, stepSha256: digest,
+    nativeCandidates: [{ hintId: 'NH1', featureId: 'parent', status: 'SEARCH_PRIORITY' }],
+    quiddity: { status: 'SUCCESS', differences: [{ category: 'EXTERNAL_ONLY', existingIds: [],
+      candidateGeometryIds: ['F1'], externalId: 'holes/0' }] } };
+  const result = { ...base, featureFusion };
+  const model = snapshot(result, { revision: 1, features });
+  expect(model.assets.featureFusion).toMatchObject({ ref: 'result.json#/featureFusion', jobId: job.jobId });
+  expect(model.features.find(row => row.id === 'parent').featureFusion.nativeHints[0].hintId).toBe('NH1');
+  expect(manufacturingPlanningFacts(model).features.map(row => row.id)).toEqual(['parent', 'child']);
+  expect(manufacturingPlanningFacts(model).features[0]).not.toHaveProperty('featureFusion');
+  expect(snapshot({ ...result, featureFusion: { ...featureFusion, jobId: 'older-job' } },
+    { revision: 1, features }).assets.featureFusion).toBeUndefined();
+});
+
+test('holds a conflicted confirmed feature and its compound parent until an evidence-specific review', () => {
+  const currentJob = { ...job, artifactHashes: { result: digest } };
+  const result = { ...base, featureFusion: { schemaVersion: 1, mode: 'shadow', jobId: job.jobId, stepSha256: digest,
+    quiddity: { differences: [{ category: 'OWNERSHIP_CONFLICT', existingIds: ['child'] }] } } };
+  const review = { revision: 1, features };
+  const snapshotOf = state => buildCadSnapshot(currentJob, result, state);
+  const build = state => snapshotOf(state).manufacturingModel;
+  const held = build(review);
+  expect(held.validation.blockingIssues).toContainEqual({ code: 'FEATURE_SHADOW_CONFLICT', severity: 'error', ref: 'child' });
+  expect(manufacturingPlanningFacts(held).features).toEqual([]);
+  expect(releasedCadFacts(snapshotOf(review)).features).toEqual([]);
+  expect(resolveFeatureFusionConflict(currentJob, result, review, user, 0, '')).toBeNull();
+  const resolved = resolveFeatureFusionConflict(currentJob, result, review, user, 0, '工艺员已核对归属');
+  expect(manufacturingPlanningFacts(build(resolved)).features.map(row => row.id)).toEqual(['parent', 'child']);
+  const changed = { ...resolved, features: [features[0], { ...features[1], parameters: { radiusMm: 2 } }] };
+  expect(manufacturingPlanningFacts(build(changed)).features).toEqual([]);
+});
 
 test('keeps zero, negative deviations, fit case and explicit dimensional units', () => {
   const v = { dimensionType: 'diameter', nominalValue: 0, lowerDeviation: -0.02, upperDeviation: 0, unit: 'mm' };

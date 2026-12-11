@@ -125,7 +125,31 @@
         "name": { "$ref": "#/$defs/id" }, "faceIds": { "$ref": "#/$defs/ids" }, "faceRoles": { "type": "object", "additionalProperties": { "$ref": "#/$defs/ids" } },
         "parameters": { "type": "object" }, "childFeatureIds": { "$ref": "#/$defs/ids" }, "requirementIds": { "$ref": "#/$defs/ids" },
         "source": { "$ref": "#/$defs/id" }, "status": { "enum": ["confirmed", "pending", "rejected", "geometry_reference"] },
-        "review": { "type": ["object", "null"] }, "evidence": { "type": "object", "required": ["jobId", "sourceFeatureId", "reviewRevision"] }
+        "review": { "type": ["object", "null"] }, "evidence": { "type": "object", "required": ["jobId", "sourceFeatureId", "reviewRevision"] },
+        "featureFusion": {
+          "type": "object",
+          "required": ["nativeHints", "shadowDifferences"],
+          "properties": {
+            "nativeHints": {
+              "type": "array",
+              "items": {
+                "type": "object", "required": ["hintId", "status"],
+                "properties": { "hintId": { "$ref": "#/$defs/id" }, "status": { "enum": ["SEARCH_PRIORITY", "GEOMETRY_CORROBORATED"] } }
+              }
+            },
+            "shadowDifferences": {
+              "type": "array",
+              "items": {
+                "type": "object", "required": ["ref", "category", "reviewStatus"],
+                "properties": {
+                  "ref": { "$ref": "#/$defs/id" }, "category": { "$ref": "#/$defs/id" },
+                  "reviewStatus": { "enum": ["pending", "resolved"] },
+                  "review": { "type": "object", "required": ["reviewerId", "reviewedAt", "reason"] }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "candidate": {

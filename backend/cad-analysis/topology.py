@@ -69,6 +69,37 @@ class SharedEdges:
                 if self.edges[edge_id][2] == "shared" and (edge_kind is None or self.edges[edge_id][1] == edge_kind)
                 for face in others}
 
+    def connected_face_regions(self, face_ids):
+        remaining = set(face_ids) & self.faces.keys()
+        regions = []
+        while remaining:
+            seed = min(remaining)
+            remaining.remove(seed)
+            region, frontier = [seed], [seed]
+            while frontier:
+                incident = self.adjacent([frontier.pop()]) & remaining
+                remaining.difference_update(incident)
+                region.extend(incident)
+                frontier.extend(incident)
+            regions.append(sorted(region))
+        return regions
+
+    def edge_normal_facts(self, edge_id):
+        """Sample oriented surface normals at the shared edge midpoint."""
+        edge, _, kind, faces = self.edges[edge_id]
+        if kind != "shared":
+            return {}
+        try:
+            point = edge.positionAt(0.5)
+            left, right = [self.faces[face].normalAt(point) for face in faces]
+            cosine = left.dot(right) / (left.Length * right.Length)
+            if not math.isfinite(cosine):
+                return {}
+            angle = math.degrees(math.acos(max(-1, min(1, cosine))))
+        except (RuntimeError, ValueError, ZeroDivisionError):
+            return {}
+        return {"normalAngleDeg": round(angle, 6), "tangentAtMidpoint": angle < 0.01}
+
 
 class VoidPaths:
     """Verify specific paths through free space using B-Rep, without tessellation."""

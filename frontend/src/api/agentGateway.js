@@ -46,6 +46,7 @@ export function createAgentGateway({ baseUrl, token, proxyTarget } = {}) {
   const local = cleanHttpUrl(baseUrl);
   if (local && ['127.0.0.1', 'localhost', '[::1]'].includes(local.hostname)) trusted = local;
   const upstream = cleanHttpUrl(proxyTarget);
+  const localOnly = Boolean(trusted && (!proxyTarget || (upstream && ['127.0.0.1', 'localhost', '[::1]'].includes(upstream.hostname))));
   const allowedEndpoints = new Set([trusted, upstream].filter(Boolean).flatMap(url => {
     const base = withoutTrailingSlash(url);
     return [base, base + executionPath];
@@ -122,7 +123,7 @@ export function createAgentGateway({ baseUrl, token, proxyTarget } = {}) {
     }
   }
 
-  return { baseUrl: trusted?.href, ready: Boolean(trusted && token), execute,
+  return { baseUrl: trusted?.href, ready: Boolean(trusted && token), localOnly, execute,
     takeFailure: () => { const failure = lastFailure; lastFailure = null; return failure; } };
 }
 

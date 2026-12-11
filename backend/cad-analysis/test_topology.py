@@ -125,3 +125,13 @@ class TopologyTests(unittest.TestCase):
         self.assertEqual(graph["components"][0]["state"], "through")
         self.assertTrue(all(set(row["edgeIds"]) <= edge_ids and set(row["supportFaceIds"]) <= face_ids
                             for row in graph["openings"]))
+def test_box_graph_exposes_unsigned_dihedral_and_connected_region():
+    import cadquery as cq
+    from topology import SharedEdges
+
+    graph = SharedEdges(cq.Workplane("XY").box(4, 6, 8).val().Faces())
+    edge = next(row for row in graph.export() if row["kind"] == "shared")
+    assert graph.edge_normal_facts(edge["id"]) == {"normalAngleDeg": 90.0, "tangentAtMidpoint": False}
+    assert graph.connected_face_regions(graph.faces) == [sorted(graph.faces)]
+    opposite = next(face for face in graph.faces if face not in set(edge["faceIds"]) | graph.adjacent([edge["faceIds"][0]]))
+    assert graph.connected_face_regions([edge["faceIds"][0], opposite]) == sorted([[edge["faceIds"][0]], [opposite]])

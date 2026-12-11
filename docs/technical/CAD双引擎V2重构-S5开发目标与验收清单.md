@@ -1,0 +1,104 @@
+# CAD 双引擎 V2 重构 S5 开发目标与验收清单
+
+基线是 `codex/cad-dual-engine-s4-review` 的 `93e50ce`。开工工作区已有 G08 管理和诊断改动，以及 A092 文件迁移。S5 复用已有识别库、治理、解析编排和规范几何编号。厂内资料及识别产物仅在本机验证。
+
+| Goal ID / 目标 | 已有实现与问题 | 涉及文件、技术路线与输入输出 | 参考 | 验收与当前证据 |
+| --- | --- | --- | --- | --- |
+| S5-G01 能力审查 | 库定义、Python 兼容、JS 影子及已发布版本并存。需核对定义与执行能力。 | 审查 `analyze.py`、`legacy_recognition.py`、影子 manifest、治理库和解析助手。按编码关联定义、识别路由、依赖与治理。 | 迁移清册、CAD-EXT-06 | 按实际配置生成能力矩阵，记录可追溯证据。已核对。81 个定义、62 条几何/组合路径、19 条 PMI 路径、20 个 JS 清单条目、6 个已发布版本。详见逐编码矩阵。 |
+| S5-G02 CATIA 提示参与识别 | 已有冻结提示与 `nativeHints()`。尚缺独立真值支持的增益。 | 在隔离试识别层消费提示及现有规范几何，产出候选与 A/B 证据。 | S4 多源融合方案 | 无确认面的提示仅用于复核引导。历史证据 A/B，制造增益需工艺员证据。开发部分验证。A092 真实历史 A/B 为 51 个现有实例增加复核线索，制造增益缺人工真值，待验收。 |
+| S5-G03 Quiddity 影子识别 | CAD-EXT-06 已定义 Q1，当前解析只运行现有正式计划。 | `services/quiddity-adapter` 独立进程读取同一 STEP，本地返回原始报告和明确运行状态。 | Quiddity 固定版本、schema 和信任契约 | 独立安装、上游与厂内样件实跑、旧协议兼容及超时降级。本机验证。0.7.2 离线安装，Python/CLI、上游 104 项及公开协议覆盖通过。厂内 AP214、AP203 第一版样件与独立 G08 健康卡片待补。 |
+| S5-G04 几何身份对齐 | OCCT 已有规范注册表和 PMI STEP 实体回查。 | 使用同一输入摘要和 STEP 实体身份，输出外部实体到规范面的匹配及歧义。 | Quiddity face accounting、S3 映射方案 | 验证一对一及歧义阻断，明确未解决覆盖关系。开发部分验证。979 面唯一实体及几何核对通过。未解决拆合、语义歧义和拓扑冲突保留候选。 |
+| S5-G05 语义和差异 | 现有影子迁移验收侧重同编码切换。 | 使用外部类型表、几何集合和可比尺寸，输出按实例分类的差异及双方原始证据。 | Quiddity schema、加工特征库 | 参数、类型、归属、拒识和不可比用例。开发验证。批测差异见 POC，参数与角色冲突由定向用例覆盖，扩展语义和工艺员确认待持续完善。 |
+| S5-G06 公共几何能力 | `topology.py`、`geometry_registry.py`、`GeometryContext` 有邻接和精确查询基础。 | 在公共几何层补充按规范 ID 查询的邻接图能力，经既有受限接口提供。 | Analysis Situs 开源 AAG | 独立测试、保持运行时隔离。开发部分验证。公共邻接图、连通簇与中点夹角定向用例通过，曲线整段连续性、凹凸及子图匹配待扩展。 |
+| S5-G07 差异到治理 | 已有多选面、解析助手、试运行、审核和发布流程。 | 工作台展示当前作业影子证据、未覆盖面并复用选面与现有草稿流程。 | 现有 P4 治理流程 | 正反例、历史试验和审核回归，外部结果仅作候选。开发部分验证。候选定位、选面草稿与审核复用现有链路。真实厂内网关、审查与隔离试运行联调待补。 |
+| S5-G08 批量验证 | 本地有真实 STEP、历史采集、合成夹具与 NIST 公开样件。 | 使用输入清单和本机临时作业，输出可筛选差异、未覆盖面及耗时。 | NIST MBE 测试数据 | 10–30 个唯一真实或公开样件，报告兼容性及失败。准确率以人工真值为前提。本机验证。15 件完成执行尝试，12 件双引擎成功，其中 11 件为厂内或公开样件。三件超时，发布计划下的多样件对照待补。 |
+| S5-G09 AAGNet 专项 POC | P1 可选。 | 审查代码、权重、数据及推理依赖，环境允许时隔离执行。 | AAGNet、MFInstSeg | 预测仅作候选。技术参考。已定位源码固定版本和数据、模型入口，未运行推理。 |
+| S5-G10 S6 制造契约 | `manufacturingModel.js` 已按审核状态投影工艺事实。 | 保存已关联的本作业影子证据摘要及复核状态，在现有模型中关联候选。 | manufacturing-model-v2 schema | 验证旧作业兼容，影子、候选及未决冲突不进入确定事实。开发验证。证据挂载当前作业，定向回归确认候选和影子差异未进入规划事实。 |
+
+## S5-G01 逐编码能力矩阵
+
+识别路径按当前分析器、影子脚本与治理库种子核对。发布版本范围为仓库快照，实际部署状态需从治理接口读取。Python 列表示代码路径，实际识别仍取决于阈值、证据、样件及作业级配置。
+
+| 编码 | 定义 | Python 路径 | JS 清单 | 已发布版本 |
+| --- | --- | --- | --- | --- |
+| SHAFT_RING_GROOVE | 外圆环槽 | 几何 / 组合 | ring-groove.js | 1 |
+| SHAFT_RADIAL_HOLE | 径向通孔 | 几何 / 组合 | radial-hole.js | 1 |
+| SHAFT_RADIAL_BLIND_HOLE | 径向盲孔 | 几何 / 组合 | — | — |
+| SHAFT_EXTERNAL_CYLINDER | 外圆 | 几何 / 组合 | external-cylinder.js | 1 |
+| SHAFT_BOSS_INTERRUPTED_CYLINDER | 带凸台外圆 | 几何 / 组合 | — | — |
+| SHAFT_FACE | 端面 | 几何 / 组合 | terminal-face.js | 1 |
+| SHAFT_SHOULDER_FACE | 台阶肩面 | 几何 / 组合 | — | — |
+| SHAFT_AXIAL_BLIND_HOLE | 轴向盲孔 | 几何 / 组合 | axial-blind-hole.js | — |
+| SHAFT_AXIAL_CONICAL_BLIND_HOLE | 轴向锥底盲孔 | 几何 / 组合 | — | — |
+| SHAFT_FLAT | 扁位平面 | 几何 / 组合 | — | — |
+| SHAFT_CHAMFER | 端部倒角 | 几何 / 组合 | end-chamfer.js | — |
+| SHAFT_INTEGRAL_EYE | 整体单耳 | 几何 / 组合 | — | — |
+| SHAFT_EYE_HOLE | 单耳通孔 | 几何 / 组合 | — | — |
+| SHAFT_FORK_EARS | 整体叉耳 | 几何 / 组合 | — | — |
+| SHAFT_FORK_SLOT | 开口叉槽 | 几何 / 组合 | — | — |
+| SHAFT_FORK_HOLES | 叉耳同轴孔 | 几何 / 组合 | — | — |
+| SHAFT_ROUND_KEYWAY | 圆端键槽 | 几何 / 组合 | round-keyway.js | 1 |
+| SHAFT_INTERSECTING_OIL_HOLES | 相交油孔与轴向深孔 | 几何 / 组合 | — | — |
+| SHAFT_STEPPED_AXIAL_BORE | 轴向多段内孔 | 几何 / 组合 | — | — |
+| SHAFT_CONICAL_BORE_WITH_PORT | 锥底轴向孔与连通侧孔 | 几何 / 组合 | — | — |
+| SHAFT_ROUNDED_FLATS_BAND | 圆角对扁台阶 | 几何 / 组合 | — | — |
+| SHAFT_EDGE_FILLET | 独立过渡圆角 | 几何 / 组合 | — | — |
+| SHAFT_EDGE_CHAMFER | 独立过渡倒角 | 几何 / 组合 | — | — |
+| SHAFT_TRANSVERSE_BORE_PAIR | 横向同轴孔组 | 几何 / 组合 | — | — |
+| SHAFT_ROUNDED_RADIAL_SLOT | 径向圆角开口槽 | 几何 / 组合 | — | — |
+| SHAFT_RECESSED_RADIAL_WINDOW | 带径向贯通窗口的复合凹槽 | 几何 / 组合 | — | — |
+| PISTON_ROD_OPPOSED_WRENCH_FLATS | 双扁扳手位 | 几何 / 组合 | — | — |
+| PISTON_ROD_SINGLE_EYE_END | 整体单耳与销通孔 | 几何 / 组合 | — | — |
+| PISTON_ROD_CLEVIS_END | 整体叉耳、叉槽与同轴销孔 | 几何 / 组合 | — | — |
+| SHAFT_EXTERNAL_CONE | 外圆锥面 | 几何 / 组合 | external-cone.js | — |
+| SHAFT_AXIAL_THROUGH_HOLE | 轴向通孔 | 几何 / 组合 | — | — |
+| SHAFT_INCLINED_HOLE | 斜孔 | 几何 / 组合 | — | — |
+| SHAFT_INTERNAL_ANNULAR_GROOVE | 内环槽 | 几何 / 组合 | annular-bore-step.js | — |
+| SHAFT_CENTER_HOLE_CANDIDATE | 中心孔候选 | 几何 / 组合 | center-hole-candidate.js | — |
+| SHAFT_KEYWAY_CANDIDATE | 轴向键槽候选 | 几何 / 组合 | flat-slot.js | 1 |
+| SHAFT_AXIAL_OPEN_SLOT | 轴向开口槽 | 几何 / 组合 | flat-slot.js | — |
+| SHAFT_TRANSVERSE_SLOT | 横向槽 | 几何 / 组合 | — | — |
+| SHAFT_RECTANGULAR_POCKET | 矩形型腔 | 几何 / 组合 | — | — |
+| SHAFT_CIRCULAR_POCKET | 圆形型腔 | 几何 / 组合 | — | — |
+| SHAFT_POLYGONAL_WRENCH_SEAT | 多边形扳手位 | 几何 / 组合 | — | — |
+| SHAFT_IRREGULAR_OUTER_PROFILE | 异形外轮廓 | 几何 / 组合 | — | — |
+| SHAFT_LOCAL_BOSS | 局部凸台 | 几何 / 组合 | — | — |
+| SHAFT_FREEFORM_REGION | 自由曲面区域 | 几何 / 组合 | — | — |
+| SHAFT_STEPPED_SHAFT | 阶梯轴 | 几何 / 组合 | — | — |
+| SHAFT_HOLLOW_SHAFT | 空心轴 | 几何 / 组合 | — | — |
+| SHAFT_KEYED_SHAFT | 带键槽轴 | 几何 / 组合 | keyed-shaft.js | — |
+| SHAFT_SHAFT_WITH_FLATS | 带扁位轴 | 几何 / 组合 | shaft-with-flats.js | — |
+| SHAFT_INTERSECTING_OIL_PASSAGES_CANDIDATE | 交叉油道轴候选 | 几何 / 组合 | intersecting-oil-passages.js | — |
+| SHAFT_THREADED_PISTON_ROD_CANDIDATE | 带螺纹活塞杆候选 | 几何 / 组合 | — | — |
+| SHAFT_BALL_END | 球面/球头 | 几何 / 组合 | — | — |
+| SHAFT_ECCENTRIC_JOURNAL | 偏心外圆/轴颈 | 几何 / 组合 | eccentric-journal.js | — |
+| SHAFT_ROUND_BOTTOM_ANNULAR_GROOVE | 圆弧底环槽 | 几何 / 组合 | — | — |
+| SHAFT_OFFSET_TRANSVERSE_HOLE | 偏置横孔 | 几何 / 组合 | — | — |
+| SHAFT_COUNTERBORED_HOLE | 平底沉孔/柱形沉孔 | 几何 / 组合 | annular-bore-step.js | — |
+| SHAFT_INTERNAL_SHOULDER_OR_FLOOR | 内部台肩/孔底 | 几何 / 组合 | internal-shoulder-or-floor.js | — |
+| SHAFT_NON_CIRCULAR_HOLE | 非圆孔 | 几何 / 组合 | — | — |
+| SHAFT_HOLE_PATTERN | 孔阵列/孔组 | 几何 / 组合 | hole-pattern.js | — |
+| SHAFT_INCLINED_SLOT | 斜向槽 | 几何 / 组合 | — | — |
+| SHAFT_THROUGH_POCKET_OR_WINDOW | 贯通型腔/窗口 | 几何 / 组合 | — | — |
+| SHAFT_LOCAL_STEPPED_FLAT | 局部台阶平面/阶梯槽 | 几何 / 组合 | — | — |
+| SHAFT_LOCAL_INCLINED_FLAT | 非回转局部斜面 | 几何 / 组合 | — | — |
+| SHAFT_COMPOUND_SHAFT | 多特征复合轴 | 几何 / 组合 | compound-shaft.js | — |
+| SHAFT_METRIC_INTERNAL_THREAD | 公制普通内螺纹（M） | PMI 证据规则 | — | — |
+| SHAFT_METRIC_EXTERNAL_THREAD | 公制普通外螺纹（M） | PMI 证据规则 | — | — |
+| SHAFT_UNC_INTERNAL_THREAD | 统一制粗牙内螺纹（UNC） | PMI 证据规则 | — | — |
+| SHAFT_UNC_EXTERNAL_THREAD | 统一制粗牙外螺纹（UNC） | PMI 证据规则 | — | — |
+| SHAFT_UNF_INTERNAL_THREAD | 统一制细牙内螺纹（UNF） | PMI 证据规则 | — | — |
+| SHAFT_UNF_EXTERNAL_THREAD | 统一制细牙外螺纹（UNF） | PMI 证据规则 | — | — |
+| SHAFT_UNEF_INTERNAL_THREAD | 统一制特细牙内螺纹（UNEF） | PMI 证据规则 | — | — |
+| SHAFT_UNEF_EXTERNAL_THREAD | 统一制特细牙外螺纹（UNEF） | PMI 证据规则 | — | — |
+| SHAFT_G_INTERNAL_THREAD | 非螺纹密封圆柱管内螺纹（G） | PMI 证据规则 | — | — |
+| SHAFT_G_EXTERNAL_THREAD | 非螺纹密封圆柱管外螺纹（G） | PMI 证据规则 | — | — |
+| SHAFT_RP_INTERNAL_THREAD | 螺纹密封圆柱管内螺纹（Rp） | PMI 证据规则 | — | — |
+| SHAFT_RC_INTERNAL_THREAD | 螺纹密封圆锥管内螺纹（Rc） | PMI 证据规则 | — | — |
+| SHAFT_R_EXTERNAL_THREAD | 螺纹密封圆锥管外螺纹（R） | PMI 证据规则 | — | — |
+| SHAFT_NPT_INTERNAL_THREAD | 美制圆锥管内螺纹（NPT） | PMI 证据规则 | — | — |
+| SHAFT_NPT_EXTERNAL_THREAD | 美制圆锥管外螺纹（NPT） | PMI 证据规则 | — | — |
+| SHAFT_NPTF_INTERNAL_THREAD | 美制干密封圆锥管内螺纹（NPTF） | PMI 证据规则 | — | — |
+| SHAFT_NPTF_EXTERNAL_THREAD | 美制干密封圆锥管外螺纹（NPTF） | PMI 证据规则 | — | — |
+| SHAFT_TRAPEZOIDAL_INTERNAL_THREAD | 公制梯形内螺纹（Tr） | PMI 证据规则 | — | — |
+| SHAFT_TRAPEZOIDAL_EXTERNAL_THREAD | 公制梯形外螺纹（Tr） | PMI 证据规则 | — | — |

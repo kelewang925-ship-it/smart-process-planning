@@ -168,35 +168,41 @@ def source_plane(records, plane_id, factor):
             'normal': normal, 'xDirection': axis}
 
 
-def link_legacy_geometry(source, reader, faces, rows):
+def transfer_topology_records(source, model):
+    """Return source topology handles only when the complete STEP roster agrees."""
     from OCP.StepShape import StepShape_AdvancedFace, StepShape_EdgeCurve
 
     # OCCT retains the DATA record ordering even when the binding cannot look up a STEP #id.
     # Check the complete record count and every face/edge record position before using the join.
-    model = reader.StepModel()
     source_ids = set()
     source_faces, source_edges = {}, {}
-    wanted = {ref['sourceRef']['id'] for row in rows for ref in row['references']}
-    if not wanted:
-        return
     count = 0
     for count, (source_id, statement) in enumerate(entity_statements(source.read_bytes()), 1):
         if count > model.NbEntities() or source_id in source_ids:
-            return
+            return {}, {}
         source_ids.add(source_id)
         entity = model.Value(count)
         match = _TOPOLOGY_RECORD.match(statement)
         kind = b'ADVANCED_FACE' if isinstance(entity, StepShape_AdvancedFace) else b'EDGE_CURVE' if isinstance(entity, StepShape_EdgeCurve) else None
         if kind != (match[1] if match else None):
-            return
+            return {}, {}
         name = source_id.decode('ascii')
-        if name in wanted:
-            if kind == b'ADVANCED_FACE':
-                source_faces[entity] = name
-            elif kind == b'EDGE_CURVE':
-                source_edges[entity] = name
+        if kind == b'ADVANCED_FACE':
+            source_faces[entity] = name
+        elif kind == b'EDGE_CURVE':
+            source_edges[entity] = name
     if count != model.NbEntities():
+        return {}, {}
+    return source_faces, source_edges
+
+
+def link_legacy_geometry(source, reader, faces, rows):
+    wanted = {ref['sourceRef']['id'] for row in rows for ref in row['references']}
+    if not wanted:
         return
+    faces_by_entity, edges_by_entity = transfer_topology_records(source, reader.StepModel())
+    source_faces = {entity: label for entity, label in faces_by_entity.items() if label in wanted}
+    source_edges = {entity: label for entity, label in edges_by_entity.items() if label in wanted}
 
     transfer = reader.WS().TransferReader()
     by_source, edge_owners = defaultdict(list), defaultdict(list)

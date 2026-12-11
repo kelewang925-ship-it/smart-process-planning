@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { LocalApiError, localTime, requireAction } from '../demoTransport.js';
 import { localIdentity } from '../localAccounts.js';
 import { CAD_FEATURE_CONFIRM_ALL } from '../permissions.js';
+import { resolveFeatureFusionConflict } from './manufacturingModel.js';
 import { createCatpartConverter } from './catpartConverter.js';
 import { createCadProviders } from './cadProvider.js';
 import { cadEvidenceFiles, fusionAssetFiles, loadCadEvidence, loadVerifiedCadFusion } from './cadEvidence.js';
@@ -45,7 +46,7 @@ const failureMessages = {
   INTERRUPTED: '解析被服务重启打断，请重新解析。',
 };
 const stages = ['QUEUED', 'CONVERTING', 'CAPTURING_NATIVE_GEOMETRY', 'IMPORTING', 'EXTRACTING_GEOMETRY',
-  'GEOMETRY_CONTEXT', 'FUSING', 'RECOGNIZING', 'MESHING', 'VALIDATING', 'RECOGNIZING_PMI'];
+  'GEOMETRY_CONTEXT', 'FUSING', 'RECOGNIZING', 'MESHING', 'VALIDATING', 'RECOGNIZING_PMI', 'SHADOW_RECOGNITION'];
 const featureTypes = new Set(['plane', 'external_cylinder', 'cylinder', 'through_hole', 'blind_hole', 'hole_candidate',
   'groove', 'pocket', 'chamfer', 'fillet', 'other', ...featureDefinitions.map(definition => definition.type)]);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
@@ -216,7 +217,8 @@ function runPython(python, directory, inputKind, onStage, environment, published
       env: environment, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'],
     });
     let failure;
-    const timeoutMs = (environment.CAD_PMI_OCR_WEIGHTS_DIR ? 420_000 : 180_000) + publishedAlgorithmCount * 16_000;
+    const timeoutMs = (environment.CAD_PMI_OCR_WEIGHTS_DIR ? 420_000 : 180_000) + publishedAlgorithmCount * 16_000
+      + (environment.CAD_QUIDDITY_PYTHON ? 30_000 : 0);
     const timeout = setTimeout(() => { failure = 'TIMEOUT'; child.kill(); }, timeoutMs);
     const output = createInterface({ input: child.stdout });
     output.on('line', line => {
@@ -235,8 +237,9 @@ function runPython(python, directory, inputKind, onStage, environment, published
 }
 
 export function createLocalCadAnalysis({ directory, store, python = 'python', catiaEnabled, executable, nativeCatiaUrl, remoteCadTransport, nativeFusionEnabled, pmiGateway, pmiOcrPython,
-  pmiOcrWeights, pmiOcrWeightsDir, pmiAgentGateway, pmiAgentDefinitionId, featureDocker, featureImage }) {
+  pmiOcrWeights, pmiOcrWeightsDir, pmiAgentGateway, pmiAgentDefinitionId, featureDocker, featureImage, quiddityPython }) {
   const environment = { ...process.env, ...(pmiOcrPython && { CAD_PMI_OCR_PYTHON: pmiOcrPython }),
+    ...(quiddityPython && { CAD_QUIDDITY_PYTHON: quiddityPython }),
     ...(pmiOcrWeightsDir && { CAD_PMI_OCR_WEIGHTS_DIR: pmiOcrWeightsDir }),
     ...(featureDocker && { CAD_FEATURE_DOCKER: featureDocker }), ...(featureImage && { CAD_FEATURE_IMAGE: featureImage }) };
   const externalConverter = createCatpartConverter({ executable });
@@ -515,7 +518,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     if (job && (action === 'review' || action === 'snapshot')) {
       if (action === 'review' && data?.operation === 'confirmAllManufacturing') {
         if (!user.allowedActions.includes('task.operate')) requireAction(user, CAD_FEATURE_CONFIRM_ALL);
-      } else if (action === 'review' && ['reviewManufacturingRequirement', 'confirmAllStepPmi'].includes(data?.operation)) {
+      } else if (action === 'review' && ['reviewManufacturingRequirement', 'confirmAllStepPmi', 'resolveFeatureFusionConflict'].includes(data?.operation)) {
         requireCadResultSave(user);
       } else {
         requireAction(user, 'task.operate');
@@ -762,6 +765,12 @@ async function review(folder, job, input, action, user) {
     return next;
   }
   const invalid = () => serviceError(422, 'CAD_INVALID_REVIEW', '审核数据无效，请检查面号、特征类型或必填依据。');
+  if (operation === 'resolveFeatureFusionConflict') {
+    const next = resolveFeatureFusionConflict(job, result, current, user, input.differenceIndex, note);
+    if (!next) throw invalid();
+    await saveJson(join(folder, 'review.json'), next);
+    return next;
+  }
   if (operation === 'addCustomPartFeature') {
     const feature = customFeatureInput(input.name, faceIds, result);
     if (!feature) throw serviceError(422, 'CAD_INVALID_CUSTOM_FEATURE', invalidCustomFeature);

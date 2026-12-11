@@ -23,6 +23,7 @@ export default defineConfig(({ mode }) => {
     nativeFusionEnabled: mode === 'development' && env.CAD_NATIVE_FUSION === 'true',
     featureDocker: env.CAD_FEATURE_DOCKER || undefined,
     featureImage: env.CAD_FEATURE_IMAGE || undefined,
+    quiddityPython: env.CAD_QUIDDITY_PYTHON || undefined,
     pmiOcrPython: env.CAD_PMI_OCR_PYTHON || undefined,
     pmiOcrWeights: env.CAD_PMI_OCR_WEIGHTS || undefined,
     pmiOcrWeightsDir: env.CAD_PMI_OCR_WEIGHTS_DIR || undefined,

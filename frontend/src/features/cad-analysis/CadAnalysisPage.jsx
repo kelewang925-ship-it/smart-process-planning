@@ -13,6 +13,8 @@ import CatiaAnnotations, { CatiaPmiTable } from './CatiaAnnotations';
 import StepPmiDetails, { valueLabel as stepPmiValue } from './StepPmiDetails';
 import { catiaPmiValue, exactStepPmiFaceIds, graphicPmiValues, groupStepPmi, hasStepPmiValue, linkedStepPmi, stepPmiKind, stepPmiWithinSelection } from './stepPmiSummary';
 import { recognitionOverview } from './recognitionOverview';
+import { scopedFeatureFusion } from '../../api/cad/cadFeatureFusion';
+import FeatureFusionReview from './FeatureFusionReview';
 import { activeCadFeatures, isManufacturingFeature, isPartFeature, isUsedGeometry, jobFeatureDefinitions,
   manufacturingTreeGroups, recognitionStateOf } from '../../api/cad/manufacturingFeatures';
 import { featureDefinitions, featureSchema } from '../../api/cad/featureDefinitions';
@@ -29,7 +31,8 @@ const ROOT = '/cad-analysis/jobs';
 const jobEndpoint = (method, id, action) => `${method} ${ROOT}${id ? '/' + encodeURIComponent(id) : ''}${action ? '/' + action : ''}`;
 const stages = { PENDING_ANALYSIS: '待解析', QUEUED: '排队', CONVERTING: 'CATIA 原生解析', CAPTURING_NATIVE_GEOMETRY: '采集 CATIA 几何',
   IMPORTING: '导入精确几何', EXTRACTING_GEOMETRY: '提取几何与拓扑', GEOMETRY_CONTEXT: '登记规范几何', FUSING: '校验融合证据', RECOGNIZING: '识别加工特征',
-  MESHING: '生成逐面网格', VALIDATING: '校验面映射', RECOGNIZING_PMI: '识别 PMI 标注', SUCCEEDED: '解析完成', FAILED: '解析失败' };
+  MESHING: '生成逐面网格', VALIDATING: '校验面映射', RECOGNIZING_PMI: '识别 PMI 标注', SHADOW_RECOGNITION: '加工特征影子识别',
+  SUCCEEDED: '解析完成', FAILED: '解析失败' };
 const types = { external_cylinder: '外圆', cylinder: '圆柱面待确认', plane: '平面', through_hole: '通孔', blind_hole: '盲孔',
   hole_candidate: '孔候选', groove: '槽', pocket: '型腔', chamfer: '倒角', fillet: '圆角', other: '其他',
   ...Object.fromEntries(featureDefinitions.map(schema => [schema.type, schema.name])) };
@@ -89,6 +92,7 @@ const stageDetails = {
   MESHING: '生成逐面网格和 GLB 模型',
   VALIDATING: '校验几何面、特征引用及网格映射',
   RECOGNIZING_PMI: '提取文字证据并校验待核候选',
+  SHADOW_RECOGNITION: '比较外部识别候选及规范几何',
 };
 const groups = [
   ['回转体特征', ['external_cylinder', 'cylinder']],
@@ -732,8 +736,9 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
   const pendingRequirements = requirementRows.filter(row => row.status === 'pending');
   const selectionFaces = picked.length ? picked : (selectedRole ? feature?.faceRoles?.[selectedRole] : feature?.faceIds)
     ?? (importedRow?.family === 'stepProfile' ? importedRow.item.faceIds : noRows);
-  const openFeatureAssistant = localDataMode && canOperate && canReadLibrary && job?.artifactHashes?.result &&
-    selectionFaces.length && selectionFaces.length <= 30 && !reparsing
+  const canDraftFeature = localDataMode && canOperate && canReadLibrary && job?.artifactHashes?.result && !reparsing;
+  const featureFusion = scopedFeatureFusion(job, result);
+  const openFeatureAssistant = canDraftFeature && selectionFaces.length && selectionFaces.length <= 30
     ? () => setFeatureAssistant({ job, faceIds: [...selectionFaces] }) : undefined;
   const selectionPmi = useMemo(() => linkedStepPmi(pmiAnnotations, selectionFaces), [pmiAnnotations, selectionFaces]);
   const selectedGraphicIds = useMemo(() => new Set(stepPmiWithinSelection(selectionPmi, selectionFaces)
@@ -1153,6 +1158,10 @@ function CadAnalysisWorkspace({ api, canReadLibrary, canOperate, canSave, canCon
           <ManufacturingTable features={manufacturing} selected={selected} recognitionState={recognitionState} candidateCount={candidates.length}
             busy={saving || reparsing} canConfirmAll={canConfirmAll} onLocate={selectFeature} onPlan={() => setPlanOpen(true)}
             onReview={(operation, featureId) => saveReview(operation, { featureId })} /> }] : []),
+        ...(featureFusion ? [{ key: 'feature-fusion', label: '多引擎复核', children: <FeatureFusionReview key={jobId} fusion={featureFusion}
+          faces={faces} onLocate={locateFaces} onDraft={canDraftFeature ? faceIds => setFeatureAssistant({ job, faceIds }) : undefined}
+          saving={saving} onResolve={canSave && !reparsing ? (differenceIndex, note) =>
+            saveReview('resolveFeatureFusionConflict', { differenceIndex, note }) : undefined} /> }] : []),
         ...(result?.roundTransitions ? [{ key: 'rounds', label: `过渡圆角 · ${result.roundTransitions.length}`,
           children: <RoundTransitionsTable rounds={result.roundTransitions} features={manufacturing}
             onLocate={locateFaces} onFeature={selectFeature} /> }] : []),

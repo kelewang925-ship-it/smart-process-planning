@@ -52,7 +52,8 @@ def sha256(value):
 
 
 class GeometryContext:
-    def __init__(self, geometry, primitives, topology, profile, cavities, rounds, annotations, native_hints=None):
+    def __init__(self, geometry, primitives, topology, profile, cavities, rounds, annotations, native_hints=None,
+                 *, edge_normal_facts=False):
         primitive_by_face = {face: row for row in primitives for face in row["faceIds"]}
         self.face_kinds = {row["id"]: row["kind"] for row in geometry}
         self._faces = topology.faces
@@ -137,6 +138,9 @@ class GeometryContext:
                 if edge["curve"] == "line":
                     edge["vertexRadiiMm"] = sorted((vertex.Center() - origin).cross(direction).Length
                                                     for vertex in edge_shape.Vertices())
+        if edge_normal_facts:
+            for edge in edges:
+                edge.update(topology.edge_normal_facts(edge["id"]))
         # Preserve the same face identifiers and derived measurements used by the CAD parser.
         # Optional second-engine input: CATIA native design hints. Without a valid bundle
         # this field is absent, so published plans and their snapshot hashes stay unchanged.

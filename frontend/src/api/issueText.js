@@ -10,6 +10,8 @@ const issueMessages = {
   FEATURE_CYCLE: '加工特征的父子关系成环。请检查特征归属。',
   INVALID_FEATURE_REFERENCE: '加工特征关联的几何面或子特征无效。请在原解析作业重新关联。',
   FEATURE_PENDING: '仍有加工特征待确认。请在原解析作业逐项核对。',
+  FEATURE_SHADOW_CONFLICT: '加工特征存在尚未复核的影子识别冲突。请在原解析作业核对两路证据。',
+  FEATURE_CHILD_SHADOW_CONFLICT: '组合特征引用了仍有未复核识别冲突的子特征。',
   INVALID_REQUIREMENT_REFERENCE: '制造要求引用了无效的几何面或加工特征。请重新指定作用范围。',
   REQUIREMENT_CONFLICT: '制造要求有冲突。请对照原图核对标注，确认正确的值和作用范围。',
   REVIEW_EVIDENCE_CHANGED: '用于核对的原始证据已发生变化。请重新核对相关标注。',

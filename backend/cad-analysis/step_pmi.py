@@ -216,7 +216,7 @@ def report(source, rows, evidence=None, issue=None, schemas=None):
             'issue': issue}
 
 
-def read_step(source, validate_solid):
+def read_step(source, validate_solid, *, on_transfer=None):
     from cadquery import Shape
     from OCP.APIHeaderSection import APIHeaderSection_MakeHeader
     from OCP.IFSelect import IFSelect_RetDone
@@ -262,6 +262,8 @@ def read_step(source, validate_solid):
     faces = solid.Faces()
     if len(faces) > 1500:
         raise ValueError('MODEL_LIMIT')
+    if on_transfer is not None:
+        on_transfer(base, faces)
     try:
         rows = annotations(doc, faces)
     except Exception:

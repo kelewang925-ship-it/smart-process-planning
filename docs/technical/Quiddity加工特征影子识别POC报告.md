@@ -1,0 +1,34 @@
+# Quiddity 加工特征影子识别 POC 报告
+
+2026-12-11，Windows 本机 CPython 3.12.14。在隔离 venv 中校验官方 Windows wheel 的 SHA-256 并离线安装。CLI 返回 `quiddity 0.7.2`，Python 运行同版的 `recognise_with_evidence(bytes)`。固定源码为 `90e6de8495dfa133964d760f4755141647dfeac5`。适配器要求识别文档为 `recognition/6`，面证据为 `evidence/1`，用各自本地索引查询实体来源。上游 `verified` 是几何证据状态，上游信任契约还列明不完备及拒识场景。本系统保留工艺审核作为独立状态。
+
+上游 `test_package.py` 和 `test_shared_analysis.py` 在同一 wheel 上实跑 **104 通过、1 跳过**。跳过项需要另设上游 NIST 语料目录。首轮发现 Windows 默认 pytest 临时目录权限问题，指定工作区临时目录后重跑。上游报告中的指标与本轮项目结果分开。
+
+[固定版 README](https://github.com/pzfreo/quiddity/blob/v0.7.2/README.md) · [CLI](https://github.com/pzfreo/quiddity/blob/v0.7.2/docs/cli.md) · [Python](https://github.com/pzfreo/quiddity/blob/v0.7.2/docs/python.md) · [Schema](https://github.com/pzfreo/quiddity/tree/v0.7.2/schema) · [面证据](https://github.com/pzfreo/quiddity/blob/v0.7.2/docs/evidence.md) · [信任契约](https://github.com/pzfreo/quiddity/blob/v0.7.2/docs/recognition-trust.md) · [已知缺陷](https://github.com/pzfreo/quiddity/blob/v0.7.2/docs/known-defects.md) · [上游测试报告](https://github.com/pzfreo/quiddity/tree/v0.7.2/docs/benchmarks) · [许可](https://github.com/pzfreo/quiddity/blob/v0.7.2/LICENSE)
+
+## 协议与样件
+
+| 样件来源 | 数量 | 结果 |
+| --- | ---: | --- |
+| 厂内当前 STEP，AP203 MIM LF | 5 | 3 件完成双引擎对照，共 319 个规范面。2 件在现有分析限时内未返回。 |
+| A092 历史样件，AP203 MIM LF | 1 | 批测中 OCCT 返回 213 面，影子命中 25 秒超时并保留 OCCT。隔离进程单跑返回 157 条外部记录。两次结果分别登记。 |
+| NIST 公开 STEP | 4 | AP203 MIM LF 1 件，AP242 3 件，均完成对照，共 587 面。 |
+| 上游公开夹具 | 4 | AP214 3 件及 AP242 1 件，均完成对照，共 63 面。 |
+| 本地合成 P02 | 1 | AP214，轴向和径向孔。10 个面通过每面 STEP 实体核对，6 条外部记录。 |
+
+当前目录中未找到厂内 AP214 或带 `CONFIG_CONTROL_DESIGN` 的厂内 AP203 第一版。保留各文件声明的具体 schema。公开 AP214 的兼容结论限于已实测样件。NIST 样件和 CATIA V5R20 的 AP203 MIM LF 对照说明加工特征识别可独立于 AP242 PMI。
+
+首轮 15 个输入中 12 个完成两侧比较。成功作业共 979 个规范面通过身份核对，并返回 738 条外部特征记录。差异统计为 85 条可比证据一致、15 条归属冲突、138 条影子独有、44 条现有独有、362 条语义未映射和 170 条不可比。这里计数的是首轮对照行。不同条目可能覆盖同一面，识别差异需要人工核查。参数、类型及歧义反例另由定向测试校验。上游输出的拒识、未解释面、参数及来源保留在本机原始报告。
+
+代码审查后用同一批已保存的两侧原始证据重算差异，保留 85 条一致、15 条归属冲突、44 条现有独有和 362 条语义未映射，影子独有收敛为 137 条，不可比为 176 条。径向孔分类开始核对两条轴的位置，角色不完备与局部拒识保留独立状态。
+
+## 重跑方式
+
+```text
+python backend/cad-analysis/measure_feature_fusion.py manifest.json <本地结果目录>
+  --quiddity-python <隔离环境绝对路径> --definitions <已有特征定义快照>
+```
+
+输入是 JSON 数组，记录 `id`、`step`、`provenance`、可选 `partType` 和 `sha256`。批量结果可按候选编码、零件类型、来源和差异类别过滤。批量方式关闭显示网格生成和图形 PMI 补识别，使用同一 OCCT 加工识别入口。此轮比较使用仓库定义及 Python 兼容路径。原始报告、日志、输入摘要及样件留在本机 `backend/target/s5`。
+
+可选 `groundTruth` 需声明相同 STEP 摘要、工艺员 `reviewedBy`、已完整标注的 `fullyAnnotatedCodes` 与 `instances`（编码、规范面集合和可选 `parametersMm`）。按类型与实例面精确匹配评分，另记录单一最佳匹配的面 IoU 和尺寸平均绝对误差。没有人工真值的样件只统计覆盖、差异和一致性。

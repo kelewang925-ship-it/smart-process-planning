@@ -146,7 +146,10 @@ export function buildCadSnapshot(job, result, review, folder) {
 }
 
 export function releasedCadFacts(snapshot) {
-  const features = snapshot.features.filter(row => isManufacturingFeature(row) && row.status === 'confirmed' && row.scope !== 'derived')
+  const shadowHeld = new Set((snapshot.manufacturingModel?.validation?.blockingIssues ?? [])
+    .filter(issue => issue.code === 'FEATURE_SHADOW_CONFLICT' || issue.code === 'FEATURE_CHILD_SHADOW_CONFLICT').map(issue => issue.ref));
+  const features = snapshot.features.filter(row => isManufacturingFeature(row) && row.status === 'confirmed'
+    && row.scope !== 'derived' && !shadowHeld.has(row.id))
     .map(({ id, name, type, code, definition, faceIds, faceRoles, parameters }) =>
       ({ id, name, type, code: code ?? definition?.code ?? null, faceIds, faceRoles, parameters }));
   const releasedById = new Map(features.map(row => [row.id, row]));
@@ -157,6 +160,11 @@ export function releasedCadFacts(snapshot) {
   const requirements = [];
   for (const { id, kind, name, value, reason, source, faceIds, featureIds, status, required, normalizedValue, review } of snapshot.requirements) {
     if (status !== 'confirmed') continue;
+    if (featureIds.some(featureId => shadowHeld.has(featureId)
+      || (derivedLinks.get(featureId) ?? []).some(parent => shadowHeld.has(parent)))) {
+      pending.push({ id, name, required });
+      continue;
+    }
     if (source === 'STEP' && review?.candidateId && !normalizedValue) {
       pending.push({ id, name, required });
       continue;
