@@ -17,6 +17,18 @@
 
 ## S5 补验资料交接
 
+### 真实解析助手联调
+
+本机已绑定启用中的非生产 CAD 解析助手，已有定义 ID。开发代理上游和绑定的连接地址仍指向非本机服务。需要管理员确认实际执行推理的本机服务，将开发网关、代理上游和该助手的连接地址指向本机处理链，确保连接匹配现有网关允许的端点。若本机服务使用另一份助手定义，请同步绑定该定义。令牌只在本机配置。不能通过隐去代理配置将外部转发当成本机推理。
+
+在 `frontend` 目录运行 `npx vitest run src/api/featureGovernanceIntegration.test.js`。各模式均使用临时治理库和锁定 R5 镜像。配置 `CAD_GOV_TEST_PYTHON`、`CAD_GOV_TEST_DOCKER`、`CAD_GOV_TEST_IMAGE` 和 `CAD_QUIDDITY_TEST_PYTHON`，分别指向 CAD 解释器、Docker 客户端、锁定镜像 ID 和独立 Quiddity 解释器。
+
+| 模式 | 环境设置 | 验收边界 |
+| --- | --- | --- |
+| 回环服务 | 不设置 `CAD_GOV_TEST_LIVE` | 通过本机 HTTP 和 SSE 传输预设算法，覆盖鉴权、分段回复、正反件、审核和版本治理。 |
+| 历史冲突 | 在回环模式追加 `CAD_GOV_TEST_CONFLICT_STEP` 与 `CAD_GOV_TEST_CONFLICT_SHA256` | 复跑封存冲突件和省略冲突件的子集。历史件仅在本机回归使用。 |
+| 真实模型 | 单独设置 `CAD_GOV_TEST_LIVE=1`，不传历史路径 | 从开发配置及现有 CAD 解析助手绑定读取连接。预检不通过即失败，无预设回复兜底。只用合成正反件，检查两次生成、试识别、审核、测试库发布及停用。 |
+
 ### 厂内 STEP 最少两份
 
 | 优先级 | 资料 | 验收用途 |

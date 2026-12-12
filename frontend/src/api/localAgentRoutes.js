@@ -14,7 +14,6 @@ import { cadPmiReply, isCadPmiQuestion } from './cad/cadAssistantPmi.js';
 import { isSimilarGrooveQuestion, similarGrooveResult } from './cad/similarGrooves.js';
 import { customFeatureInput, invalidCustomFeature, invalidPartGroove, partGrooveGroups, recognizedPartFeature } from './cad/partGrooves.js';
 import { releasedCadFacts } from './cad/cadResultSnapshot.js';
-import { scopedFeatureFusion } from './cad/cadFeatureFusion.js';
 import { manualRequirement } from './cad/cadRequirements.js';
 import { activeCadFeatures, isManufacturingFeature } from './cad/manufacturingFeatures.js';
 import { getPlanningFacts, verifiedPlanningInput } from './cad/processPlanningInput.js';
@@ -473,8 +472,8 @@ export function createLocalAgentRoutes(store, options = {}, analysis, governance
     }
     const { agent } = await cadAgent(role);
     if (!agent || !gateway.ready) throw new LocalApiError(503, 'CAD_ASSISTANT_UNAVAILABLE', '请先绑定解析助手并配置智能体平台连接。');
-    if (scopedFeatureFusion(job, job.result) && !gateway.localOnly) {
-      throw new LocalApiError(503, 'CAD_FEATURE_LOCAL_AGENT_REQUIRED', '多引擎作业的几何证据需要本机解析助手。');
+    if (!gateway.localOnly) {
+      throw new LocalApiError(503, 'CAD_FEATURE_LOCAL_AGENT_REQUIRED', '加工特征算法生成需要本机解析助手，请核对网关及代理上游。');
     }
     if (featureGenerations.size >= 4 || featureGenerations.has(ownerId)) {
       throw new LocalApiError(429, 'FEATURE_ASSISTANT_BUSY', '已有算法生成请求正在处理，请稍后再试。');

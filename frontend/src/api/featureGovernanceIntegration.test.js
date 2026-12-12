@@ -1,12 +1,14 @@
 // @vitest-environment node
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { EventEmitter } from 'node:events';
+import { EventEmitter, once } from 'node:events';
+import { createServer } from 'node:http';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
+import { createAgentGateway } from './agentGateway.js';
 import { createFeatureGovernance } from './featureGovernance.js';
 import { createLocalDataStore } from './localDataStore.js';
 import { createLocalCadAnalysis } from './cad/localCadAnalysis.js';
@@ -18,11 +20,64 @@ const runtime = { python: process.env.CAD_GOV_TEST_PYTHON, featureDocker: proces
   featureImage: process.env.CAD_GOV_TEST_IMAGE };
 const exec = promisify(execFile);
 const conflictStep = process.env.CAD_GOV_TEST_CONFLICT_STEP;
+const live = process.env.CAD_GOV_TEST_LIVE === '1';
 
-test.skipIf(Object.values(runtime).some(value => !value)).each([
+async function localAgent() {
+  const { loadEnv } = await import('vite');
+  const env = loadEnv('development', process.cwd(), 'AGENT_DEV_');
+  const options = { baseUrl: env.AGENT_DEV_BASE_URL, token: env.AGENT_DEV_TOKEN, proxyTarget: env.AGENT_DEV_PROXY_TARGET };
+  const gateway = createAgentGateway(options);
+  if (!gateway.ready) throw new Error('未配置本机智能体地址或访问令牌。');
+  if (!gateway.localOnly) throw new Error('智能体代理上游不在本机，已阻断真实联调。');
+  const settings = JSON.parse(await readFile(join(process.cwd(), 'src/api/data/settings.json'), 'utf8'));
+  const agent = settings.agentConfigs?.find(row => row.id === settings.cadAnalysisAgent?.agentConfigId);
+  const connection = settings.connections?.find(row => row.key === agent?.connectionKey && row.protocol === 'AGENT_API');
+  if (!agent?.enabled || !agent.definitionId?.trim() || agent.kind !== 'CAD_ANALYSIS' ||
+      agent.environment === 'prod' || !connection) throw new Error('请绑定已启用的非生产解析助手。');
+  if (!createAgentGateway({ ...options, proxyTarget: connection.endpoint }).localOnly) {
+    throw new Error('已绑定的解析助手连接地址不在本机。');
+  }
+  return { options, definitionId: agent.definitionId, endpoint: connection.endpoint };
+}
+
+async function fixtureAgent(prompts, generate) {
+  const server = createServer(async (req, res) => {
+    if (req.method !== 'POST' || req.url !== '/api/agent/executions' ||
+        req.headers.authorization !== 'Bearer fixture' || req.headers.accept !== 'text/event-stream') {
+      return res.writeHead(403).end();
+    }
+    try {
+      let body = '';
+      for await (const chunk of req.setEncoding('utf8')) body += chunk;
+      const { agentId, sessionId, prompt } = JSON.parse(body);
+      if (agentId !== 'fixture-agent' || !sessionId || !prompt) return res.writeHead(400).end();
+      prompts.push(prompt);
+      const answer = generate(prompts.length === 1 ? 200 : 220);
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      for (const delta of [answer.slice(0, 30), answer.slice(30)]) {
+        res.write('data: ' + JSON.stringify({ type: 'TEXT_BLOCK_DELTA', delta }) + '\n\n');
+      }
+      res.end('data: {"type":"AGENT_END"}\n\n');
+    } catch {
+      res.writeHead(400).end();
+    }
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  return server;
+}
+
+test.skipIf(!live && Object.values(runtime).some(value => !value)).each(live ? [
+  { title: 'runs the configured local agent on synthetic STEP samples through Docker governance' },
+] : [
   { title: 'runs selected CAD faces and distinct STEP samples, publishes new and revised algorithms, and preserves older jobs' },
   ...(conflictStep ? [{ title: 'blocks submission when a historical STEP exposes ownership conflicts', historicalStep: conflictStep }] : []),
 ])('$title', async ({ historicalStep }) => {
+    const agent = live ? await localAgent() : undefined;
+    if (live && (conflictStep || !process.env.CAD_QUIDDITY_TEST_PYTHON || Object.values(runtime).some(value => !value))) {
+      throw new Error('真实联调仅接受合成件，请移除历史样件路径并配置 Quiddity 和 Docker 运行环境。');
+    }
+    let server;
     const root = await mkdtemp(join(tmpdir(), 'feature-p3-'));
     try {
       const dataDir = join(root, 'data');
@@ -37,7 +92,8 @@ test.skipIf(Object.values(runtime).some(value => !value)).each([
         { key: 'reviewer', actions: [...actions, 'feature.samples.confirm', 'feature.review', 'feature.release'] }],
         cadAnalysisAgent: { agentConfigId: 'cad' },
         agentConfigs: [{ id: 'cad', enabled: true, kind: 'CAD_ANALYSIS', version: '1', environment: 'dev',
-          definitionId: 'fixture-agent', connectionKey: 'agent' }], connections: [{ key: 'agent', protocol: 'AGENT_API' }] }, users };
+          definitionId: agent?.definitionId ?? 'fixture-agent', connectionKey: 'agent' }],
+        connections: [{ key: 'agent', protocol: 'AGENT_API', endpoint: agent?.endpoint }] }, users };
       await Promise.all(tables.map(name => writeFile(join(dataDir, name + '.json'), JSON.stringify(defaults[name] ?? []))));
       const store = createLocalDataStore(dataDir);
       const quiddityPython = process.env.CAD_QUIDDITY_TEST_PYTHON;
@@ -46,7 +102,6 @@ test.skipIf(Object.values(runtime).some(value => !value)).each([
         engineAdmission: async () => ({ step: true, quiddity: shadowEnabled }) });
       const governance = createFeatureGovernance({ store, ...createLocalFeatureRuntime(directory, runtime) });
       const request = (method, path, data, role = 'author') => governance({ method, path: '/feature-governance' + path, data, role });
-      const routes = createLocalAgentRoutes(store, { baseUrl: 'http://127.0.0.1:1234', token: 'fixture' }, analysis, governance);
       const assistant = (job, action, data, role = 'author') => {
         const url = new URL(`/cad-analysis/jobs/${job.jobId}/feature-assistant/${action}`, 'http://local.invalid');
         return routes.match(url.pathname, 'POST')({ url, role, data: { expectedRevision: job.review?.revision ?? 0,
@@ -83,29 +138,32 @@ test.skipIf(Object.values(runtime).some(value => !value)).each([
       };
       const proposedSource = minArea => JSON.stringify({ source: definition.algorithm.source,
         explanation: 'Fixture: classify large planar faces and exclude smaller faces.', config: { minArea }, outputs: definition.outputs });
-      const upstream = vi.fn().mockImplementation(async () => new Response(
-        `data: ${JSON.stringify({ type: 'TEXT_BLOCK_DELTA', delta: proposedSource(upstream.mock.calls.length === 1 ? 200 : 220) })}\n\ndata: {"type":"AGENT_END"}\n\n`,
-        { headers: { 'Content-Type': 'text/event-stream' } },
-      ));
-      vi.stubGlobal('fetch', upstream);
+      const prompts = [];
+      if (!live) server = await fixtureAgent(prompts, proposedSource);
+      const routes = createLocalAgentRoutes(store, agent?.options ?? {
+        baseUrl: 'http://127.0.0.1:' + server.address().port, token: 'fixture',
+      }, analysis, governance);
       const selection = positiveJob.result.geometry.find(row => row.areaMm2 === 400).id;
-      const input = { faceIds: [selection], code: definition.code, name: definition.name, intent: '宽幅承载面，输出面积',
+      const intent = limit => `每个面积至少为 config.minArea（默认 ${limit} mm²）的平面独立形成一个实例，角色 surface，仅输出数值面积 sizeMm2。排除较小平面和曲面。`;
+      const input = { faceIds: [selection], code: definition.code, name: definition.name, intent: intent(200),
         roles: { [selection]: 'surface' }, confirmDistinct: true };
       const expected = positiveSample.result.geometry.filter(row => row.areaMm2 === 400)
         .map(row => ({ faceRoles: { surface: [row.id] }, parameters: { sizeMm2: 400 } }));
       expect(expected).toHaveLength(2);
+      async function checkRemoteBlocked(job, form) {
+        const remote = createLocalAgentRoutes(store, { baseUrl: 'http://127.0.0.1:' + server.address().port,
+          token: 'fixture', proxyTarget: 'https://example.invalid' }, analysis, governance);
+        const url = new URL(`/cad-analysis/jobs/${job.jobId}/feature-assistant/generate`, 'http://local.invalid');
+        const calls = prompts.length;
+        await expect(remote.match(url.pathname, 'POST')({ url, role: 'author',
+          data: { ...form, expectedRevision: job.review?.revision ?? 0, resultHash: job.artifactHashes.result } },
+        new EventEmitter())).rejects.toMatchObject({ code: 'CAD_FEATURE_LOCAL_AGENT_REQUIRED' });
+        expect(prompts).toHaveLength(calls);
+      }
       async function publish(job, form, version) {
-        if (quiddityPython) {
-          const remote = createLocalAgentRoutes(store, { baseUrl: 'http://127.0.0.1:1234', token: 'fixture',
-            proxyTarget: 'https://example.invalid' }, analysis, governance);
-          const url = new URL(`/cad-analysis/jobs/${job.jobId}/feature-assistant/generate`, 'http://local.invalid');
-          const calls = upstream.mock.calls.length;
-          await expect(remote.match(url.pathname, 'POST')({ url, role: 'author',
-            data: { ...form, expectedRevision: job.review?.revision ?? 0, resultHash: job.artifactHashes.result } },
-          new EventEmitter())).rejects.toMatchObject({ code: 'CAD_FEATURE_LOCAL_AGENT_REQUIRED' });
-          expect(upstream).toHaveBeenCalledTimes(calls);
-        }
+        if (!live) await checkRemoteBlocked(job, form);
         const suggestion = await assistant(job, 'generate', form);
+        expect(suggestion.definition.config.minArea).toBe(version === 1 ? 200 : 220);
         await expect(assistant(job, 'draft', { ...form, proposalId: suggestion.proposalId, intent: 'changed' }))
           .rejects.toMatchObject({ status: 409 });
         const draft = await assistant(job, 'draft', { ...form, proposalId: suggestion.proposalId, definition: {
@@ -117,7 +175,7 @@ test.skipIf(Object.values(runtime).some(value => !value)).each([
           expect(draft.assistantOrigin.fusion).toMatchObject({
             uncoveredFaceCount: form.faceIds.filter(id => job.result.featureFusion.uncoveredGeometryIds.includes(id)).length,
           });
-          expect(JSON.parse(upstream.mock.calls.at(-1)[1].body).prompt).toContain('shadowEvidence');
+          if (!live) expect(prompts.at(-1)).toContain('shadowEvidence');
         }
         const path = '/drafts/' + draft.id;
         const revision = { expectedRevision: 1 };
@@ -188,13 +246,13 @@ test.skipIf(Object.values(runtime).some(value => !value)).each([
       expect(manufacturing.features).toHaveLength(2);
       expect(manufacturing.features[0]).toMatchObject({ code: definition.code, recognition: { algorithmVersion: 1 } });
       expect(await assistant(next, 'inspect', input)).toMatchObject({ classification: 'EXISTING_MATCH' });
-      const revised = { ...input, targetCode: definition.code, baseVersion: 1, revise: true, intent: '收紧幅面下限' };
+      const revised = { ...input, targetCode: definition.code, baseVersion: 1, revise: true, intent: intent(220) };
       expect(await assistant(next, 'inspect', revised)).toMatchObject({ classification: 'EXISTING_NEEDS_REVISION' });
       await publish(next, revised, 2);
       const afterRevision = await uploaded(positive);
       expect(afterRevision.result.features.filter(row => row.definition?.code === definition.code))
         .toMatchObject([{ recognition: { algorithmVersion: 2 } }, { recognition: { algorithmVersion: 2 } }]);
-      expect(JSON.parse(upstream.mock.calls[0][1].body).prompt).not.toMatch(/fixture\.step|S001-F\d+|"areaMm2":400/);
+      if (!live) expect(prompts[0]).not.toMatch(/fixture\.step|S001-F\d+|"areaMm2":400/);
       await request('POST', '/versions/' + definition.code + '/disable', { expectedVersion: 2, note: '暂停' }, 'reviewer');
       const preserved = await analysis({ method: 'GET', jobId: next.jobId, role: 'author' });
       expect(preserved.result).toEqual(next.result);
@@ -204,9 +262,13 @@ test.skipIf(Object.values(runtime).some(value => !value)).each([
       expect(afterDisable.result.features.some(row => row.definition?.code === definition.code)).toBe(false);
       expect(afterDisable.result.featureFusion?.quiddity).toBeUndefined();
       expect(afterDisable.result.geometry).toHaveLength(6);
+      if (!live) await checkRemoteBlocked(afterDisable, { ...input, code: 'FIXTURE_SECOND_PLANAR_FACE', name: '另一类平面' });
     } finally {
-      vi.unstubAllGlobals();
+      if (server) {
+        server.closeAllConnections();
+        await new Promise(resolve => server.close(resolve));
+      }
       await rm(root, { recursive: true, force: true });
     }
-  }, conflictStep ? 1_200_000 : 360_000,
+  }, conflictStep || live ? 1_200_000 : 360_000,
 );
