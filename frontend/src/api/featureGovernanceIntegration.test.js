@@ -120,9 +120,10 @@ test.skipIf(!live && Object.values(runtime).some(value => !value)).each(live ? [
       }
       const positive = join(root, 'positive.step');
       const negative = join(root, 'negative.step');
+      const boundary = join(root, 'boundary.step');
       await exec(runtime.python, ['-B', '-c',
-        'import cadquery as q, sys; q.exporters.export(q.Workplane("XY").box(20,20,5),sys.argv[1]); q.exporters.export(q.Workplane("XY").box(5,5,5),sys.argv[2])',
-        positive, negative]);
+        'import cadquery as q, sys\nfor path, size in zip(sys.argv[1:], [(20,20,5),(5,5,5),(15,14,5)]):\n q.exporters.export(q.Workplane("XY").box(*size),path)',
+        positive, negative, boundary]);
       const positiveJob = await uploaded(positive);
       if (quiddityPython) {
         expect(positiveJob.result.featureFusion).toMatchObject({ jobId: positiveJob.jobId,
@@ -130,6 +131,7 @@ test.skipIf(!live && Object.values(runtime).some(value => !value)).each(live ? [
       }
       const positiveSample = await uploaded(positive, 'reviewer');
       const negativeSample = await uploaded(negative, 'reviewer');
+      const boundarySample = historicalStep ? null : await uploaded(boundary, 'reviewer');
       const definition = { code: 'FIXTURE_WIDE_PLANAR_FACE', type: 'wide_planar_face', name: '宽幅平面',
         recognitionMode: 'AUTO', config: { minArea: 200 },
         roles: [{ key: 'surface', acceptedKinds: ['plane'], minCount: 1, maxCount: 1, ownership: 'PRIMARY' }],
@@ -180,8 +182,14 @@ test.skipIf(!live && Object.values(runtime).some(value => !value)).each(live ? [
         const path = '/drafts/' + draft.id;
         const revision = { expectedRevision: 1 };
         await request('POST', path + '/validate', revision);
-        const cases = await Promise.all([[positiveSample, 'POSITIVE', expected], [negativeSample, 'NEGATIVE', []]]
-          .map(([sample, polarity, rows]) => request('POST', '/samples', { code: definition.code,
+        const samples = [[positiveSample, 'POSITIVE', expected], [negativeSample, 'NEGATIVE', []]];
+        if (boundarySample) {
+          const pair = boundarySample.result.geometry.filter(row => row.areaMm2 === 210)
+            .map(row => ({ faceRoles: { surface: [row.id] }, parameters: { sizeMm2: 210 } }));
+          expect(pair).toHaveLength(2);
+          samples.push(version === 1 ? [boundarySample, 'POSITIVE', pair] : [boundarySample, 'NEGATIVE', []]);
+        }
+        const cases = await Promise.all(samples.map(([sample, polarity, rows]) => request('POST', '/samples', { code: definition.code,
             assignedDraftId: draft.id, jobId: sample.jobId, polarity, expected: rows }, 'reviewer')));
         expect((await request('GET', '', undefined, 'viewer')).samples).toEqual([]);
         const batch = await request('POST', path + '/tests', { ...revision, sampleIds: cases.map(row => row.id) });
@@ -253,10 +261,34 @@ test.skipIf(!live && Object.values(runtime).some(value => !value)).each(live ? [
       expect(afterRevision.result.features.filter(row => row.definition?.code === definition.code))
         .toMatchObject([{ recognition: { algorithmVersion: 2 } }, { recognition: { algorithmVersion: 2 } }]);
       if (!live) expect(prompts[0]).not.toMatch(/fixture\.step|S001-F\d+|"areaMm2":400/);
-      await request('POST', '/versions/' + definition.code + '/disable', { expectedVersion: 2, note: '暂停' }, 'reviewer');
+      // The same 210 mm² faces must cross the decision threshold when rolling back from 220 to 200.
+      const beforeRollback = await uploaded(boundary);
+      const checkExecution = (job, version, status) => {
+        expect(job.artifactHashes.step).toBe(boundarySample.artifactHashes.step);
+        expect(job.result.manufacturingPlan.dynamic).toMatchObject({ reviewRequired: false,
+          worker: 'docker/' + runtime.featureImage, executions: [{ code: definition.code, version, status }] });
+      };
+      checkExecution(beforeRollback, 2, 'NO_MATCH');
+      const matches = job => job.result.features.filter(row => row.definition?.code === definition.code);
+      expect(matches(beforeRollback)).toHaveLength(0);
+      const versionsPath = '/versions/' + definition.code;
+      const rollback = { expectedVersion: 2, version: 1, note: '回归核验' };
+      await expect(request('POST', versionsPath + '/rollback', rollback)).rejects.toMatchObject({ status: 403 });
+      await expect(request('POST', versionsPath + '/rollback', rollback, 'reviewer'))
+        .resolves.toMatchObject({ version: 1, enabled: true });
+      await expect(request('POST', versionsPath + '/rollback', rollback, 'reviewer')).rejects.toMatchObject({ status: 409 });
+      const restored = await uploaded(boundary);
+      checkExecution(restored, 1, 'SUCCESS');
+      expect(matches(restored)).toHaveLength(2);
+      for (const row of matches(restored)) {
+        expect(row).toMatchObject({ recognition: { algorithmVersion: 1 }, parameters: { sizeMm2: 210 } });
+      }
+      expect((await analysis({ method: 'GET', jobId: beforeRollback.jobId, role: 'author' })).result)
+        .toEqual(beforeRollback.result);
+      await request('POST', versionsPath + '/disable', { expectedVersion: 1, note: '暂停' }, 'reviewer');
       const preserved = await analysis({ method: 'GET', jobId: next.jobId, role: 'author' });
       expect(preserved.result).toEqual(next.result);
-      expect((await request('GET', '')).versions[0].active).toBe(false);
+      expect((await request('GET', '')).versions).toMatchObject([{ version: 1, active: false }, { version: 2, active: false }]);
       shadowEnabled = false;
       const afterDisable = await uploaded(positive);
       expect(afterDisable.result.features.some(row => row.definition?.code === definition.code)).toBe(false);
