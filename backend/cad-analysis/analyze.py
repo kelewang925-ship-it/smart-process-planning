@@ -566,7 +566,7 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
         raise ValueError("MODEL_LIMIT")
     emit("EXTRACTING_GEOMETRY")
     owners = edge_owners(faces)
-    topology = SharedEdges(faces, owners)
+    topology = SharedEdges(faces, owners, solid=solid if shadow_python else None)
     geometry, features = describe_faces(faces, solid, owners)
     # 规范几何注册表：与 geometry 同一批面、同一编号，只做一次签名提取。
     # 下游映射/PMI 关联只允许引用这份注册表，禁止再遍历一遍 STEP 生成第二套序号。
@@ -814,7 +814,8 @@ def analyze(directory, kind, *, recognition_trial=None, published_recognition=No
         feature_fusion["nativeSearchCandidates"] = native_round_search(hints, round_transitions, matches)
     if shadow_python:
         emit("SHADOW_RECOGNITION")
-        external = (shadow_report(shadow_python, source, shadow_input_hash, step_faces, registry, matches, profile)
+        external = (shadow_report(shadow_python, source, shadow_input_hash, step_faces, registry, matches, profile,
+                                  measurement=measure_features_only)
                     if shadow_input_hash == pmi["stepSha256"] else {"status": "INPUT_MISMATCH"})
         feature_fusion["quiddity"] = external
         feature_fusion["uncoveredGeometryIds"] = sorted(ids - {face for row in matches for face in row["faceIds"]})

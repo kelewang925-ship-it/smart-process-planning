@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Drawer, Empty, Form, Input, Modal, Select, Space, Tabs } from 'antd';
 import { DataTable, Resource, StateTag, useCommand, useResource } from '../shared/business';
+import { pendingConflictSamples } from '../../api/cad/featureTrialEvidence.js';
 
 const root = '/feature-governance';
 const encode = encodeURIComponent;
@@ -187,8 +188,13 @@ function TestReport({ report }) {
     <h4>测试报告 {state(report)}</h4>
     {report.results?.length ? <DataTable rows={report.results} rowKey="sampleId" columns={[
       { title: '样件', dataIndex: 'sampleId', render: id => <code>{id}</code> },
-      { title: '类别', render: (_, row) => row.polarity === 'POSITIVE' ? '正例' : '反例' },
-      { title: '判定', render: (_, row) => row.passed ? '与人工预期一致' : row.error ?? '与人工预期有差异' },
+      { title: '类别', render: (_, row) => ({ POSITIVE: '正例', NEGATIVE: '反例', SELECTION: '原作业选面' })[row.polarity] ?? '—' },
+      { title: '判定', render: (_, row) => {
+        if (row.error) return row.error;
+        if (row.conflictCount) return `面归属冲突 ${row.conflictCount} 条，待复核`;
+        if (row.reviewRequired || row.execution?.status === 'REQUIRE_REVIEW') return '试识别待复核';
+        return row.passed ? '与人工预期一致' : '与人工预期有差异';
+      } },
       { title: '执行耗时', render: (_, row) => Number.isFinite(row.execution?.elapsedMs) ? `${row.execution.elapsedMs} ms` : '—' },
     ]} /> : <p>{runningStates.has(report.status) ? '测试正在执行，完成后自动刷新。' : '当前记录无样件结果。'}</p>}
     <details><summary>查看预期、实际结果与诊断</summary>
@@ -224,10 +230,11 @@ function GovernanceWorkspace({ data, api, refresh, initial, capabilities }) {
   const origin = selected?.assistantOrigin;
   const canAuthorSelection = Boolean(assistantAuthor && origin);
   const currentTests = tests.filter(row => row.draftId === selectedId && row.revision === selected?.revision);
-  const selectionPassed = currentTests.some(row => row.kind === 'SELECTION' && row.status === 'PASSED');
+  const selectionPassed = currentTests.findLast(row => row.kind === 'SELECTION')?.status === 'PASSED';
+  const pendingSamples = selected ? pendingConflictSamples(tests, selected) : new Set();
   const canSubmit = selected?.migrationPreview ? selected?.status === 'MIGRATION_ACCEPTED'
     : (selected?.definition.recognitionMode === 'AUTO'
-      ? selected?.status === 'TESTED' && (!origin || selectionPassed)
+      ? selected?.status === 'TESTED' && !pendingSamples.size && (!origin || selectionPassed)
       : selected?.status === 'VALIDATED');
   const canRunTests = ['VALIDATED', 'TESTED', 'MIGRATION_ACCEPTED'].includes(selected?.status);
   const currentAcceptance = acceptances.find(row => row.draftId === selectedId && row.revision === selected?.revision);
@@ -385,11 +392,13 @@ function GovernanceWorkspace({ data, api, refresh, initial, capabilities }) {
             运行原模型选面测试
           </Button>}
         </Space>}
+        {pendingSamples.size > 0 && <Alert type="warning" showIcon
+          message={`还有 ${pendingSamples.size} 件样件的面归属待复核，请在当前修订中重跑标记的样件。`} />}
         <Space wrap>
           <Select mode="multiple" aria-label="选择测试样件" value={sampleIds} onChange={setSampleIds}
             placeholder="选择已确认样件" className="feature-governance-sample-select"
             options={samples.filter(row => row.code === selected.definition.code).map(row => ({
-              value: row.id, label: `${row.polarity === 'POSITIVE' ? '正例' : '反例'} · ${row.jobId}`,
+              value: row.id, label: `${pendingSamples.has(row.id) ? '待复核 · ' : ''}${row.polarity === 'POSITIVE' ? '正例' : '反例'} · ${row.jobId}`,
             }))} />
           {(runner || canAuthorSelection) && ownsSelected && editableStates.has(selected.status) && <Button
             disabled={busy || !canRunTests || !sampleIds.length || currentTests.some(row => runningStates.has(row.status))}

@@ -15,12 +15,14 @@ from time import perf_counter
 from feature_truth import score_reviewed_truth
 
 
-def measure(manifest, output, interpreter, definitions):
+def measure(manifest, output, interpreter, definitions, *, published_plan=None):
     if not interpreter.is_absolute() or not interpreter.is_file():
         raise ValueError('Quiddity interpreter must be an existing absolute path')
     if len(manifest) > 1000 or len({row['id'] for row in manifest}) != len(manifest):
         raise ValueError('Expected at most 1000 samples with unique ids')
     environment = {**os.environ, 'CAD_QUIDDITY_PYTHON': str(interpreter)}
+    plan_bytes = published_plan.read_bytes() if published_plan is not None else None
+    plan_digest = sha256(plan_bytes).hexdigest() if plan_bytes is not None else None
     worker = Path(__file__).with_name('analyze.py')
     output.mkdir(parents=True, exist_ok=True)
     summary = []
@@ -48,12 +50,26 @@ def measure(manifest, output, interpreter, definitions):
                 seen.add(digest)
                 if definitions:
                     copyfile(definitions, job / 'feature-definitions.json')
+                if plan_bytes is not None:
+                    (job / 'published-feature-plan.json').write_bytes(plan_bytes)
                 with (output / f'{index:03}.log').open('wb') as log:
                     subprocess.run([sys.executable, '-B', str(worker), str(job), 'STEP', '--measure-features'], env=environment,
-                                   stdout=log, stderr=subprocess.STDOUT, timeout=150, check=True)
+                                   stdout=log, stderr=subprocess.STDOUT, timeout=185, check=True)
                 parsed = json.loads(result.read_bytes())
                 fusion = parsed.get('featureFusion', {})
                 shadow = fusion.get('quiddity', {})
+                if plan_digest is not None:
+                    dynamic = parsed.get('manufacturingPlan', {}).get('dynamic', {})
+                    if dynamic.get('definitionSnapshotHash') != plan_digest:
+                        raise ValueError('PUBLISHED_PLAN_RESULT_MISMATCH')
+                    row['publishedRecognition'] = {
+                        'definitionSnapshotHash': plan_digest,
+                        'engineReady': dynamic['engineReady'],
+                        'worker': dynamic.get('worker'),
+                        'executions': dict(Counter(item['status'] for item in dynamic['executions'])),
+                        'reviewRequired': dynamic['reviewRequired'],
+                        'cleanupFailed': dynamic.get('cleanupFailed', False),
+                    }
                 row.update(status=shadow.get('status'), protocols=parsed['pmi'].get('stepSchemas'),
                            existingFeatures=sum(bool(feature.get('definition', {}).get('code') or feature.get('code'))
                                                 for feature in parsed['features']),
@@ -64,6 +80,8 @@ def measure(manifest, output, interpreter, definitions):
                            mappings=dict(Counter(item['status'] for item in shadow.get('mappings', {}).values())),
                            uncoveredFaces=len(fusion.get('uncoveredGeometryIds', [])),
                            shadowMs=shadow.get('elapsedMs'))
+                if shadow.get('status') == 'TIMEOUT':
+                    row.update(timeoutStage='QUIDDITY', timeoutSeconds=shadow['timeoutSeconds'])
                 copyfile(result, output / f'{index:03}.json')
                 try:
                     truth_metrics = score_reviewed_truth(sample.get('groundTruth'), parsed)
@@ -74,8 +92,8 @@ def measure(manifest, output, interpreter, definitions):
                         row['truthMetrics'] = truth_metrics
             except subprocess.CalledProcessError:
                 row.update(status='EXISTING_FAILED', reason='See local job log')
-            except subprocess.TimeoutExpired:
-                row.update(status='TIMEOUT')
+            except subprocess.TimeoutExpired as error:
+                row.update(status='TIMEOUT', timeoutStage='ANALYSIS', timeoutSeconds=error.timeout)
             except (OSError, ValueError) as error:
                 row.update(status='FAILED', reason=type(error).__name__ if isinstance(error, OSError) else str(error))
         row['elapsedMs'] = round((perf_counter() - started) * 1000)
@@ -88,5 +106,7 @@ if __name__ == '__main__':
     parser.add_argument('output', type=Path, help='Private local directory for reports and logs')
     parser.add_argument('--quiddity-python', type=Path, required=True)
     parser.add_argument('--definitions', type=Path, required=True)
+    parser.add_argument('--published-plan', type=Path, help='Frozen published plan to replay for every local sample')
     args = parser.parse_args()
-    measure(json.loads(args.manifest.read_text(encoding='utf-8-sig')), args.output, args.quiddity_python, args.definitions)
+    measure(json.loads(args.manifest.read_text(encoding='utf-8-sig')), args.output, args.quiddity_python,
+            args.definitions, published_plan=args.published_plan)

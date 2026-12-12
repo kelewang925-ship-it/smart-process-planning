@@ -494,6 +494,28 @@ class DockerBoundaryTest(unittest.TestCase):
         cls.docker, cls.image = docker, image
         cls.worker = ContainerWorker(docker, image)
 
+    def test_planar_convexity_is_available_via_shared_edges(self):
+        blank = cq.Solid.makeBox(10, 10, 10)
+        part = blank.cut(cq.Solid.makeBox(5, 5, 10, cq.Vector(5, 5, 0))).Solids()[0]
+        faces = part.Faces()
+        topology = SharedEdges(faces, solid=part)
+        geometry, primitives = describe_faces(faces, part)
+        context = GeometryContext(geometry, primitives, topology, None, {}, [], [], edge_normal_facts=True)
+        source = """function recognize(ctx) {
+            const concave = ctx.edges().filter(edge => edge.convexityAtMidpoint === 'concave');
+            if (concave.length !== 1) return {candidates: []};
+            const edge = concave[0];
+            const joint = ctx.sharedEdges(edge.faceIds[0], edge.faceIds[1]);
+            if (!joint.some(item => item.id === edge.id && item.convexityAtMidpoint === 'concave')) {
+                return {candidates: []};
+            }
+            return {candidates: [{faceRoles: {surface: [edge.faceIds[0]]}, parameters: {angle: edge.normalAngleDeg}}]};
+        }"""
+        output = [{"key": "angle", "type": "number", "unit": "deg", "required": True}]
+        result = run_plan(context, [definition("CONCAVE_EDGE", source, outputs=output)], self.worker)
+        self.assertEqual(result["executions"][0]["status"], "SUCCESS")
+        self.assertEqual(result["features"][0]["parameters"]["angle"], 90)
+
     def test_real_docker_recovers_a_container_registered_after_timeout(self):
         worker = ContainerSessionWorker(self.docker, self.image)
         directory = self.enterContext(TemporaryDirectory())

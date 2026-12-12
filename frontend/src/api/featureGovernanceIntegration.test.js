@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -16,9 +17,12 @@ import { createLocalAgentRoutes } from './localAgentRoutes.js';
 const runtime = { python: process.env.CAD_GOV_TEST_PYTHON, featureDocker: process.env.CAD_GOV_TEST_DOCKER,
   featureImage: process.env.CAD_GOV_TEST_IMAGE };
 const exec = promisify(execFile);
+const conflictStep = process.env.CAD_GOV_TEST_CONFLICT_STEP;
 
-test.skipIf(Object.values(runtime).some(value => !value))(
-  'runs selected CAD faces and distinct STEP samples, publishes new and revised algorithms, and preserves older jobs', async () => {
+test.skipIf(Object.values(runtime).some(value => !value)).each([
+  { title: 'runs selected CAD faces and distinct STEP samples, publishes new and revised algorithms, and preserves older jobs' },
+  ...(conflictStep ? [{ title: 'blocks submission when a historical STEP exposes ownership conflicts', historicalStep: conflictStep }] : []),
+])('$title', async ({ historicalStep }) => {
     const root = await mkdtemp(join(tmpdir(), 'feature-p3-'));
     try {
       const dataDir = join(root, 'data');
@@ -36,7 +40,10 @@ test.skipIf(Object.values(runtime).some(value => !value))(
           definitionId: 'fixture-agent', connectionKey: 'agent' }], connections: [{ key: 'agent', protocol: 'AGENT_API' }] }, users };
       await Promise.all(tables.map(name => writeFile(join(dataDir, name + '.json'), JSON.stringify(defaults[name] ?? []))));
       const store = createLocalDataStore(dataDir);
-      const analysis = createLocalCadAnalysis({ directory, store, ...runtime });
+      const quiddityPython = process.env.CAD_QUIDDITY_TEST_PYTHON;
+      let shadowEnabled = true;
+      const analysis = createLocalCadAnalysis({ directory, store, ...runtime, quiddityPython,
+        engineAdmission: async () => ({ step: true, quiddity: shadowEnabled }) });
       const governance = createFeatureGovernance({ store, ...createLocalFeatureRuntime(directory, runtime) });
       const request = (method, path, data, role = 'author') => governance({ method, path: '/feature-governance' + path, data, role });
       const routes = createLocalAgentRoutes(store, { baseUrl: 'http://127.0.0.1:1234', token: 'fixture' }, analysis, governance);
@@ -45,13 +52,15 @@ test.skipIf(Object.values(runtime).some(value => !value))(
         return routes.match(url.pathname, 'POST')({ url, role, data: { expectedRevision: job.review?.revision ?? 0,
           resultHash: job.artifactHashes.result, ...data } }, new EventEmitter());
       };
-      async function uploaded(file, role = 'author') {
+      async function uploaded(file, role = 'author', expectedHash) {
+        const bytes = await readFile(file);
+        if (expectedHash) expect(createHash('sha256').update(bytes).digest('hex')).toBe(expectedHash);
         const input = new FormData();
-        input.append('file', new Blob([await readFile(file)]), 'fixture.step');
+        input.append('file', new Blob([bytes]), 'fixture.step');
         const intake = await analysis({ method: 'POST', action: 'intake', data: input, role });
         await analysis({ method: 'POST', action: 'start', jobId: intake.jobId, role });
         const get = () => analysis({ method: 'GET', jobId: intake.jobId, role });
-        await expect.poll(async () => (await get()).status, { timeout: 90_000 }).toBe('SUCCEEDED');
+        await expect.poll(async () => (await get()).status, { timeout: expectedHash ? 240_000 : 90_000 }).toBe('SUCCEEDED');
         return get();
       }
       const positive = join(root, 'positive.step');
@@ -60,6 +69,10 @@ test.skipIf(Object.values(runtime).some(value => !value))(
         'import cadquery as q, sys; q.exporters.export(q.Workplane("XY").box(20,20,5),sys.argv[1]); q.exporters.export(q.Workplane("XY").box(5,5,5),sys.argv[2])',
         positive, negative]);
       const positiveJob = await uploaded(positive);
+      if (quiddityPython) {
+        expect(positiveJob.result.featureFusion).toMatchObject({ jobId: positiveJob.jobId,
+          stepSha256: positiveJob.artifactHashes.step, quiddity: { status: 'SUCCESS' } });
+      }
       const positiveSample = await uploaded(positive, 'reviewer');
       const negativeSample = await uploaded(negative, 'reviewer');
       const definition = { code: 'FIXTURE_WIDE_PLANAR_FACE', type: 'wide_planar_face', name: '宽幅平面',
@@ -82,6 +95,16 @@ test.skipIf(Object.values(runtime).some(value => !value))(
         .map(row => ({ faceRoles: { surface: [row.id] }, parameters: { sizeMm2: 400 } }));
       expect(expected).toHaveLength(2);
       async function publish(job, form, version) {
+        if (quiddityPython) {
+          const remote = createLocalAgentRoutes(store, { baseUrl: 'http://127.0.0.1:1234', token: 'fixture',
+            proxyTarget: 'https://example.invalid' }, analysis, governance);
+          const url = new URL(`/cad-analysis/jobs/${job.jobId}/feature-assistant/generate`, 'http://local.invalid');
+          const calls = upstream.mock.calls.length;
+          await expect(remote.match(url.pathname, 'POST')({ url, role: 'author',
+            data: { ...form, expectedRevision: job.review?.revision ?? 0, resultHash: job.artifactHashes.result } },
+          new EventEmitter())).rejects.toMatchObject({ code: 'CAD_FEATURE_LOCAL_AGENT_REQUIRED' });
+          expect(upstream).toHaveBeenCalledTimes(calls);
+        }
         const suggestion = await assistant(job, 'generate', form);
         await expect(assistant(job, 'draft', { ...form, proposalId: suggestion.proposalId, intent: 'changed' }))
           .rejects.toMatchObject({ status: 409 });
@@ -90,6 +113,12 @@ test.skipIf(Object.values(runtime).some(value => !value))(
         } });
         expect(draft).toMatchObject({ definition: { name: definition.name }, baseVersion: version === 1 ? null : 1,
           assistantOrigin: { modelHash: job.artifactHashes.step, faceRoles: form.roles ? { surface: form.faceIds } : {} } });
+        if (quiddityPython) {
+          expect(draft.assistantOrigin.fusion).toMatchObject({
+            uncoveredFaceCount: form.faceIds.filter(id => job.result.featureFusion.uncoveredGeometryIds.includes(id)).length,
+          });
+          expect(JSON.parse(upstream.mock.calls.at(-1)[1].body).prompt).toContain('shadowEvidence');
+        }
         const path = '/drafts/' + draft.id;
         const revision = { expectedRevision: 1 };
         await request('POST', path + '/validate', revision);
@@ -98,17 +127,44 @@ test.skipIf(Object.values(runtime).some(value => !value))(
             assignedDraftId: draft.id, jobId: sample.jobId, polarity, expected: rows }, 'reviewer')));
         expect((await request('GET', '', undefined, 'viewer')).samples).toEqual([]);
         const batch = await request('POST', path + '/tests', { ...revision, sampleIds: cases.map(row => row.id) });
-        async function waitForTest(id) {
+        async function waitForTest(id, expectedStatus = 'PASSED') {
           const poll = async () => (await request('GET', '')).tests.find(row => row.id === id);
-          await expect.poll(async () => (await poll()).status, { timeout: 110_000 }).not.toBe('RUNNING');
+          await expect.poll(async () => (await poll()).status, { timeout: historicalStep ? 480_000 : 110_000 }).not.toBe('RUNNING');
           const record = await poll();
-          expect(record, JSON.stringify(record.results)).toMatchObject({ status: 'PASSED' });
+          expect(record.status).toBe(expectedStatus);
           return record;
         }
         await waitForTest(batch.id);
         await expect(request('POST', path + '/submit', { ...revision, note: '核对' })).rejects.toMatchObject({ status: 409 });
         const trial = await request('POST', path + '/selection-test', revision);
         expect(await waitForTest(trial.id)).toMatchObject({ results: [{ actual: expected }] });
+        if (historicalStep) {
+          // Exercise the ownership gate only. A reviewer has not labeled manufacturing truth for this model.
+          const digest = process.env.CAD_GOV_TEST_CONFLICT_SHA256;
+          expect(digest).toMatch(/^[a-f0-9]{64}$/);
+          const historical = await uploaded(historicalStep, 'reviewer', digest);
+          expect(historical.artifactHashes.step).toBe(digest);
+          const planes = historical.result.geometry.filter(face => face.kind === 'plane' && face.areaMm2 >= 200);
+          expect(planes.length).toBeGreaterThan(0);
+          expect(planes.every(face => historical.result.features.some(feature =>
+            feature.definition?.code && feature.faceIds.includes(face.id)))).toBe(true);
+          const sample = await request('POST', '/samples', { code: definition.code, assignedDraftId: draft.id,
+            jobId: historical.jobId, polarity: 'NEGATIVE', expected: [] }, 'reviewer');
+          const rerun = await request('POST', path + '/tests', { ...revision, sampleIds: [...cases.map(row => row.id), sample.id] });
+          const failed = await waitForTest(rerun.id, 'FAILED');
+          expect(failed.results.map(row => row.passed)).toEqual([true, true, false]);
+          const historicalResult = failed.results.find(row => row.sampleId === sample.id);
+          expect(historicalResult).toMatchObject({ passed: false, worker: 'docker/' + runtime.featureImage,
+            reviewRequired: true, actual: [], execution: { status: 'REQUIRE_REVIEW', candidateCount: planes.length } });
+          expect(historicalResult.conflictCount).toBeGreaterThanOrEqual(planes.length);
+          await expect(request('POST', path + '/submit', { ...revision, note: '历史冲突' })).rejects.toMatchObject({ status: 409 });
+          const subset = await request('POST', path + '/tests', { ...revision, sampleIds: cases.map(row => row.id) });
+          await waitForTest(subset.id);
+          await expect(request('POST', path + '/submit', { ...revision, note: '仅重跑合成件' }))
+            .rejects.toThrow('历史样件');
+          expect((await request('GET', '')).versions).toEqual([]);
+          return;
+        }
         const review = await request('POST', path + '/submit', { ...revision, note: '核对' });
         expect(await request('POST', path + '/submit', { ...revision, note: '核对' })).toEqual(review);
         await expect(request('POST', '/reviews/' + review.id + '/approve', { ...revision, note: '确认' }))
@@ -121,6 +177,7 @@ test.skipIf(Object.values(runtime).some(value => !value))(
       await expect(assistant(positiveJob, 'inspect', { ...input, expectedRevision: -1 })).rejects.toMatchObject({ status: 409 });
       expect(await assistant(positiveJob, 'inspect', input)).toMatchObject({ classification: 'NEW_FEATURE' });
       await publish(positiveJob, input, 1);
+      if (historicalStep) return;
       const next = await uploaded(positive);
       const recognized = next.result.features.filter(row => row.definition?.code === definition.code);
       expect(recognized).toHaveLength(2);
@@ -142,10 +199,14 @@ test.skipIf(Object.values(runtime).some(value => !value))(
       const preserved = await analysis({ method: 'GET', jobId: next.jobId, role: 'author' });
       expect(preserved.result).toEqual(next.result);
       expect((await request('GET', '')).versions[0].active).toBe(false);
-      expect((await uploaded(positive)).result.features.some(row => row.definition?.code === definition.code)).toBe(false);
+      shadowEnabled = false;
+      const afterDisable = await uploaded(positive);
+      expect(afterDisable.result.features.some(row => row.definition?.code === definition.code)).toBe(false);
+      expect(afterDisable.result.featureFusion?.quiddity).toBeUndefined();
+      expect(afterDisable.result.geometry).toHaveLength(6);
     } finally {
       vi.unstubAllGlobals();
       await rm(root, { recursive: true, force: true });
     }
-  }, 360_000,
+  }, conflictStep ? 1_200_000 : 360_000,
 );

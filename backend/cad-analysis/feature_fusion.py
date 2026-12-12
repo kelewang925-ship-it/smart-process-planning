@@ -71,7 +71,43 @@ def map_step_faces(external, canonical):
             status = 'EXACT' if candidates else 'UNRESOLVED'
         mappings[index] = {'status': status, 'candidateGeometryIds': candidates,
                            'geometryIds': candidates if status == 'EXACT' else []}
+        unresolved = sorted(set(entities) - canonical.keys())
+        if unresolved:
+            mappings[index]['unresolvedStepEntities'] = unresolved
+    describe_candidate_relations(mappings)
     return mappings
+
+
+def describe_candidate_relations(mappings):
+    """Describe connected candidate groups without transferring bindings across faces."""
+    by_face = defaultdict(set)
+    for index, row in mappings.items():
+        if row['status'] != 'EXACT':
+            for face in row['candidateGeometryIds']:
+                by_face[face].add(index)
+    visited = set()
+    for index, row in sorted(mappings.items()):
+        if index in visited or row['status'] == 'EXACT' or not row['candidateGeometryIds']:
+            continue
+        frontier = [index]
+        indices, faces = {index}, set()
+        visited.add(index)
+        while frontier:
+            for face in mappings[frontier.pop()]['candidateGeometryIds']:
+                if face in faces:
+                    continue
+                faces.add(face)
+                linked = by_face[face] - visited
+                indices.update(linked)
+                visited.update(linked)
+                frontier.extend(linked)
+        if len(indices) == len(faces) == 1:
+            continue
+        relation = {(False, True): 'ONE_TO_MANY', (True, False): 'MANY_TO_ONE',
+                     (True, True): 'MANY_TO_MANY'}[len(indices) > 1, len(faces) > 1]
+        for related in indices:
+            mappings[related].update(relation=relation, relationRootExternalIndex=index)
+        row.update(relatedExternalIndices=sorted(indices), relatedGeometryIds=sorted(faces))
 
 
 def feature_code(row):
@@ -165,19 +201,37 @@ def matching_face_facts(external, local):
         return False
     if not close_vector(external.get('centroid'), local.get('centroidMm'), 0.05):
         return False
+    axis = external.get('axis')
+    support = external.get('support')
+    parameters = external.get('parameters', {})
     if kind == 'plane':
-        return orientation(external.get('normal'), local.get('normal')) == 'axial'
+        normal = local.get('normal')
+        direction = axis or external.get('normal')
+        return orientation(direction, normal) == 'axial' and sum(a * b for a, b in zip(direction, normal)) > 0
+    if kind == 'sphere':
+        return (within(parameters.get('radius'), local.get('radiusMm'), rel=1e-5, absolute=0.001)
+                and close_vector(support, local.get('centerMm'), 0.005))
+    if kind == 'cone':
+        angle = local.get('semiAngleDeg')
+        return (angle is not None
+                and within(parameters.get('semi_angle'), abs(angle), rel=1e-5, absolute=0.001)
+                and orientation(axis, local.get('axisDir')) == 'axial'
+                and close_vector(support, local.get('apexMm'), 0.005))
+    if kind == 'torus':
+        return (within(parameters.get('major_radius'), local.get('radiusMm'), rel=1e-5, absolute=0.001)
+                and within(parameters.get('minor_radius'), local.get('minorRadiusMm'), rel=1e-5, absolute=0.001)
+                and orientation(axis, local.get('axisDir')) == 'axial'
+                and close_vector(support, local.get('axisPoint'), 0.005))
     if kind == 'cylinder':
-        radius = external.get('parameters', {}).get('radius')
-        axis, point = local.get('axisDir'), local.get('axisPoint')
-        support = external.get('support')
+        radius = parameters.get('radius')
+        direction, point = local.get('axisDir'), local.get('axisPoint')
         if not (within(radius, local.get('radiusMm'), rel=1e-5, absolute=0.001)
-                and orientation(external.get('axis'), axis) == 'axial' and point and support):
+                and orientation(axis, direction) == 'axial' and point and support):
             return False
         delta = [a - b for a, b in zip(support, point)]
-        length = math.hypot(*axis)
-        offset = sum(a * b for a, b in zip(axis, delta)) / (length * length)
-        return math.hypot(*(a - offset * b for a, b in zip(delta, axis))) <= 0.005
+        length = math.hypot(*direction)
+        offset = sum(a * b for a, b in zip(direction, delta)) / (length * length)
+        return math.hypot(*(a - offset * b for a, b in zip(delta, direction))) <= 0.005
     return True
 
 
@@ -332,14 +386,14 @@ def compare_features(features, records, mapping, profile=None, *, incomplete=Fal
     return differences
 
 
-def shadow_report(python, source, step_hash, canonical, registry, features, profile):
+def shadow_report(python, source, step_hash, canonical, registry, features, profile, *, measurement=False):
     adapter = Path(__file__).resolve().parents[2] / 'services' / 'quiddity-adapter' / 'recognize.py'
     started = perf_counter()
     try:
         if not Path(python).is_absolute():
             raise OSError('Adapter interpreter must be absolute')
         completed = subprocess.run([python, '-I', str(adapter), str(source), step_hash],
-                                   capture_output=True, timeout=25, check=True)
+                                   capture_output=True, timeout=60 if measurement else 25, check=True)
         raw = json.loads(completed.stdout)
         if raw.get('status') != 'SUCCESS':
             differences = [{'category': 'ENGINE_REFUSAL', 'reason': raw.get('reason')}] if raw.get('status') == 'REFUSED' else []
@@ -366,8 +420,9 @@ def shadow_report(python, source, step_hash, canonical, registry, features, prof
         return {'status': 'PARTIAL' if incomplete else 'SUCCESS', 'stepSha256': step_hash, 'raw': raw, 'mappings': mapping,
                 'differences': differences, 'externalUnexplainedIndices': unexplained,
                 'elapsedMs': round((perf_counter() - started) * 1000)}
-    except subprocess.TimeoutExpired:
-        return {'status': 'TIMEOUT'}
+    except subprocess.TimeoutExpired as error:
+        return {'status': 'TIMEOUT', 'timeoutSeconds': error.timeout,
+                'elapsedMs': round((perf_counter() - started) * 1000)}
     except OSError:
         return {'status': 'UNAVAILABLE'}
     except (subprocess.CalledProcessError, ValueError, KeyError, TypeError, AttributeError):

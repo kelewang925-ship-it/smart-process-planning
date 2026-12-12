@@ -135,3 +135,25 @@ def test_box_graph_exposes_unsigned_dihedral_and_connected_region():
     assert graph.connected_face_regions(graph.faces) == [sorted(graph.faces)]
     opposite = next(face for face in graph.faces if face not in set(edge["faceIds"]) | graph.adjacent([edge["faceIds"][0]]))
     assert graph.connected_face_regions([edge["faceIds"][0], opposite]) == sorted([[edge["faceIds"][0]], [opposite]])
+
+
+def test_planar_edge_convexity_uses_solid_side_and_survives_face_reordering():
+    box = Solid.makeBox(10, 10, 10)
+    graph = SharedEdges(box.Faces(), solid=box)
+    assert {graph.edge_normal_facts(edge_id)["convexityAtMidpoint"]
+            for edge_id in graph.edges} == {"convex"}
+
+    notched = box.cut(Solid.makeBox(5, 5, 10, Vector(5, 5, 0))).Solids()[0]
+    for faces in (notched.Faces(), list(reversed(notched.Faces()))):
+        graph = SharedEdges(faces, solid=notched)
+        concave = [edge.positionAt(0.5).toTuple() for edge_id, (edge, _, _, _) in graph.edges.items()
+                   if graph.edge_normal_facts(edge_id).get("convexityAtMidpoint") == "concave"]
+        assert concave == [(5, 5, 5)]
+
+
+def test_curved_and_boundary_edges_have_no_planar_convexity_claim():
+    cylinder = Solid.makeCylinder(5, 10)
+    graph = SharedEdges(cylinder.Faces(), solid=cylinder)
+    assert all("convexityAtMidpoint" not in graph.edge_normal_facts(edge_id) for edge_id in graph.edges)
+    graph = SharedEdges(cylinder.Faces()[:1], solid=cylinder)
+    assert all(graph.edge_normal_facts(edge_id) == {} for edge_id in graph.edges)

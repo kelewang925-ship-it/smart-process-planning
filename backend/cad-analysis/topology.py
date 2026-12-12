@@ -10,7 +10,7 @@ from OCP.BRepBndLib import BRepBndLib
 from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
 from OCP.BRepClass3d import BRepClass3d_SolidClassifier
 from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
-from OCP.TopAbs import TopAbs_OUT
+from OCP.TopAbs import TopAbs_IN, TopAbs_OUT
 from OCP.gp import gp_Dir, gp_Lin, gp_Pnt, gp_Quaternion, gp_Trsf, gp_Vec
 
 from radial_hole import flat_floor
@@ -22,11 +22,13 @@ LINEAR_TOLERANCE = 1e-5
 
 
 class SharedEdges:
-    def __init__(self, faces, owners=None):
+    def __init__(self, faces, owners=None, *, solid=None):
         self.ids, self.faces = face_index(faces)
         self.owners = edge_owners(faces) if owners is None else owners
         self.edges = {}
         self.by_face = defaultdict(list)
+        self._solid = solid
+        self._classifier = None
         for bucket in self.owners.values():
             groups = []
             for edge, face in bucket:
@@ -86,19 +88,53 @@ class SharedEdges:
 
     def edge_normal_facts(self, edge_id):
         """Sample oriented surface normals at the shared edge midpoint."""
-        edge, _, kind, faces = self.edges[edge_id]
+        edge, curve, kind, faces = self.edges[edge_id]
         if kind != "shared":
             return {}
         try:
             point = edge.positionAt(0.5)
-            left, right = [self.faces[face].normalAt(point) for face in faces]
+            surfaces = [self.faces[face] for face in faces]
+            left, right = [face.normalAt(point).normalized() for face in surfaces]
             cosine = left.dot(right) / (left.Length * right.Length)
             if not math.isfinite(cosine):
                 return {}
             angle = math.degrees(math.acos(max(-1, min(1, cosine))))
         except (RuntimeError, ValueError, ZeroDivisionError):
             return {}
-        return {"normalAngleDeg": round(angle, 6), "tangentAtMidpoint": angle < 0.01}
+        facts = {"normalAngleDeg": round(angle, 6), "tangentAtMidpoint": angle < 0.01}
+        if (self._solid is not None and curve == "LINE" and 0.01 <= angle <= 179.99
+                and all(face.geomType() == "PLANE" for face in surfaces)):
+            try:
+                convexity = self._planar_convexity(point, left, right, edge.Length())
+            except (RuntimeError, ValueError, ZeroDivisionError):
+                convexity = None
+            if convexity:
+                facts["convexityAtMidpoint"] = convexity
+        return facts
+
+    def _planar_convexity(self, point, left, right, length):
+        """Classify the local solid wedge with two consistent normal-section probes."""
+        radius = min(length * 0.001, 0.01)
+        if radius <= 8 * LINEAR_TOLERANCE:
+            return None
+        if self._classifier is None:
+            self._classifier = BRepClass3d_SolidClassifier(self._solid.wrapped)
+        outward = (left + right).normalized()
+        across = (left - right).normalized()
+        states = []
+        for distance in (radius, radius / 2):
+            samples = []
+            for direction in (outward, -outward, across, -across):
+                sample = point + direction * distance
+                self._classifier.Perform(gp_Pnt(*sample.toTuple()), LINEAR_TOLERANCE)
+                samples.append(self._classifier.State())
+            states.append(tuple(samples))
+        if states[0] != states[1]:
+            return None
+        return {
+            (TopAbs_OUT, TopAbs_IN, TopAbs_OUT, TopAbs_OUT): "convex",
+            (TopAbs_OUT, TopAbs_IN, TopAbs_IN, TopAbs_IN): "concave",
+        }.get(states[0])
 
 
 class VoidPaths:

@@ -237,7 +237,7 @@ function runPython(python, directory, inputKind, onStage, environment, published
 }
 
 export function createLocalCadAnalysis({ directory, store, python = 'python', catiaEnabled, executable, nativeCatiaUrl, remoteCadTransport, nativeFusionEnabled, pmiGateway, pmiOcrPython,
-  pmiOcrWeights, pmiOcrWeightsDir, pmiAgentGateway, pmiAgentDefinitionId, featureDocker, featureImage, quiddityPython }) {
+  pmiOcrWeights, pmiOcrWeightsDir, pmiAgentGateway, pmiAgentDefinitionId, featureDocker, featureImage, engineAdmission, quiddityPython }) {
   const environment = { ...process.env, ...(pmiOcrPython && { CAD_PMI_OCR_PYTHON: pmiOcrPython }),
     ...(quiddityPython && { CAD_QUIDDITY_PYTHON: quiddityPython }),
     ...(pmiOcrWeightsDir && { CAD_PMI_OCR_WEIGHTS_DIR: pmiOcrWeightsDir }),
@@ -250,7 +250,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
   let running;
   let queue = Promise.resolve();
 
-  async function execute(folder, job, inputKind, carry, pmiConfig, canOperate, replay) {
+  async function execute(folder, job, inputKind, carry, pmiConfig, canOperate, replay, shadowEnabled) {
     const advance = name => {
       if (job.status === name) return;
       const time = Date.now();
@@ -324,7 +324,8 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
         native = await readJson(join(folder, 'native-model.json')).catch(() => null);
       }
       if (!failure) failure = await runPython(python, folder, stepAvailable ? 'STEP' : inputKind,
-        advance, environment, job.publishedAlgorithmCount ?? 0, acquisition);
+        advance, shadowEnabled ? environment : { ...environment, CAD_QUIDDITY_PYTHON: '' },
+        job.publishedAlgorithmCount ?? 0, acquisition);
       const result = !failure && await readJson(join(folder, 'result.json'));
       if (!failure && !result) failure = 'PARSE_FAILED';
       if (!failure && acquisition && result.nativeFusion?.status !== 'VERIFIED') failure = 'NATIVE_FUSION_INVALID';
@@ -362,6 +363,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       if (!failure) {
         job.engineMode = native ? 'DUAL_SOURCE' : inputKind === 'CATPART' ? 'GEOMETRY_ONLY' : 'STEP_ONLY';
         job.fusionStatus = result.nativeFusion?.status ?? job.fusionStatus ?? (native ? 'NOT_STARTED' : 'NOT_APPLICABLE');
+        if (result.featureFusion?.quiddity) job.quiddityStatus = result.featureFusion.quiddity.status;
         job.completion = job.fusionStatus === 'UNAVAILABLE' ? 'PARTIAL' : 'COMPLETE';
         job.dataReadiness = native ? 'NATIVE_AND_GEOMETRY' : 'GEOMETRY_ONLY';
         job.artifactHashes = await cadArtifactHashes(folder, job, { registerNewResult: true });
@@ -419,7 +421,15 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     }, true);
   }
 
-  async function launch({ folder, next, previous, owner, carry, replay, user, definitions, pmiConfig, pmiSymbols, publishedPlan }) {
+  async function requireEnabledEngines(inputKind, replay) {
+    const enabled = await engineAdmission?.();
+    if (enabled?.step === false || enabled?.catia === false && inputKind === 'CATPART' && !replay) {
+      throw serviceError(409, 'CAD_ENGINE_DISABLED', '所需 CAD 引擎已停用。已开始的作业可继续；新作业请稍后重试。');
+    }
+    return enabled?.quiddity !== false;
+  }
+
+  async function launch({ folder, next, previous, owner, carry, replay, user, definitions, pmiConfig, pmiSymbols, publishedPlan, shadowEnabled }) {
     await saveJson(join(folder, 'feature-definitions.json'), { definitions });
     if (publishedPlan?.length) next.publishedAlgorithmCount = publishedPlan.length;
     else delete next.publishedAlgorithmCount;
@@ -432,7 +442,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     if (next.intakeId && previous && !previousId) await updateIntake(next, user, previous.jobId);
     running = { folder, job: next };
     void execute(folder, next, next.inputKind, carry, pmiConfig,
-      user.allowedActions.includes('task.operate'), replay).then(async completed => {
+      user.allowedActions.includes('task.operate'), replay, shadowEnabled).then(async completed => {
       if (!previousId) return;
       await saveJson(currentPath, { jobId: completed.status === 'SUCCEEDED' ? next.jobId : previousId });
       if (next.intakeId && completed.status === 'SUCCEEDED') await updateIntake(next, user, previousId);
@@ -493,6 +503,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
       if (!source?.isFile() || source.size !== job.fileSize) {
         throw serviceError(409, 'CAD_ASSET_MISSING', '待解析文件已缺失或大小发生变化，请重新上传文件。');
       }
+      launchConfig.shadowEnabled = await requireEnabledEngines(job.inputKind);
       return launch({ ...launchConfig, folder, next: { ...job, status: 'QUEUED', stages: [{ name: 'QUEUED', startedAt: Date.now() }] } });
     }
     if (job && action === 'define-custom-feature') {
@@ -639,6 +650,7 @@ export function createLocalCadAnalysis({ directory, store, python = 'python', ca
     if (!intake && kind === '.catpart' && !catpartEnabled && !replay) {
       throw serviceError(503, 'CATIA_UNAVAILABLE', '服务端尚未配置 CATIA 原生解析服务（PYCATIA / CATIA V5）或独立转换器。');
     }
+    if (!intake) launchConfig.shadowEnabled = await requireEnabledEngines(inputKind, replay);
     await mkdir(destination, { recursive: true });
     if (job) {
       await writeFile(join(destination, sourceName), sourceBytes, { flag: 'wx' });

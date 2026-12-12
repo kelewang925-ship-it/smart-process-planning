@@ -14,6 +14,27 @@ const job = { jobId: 'cad', artifactHashes: { step: 'step', result: 'result' }, 
 const selection = { faceIds: [front], resultHash: 'result', expectedRevision: 0 };
 
 describe('CAD selected-face classification', () => {
+  test('binds only scoped exact differences to the draft and summarizes them without sample identifiers', () => {
+    const digest = 'a'.repeat(64);
+    const difference = { category: 'EXTERNAL_ONLY', externalId: 'holes/17', scope: 'face_set',
+      entityMappedGeometryIds: [back, front], candidateGeometryIds: [back, front] };
+    const fusion = { schemaVersion: 1, mode: 'shadow', jobId: job.jobId, stepSha256: digest,
+      uncoveredGeometryIds: [back], quiddity: { status: 'SUCCESS', stepSha256: digest, differences: [
+        difference, { ...difference, scope: 'part' }, { ...difference, entityMappedGeometryIds: [front] },
+      ] } };
+    const scoped = { ...job, artifactHashes: { ...job.artifactHashes, step: digest }, result: { ...job.result, featureFusion: fusion } };
+    const input = { ...selection, faceIds: [front, back], code: 'FACE_PAIR', name: '组合面', intent: '核对相邻面',
+      roles: { [front]: 'end', [back]: 'wall' }, confirmDistinct: true };
+    const evidence = inspectFeatureSelection(scoped, input, catalog);
+    expect(evidence.origin.fusion).toEqual({ uncoveredFaceCount: 1,
+      differences: [{ index: 0, category: 'EXTERNAL_ONLY' }] });
+    const prompt = generationPrompt(evidence, confirmFeatureIntent(evidence, input, catalog), {});
+    expect(prompt).toContain('EXTERNAL_ONLY');
+    expect(prompt).not.toMatch(/holes\/17|S001-F|aaaaaaaa|"index":0/);
+    fusion.jobId = 'prior';
+    expect(inspectFeatureSelection(scoped, input, catalog).origin.fusion).toBeUndefined();
+  });
+
   test('recognizes complete legacy matches and retains the compatibility migration gate', () => {
     const match = inspectFeatureSelection(job, selection, catalog);
     expect(match).toMatchObject({ classification: 'EXISTING_MATCH', pmiKinds: ['ROUGHNESS'],

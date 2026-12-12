@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { createFeatureGovernance, activeFeaturePlan } from './featureGovernance.js';
 import { createLocalFeatureRuntime } from './cad/localFeatureRuntime.js';
 
@@ -18,6 +18,59 @@ function fixture(options) {
     governance({ method, path: '/feature-governance' + path, data, role });
   return { db, request };
 }
+
+test('a smaller passing batch cannot clear an unresolved historical ownership conflict', async () => {
+  const runtimeId = 'sha256:' + 'a'.repeat(64);
+  const code = 'HISTORY_TEST';
+  let disputed = true;
+  const runTest = async sample => {
+    const blocked = disputed && sample.id === 'history';
+    return { modelHash: sample.modelHash, worker: 'docker/' + runtimeId, reviewRequired: blocked,
+      features: sample.expected.map(row => ({ ...row, definition: { code } })),
+      executions: [{ code, status: blocked ? 'REQUIRE_REVIEW' : sample.expected.length ? 'SUCCESS' : 'NO_MATCH' }],
+      conflicts: blocked ? [{ code, status: 'REQUIRE_REVIEW' }] : [] };
+  };
+  const { db, request } = fixture({ runTest, runtimeId });
+  const draft = await request('POST', '/drafts', { definition: { ...definition, code, recognitionMode: 'AUTO',
+    algorithm: { source: 'function recognize() { return { candidates: [] }; }' } } });
+  const path = '/drafts/' + draft.id;
+  const revision = { expectedRevision: 1 };
+  await request('POST', path + '/validate', revision);
+  db['feature-governance'].samples = ['positive', 'negative', 'history'].map(id => ({
+    id, code, ownerId: 'author', modelHash: id, polarity: id === 'positive' ? 'POSITIVE' : 'NEGATIVE',
+    expected: id === 'positive' ? [{ faceRoles: { surface: ['F1'] }, parameters: {} }] : [],
+  }));
+  async function batch(sampleIds, status) {
+    const record = await request('POST', path + '/tests', { ...revision, sampleIds });
+    await vi.waitFor(() => expect(db['feature-governance'].tests.find(item => item.id === record.id).status).toBe(status));
+  }
+  await batch(['positive', 'negative', 'history'], 'FAILED');
+  await batch(['positive', 'negative'], 'PASSED');
+  await expect(request('POST', path + '/submit', revision)).rejects.toMatchObject({ status: 409 });
+  disputed = false;
+  await batch(['positive', 'negative', 'history'], 'PASSED');
+  const state = db['feature-governance'];
+  const resolved = state.tests.at(-1);
+  state.drafts[0].assistantOrigin = { ownerId: 'author' };
+  db.settings.roles[0].actions.push('task.operate');
+  const selection = { ...resolved, kind: 'SELECTION', results: [], sampleIds: [] };
+  state.tests.push({ ...selection, id: 'first' }, { ...selection, id: 'retry', status: 'FAILED' });
+  const submission = { ...revision, note: '核对' };
+  await expect(request('POST', path + '/submit', submission)).rejects.toThrow('原模型选面');
+  state.tests.push({ ...selection, id: 'latest' });
+  const review = await request('POST', path + '/submit', submission);
+  expect(review.status).toBe('SUBMITTED');
+  // Recreate an older submission where the conflict was only resolved under obsolete dependencies.
+  state.tests.splice(state.tests.indexOf(resolved), 0, { ...resolved, id: 'obsolete', dependenciesHash: 'old' });
+  resolved.results = resolved.results.filter(row => row.sampleId !== 'history');
+  resolved.sampleIds = ['positive', 'negative'];
+  const decision = { ...revision, note: '核查历史样件' };
+  await expect(request('POST', '/reviews/' + review.id + '/approve', decision, 'reviewer'))
+    .rejects.toThrow('历史样件');
+  expect(state.versions).toHaveLength(0);
+  await expect(request('POST', '/reviews/' + review.id + '/reject', decision, 'reviewer'))
+    .resolves.toMatchObject({ status: 'REJECTED' });
+});
 
 test('reads checked-in shadow source for a legacy feature without creating an active version', async () => {
   const { db, request } = fixture(createLocalFeatureRuntime('.'));

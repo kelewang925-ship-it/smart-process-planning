@@ -17,6 +17,23 @@ const statuses = {
   SUCCESS: '已完成', PARTIAL: '部分完成', TIMEOUT: '超时', UNAVAILABLE: '不可用', REFUSED: '拒识', ERROR: '执行异常',
   VERSION_MISMATCH: '版本不符', INPUT_MISMATCH: '输入摘要不符', INVALID_EVIDENCE: '证据校验失败', REPORT_LIMIT: '证据超限',
 };
+const mappingRelationLabels = { ONE_TO_MANY: '一对多', MANY_TO_ONE: '多对一', MANY_TO_MANY: '多对多' };
+
+function MappingEvidence({ faceIndices, mappings }) {
+  const touched = faceIndices.map(index => mappings?.[index]).filter(Boolean);
+  const roots = [...new Set(touched.map(row => row.relationRootExternalIndex).filter(Number.isInteger))];
+  const unresolved = [...new Set(touched.flatMap(row => row.unresolvedStepEntities ?? []))];
+  if (!roots.length && !unresolved.length) return null;
+  return <ul>
+    {roots.map(index => {
+      const group = mappings[index];
+      return <li key={index}><Tag>{mappingRelationLabels[group.relation]} · 待核</Tag>
+        <span>Quiddity 面索引 {group.relatedExternalIndices.join('、')} · 规范候选面 {group.relatedGeometryIds.join('、')}</span>
+      </li>;
+    })}
+    {!!unresolved.length && <li>未定位 STEP 实体 {unresolved.map(entity => `#${entity}`).join('、')}</li>}
+  </ul>;
+}
 
 export default function FeatureFusionReview({ fusion, faces, onLocate, onDraft, onResolve, saving }) {
   const [resolution, setResolution] = useState(null);
@@ -61,6 +78,7 @@ export default function FeatureFusionReview({ fusion, faces, onLocate, onDraft, 
       expandable={{ rowExpandable: row => recordById.has(row.externalId), expandedRowRender: row => <>
         {!!row.parameterConflicts?.length && <ul>{row.parameterConflicts.map(item =>
           <li key={item.parameter}>{item.parameter} · 现有 {item.existing} / 影子 {item.external} {item.unit}</li>)}</ul>}
+        <MappingEvidence faceIndices={recordById.get(row.externalId)?.faces ?? []} mappings={external?.mappings} />
         <pre>{JSON.stringify(recordById.get(row.externalId), null, 2)}</pre>
       </> }} />}
     {!!fusion.nativeCandidates?.length && <Collapse items={[{ key: 'native', label: 'CATIA 原生提示 · 复核线索',

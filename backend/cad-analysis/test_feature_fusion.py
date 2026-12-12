@@ -1,11 +1,27 @@
 import json
 import os
+import subprocess
 from pathlib import Path
 from shutil import copyfile
 
 from analyze import analyze
-from feature_fusion import compare_features, map_step_faces, native_candidates, native_round_search
+from feature_fusion import check_geometry_mappings, compare_features, map_step_faces, native_candidates, native_round_search
 from feature_truth import score_reviewed_truth
+
+
+def test_shadow_timeout_preserves_budget_and_elapsed_time(monkeypatch):
+    from feature_fusion import shadow_report
+
+    def timeout(command, **kwargs):
+        raise subprocess.TimeoutExpired(command, kwargs['timeout'])
+
+    monkeypatch.setattr(subprocess, 'run', timeout)
+    inputs = (str(Path(__file__).resolve()), 'input.step', 'digest', {}, {}, [], {})
+    for options, expected in [({}, 25), ({'measurement': True}, 60)]:
+        report = shadow_report(*inputs, **options)
+        assert report['status'] == 'TIMEOUT'
+        assert report['timeoutSeconds'] == expected
+        assert report['elapsedMs'] >= 0
 
 
 def test_entity_mapping_never_uses_face_order_or_ambiguous_entities():
@@ -17,6 +33,42 @@ def test_entity_mapping_never_uses_face_order_or_ambiguous_entities():
     assert report[2]['geometryIds'] == []
     assert report[3]['status'] == report[4]['status'] == 'CONFLICT'
     assert report[5]['status'] == 'UNRESOLVED'
+
+
+def test_split_merge_and_many_to_many_evidence_never_confirms_geometry():
+    external = {0: [10], 1: [20], 2: [20], 3: [30], 4: [31], 5: [40, 99]}
+    canonical = {10: ['F1', 'F2'], 20: ['F3'], 30: ['F4'], 31: ['F4', 'F5'], 40: ['F6']}
+    report = map_step_faces(external, canonical)
+    assert report[0]['relation'] == 'ONE_TO_MANY'
+    assert report[1]['relation'] == report[2]['relation'] == 'MANY_TO_ONE'
+    assert report[3]['relation'] == report[4]['relation'] == 'MANY_TO_MANY'
+    assert report[3]['relatedExternalIndices'] == [3, 4]
+    assert report[3]['relatedGeometryIds'] == ['F4', 'F5']
+    assert report[3]['candidateGeometryIds'] == ['F4']
+    assert report[5]['unresolvedStepEntities'] == [99]
+    assert all(row['geometryIds'] == [] for row in report.values())
+
+
+def test_exact_entity_mapping_requires_matching_analytic_surface_support():
+    cases = [
+        ('plane', {'normal': [0, 0, 1]}, {'axis': [0, 0, 1]}, {'axis': [0, 0, -1]}),
+        ('sphere', {'radiusMm': 4, 'centerMm': [0, 0, 0]},
+         {'parameters': {'radius': 4}, 'support': [0, 0, 0]}, {'support': [0, 0, 0.1]}),
+        ('cone', {'semiAngleDeg': 30, 'axisDir': [0, 0, 1], 'apexMm': [0, 0, 0]},
+         {'parameters': {'semi_angle': 30}, 'support': [0, 0, 0], 'axis': [0, 0, -1]},
+         {'support': [0, 0, 0.1]}),
+        ('torus', {'radiusMm': 8, 'minorRadiusMm': 1, 'axisDir': [0, 0, 1], 'axisPoint': [0, 0, 0]},
+         {'parameters': {'major_radius': 8, 'minor_radius': 1}, 'support': [0, 0, 0], 'axis': [0, 0, -1]},
+         {'parameters': {'major_radius': 8, 'minor_radius': 2}}),
+    ]
+    for kind, local, remote, mismatch in cases:
+        registry = {'faces': [{'kind': kind, 'geometryId': 'F1', 'areaMm2': 32, 'centroidMm': [0, 0, 0],
+                               'neighbourGeometryIds': [], **local}]}
+        fact = {'index': 0, 'surface': kind, 'area': 32, 'centroid': [0, 0, 0], **remote}
+        assert check_geometry_mappings(map_step_faces({0: [11]}, {11: ['F1']}), [fact], registry)[0]['status'] == 'EXACT'
+        rejected = check_geometry_mappings(map_step_faces({0: [11]}, {11: ['F1']}), [{**fact, **mismatch}], registry)
+        assert rejected[0]['status'] == 'CONFLICT'
+        assert rejected[0]['geometryIds'] == []
 
 
 def test_instance_comparison_checks_faces_and_dimensions():

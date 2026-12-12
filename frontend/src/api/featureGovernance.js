@@ -5,6 +5,7 @@ import { LocalApiError, requireAction } from './demoTransport.js';
 import { localIdentity } from './localAccounts.js';
 import { featureSettings } from './localFeatureLibrary.js';
 import { featureDefinitions, referenceFeatureDefinitions } from './cad/featureDefinitions.js';
+import { pendingConflictSamples } from './cad/featureTrialEvidence.js';
 
 const area = 'feature-governance';
 const codes = /^[A-Z][A-Z0-9_]{0,79}$/;
@@ -22,6 +23,19 @@ const stateOf = db => db[area] ?? blank();
 const error = (status, code, message) => new LocalApiError(status, code, message);
 const invalid = message => error(422, 'FEATURE_INVALID', message);
 const conflict = message => error(409, 'FEATURE_CONFLICT', message);
+function requireResolvedTrials(state, draft, test) {
+  if (pendingConflictSamples(state.tests, draft).size) {
+    throw conflict('仍有历史样件的面归属待复核，请在当前修订中重新测试相关样件。');
+  }
+  if (!draft.assistantOrigin) return;
+  const selection = state.tests.findLast(row => row.draftId === draft.id && row.kind === 'SELECTION'
+    && row.revision === draft.revision);
+  if (selection?.status !== 'PASSED' || selection.snapshotHash !== test.snapshotHash ||
+      selection.runtimeId !== test.runtimeId || selection.candidateVersion !== test.candidateVersion ||
+      selection.dependenciesHash !== test.dependenciesHash) {
+    throw conflict('请先通过当前修订的原模型选面试运行。');
+  }
+}
 const unavailable = () => error(503, 'FEATURE_RUNTIME_UNAVAILABLE', '未配置本地容器试运行或对应 CAD 作业。');
 function jsonSafe(value, depth = 0) {
   if (depth > 12) return false;
@@ -215,6 +229,8 @@ export function createFeatureGovernance({ store, resolveSample, readShadowSource
         const execution = report.executions.find(row => row.code === test.code);
         results.push({ sampleId: sample.id, polarity: sample.polarity, expected: sample.expected, actual, execution,
           planHash: report.planHash, snapshotId: report.snapshotId, worker: report.worker,
+          reviewRequired: Boolean(report.reviewRequired),
+          conflictCount: (report.conflicts ?? []).filter(row => row.code === test.code && row.status === 'REQUIRE_REVIEW').length,
           passed: report.modelHash === sample.modelHash && !report.reviewRequired &&
             report.worker?.endsWith('/' + test.runtimeId) &&
             ['SUCCESS', 'NO_MATCH'].includes(execution?.status) && (test.kind === 'SELECTION'
@@ -471,11 +487,7 @@ export function createFeatureGovernance({ store, resolveSample, readShadowSource
               test.dependenciesHash !== fingerprint(activeFeaturePlan(db).filter(row => row.code !== draft.definition.code))) {
               throw conflict('测试证据或依赖版本已过期，请重新运行。');
             }
-            if (draft.assistantOrigin && !state.tests.some(row => row.draftId === id && row.kind === 'SELECTION'
-              && row.status === 'PASSED' && row.revision === draft.revision && row.snapshotHash === test.snapshotHash
-              && row.runtimeId === runtimeId && row.candidateVersion === test.candidateVersion && row.dependenciesHash === test.dependenciesHash)) {
-              throw conflict('请先通过当前修订的原模型选面试运行。');
-            }
+            requireResolvedTrials(state, draft, test);
           }
           const review = { id: randomUUID(), draftId: id, revision: draft.revision, snapshotHash: draft.validationHash,
             testId: draft.testId ?? null, status: 'SUBMITTED', submittedBy: user.person.id, submittedAt: now(),
@@ -590,6 +602,7 @@ export function createFeatureGovernance({ store, resolveSample, readShadowSource
           if (test.status !== 'PASSED' || test.revision !== draft.revision || test.candidateVersion !== version ||
             test.snapshotHash !== review.snapshotHash || test.runtimeId !== runtimeId ||
             test.dependenciesHash !== fingerprint(plan.filter(row => row.code !== code))) throw conflict('发布测试证据已失效。');
+          requireResolvedTrials(state, draft, test);
         }
         const published = { code, version, definition: structuredClone(draft.definition), snapshotHash: review.snapshotHash,
           reviewId: id, testId: review.testId, publishedAt: now(), publishedBy: user.person.id,

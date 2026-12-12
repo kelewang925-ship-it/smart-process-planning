@@ -133,6 +133,7 @@ def _surface_facts(face: Any) -> dict[str, Any]:
             cone = surface.Cone()
             facts["radiusMm"] = _round(cone.RefRadius())
             facts["semiAngleDeg"] = _round(math.degrees(cone.SemiAngle()))
+            facts["apexMm"] = _vec(cone.Apex())
             facts["axisPoint"] = _vec(cone.Axis().Location())
             facts["axisDir"] = _vec(cone.Axis().Direction())
         elif kind == "torus":
@@ -142,7 +143,9 @@ def _surface_facts(face: Any) -> dict[str, Any]:
             facts["axisPoint"] = _vec(torus.Axis().Location())
             facts["axisDir"] = _vec(torus.Axis().Direction())
         elif kind == "sphere":
-            facts["radiusMm"] = _round(surface.Sphere().Radius())
+            sphere = surface.Sphere()
+            facts["radiusMm"] = _round(sphere.Radius())
+            facts["centerMm"] = _vec(sphere.Location())
     except Exception:  # noqa: BLE001 - 参数读不到不算失败
         pass
     return facts

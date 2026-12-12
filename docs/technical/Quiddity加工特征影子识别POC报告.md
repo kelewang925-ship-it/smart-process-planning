@@ -31,4 +31,6 @@ python backend/cad-analysis/measure_feature_fusion.py manifest.json <本地结�
 
 输入是 JSON 数组，记录 `id`、`step`、`provenance`、可选 `partType` 和 `sha256`。批量结果可按候选编码、零件类型、来源和差异类别过滤。批量方式关闭显示网格生成和图形 PMI 补识别，使用同一 OCCT 加工识别入口。此轮比较使用仓库定义及 Python 兼容路径。原始报告、日志、输入摘要及样件留在本机 `backend/target/s5`。
 
-可选 `groundTruth` 需声明相同 STEP 摘要、工艺员 `reviewedBy`、已完整标注的 `fullyAnnotatedCodes` 与 `instances`（编码、规范面集合和可选 `parametersMm`）。按类型与实例面精确匹配评分，另记录单一最佳匹配的面 IoU 和尺寸平均绝对误差。没有人工真值的样件只统计覆盖、差异和一致性。
+可选 `groundTruth` 需声明相同 STEP 摘要 `stepSha256`、工艺员 `reviewedBy`、已完整标注的编码数组 `fullyAnnotatedCodes` 与实例数组 `instances`。每个实例提供 `code`、互异的规范面号数组 `faceIds` 和可选的毫米尺寸字典 `parametersMm`。同编码与同一面集合只能标注一次。只有在工艺员确认所有所列编码均无实例时才填写空数组。缺少实例字段的标注会被拒绝。没有人工真值的样件只统计覆盖、差异和一致性。
+
+精确率、召回率与 F1 按特征编码和完整面集合一对一核对。面 IoU 先保留精确命中，再按同编码剩余实例的最大总 IoU 一对一分配，未匹配真值计零，按真值实例数取平均。尺寸平均绝对误差只使用唯一精确命中的可比参数。相同面组的自动确认次数超出真值数量时，超出部分计入错误自动确认。影子结果须成功且融合层、影子报告和原始文档三处来源摘要都与评分 STEP 一致，否则外部指标为 `null`。
