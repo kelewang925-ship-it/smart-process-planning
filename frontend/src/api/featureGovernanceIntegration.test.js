@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { EventEmitter, once } from 'node:events';
 import { createServer } from 'node:http';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -21,23 +21,48 @@ const runtime = { python: process.env.CAD_GOV_TEST_PYTHON, featureDocker: proces
 const exec = promisify(execFile);
 const conflictStep = process.env.CAD_GOV_TEST_CONFLICT_STEP;
 const live = process.env.CAD_GOV_TEST_LIVE === '1';
+const syntheticAgent = process.env.CAD_GOV_TEST_SYNTHETIC_AGENT === '1';
 
-async function localAgent() {
+async function configuredAgent(localOnly) {
   const { loadEnv } = await import('vite');
   const env = loadEnv('development', process.cwd(), 'AGENT_DEV_');
   const options = { baseUrl: env.AGENT_DEV_BASE_URL, token: env.AGENT_DEV_TOKEN, proxyTarget: env.AGENT_DEV_PROXY_TARGET };
   const gateway = createAgentGateway(options);
   if (!gateway.ready) throw new Error('未配置本机智能体地址或访问令牌。');
-  if (!gateway.localOnly) throw new Error('智能体代理上游不在本机，已阻断真实联调。');
+  if (localOnly && !gateway.localOnly) throw new Error('智能体代理上游不在本机，已阻断真实联调。');
   const settings = JSON.parse(await readFile(join(process.cwd(), 'src/api/data/settings.json'), 'utf8'));
   const agent = settings.agentConfigs?.find(row => row.id === settings.cadAnalysisAgent?.agentConfigId);
   const connection = settings.connections?.find(row => row.key === agent?.connectionKey && row.protocol === 'AGENT_API');
   if (!agent?.enabled || !agent.definitionId?.trim() || agent.kind !== 'CAD_ANALYSIS' ||
       agent.environment === 'prod' || !connection) throw new Error('请绑定已启用的非生产解析助手。');
-  if (!createAgentGateway({ ...options, proxyTarget: connection.endpoint }).localOnly) {
+  if (localOnly && !createAgentGateway({ ...options, proxyTarget: connection.endpoint }).localOnly) {
     throw new Error('已绑定的解析助手连接地址不在本机。');
   }
   return { options, definitionId: agent.definitionId, endpoint: connection.endpoint };
+}
+
+// Isolate this probe from all job data. Only these two fixed exercises can reach the configured gateway.
+async function syntheticReplies() {
+  const { options, definitionId, endpoint } = await configuredAgent(false);
+  const gateway = createAgentGateway(options);
+  const replies = new Map();
+  for (const limit of [200, 220]) {
+    const prompt = [
+      '合成练习。请编写通用 JavaScript 平面识别函数。请勿调用工具，只返回 JSON 对象，不加 Markdown。',
+      '字段 source 是完整的 function recognize(ctx, config) 源码字符串，explanation 是含条件与反例的中文说明。',
+      '唯一几何接口 ctx.faces("plane") 返回含 id 和 areaMm2 的平面数组。每个面积大于等于 config.minArea 的平面独立输出一个候选。',
+      '函数返回 {candidates:[{faceRoles:{surface:[面id]},parameters:{sizeMm2:面积数值}}]}，没有匹配时返回空候选数组。禁止外部依赖。',
+      '还需返回如下两个顶层字段：config 为 {"minArea":' + limit + '}，outputs 为 [{"key":"sizeMm2","label":"面积","type":"number","required":true}]。',
+    ].join('\n');
+    let answer = '';
+    for await (const event of gateway.execute({ definitionId, connection: { endpoint }, sessionId: randomUUID(), prompt })) {
+      if (event.type === 'delta') answer += event.text;
+      if (event.type === 'final') answer = event.text;
+    }
+    if (!answer.trim()) throw new Error('解析助手未返回合成题回复。');
+    replies.set(limit, answer);
+  }
+  return limit => replies.get(limit);
 }
 
 async function fixtureAgent(prompts, generate) {
@@ -67,16 +92,20 @@ async function fixtureAgent(prompts, generate) {
   return server;
 }
 
-test.skipIf(!live && Object.values(runtime).some(value => !value)).each(live ? [
+test.skipIf(!live && !syntheticAgent && Object.values(runtime).some(value => !value)).each(syntheticAgent ? [
+  { title: 'replays real configured agent answers for two fixed synthetic exercises through R5 governance' },
+] : live ? [
   { title: 'runs the configured local agent on synthetic STEP samples through Docker governance' },
 ] : [
   { title: 'runs selected CAD faces and distinct STEP samples, publishes new and revised algorithms, and preserves older jobs' },
   ...(conflictStep ? [{ title: 'blocks submission when a historical STEP exposes ownership conflicts', historicalStep: conflictStep }] : []),
 ])('$title', async ({ historicalStep }) => {
-    const agent = live ? await localAgent() : undefined;
-    if (live && (conflictStep || !process.env.CAD_QUIDDITY_TEST_PYTHON || Object.values(runtime).some(value => !value))) {
+    if (live && syntheticAgent) throw new Error('请选择一种智能体验证模式。');
+    if ((live || syntheticAgent) && (conflictStep || !process.env.CAD_QUIDDITY_TEST_PYTHON || Object.values(runtime).some(value => !value))) {
       throw new Error('真实联调仅接受合成件，请移除历史样件路径并配置 Quiddity 和 Docker 运行环境。');
     }
+    const agent = live ? await configuredAgent(true) : undefined;
+    const replay = syntheticAgent ? await syntheticReplies() : null;
     let server;
     const root = await mkdtemp(join(tmpdir(), 'feature-p3-'));
     try {
@@ -141,7 +170,7 @@ test.skipIf(!live && Object.values(runtime).some(value => !value)).each(live ? [
       const proposedSource = minArea => JSON.stringify({ source: definition.algorithm.source,
         explanation: 'Fixture: classify large planar faces and exclude smaller faces.', config: { minArea }, outputs: definition.outputs });
       const prompts = [];
-      if (!live) server = await fixtureAgent(prompts, proposedSource);
+      if (!live) server = await fixtureAgent(prompts, replay ?? proposedSource);
       const routes = createLocalAgentRoutes(store, agent?.options ?? {
         baseUrl: 'http://127.0.0.1:' + server.address().port, token: 'fixture',
       }, analysis, governance);
@@ -302,5 +331,5 @@ test.skipIf(!live && Object.values(runtime).some(value => !value)).each(live ? [
       }
       await rm(root, { recursive: true, force: true });
     }
-  }, conflictStep || live ? 1_200_000 : 360_000,
+  }, conflictStep || live || syntheticAgent ? 1_200_000 : 360_000,
 );
