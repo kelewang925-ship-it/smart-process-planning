@@ -26,15 +26,25 @@ export function createNativeCatiaClient(baseUrl) {
     if (expectedSource && sourceSha256 !== expectedSource) throw new Error('CATIA 采集之间的原件摘要发生变化。');
     const outDir = join(folder, kind === 'geometry' ? 'native-geometry' : 'native');
     await mkdir(outDir, { recursive: true });
+    const configured = kind === 'geometry' && process.env.CAD_NATIVE_GEOMETRY_TIMEOUT_SEC?.trim();
+    const timeoutSec = configured ? Number(configured) : undefined;
+    if (configured && (!Number.isInteger(timeoutSec) || timeoutSec < 1 || timeoutSec > 3600)) {
+      throw new Error('CAD_NATIVE_GEOMETRY_TIMEOUT_SEC 必须是 1 到 3600 的整数。');
+    }
+    // Keep the queue budget independent. Allow the service to close its work copy before cancellation.
+    const executionMs = timeoutSec ? (timeoutSec + 60) * 1000 : JOB_DEADLINE_MS;
     const submitted = await fetchJson(`${base}/v1/jobs`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ kind, sourcePath, outDir }),
+      body: JSON.stringify({ kind, sourcePath, outDir, timeoutSec }),
     });
     const id = submitted.id;
     if (!id) throw new Error('原生解析服务未返回任务 id');
     onStage?.('CONVERTING');
     const queueDeadline = Date.now() + JOB_DEADLINE_MS;
-    let executionDeadline = submitted.state === 'running' ? queueDeadline : null;
+    let executionDeadline = submitted.state === 'running' ? Date.now() + executionMs : null;
+    const maxAttempts = Number.isInteger(submitted.maxAttempts) && submitted.maxAttempts <= 5
+      ? submitted.maxAttempts : 1;
+    let attempt = 1;
     let view = submitted;
     while (true) {
       const remaining = (executionDeadline ?? queueDeadline) - Date.now();
@@ -54,7 +64,14 @@ export function createNativeCatiaClient(baseUrl) {
       if (['failed', 'timeout', 'cancelled'].includes(view.state)) {
         throw new Error(view.error?.message || `原生解析任务${view.state}`);
       }
-      if (view.state === 'running') executionDeadline ??= Date.now() + JOB_DEADLINE_MS;
+      if (view.state === 'running') {
+        executionDeadline ??= Date.now() + executionMs;
+        // The service reuses the job ID but starts a new timer on each retry.
+        if (Number.isInteger(view.attempts) && view.attempts > attempt && view.attempts <= maxAttempts) {
+          attempt = view.attempts;
+          executionDeadline = Date.now() + executionMs;
+        }
+      }
       await sleep(500);
     }
     if (view.state !== 'succeeded') {

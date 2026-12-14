@@ -106,7 +106,13 @@ test('keeps native evidence and reports step export failure instead of discardin
   }
 });
 
-test('gives queued geometry its own execution deadline once CATIA starts it', async () => {
+test.each([
+  { timeout: undefined, finish: 410_000, attempt: 1 },
+  { timeout: 900, finish: 850_000, attempt: 1 },
+  { timeout: undefined, finish: 787_000, attempt: 2 },
+])('gives queued geometry a deadline per CATIA attempt ($timeout, $attempt)', async ({ timeout, finish, attempt }) => {
+  if (timeout) vi.stubEnv('CAD_NATIVE_GEOMETRY_TIMEOUT_SEC', String(timeout));
+  else vi.stubEnv('CAD_NATIVE_GEOMETRY_TIMEOUT_SEC', '');
   const folder = await mkdtemp(join(tmpdir(), 'cad-geometry-queue-'));
   const outDir = join(folder, 'native-geometry');
   await mkdir(outDir);
@@ -117,11 +123,12 @@ test('gives queued geometry its own execution deadline once CATIA starts it', as
   await writeFile(join(outDir, 'native-geometry.json'), native);
   const id = 'geo-job';
   const views = [
-    { now: 0, state: 'queued' },
-    { now: 200_000, state: 'running' },
-    { now: 400_000, state: 'running' },
-    { now: 410_000, state: 'succeeded', attempts: 1, result: { artifactManifest: {
-      schemaVersion: 'langworld.catia-acquisition/v1', jobId: id, attemptId: 1, sourceSha256,
+    { now: 0, state: 'queued', maxAttempts: 2 },
+    { now: 200_000, state: 'running', attempts: 1 },
+    ...(attempt === 2 ? [{ now: 503_000, state: 'running', attempts: 2 }] : []),
+    { now: finish - 10_000, state: 'running', attempts: attempt },
+    { now: finish, state: 'succeeded', attempts: attempt, result: { artifactManifest: {
+      schemaVersion: 'langworld.catia-acquisition/v1', jobId: id, attemptId: attempt, sourceSha256,
       artifacts: { 'native-geometry.json': { sha256: sha256(native), parents: { 'source.CATPart': sourceSha256 } } },
     } } },
   ];
@@ -135,10 +142,36 @@ test('gives queued geometry its own execution deadline once CATIA starts it', as
   try {
     const result = await createNativeCatiaClient('http://127.0.0.1:8710').geometry(folder, sourceSha256);
     expect(result.artifactManifest.jobId).toBe(id);
-    expect(request).toHaveBeenCalledTimes(4);
+    expect(request).toHaveBeenCalledTimes(3 + attempt);
+    expect(JSON.parse(request.mock.calls[0][1].body).timeoutSec).toBe(timeout);
+  } finally {
+    vi.unstubAllEnvs();
+    request.mockRestore();
+    vi.useRealTimers();
+  }
+});
+
+test('repeated updates from the same CATIA attempt cannot prolong the deadline', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'cad-geometry-limit-'));
+  await writeFile(join(folder, 'source.CATPart'), 'part');
+  vi.stubEnv('CAD_NATIVE_GEOMETRY_TIMEOUT_SEC', '');
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(0);
+  const times = [0, 300_000, 361_000];
+  const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    if (url.endsWith('/cancel')) return { ok: true, json: async () => ({}) };
+    if (!times.length) throw new Error('Unexpected poll after deadline');
+    vi.setSystemTime(times.shift());
+    return { ok: true, json: async () => ({ id: 'job', state: 'running', attempts: 1, maxAttempts: 2 }) };
+  });
+  try {
+    await expect(createNativeCatiaClient('http://127.0.0.1:8710').geometry(folder, sha256('part')))
+      .rejects.toThrow('原生解析执行超时');
+    expect(request.mock.calls.at(-1)[0]).toMatch(/\/job\/cancel$/);
   } finally {
     request.mockRestore();
     vi.useRealTimers();
+    vi.unstubAllEnvs();
   }
 });
 
