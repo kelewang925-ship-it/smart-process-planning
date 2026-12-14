@@ -217,13 +217,24 @@ function runPython(python, directory, inputKind, onStage, environment, published
       env: environment, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'],
     });
     let failure;
-    const timeoutMs = (environment.CAD_PMI_OCR_WEIGHTS_DIR ? 420_000 : 180_000) + publishedAlgorithmCount * 16_000
-      + (environment.CAD_QUIDDITY_PYTHON ? 30_000 : 0);
-    const timeout = setTimeout(() => { failure = 'TIMEOUT'; child.kill(); }, timeoutMs);
+    // Cold-start diagnostics reserve a separate handshake budget before each algorithm.
+    const coldStart = environment.CAD_FEATURE_SESSION === 'cold' ? 45_000 : 0;
+    const timeoutMs = (environment.CAD_PMI_OCR_WEIGHTS_DIR ? 420_000 : 180_000) + publishedAlgorithmCount * (16_000 + coldStart)
+      + (environment.CAD_QUIDDITY_PYTHON ? 95_000 : 0);
+    // Only cold diagnostics separate the host Python/OCCT import from the analysis.
+    // The first progress message consumes this allowance. Later messages cannot renew it.
+    let awaitingImport = coldStart > 0;
+    const expire = () => { failure = 'TIMEOUT'; child.kill(); };
+    let timeout = setTimeout(expire, awaitingImport ? 900_000 : timeoutMs);
     const output = createInterface({ input: child.stdout });
     output.on('line', line => {
       try {
         const message = JSON.parse(line);
+        if (awaitingImport && stages.includes(message?.stage)) {
+          awaitingImport = false;
+          clearTimeout(timeout);
+          timeout = setTimeout(expire, timeoutMs);
+        }
         if (stages.includes(message.stage)) onStage(message.stage);
         if (message.stage === 'FAILED' && Object.hasOwn(failureMessages, message.code)) failure ??= message.code;
       } catch { /* OCCT may also write import diagnostics to stdout. */ }

@@ -326,6 +326,42 @@ class LocalWorkerTransportTest(unittest.TestCase):
 
 
 class ContainerSessionStartupTest(unittest.TestCase):
+    def test_reused_session_does_not_charge_the_previous_launch(self):
+        worker = ContainerSessionWorker(str(Path("docker").resolve()), "sha256:" + "a" * 64)
+        with (patch.object(worker, "_alive", side_effect=[False, True]),
+              patch.object(worker, "_start", side_effect=OSError()),
+              patch.object(worker, "_call", return_value={"id": 1, "status": "TIMEOUT"})):
+            self.assertEqual(worker.execute(EMPTY_SOURCE, {}, {}, {}, compute=None)[0], "ENGINE_UNAVAILABLE")
+            self.assertEqual(worker.execution_info["workerPhase"], "STARTUP")
+            self.assertEqual(worker.execute(EMPTY_SOURCE, {}, {}, {}, compute=None)[0], "TIMEOUT")
+            self.assertEqual(worker.execution_info, {"workerPhase": "RUN", "startupMs": 0})
+
+    def test_published_wasm_startup_failure_never_submits_source(self):
+        from feature_engine import PublishedWasmWorker, PUBLISHED_WASM_IMAGE
+
+        worker = PublishedWasmWorker(str(Path("docker").resolve()), PUBLISHED_WASM_IMAGE)
+        for error, expected in [(OSError(), "ENGINE_UNAVAILABLE"), (subprocess.TimeoutExpired("docker", 45), "TIMEOUT")]:
+            with patch.object(worker, "_start", side_effect=error), patch.object(worker, "_call") as call:
+                self.assertEqual(worker.execute(EMPTY_SOURCE, {}, {}, {}, compute=None)[0], expected)
+                self.assertEqual(worker.execution_info["workerPhase"], "STARTUP")
+                call.assert_not_called()
+
+    def test_published_wasm_starts_fresh_without_retrying_guest_timeouts(self):
+        from feature_engine import PublishedWasmWorker, PUBLISHED_WASM_IMAGE
+
+        worker = PublishedWasmWorker(str(Path("docker").resolve()), PUBLISHED_WASM_IMAGE)
+        geometry = {}
+        with (patch.object(worker, "_start") as start,
+              patch.object(worker, "_alive", return_value=True),
+              patch.object(worker, "_call", side_effect=[
+                  {"id": 1, "status": "TIMEOUT"}, {"id": 2, "status": "OK"}]) as call):
+            for status in ("TIMEOUT", "OK"):
+                self.assertEqual(worker.execute(EMPTY_SOURCE, geometry, {}, {}, compute=None)[0], status)
+            self.assertEqual(start.call_count, 2)
+            self.assertEqual(call.call_count, 2)
+        self.assertIn("cpu=2:3", worker.container_args("test"))
+        self.assertIn("128m", worker.container_args("test"))
+
     def setUp(self):
         directory = self.enterContext(TemporaryDirectory())
         self.enterContext(patch.dict(os.environ, {"CAD_FEATURE_SLOT_DIR": directory}))

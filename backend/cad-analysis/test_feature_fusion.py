@@ -9,6 +9,19 @@ from feature_fusion import check_geometry_mappings, compare_features, map_step_f
 from feature_truth import score_reviewed_truth
 
 
+def test_geometry_registry_tracks_two_shared_meridians_of_split_cylinder():
+    import cadquery as cq
+    from geometry_registry import build_registry
+
+    body = (cq.Workplane("XY").moveTo(1, 0).threePointArc((0, 1), (-1, 0))
+            .threePointArc((0, -1), (1, 0)).close().extrude(3, clean=False))
+    records = build_registry(body.faces().vals())["faces"]
+    first, second = [r["halfBand"] for r in records if "halfBand" in r]
+    assert first["seams"] == second["seams"] and len(set(first["seams"])) == 2
+    assert sorted(r["center"][2] for r in first["rings"]) == [0, 3]
+    assert first["rings"][0]["mid"][1] == -second["rings"][0]["mid"][1]
+
+
 def test_shadow_timeout_preserves_budget_and_elapsed_time(monkeypatch):
     from feature_fusion import shadow_report
 
@@ -17,7 +30,7 @@ def test_shadow_timeout_preserves_budget_and_elapsed_time(monkeypatch):
 
     monkeypatch.setattr(subprocess, 'run', timeout)
     inputs = (str(Path(__file__).resolve()), 'input.step', 'digest', {}, {}, [], {})
-    for options, expected in [({}, 25), ({'measurement': True}, 60)]:
+    for options, expected in [({}, 90), ({'measurement': True}, 90)]:
         report = shadow_report(*inputs, **options)
         assert report['status'] == 'TIMEOUT'
         assert report['timeoutSeconds'] == expected

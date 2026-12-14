@@ -393,7 +393,7 @@ def shadow_report(python, source, step_hash, canonical, registry, features, prof
         if not Path(python).is_absolute():
             raise OSError('Adapter interpreter must be absolute')
         completed = subprocess.run([python, '-I', str(adapter), str(source), step_hash],
-                                   capture_output=True, timeout=60 if measurement else 25, check=True)
+                                   capture_output=True, timeout=90, check=True)
         raw = json.loads(completed.stdout)
         if raw.get('status') != 'SUCCESS':
             differences = [{'category': 'ENGINE_REFUSAL', 'reason': raw.get('reason')}] if raw.get('status') == 'REFUSED' else []

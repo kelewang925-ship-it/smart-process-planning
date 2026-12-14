@@ -3,6 +3,7 @@ import json
 import os
 
 from feature_engine import COMPLETE_STATES, ContainerSessionWorker, ContainerWorker, LIMIT_INPUT, run_plan, sha256
+from feature_engine import PUBLISHED_WASM_IMAGE, PublishedWasmWorker
 
 MIGRATION_FIELDS = {"legacyCode", "cutover", "acceptanceId", "acceptedAt"}
 LIMIT_ACCEPTANCE_ID = 80
@@ -71,7 +72,9 @@ def published_recognition(directory):
         # A published plan runs many algorithms, so one container serves the whole plan. Setting
         # CAD_FEATURE_SESSION=0 restores the per-algorithm container as a rollback path.
         isolated = os.environ.get("CAD_FEATURE_SESSION") == "0"
-        worker = (ContainerWorker if isolated else ContainerSessionWorker)(docker, image) if docker and image else None
+        cold = os.environ.get("CAD_FEATURE_SESSION") == "cold" and image == PUBLISHED_WASM_IMAGE
+        worker_type = PublishedWasmWorker if cold else ContainerSessionWorker
+        worker = (ContainerWorker if isolated else worker_type)(docker, image) if docker and image else None
     except ValueError:
         worker = None
     # 引擎不可用时不能退役 Python 识别器，否则正式结果会直接缺特征。保留兼容实现作为回滚路径。

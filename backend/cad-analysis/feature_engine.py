@@ -535,12 +535,14 @@ class ContainerSessionWorker(ContainerWorker):
         self.starts = 0
         self.requests = 0
         self.last_name = None
+        self.execution_info = {}
 
     def close(self):
         return self._stop()
 
     def execute(self, source, geometry, config, upstream, cpu_milliseconds=None, *, compute):
         answers = []
+        self.execution_info = {"workerPhase": "INPUT", "startupMs": 0}
         deadline = perf_counter() + self.wall_seconds
         for _ in range(MAX_GEOMETRY_PASSES):
             if perf_counter() >= deadline:
@@ -570,8 +572,14 @@ class ContainerSessionWorker(ContainerWorker):
             return "RESOURCE_LIMIT", None
         try:
             if not self._alive(geometry):
-                self._start(geometry, deadline)
+                started = perf_counter()
+                self.execution_info["workerPhase"] = "STARTUP"
+                try:
+                    self._start(geometry, deadline)
+                finally:
+                    self.execution_info["startupMs"] += round((perf_counter() - started) * 1000, 3)
             self._remaining(deadline)
+            self.execution_info["workerPhase"] = "RUN"
             self.requests += 1
             response = self._call(request, deadline)
             self._remaining(deadline)
@@ -760,6 +768,36 @@ class ContainerSessionWorker(ContainerWorker):
                         stream.close()
                 except OSError:
                     pass
+
+
+PUBLISHED_WASM_IMAGE = "sha256:a57fe6017277548faaca6c085622626f9e7f31f5d00e08ce722061491a998404"
+
+
+class PublishedWasmWorker(ContainerSessionWorker):
+    """The old Node process shares RLIMIT_CPU across all QuickJS contexts.
+
+    Give each algorithm a fresh process, retaining its session for measurement
+    passes. Only init (no algorithm source) gets a separate cold-start budget.
+    """
+    startup_seconds = 45
+
+    def execute(self, source, geometry, config, upstream, cpu_milliseconds=None, *, compute):
+        started = perf_counter()
+        self.execution_info = {"workerPhase": "STARTUP"}
+        try:
+            self._start(geometry, started + self.startup_seconds)
+        except subprocess.TimeoutExpired:
+            return "TIMEOUT", None
+        except OSError:
+            return "ENGINE_UNAVAILABLE", None
+        finally:
+            self.execution_info["startupMs"] = round((perf_counter() - started) * 1000, 3)
+        cold_ms = self.execution_info["startupMs"]
+        try:
+            return super().execute(source, geometry, config, upstream, cpu_milliseconds, compute=compute)
+        finally:
+            self.execution_info["startupMs"] += cold_ms
+            self.close()
 
 
 def require(condition):
@@ -1040,6 +1078,8 @@ def run_plan(geometry, definitions, worker, *, trial=False, first_feature_number
                                             algorithm.get("cpuMilliseconds"), compute=geometry.compute)
             detail = {"elapsedMs": round((perf_counter() - started) * 1000, 3), "version": definition["version"],
                       "sourceHash": algorithm["sourceHash"], "geometryCalls": geometry.computation_calls - calls_before}
+            if isinstance(getattr(worker, "execution_info", None), dict):
+                detail.update(worker.execution_info)
             if any(item.get("implementation") == "legacy" and item not in unavailable for item in dependencies):
                 detail["legacyInputHash"] = sha256(json_data({
                     item["code"]: upstream[item["code"]] for item in dependencies

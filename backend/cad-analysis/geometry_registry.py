@@ -216,9 +216,40 @@ def signature_of(record: dict[str, Any]) -> str:
                                      separators=(",", ":")).encode()).hexdigest()[:16]
 
 
+def _half_band(face, record, seam_ids):
+    """Two semicircular rims and two meridians of a single periodic patch."""
+    from OCP.BRepAdaptor import BRepAdaptor_Curve
+
+    if record["kind"] not in ("cylinder", "cone", "torus") or record.get("wireCount") != 1:
+        return None
+    edges = face.Edges()
+    if len(edges) != 4:
+        return None
+    rings, seams = [], []
+    for edge in edges:
+        if edge.geomType() == "CIRCLE":
+            circle = BRepAdaptor_Curve(edge.wrapped).Circle()
+            direction = circle.Axis().Direction().Coord()
+            dot = sum(a*b for a, b in zip(direction, record["axisDir"]))
+            if abs(dot) > 0.999998:
+                if not math.isclose(edge.Length(), math.pi * circle.Radius(), abs_tol=1e-5):
+                    return None
+                rings.append({"center": _vec(circle.Location()), "radius": _round(circle.Radius()),
+                              "mid": _vec(edge.positionAt(0.5))})
+                continue
+        if edge.geomType() != ("CIRCLE" if record["kind"] == "torus" else "LINE"):
+            return None
+        # CadQuery equality uses IsSame, including location but ignoring orientation.
+        seams.append(seam_ids.setdefault(edge, len(seam_ids) + 1))
+    if len(rings) == 2 and len(set(seams)) == 2:
+        return {"rings": rings, "seams": sorted(seams)}
+    return None
+
+
 def build_registry(faces: list[Any], *, source: dict[str, Any] | None = None) -> dict[str, Any]:
     """对已枚举的面只做一次签名提取，产出规范几何注册表。"""
     adjacency = _adjacency(faces)
+    seam_ids = {}
     records: list[dict[str, Any]] = []
     for index, face in enumerate(faces, start=1):
         record: dict[str, Any] = {"geometryId": geometry_id(index), "ordinal": index}
@@ -257,6 +288,12 @@ def build_registry(faces: list[Any], *, source: dict[str, Any] | None = None) ->
         except Exception:  # noqa: BLE001
             record["vertexCount"] = None
         record["neighbourGeometryIds"] = [geometry_id(item) for item in adjacency.get(index, [])]
+        try:
+            band = _half_band(face, record, seam_ids)
+        except Exception:  # Optional boundary evidence must never prevent STEP import.
+            band = None
+        if band:
+            record["halfBand"] = band
         record["signature"] = signature_of(record)
         records.append(record)
 

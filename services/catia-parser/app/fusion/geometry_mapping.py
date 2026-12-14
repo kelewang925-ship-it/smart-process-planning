@@ -469,6 +469,85 @@ def _trim_frame_matches(face: dict[str, Any], members: list[dict[str, Any]],
     return None
 
 
+def _boundary_faces(payload):
+    """Join only complete CATIA Face subexpressions, never sketch names or ordinals."""
+    edges = payload.get("edges") or []
+    for face in payload.get("faces") or []:
+        if face.get("readError"):
+            continue
+        ref = face.get("brepReference") or ""
+        boundary = []
+        if ref.startswith("Selection_RSur:(Face:(") and ref.endswith(")"):
+            start = ref.index("Face:(")
+            depth = 0
+            for index in range(start + 5, len(ref)):
+                depth += (ref[index] == "(") - (ref[index] == ")")
+                if depth == 0:
+                    token = ref[start:index+1]
+                    boundary = [edge for edge in edges
+                                if (edge.get("brepReference") or "").startswith("Selection_REdge:(Edge:(")
+                                and token in edge["brepReference"]]
+                    break
+        yield {**face, "_boundary": boundary}
+
+
+def _periodic_partition(face, members):
+    """Prove a closed band from two shared meridians and both native rim measurements."""
+    edges = face.get("_boundary", [])
+    if len(edges) != 2 or len(members) != 2 or not all(m.get("halfBand") for m in members):
+        return False
+    a, b = members
+    kind = a.get("kind")
+    if kind not in ("cylinder", "torus", "cone") or b.get("kind") != kind:
+        return False
+    if kind == "cylinder" and not (face.get("radiusMm") and _face_axis_dir(face) and face.get("axisPointMm")):
+        return False
+    if kind != "cylinder" and face.get("catiaType") != "Face":
+        return False
+
+    def near(x, y):
+        return math.isclose(x, y, rel_tol=1e-6, abs_tol=1e-4)
+
+    def same(p, q):
+        return len(p) == len(q) == 3 and math.dist(p, q) <= 1e-4
+
+    try:
+        left, right = a["halfBand"], b["halfBand"]
+        if len(set(left["seams"])) != 2 or left["seams"] != right["seams"]:
+            return False
+        if len(left["rings"]) != 2 or len(right["rings"]) != 2:
+            return False
+        if not near(a["areaMm2"], b["areaMm2"]) or not near(a["areaMm2"] + b["areaMm2"], face["areaMm2"]):
+            return False
+        if not near(sum(e["lengthMm"] for e in edges), face["perimeterMm"]):
+            return False
+        if not near(_dot(a["axisDir"], b["axisDir"]), 1):
+            return False
+        if kind == "torus" and not (same(a["axisPoint"], b["axisPoint"])
+                and near(a["radiusMm"], b["radiusMm"]) and near(a["minorRadiusMm"], b["minorRadiusMm"])):
+            return False
+        if kind == "cone" and not (same(a["apexMm"], b["apexMm"])
+                and near(abs(a["semiAngleDeg"]), abs(b["semiAngleDeg"]))):
+            return False
+        remaining, rims = list(edges), list(right["rings"])
+        for ring in left["rings"]:
+            center, radius = ring["center"], ring["radius"]
+            if radius <= 0 or (kind == "cylinder" and not near(radius, face["radiusMm"])):
+                return False
+            if any(_point_line_distance(center, m["axisPoint"], m["axisDir"]) > 1e-4 for m in members):
+                return False
+            match, = [e for e in remaining if same(e["midpointMm"], center)
+                      and near(e["lengthMm"], 2*math.pi*radius)]
+            opposite, = [r for r in rims if same(r["center"], center) and near(r["radius"], radius)]
+            if not near(math.dist(ring["mid"], opposite["mid"]), 2*radius):
+                return False
+            remaining.remove(match)
+            rims.remove(opposite)
+        return True
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return False
+
+
 def trim_coverage(face: dict[str, Any], members: list[dict[str, Any]], *,
                   position_allowed: bool) -> dict[str, Any]:
     """Verify a partition of exact rectangular trims in a common metric surface chart.
@@ -480,6 +559,8 @@ def trim_coverage(face: dict[str, Any], members: list[dict[str, Any]], *,
     if not position_allowed:
         return {"status": "UNVERIFIED", "reason": "COORDINATE_FRAME"}
     parent = face.get("trimRegion") or {}
+    if not parent and not any(m.get("trimRegion") for m in members) and _periodic_partition(face, members):
+        return {"status": "VERIFIED", "method": "NATIVE_RINGS_SHARED_MERIDIANS"}
     chart = parent.get("chartKey")
     frame = parent.get("frame")
     if len(members) != 2 or not isinstance(chart, str) or not chart or not isinstance(frame, dict):
@@ -667,7 +748,7 @@ def _split_position_ok(face: dict[str, Any], split: dict[str, Any],
 
 def map_geometry(native_payload: dict[str, Any], registry: dict[str, Any], *,
                  allow_split_merge: bool = True) -> dict[str, Any]:
-    native_faces = [face for face in native_payload.get("faces") or [] if not face.get("readError")]
+    native_faces = list(_boundary_faces(native_payload))
     records = [record for record in registry.get("faces") or []]
     frame = frame_check(native_faces, records)
     position_allowed = bool(frame.get("positionEvidenceAllowed"))
@@ -1101,8 +1182,7 @@ def audit(payload: dict[str, Any], native_payload: dict[str, Any],
     4. `UNIQUE_CLAIM`：任何一个规范面不允许被两行同时绑定。
     5. `SPLIT_ADJACENCY`：拆分组合的面必须真的共享边。
     """
-    faces = {face.get("nativeFaceId"): face
-             for face in native_payload.get("faces") or [] if not face.get("readError")}
+    faces = {face.get("nativeFaceId"): face for face in _boundary_faces(native_payload)}
     records = {record.get("geometryId"): record for record in registry.get("faces") or []}
     position_allowed = frame_check(list(faces.values()), list(records.values()))["positionEvidenceAllowed"]
     issues: list[dict[str, Any]] = []
