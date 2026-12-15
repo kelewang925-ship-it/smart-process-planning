@@ -2,6 +2,8 @@ import { LocalApiError } from '../demoTransport.js';
 import { jsonSha256, manufacturingPlanningFacts } from './manufacturingModel.js';
 import { inferenceConfig } from './processExecutionConfig.js';
 import { canDeferForForcedTrial } from './cadPublication.js';
+import { developmentBinding, planningReadiness } from './planningSources.js';
+import { validatePlanningSnapshot } from './planningValidation.js';
 
 const fail = (code, message) => new LocalApiError(409, code, message);
 const cleanText = value => typeof value === 'string' ? value.trim().slice(0, 400) || null : null;
@@ -69,28 +71,49 @@ export function preparePlanningConditions(input = {}, catalog = {}) {
   };
 }
 
+export function developmentMetadata(record, conditions, workflow) {
+  const values = { blank: conditions.blank.type, blankDimensionsMm: conditions.blank.dimensionsMm,
+    batchSize: conditions.production.batchSize };
+  const assumptions = record.assumptions.filter(row => Object.hasOwn(values, row.key)
+    && jsonSha256(values[row.key]) === jsonSha256(row.value));
+  return { planningSource: record.source, part: record.part, assumptions, counts: record.counts,
+    productionValidation: record.productionValidation, readiness: planningReadiness(record, conditions, workflow) };
+}
+
 export function assemblePlanningInput({ task, entry, conditions, masterRows = null, catalogs = {}, workflowExecution = inferenceConfig(),
-  actor = null, version = 1, createdAt = null }) {
-  const model = verifyManufacturingArchive(entry);
-  const facts = model ? manufacturingPlanningFacts(model) : emptyFacts();
+  actor = null, version = 1, createdAt = null, previous = null }) {
+  const development = entry?.[developmentBinding];
+  const model = development ? null : verifyManufacturingArchive(entry);
+  const part = development?.part ?? model?.part;
+  const facts = development ? structuredClone(development.facts) : model ? manufacturingPlanningFacts(model) : emptyFacts();
+  const extra = development ? developmentMetadata(development, conditions, workflowExecution) : null;
   const materialEvidence = facts.requirements.filter(row => row.kind === 'material' && row.scope === 'part').flatMap(row => row.evidenceIds);
-  if (model?.part.material && conditions.material.grade && model.part.material !== conditions.material.grade) {
+  if (part?.material && conditions.material.grade && part.material !== conditions.material.grade) {
     throw fail('TASK_MATERIAL_CONFLICT', '任务材料与档案中的确认材料不同，请核对档案。');
   }
-  const material = { grade: model?.part.material ?? conditions.material.grade,
+  const material = { grade: part?.material ?? conditions.material.grade,
     ...(conditions.material.masterRecord && { masterRecord: conditions.material.masterRecord }),
-    condition: model?.part.material ? model.part.materialState : conditions.material.condition,
-    evidenceRefs: model?.part.material ? materialEvidence : conditions.material.evidence ? [task.id + ':material-review:' + version] : [],
-    review: model?.part.material || !conditions.material.evidence ? null : { reason: conditions.material.evidence, reviewerId: actor, reviewedAt: createdAt } };
+    condition: part?.material ? part.materialState : conditions.material.condition,
+    evidenceRefs: part?.material ? materialEvidence : conditions.material.evidence ? [task.id + ':material-review:' + version] : [],
+    review: part?.material || !conditions.material.evidence ? null : { reason: conditions.material.evidence, reviewerId: actor, reviewedAt: createdAt } };
   if (material.grade) facts.unresolved = facts.unresolved.filter(issue => issue.code !== 'MATERIAL_UNKNOWN');
   const catalogVersions = { knowledge: freeze(catalogs.knowledge), rules: freeze(catalogs.rules), resources: freeze(catalogs.resources),
     masterData: masterRows ? { sha256: jsonSha256(masterRows), snapshot: masterRows } : null };
+  if (extra) {
+    extra.workflowSnapshot = catalogs.workflowSnapshot;
+    extra.resourceLedger = catalogs.resourceLedger ?? null;
+    if (catalogs.resourceLedger && !catalogVersions.resources) {
+      catalogVersions.resources = { sha256: jsonSha256([]), snapshot: [] };
+    }
+  }
   const blockingIssues = [...new Set([
-    ...(!model ? ['LEGACY_REVIEW_REQUIRED'] : model.validation.blockingIssues.map(issue => issue.code)),
+    ...(extra ? (extra.readiness.route.ready ? [] : ['DEVELOPMENT_INPUT_INCOMPLETE'])
+      : !model ? ['LEGACY_REVIEW_REQUIRED'] : model.validation.blockingIssues.map(issue => issue.code)),
     ...(!material.grade ? ['MATERIAL_UNKNOWN'] : []),
   ])];
   const finalBlockingIssues = [
-    ...blockingIssues, ...(['knowledge', 'rules', 'resources'].some(kind => !catalogVersions[kind]) ? ['CATALOG_UNVERIFIED'] : []),
+    ...(extra ? ['DEVELOPMENT_ONLY', ...new Set(extra.productionValidation.blockingIssues.map(row => row.code))] : []),
+    ...blockingIssues, ...(businessCatalogs.some(kind => !catalogVersions[kind]?.snapshot.length) ? ['CATALOG_UNVERIFIED'] : []),
     ...(!conditions.blank.type ? ['BLANK_UNKNOWN'] : []),
   ];
   const input = {
@@ -98,11 +121,18 @@ export function assemblePlanningInput({ task, entry, conditions, masterRows = nu
     manufacturingModelRef: { archiveId: entry.id, version: entry.version, sha256: entry.modelSha256 ?? null },
     partTypeId: task.partTypeId, sceneId: task.sceneId, workflowVersionId: task.workflowVersionId, workflowExecution,
     material, blank: conditions.blank, production: conditions.production, constraints: conditions.constraints, catalogVersions,
-    facts, createdAt, createdBy: actor,
+    facts, createdAt, createdBy: actor, ...extra,
     validation: { readiness: blockingIssues.length ? 'draft' : finalBlockingIssues.length ? 'ready_for_candidate_planning' : 'ready_for_final_planning', blockingIssues, finalBlockingIssues,
       assumptions: conditions.blank.type ? [] : ['BLANK_UNKNOWN'] },
   };
-  return { ...input, sha256: jsonSha256(input) };
+  if (extra && previous) {
+    const keys = ['planningSource', 'part', 'material', 'blank', 'production', 'constraints', 'facts', 'assumptions', 'catalogVersions', 'resourceLedger', 'workflowExecution'];
+    input.change = { previousInputId: previous.inputId, previousSha256: previous.sha256,
+      fields: keys.filter(key => jsonSha256(input[key]) !== jsonSha256(previous[key])) };
+  }
+  const snapshot = { ...input, sha256: jsonSha256(input) };
+  if (extra) validatePlanningSnapshot(snapshot);
+  return snapshot;
 }
 
 export function refreshPlanningCatalogs(input, catalogs, actor, createdAt) {
@@ -125,7 +155,9 @@ export function verifiedPlanningInput(details, entry, inputId) {
   if (!input) throw fail('PLANNING_INPUT_NOT_FOUND', '请先冻结任务的制造数据及生产条件。');
   const { sha256, ...payload } = input;
   const { archiveId, version, sha256: modelSha256 } = input.manufacturingModelRef ?? {};
-  if (archiveId !== entry.id || version !== entry.version || modelSha256 !== (entry.modelSha256 ?? null)
+  if (Boolean(input.planningSource) !== Boolean(entry[developmentBinding])
+    || (input.planningSource && jsonSha256(input.planningSource) !== jsonSha256(entry[developmentBinding].source))
+    || archiveId !== entry.id || version !== entry.version || modelSha256 !== (entry.modelSha256 ?? null)
     || input.schemaVersion !== 1 || input.taskId !== entry.taskId || jsonSha256(payload) !== sha256) {
     throw fail('PLANNING_INPUT_INTEGRITY', '工艺推理输入完整性校验失败。');
   }
@@ -163,6 +195,10 @@ export function getPlanningFacts(input) {
     partTypeId: input.partTypeId, sceneId: input.sceneId, workflowVersionId: input.workflowVersionId, workflowExecution: input.workflowExecution,
     material: input.material, blank: input.blank, production: input.production, constraints: input.constraints,
     catalogVersions: Object.fromEntries(Object.entries(input.catalogVersions).map(([key, value]) => [key, value?.sha256 ?? null])),
-    ...input.facts, validation: input.validation };
+    ...input.facts, validation: input.validation,
+    ...(input.planningSource && { planningSource: input.planningSource, part: input.part,
+      assumptions: input.assumptions, counts: input.counts, readiness: input.readiness,
+      resourceLedger: input.resourceLedger, workflowSha256: input.workflowSnapshot.sha256,
+      productionValidation: input.productionValidation, createdAt: input.createdAt, createdBy: input.createdBy, change: input.change }) };
 }
 

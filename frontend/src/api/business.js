@@ -19,7 +19,7 @@ export function businessRequest(endpoint, { role, data, signal, headers, stream,
     role, method, signal, headers: requestHeaders, stream, binary,
     ...(data === undefined ? {} : { body: data instanceof window.FormData ? data : JSON.stringify(data) }),
   });
-  if (method === 'GET' || stream || path.endsWith('/cad-preview')) return response;
+  if (method === 'GET' || stream || path.endsWith('/cad-preview') || path === '/tasks/planning-sources/preview') return response;
   return response.then(payload => {
     window.dispatchEvent(new window.CustomEvent(BUSINESS_CHANGE, { detail: path }));
     return payload;

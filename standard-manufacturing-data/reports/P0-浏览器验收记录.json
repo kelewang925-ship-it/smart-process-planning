@@ -1,0 +1,320 @@
+{
+  "records": [
+    {
+      "id": "GY-2B44BC8D",
+      "number": "A092-0003",
+      "inputId": "GY-2B44BC8D:planning:1",
+      "sha256": "c6d480ba43900891c120e4a967bffdd4c398aaaac7044f7cd5796d7df22e4528",
+      "createdAt": "2026-12-15T06:13:31.423Z",
+      "sourceSha256": "8cd19e05e339e61c66a47013e1992d87ad78bae6b03cdf0fe444d7203d0c26c1",
+      "baselineSha256": "08877cd4aa0cea52c95dfc7dae09226cba3fff6c635bef8e37c0b3b69aedb64b",
+      "workflowVersionId": "WF-01:V1.2",
+      "workflowSha256": "d98be5ca0cad2457b11b5bb03c03e1296934a75fb5387aab105165cbf4d2874a",
+      "resourceLedger": {
+        "sha256": "d447af7ab4f1a27e89992802e344ba65043f9052629c6055b77b03036c4aa0c0",
+        "total": 207,
+        "eligible": 0
+      },
+      "catalogVersions": {
+        "knowledge": "f7fabc6a7e80d7df4624d7f3a42c503fd697f5a039fa5afe071b5ddb6e2a8d97",
+        "rules": "f9cbada5273aaaf2ed8d4cca5e1d1ca13ef929a8297490fbf57dd470c8037430",
+        "resources": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "masterData": "a8fff8befe49114874ebb5500ba2e02f620a8c8d30954ac8c84130798ec87029"
+      },
+      "batchSize": 8,
+      "assumptions": [
+        "blank",
+        "blankDimensionsMm"
+      ],
+      "roots": 22,
+      "references": 6,
+      "requirements": 17,
+      "relations": 31,
+      "datums": 0,
+      "productionBlockers": 67,
+      "runId": "run-4d3d1bb24593303f32bfa6d3",
+      "runInputSha256": "c6d480ba43900891c120e4a967bffdd4c398aaaac7044f7cd5796d7df22e4528",
+      "geometryMode": "STRUCTURED",
+      "status": "WAITING_ROUTE_REVIEW",
+      "operations": [
+        {
+          "method": "FACE",
+          "featureIds": [
+            "SHAFT_FACE:12d9b09c2c1d95c01cf8",
+            "SHAFT_FACE:c2553ee68e305bfcc91e"
+          ],
+          "requirementIds": []
+        },
+        {
+          "method": "TURN",
+          "featureIds": [
+            "SHAFT_SHOULDER_FACE:248669a9ee3c194daf3e",
+            "SHAFT_SHOULDER_FACE:4fd1ebb82906234f92c9",
+            "SHAFT_SHOULDER_FACE:2e1a0172bfd14461b2cc",
+            "SHAFT_SHOULDER_FACE:abf0d832db3990e54c8a",
+            "SHAFT_SHOULDER_FACE:ad67c3a09e32a9f0edad",
+            "SHAFT_EXTERNAL_CONE:d7fd6c245b193e7e61ad",
+            "SHAFT_EXTERNAL_CYLINDER:5b75840140279bf16a21",
+            "SHAFT_EXTERNAL_CYLINDER:0c7444ff6853052ec592",
+            "SHAFT_EXTERNAL_CYLINDER:be5cc97d8cdf58b0c9f2",
+            "SHAFT_EXTERNAL_CYLINDER:56919883ed6533cb8be1",
+            "SHAFT_EXTERNAL_CYLINDER:6579e9f3577a27e97bee",
+            "SHAFT_EXTERNAL_CYLINDER:861db08857a056c73419",
+            "SHAFT_EXTERNAL_CYLINDER:c248150ec9fc87e53956",
+            "SHAFT_EXTERNAL_CYLINDER:6be72ea4fe1df64e5747"
+          ],
+          "requirementIds": []
+        },
+        {
+          "method": "BORE",
+          "featureIds": [
+            "SHAFT_STEPPED_AXIAL_BORE:a5c1fe519b6101670751"
+          ],
+          "requirementIds": []
+        },
+        {
+          "method": "MILL",
+          "featureIds": [
+            "SHAFT_ROUNDED_RADIAL_SLOT:fe16912d08aa3f9217f2",
+            "SHAFT_ROUNDED_RADIAL_SLOT:01e880a794e1b6751816",
+            "SHAFT_ROUNDED_RADIAL_SLOT:a66b24468eaacf4c48b9",
+            "SHAFT_ROUNDED_RADIAL_SLOT:4fe906541b67ec358961"
+          ],
+          "requirementIds": []
+        },
+        {
+          "method": "GROOVE",
+          "featureIds": [
+            "SHAFT_RING_GROOVE:10ee1e27118777079a0c"
+          ],
+          "requirementIds": []
+        },
+        {
+          "method": "SURFACE",
+          "featureIds": [],
+          "requirementIds": [
+            "catia:parameter:热表处理注释/表面处理/1"
+          ]
+        },
+        {
+          "method": "INSPECT",
+          "featureIds": [
+            "SHAFT_FACE:12d9b09c2c1d95c01cf8",
+            "SHAFT_FACE:c2553ee68e305bfcc91e",
+            "SHAFT_SHOULDER_FACE:248669a9ee3c194daf3e",
+            "SHAFT_SHOULDER_FACE:4fd1ebb82906234f92c9",
+            "SHAFT_SHOULDER_FACE:2e1a0172bfd14461b2cc",
+            "SHAFT_SHOULDER_FACE:abf0d832db3990e54c8a",
+            "SHAFT_SHOULDER_FACE:ad67c3a09e32a9f0edad",
+            "SHAFT_STEPPED_AXIAL_BORE:a5c1fe519b6101670751",
+            "SHAFT_ROUNDED_RADIAL_SLOT:fe16912d08aa3f9217f2",
+            "SHAFT_ROUNDED_RADIAL_SLOT:01e880a794e1b6751816",
+            "SHAFT_ROUNDED_RADIAL_SLOT:a66b24468eaacf4c48b9",
+            "SHAFT_ROUNDED_RADIAL_SLOT:4fe906541b67ec358961",
+            "SHAFT_EXTERNAL_CONE:d7fd6c245b193e7e61ad",
+            "SHAFT_RING_GROOVE:10ee1e27118777079a0c",
+            "SHAFT_EXTERNAL_CYLINDER:5b75840140279bf16a21",
+            "SHAFT_EXTERNAL_CYLINDER:0c7444ff6853052ec592",
+            "SHAFT_EXTERNAL_CYLINDER:be5cc97d8cdf58b0c9f2",
+            "SHAFT_EXTERNAL_CYLINDER:56919883ed6533cb8be1",
+            "SHAFT_EXTERNAL_CYLINDER:6579e9f3577a27e97bee",
+            "SHAFT_EXTERNAL_CYLINDER:861db08857a056c73419",
+            "SHAFT_EXTERNAL_CYLINDER:c248150ec9fc87e53956",
+            "SHAFT_EXTERNAL_CYLINDER:6be72ea4fe1df64e5747"
+          ],
+          "requirementIds": [
+            "catia:标注集.1/尺寸.5",
+            "catia:标注集.1/尺寸.7",
+            "catia:标注集.1/尺寸.9",
+            "catia:标注集.1/尺寸.12",
+            "catia:标注集.1/尺寸.13",
+            "catia:标注集.1/尺寸.14",
+            "catia:标注集.1/尺寸.15",
+            "catia:标注集.1/文本.1",
+            "catia:标注集.1/尺寸.18",
+            "catia:标注集.1/文本.2",
+            "catia:标注集.1/尺寸.21",
+            "catia:parameter:零件注释/特种检查/1.1",
+            "catia:parameter:零件注释/材料标准/1",
+            "catia:parameter:零件注释/锐边/1",
+            "catia:parameter:零件注释/锐边/1.1",
+            "catia:parameter:零件注释/其它要求/1",
+            "catia:parameter:热表处理注释/表面处理/1"
+          ]
+        }
+      ],
+      "issues": [],
+      "revision": {
+        "inputId": "GY-2B44BC8D:planning:2",
+        "sha256": "8c2a66c2ac9affb800d9c0d57fd2e491cc35246453d41a6038d285d4f066f327",
+        "batchSize": 20,
+        "change": {
+          "previousInputId": "GY-2B44BC8D:planning:1",
+          "previousSha256": "c6d480ba43900891c120e4a967bffdd4c398aaaac7044f7cd5796d7df22e4528",
+          "fields": [
+            "production"
+          ]
+        }
+      }
+    },
+    {
+      "id": "GY-9D9CF875",
+      "number": "A095-0007",
+      "inputId": "GY-9D9CF875:planning:1",
+      "sha256": "b5c31c389bebbba98753ccbdbdbd04630ff34d83a88a7d69493a8f9899a0909c",
+      "createdAt": "2026-12-15T06:13:43.755Z",
+      "sourceSha256": "79246dd1c4b157c2edcfeb265ccecd9ed4af8fc60c3e78e9d7ef0fbe15f8dcdd",
+      "baselineSha256": "a357ef9f03e621611366aa4207a5fab5e791fe9e9a90343aec42fb78e1cec93c",
+      "workflowVersionId": "WF-01:V1.2",
+      "workflowSha256": "d98be5ca0cad2457b11b5bb03c03e1296934a75fb5387aab105165cbf4d2874a",
+      "resourceLedger": {
+        "sha256": "d447af7ab4f1a27e89992802e344ba65043f9052629c6055b77b03036c4aa0c0",
+        "total": 207,
+        "eligible": 0
+      },
+      "catalogVersions": {
+        "knowledge": "f7fabc6a7e80d7df4624d7f3a42c503fd697f5a039fa5afe071b5ddb6e2a8d97",
+        "rules": "f9cbada5273aaaf2ed8d4cca5e1d1ca13ef929a8297490fbf57dd470c8037430",
+        "resources": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "masterData": "a8fff8befe49114874ebb5500ba2e02f620a8c8d30954ac8c84130798ec87029"
+      },
+      "batchSize": 9,
+      "assumptions": [
+        "blank",
+        "blankDimensionsMm"
+      ],
+      "roots": 19,
+      "references": 4,
+      "requirements": 17,
+      "relations": 27,
+      "datums": 0,
+      "productionBlockers": 58,
+      "runId": "run-2a8ef16789a565e418b0cd55",
+      "runInputSha256": "b5c31c389bebbba98753ccbdbdbd04630ff34d83a88a7d69493a8f9899a0909c",
+      "geometryMode": "STRUCTURED",
+      "status": "WAITING_ROUTE_REVIEW",
+      "operations": [
+        {
+          "method": "FACE",
+          "featureIds": [
+            "SHAFT_FACE:97b3f002de196c7ef793",
+            "SHAFT_FACE:5163f10c73979e72e13c"
+          ],
+          "requirementIds": []
+        },
+        {
+          "method": "TURN",
+          "featureIds": [
+            "SHAFT_SHOULDER_FACE:5243f684dbbeb138353c",
+            "SHAFT_SHOULDER_FACE:405aebb8b72c50715db6",
+            "SHAFT_EXTERNAL_CONE:d5d28e7b701817a8c24a",
+            "SHAFT_EXTERNAL_CYLINDER:35b1aa3070ae35bd512d",
+            "SHAFT_EXTERNAL_CYLINDER:fb840c5fa00f75104198",
+            "SHAFT_EXTERNAL_CYLINDER:63dffdeec4e944b28b4a",
+            "SHAFT_EXTERNAL_CYLINDER:b5286cd9ae00d3297ff7",
+            "SHAFT_EXTERNAL_CYLINDER:832cf334479c36a752f8",
+            "SHAFT_EXTERNAL_CYLINDER:5c773ba9c088b83b6bd6"
+          ],
+          "requirementIds": []
+        },
+        {
+          "method": "BORE",
+          "featureIds": [
+            "SHAFT_STEPPED_AXIAL_BORE:1e97cdd91202be5db830",
+            "SHAFT_CONICAL_BORE_WITH_PORT:52a7e38c2fb37e8f28c0"
+          ],
+          "requirementIds": []
+        },
+        {
+          "method": "MILL",
+          "featureIds": [
+            "SHAFT_ROUNDED_FLATS_BAND:9914185c346c4cdf4f78",
+            "SHAFT_ROUNDED_RADIAL_SLOT:5acbdb458ee740effee6",
+            "SHAFT_ROUNDED_RADIAL_SLOT:b9a013da3d306fc2cf25",
+            "SHAFT_ROUNDED_RADIAL_SLOT:6e909c73f819617fb376",
+            "SHAFT_ROUNDED_RADIAL_SLOT:83c89ac404c27c9db958"
+          ],
+          "requirementIds": []
+        },
+        {
+          "method": "GROOVE",
+          "featureIds": [
+            "SHAFT_RING_GROOVE:0660117cffc78bb54ccc"
+          ],
+          "requirementIds": []
+        },
+        {
+          "method": "HEAT",
+          "featureIds": [],
+          "requirementIds": [
+            "catia:parameter:热表处理/表面处理/2"
+          ]
+        },
+        {
+          "method": "SURFACE",
+          "featureIds": [],
+          "requirementIds": [
+            "catia:parameter:热表处理/表面处理/3"
+          ]
+        },
+        {
+          "method": "INSPECT",
+          "featureIds": [
+            "SHAFT_SHOULDER_FACE:5243f684dbbeb138353c",
+            "SHAFT_SHOULDER_FACE:405aebb8b72c50715db6",
+            "SHAFT_STEPPED_AXIAL_BORE:1e97cdd91202be5db830",
+            "SHAFT_CONICAL_BORE_WITH_PORT:52a7e38c2fb37e8f28c0",
+            "SHAFT_ROUNDED_FLATS_BAND:9914185c346c4cdf4f78",
+            "SHAFT_ROUNDED_RADIAL_SLOT:5acbdb458ee740effee6",
+            "SHAFT_ROUNDED_RADIAL_SLOT:b9a013da3d306fc2cf25",
+            "SHAFT_ROUNDED_RADIAL_SLOT:6e909c73f819617fb376",
+            "SHAFT_ROUNDED_RADIAL_SLOT:83c89ac404c27c9db958",
+            "SHAFT_EXTERNAL_CONE:d5d28e7b701817a8c24a",
+            "SHAFT_RING_GROOVE:0660117cffc78bb54ccc",
+            "SHAFT_FACE:97b3f002de196c7ef793",
+            "SHAFT_FACE:5163f10c73979e72e13c",
+            "SHAFT_EXTERNAL_CYLINDER:35b1aa3070ae35bd512d",
+            "SHAFT_EXTERNAL_CYLINDER:fb840c5fa00f75104198",
+            "SHAFT_EXTERNAL_CYLINDER:63dffdeec4e944b28b4a",
+            "SHAFT_EXTERNAL_CYLINDER:b5286cd9ae00d3297ff7",
+            "SHAFT_EXTERNAL_CYLINDER:832cf334479c36a752f8",
+            "SHAFT_EXTERNAL_CYLINDER:5c773ba9c088b83b6bd6"
+          ],
+          "requirementIds": [
+            "catia:标注集.1/尺寸.4",
+            "catia:标注集.1/尺寸.9",
+            "catia:标注集.1/尺寸.10",
+            "catia:标注集.1/尺寸.11",
+            "catia:标注集.1/文本.2",
+            "catia:标注集.1/尺寸.16",
+            "catia:标注集.1/尺寸.17",
+            "catia:parameter:热表处理/表面处理/2",
+            "catia:parameter:热表处理/表面处理/3",
+            "catia:parameter:零件注释/特种检查/1",
+            "catia:parameter:零件注释/特种检查/1.1",
+            "catia:parameter:零件注释/材料标准/1",
+            "catia:parameter:零件注释/锐边/1",
+            "catia:parameter:零件注释/其它要求/1",
+            "catia:parameter:零件注释/其它要求/1.1",
+            "catia:thread:零件几何体/孔.2",
+            "catia:thread:零件几何体/孔.14"
+          ]
+        }
+      ],
+      "issues": [],
+      "revision": {
+        "inputId": "GY-9D9CF875:planning:2",
+        "sha256": "1e244c413da6f5e11d34bea24bbf5c4b5b14cbcaac9437b9b72a143b8410923e",
+        "batchSize": 20,
+        "change": {
+          "previousInputId": "GY-9D9CF875:planning:1",
+          "previousSha256": "b5c31c389bebbba98753ccbdbdbd04630ff34d83a88a7d69493a8f9899a0909c",
+          "fields": [
+            "production"
+          ]
+        }
+      }
+    }
+  ],
+  "errors": []
+}

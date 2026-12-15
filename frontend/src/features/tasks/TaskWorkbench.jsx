@@ -10,6 +10,7 @@ import AgentConversation from './AgentConversation';
 import CadPreview from './CadPreview';
 import ProcessInferencePanel from './ProcessInferencePanel';
 import { formatCadDimensions } from '../cad-analysis/formatCadDimensions';
+import { FrozenInput } from './PlanningFacts';
 import { DataTable, fields, listOf, PageCard, Resource, segment, StateTag, useBusiness, useCommand, useResource } from '../shared/business';
 import './task-workbench.css';
 
@@ -319,14 +320,16 @@ function Workbench({ task, api, refresh, can }) {
   const cadNode = nodes.find(item => item.viewKey === 'features');
   const doneCount = nodes.filter(item => item.phase === 'done').length;
   const id = task.id ?? task.taskId;
-  const node = useResource(!task.analysisResultId && currentNode ? endpoints.taskNode(id, currentNode) : null, api);
-  const inference = useResource(task.analysisResultId ? endpoints.inference(id) : null, api, { keepDataOnRefresh: true });
+  const independent = Boolean(task.planningSource);
+  const guided = independent || Boolean(task.analysisResultId);
+  const node = useResource(!guided && currentNode ? endpoints.taskNode(id, currentNode) : null, api);
+  const inference = useResource(guided ? endpoints.inference(id) : null, api, { keepDataOnRefresh: true });
   const historicalNode = useResource(selected ? endpoints.taskNode(id, selected.key) : null, api);
   const history = useResource(evidence ? endpoints.taskDiagnostics(id) : null, api);
   const allowed = task.allowedActions;
   const operatingPermissions = ['task.operate', 'task.write', ...(task.analysisResultId ? [CAD_RESULT_PUBLISH] : [])];
   const canOperate = can(...operatingPermissions) && (!allowed || allowed.some(action => operatingPermissions.includes(action)));
-  const canSend = can('task.send') && (!allowed || allowed.includes('task.send'));
+  const canSend = !independent && can('task.send') && (!allowed || allowed.includes('task.send'));
   const focusSection = target => {
     target?.scrollIntoView({ block: 'start' });
     target?.focus({ preventScroll: true });
@@ -338,7 +341,7 @@ function Workbench({ task, api, refresh, can }) {
     else setCadOpen(true);
   };
   const cadRun = inference.data?.run;
-  const canAdjustRoute = canOperate && cadRun?.outline && !cadRun.route.confirmedBy;
+  const canAdjustRoute = !independent && canOperate && cadRun?.outline && !cadRun.route.confirmedBy;
   const refreshInference = () => { inference.refresh(); refresh(); };
   const adjustRoute = canAdjustRoute ? async (adjustment, signal) => {
     const result = await api(endpoints.inferenceAction(id, 'ai-revise'), { signal, data: {
@@ -362,7 +365,8 @@ function Workbench({ task, api, refresh, can }) {
         <div className="workbench-context-title">
           <Link className="workbench-back" to="/tasks" aria-label="返回任务列表" title="返回任务列表"><LeftOutlined /></Link>
           <h2>{task.part ?? task.partName ?? id}</h2>
-          <StateTag value={task.status} />
+          {independent && <><strong>{task.code}</strong><Tag color="orange">开发测试 · 禁止下发</Tag></>}
+          {independent && cadRun ? <Tag color="blue">已试运行</Tag> : <StateTag value={task.status} />}
           <span className="workbench-context-id">{id}</span>
           {(task.todoText || task.todoCount > 0) && <Tag color="orange">{task.todoText || `待处理 ${task.todoCount} 项`}</Tag>}
         </div>
@@ -370,7 +374,7 @@ function Workbench({ task, api, refresh, can }) {
           <span>场景 <b>{task.scene ?? '—'}</b></span>
           <span>工作流 <b>{[task.workflow, task.workflowVersion].filter(Boolean).join(' ') || '—'}</b></span>
           <span>创建人 <b>{task.owner ?? '—'}</b></span>
-          {task.analysisResultId ? <span>当前 <b>{task.currentNode ?? '制造信息分析'}</b></span>
+          {guided ? <span>当前 <b>{task.currentNode ?? '制造信息分析'}</b></span>
             : <span>节点 <b>{doneCount} / {nodes.length} 已完成</b></span>}
           {task.referenceInstanceId && <span>参考实例 <b>{task.referenceInstanceId}</b></span>}
           {task.taskMode === 'DEMO' && <Tag>演示任务</Tag>}
@@ -386,17 +390,18 @@ function Workbench({ task, api, refresh, can }) {
         </div>}
       </div>
       <div className="workbench-context-actions">
-        {task.analysisResultId ? <Link className="workbench-link-button" to={'/cad-results/' + segment(task.analysisResultId) + '?view=model'}>CAD 三维预览</Link>
+        {independent ? <FrozenInput input={inference.data?.input} task={task} api={api} />
+          : task.analysisResultId ? <Link className="workbench-link-button" to={'/cad-results/' + segment(task.analysisResultId) + '?view=model'}>CAD 三维预览</Link>
           : (cadNode || node.data?.viewKey === 'features') && <Button size="small" type="primary" onClick={openCad}>CAD 三维预览</Button>}
         <Button size="small" onClick={() => setEvidence(true)}>依据与诊断</Button>
-        {currentNode && !['COMPLETED', 'TRIAL_CONFIRMED'].includes(task.status) && <Button size="small" type="link"
+        {currentNode && (!independent || task.todoCount > 0) && !['COMPLETED', 'TRIAL_CONFIRMED'].includes(task.status) && <Button size="small" type="link"
           onClick={() => {
             currentSection.current?.querySelector('[data-workbench-current-step]')?.click();
             focusSection(currentSection.current?.querySelector('[data-workbench-todo]') ?? currentSection.current);
           }}>跳到待处理 ↓</Button>}
       </div>
     </header>
-    {!task.analysisResultId && <nav className="workbench-steps" aria-label="工艺推理节点">
+    {!guided && <nav className="workbench-steps" aria-label="工艺推理节点">
       {nodes.map((item, index) => <button type="button" key={item.key} className="workbench-step" title={item.label}
         data-phase={item.phase} aria-current={item.key === currentNode ? 'step' : undefined}
         disabled={!['done', 'current'].includes(item.phase)} onClick={() => openNode(item)}>
@@ -405,10 +410,10 @@ function Workbench({ task, api, refresh, can }) {
         <span className="workbench-step-meta">{PHASE_LABELS[item.phase]}</span>
       </button>)}
     </nav>}
-    {task.analysisResultId && <div className="workbench-flow-slot" ref={setFlowSlot} />}
-    <div className="workbench-body">
-      <section className={`workbench-stage ${task.analysisResultId ? 'is-guided' : 'is-node'}`} aria-label="当前节点成果">
-        {task.analysisResultId ? <div ref={currentSection} tabIndex={-1} className="workbench-current">
+    {guided && <div className="workbench-flow-slot" ref={setFlowSlot} />}
+    <div className={independent ? 'workbench-body is-structured' : 'workbench-body'}>
+      <section className={`workbench-stage ${guided ? 'is-guided' : 'is-node'}`} aria-label="当前节点成果">
+        {guided ? <div ref={currentSection} tabIndex={-1} className="workbench-current">
           <Resource resource={inference}>{model => <ProcessInferencePanel model={model} task={task} api={api} editable={canOperate} canSend={canSend}
             flowSlot={flowSlot} refresh={refreshInference} manualRouteOpen={manualRouteOpen}
             closeManualRoute={() => setManualRouteOpen(false)} />}</Resource>
@@ -423,12 +428,12 @@ function Workbench({ task, api, refresh, can }) {
           </Resource>
         </div> : <Alert type="info" showIcon message="该任务当前没有可处理的节点" />}
       </section>
-      <aside className="workbench-chat" aria-label="工艺推理对话">
+      {!independent && <aside className="workbench-chat" aria-label="工艺推理对话">
         <AgentConversation key={task.planningInput?.id ?? id} variant="sidebar" taskId={id} nodeKey={currentNode}
           nodeLabel={task.analysisResultId ? task.currentNode : current?.label} api={api}
           quickPrompts={quickPrompts} subtitle={[task.part ?? task.partName, id, task.scene].filter(Boolean).join(' · ')}
           routeAdjustment={adjustRoute} actions={canAdjustRoute && <Button size="small" onClick={() => setManualRouteOpen(true)}>手动调整路线</Button>} />
-      </aside>
+      </aside>}
     </div>
     <Modal footer={null} title="CAD 三维预览" open={cadOpen} onCancel={() => setCadOpen(false)} width={840} destroyOnHidden>
       {cadOpen && <CadPreview api={api} taskId={id} editable={canOperate && cadNode?.phase === 'current' && task.status !== 'COMPLETED'} />}

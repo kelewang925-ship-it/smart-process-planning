@@ -56,9 +56,14 @@
     "catalogVersions": {
       "type": "object",
       "required": ["knowledge", "rules", "resources", "masterData"],
-      "additionalProperties": {
-        "type": ["object", "null"], "required": ["sha256", "snapshot"],
-        "properties": { "sha256": { "$ref": "#/$defs/hash" }, "snapshot": { "type": "object" } }
+      "properties": {
+        "knowledge": { "$ref": "#/$defs/catalog" },
+        "rules": { "$ref": "#/$defs/catalog" },
+        "resources": { "$ref": "#/$defs/catalog" },
+        "masterData": {
+          "type": ["object", "null"], "required": ["sha256", "snapshot"],
+          "properties": { "sha256": { "$ref": "#/$defs/hash" }, "snapshot": { "type": "object" } }
+        }
       }
     },
     "facts": {
@@ -143,6 +148,10 @@
     "createdBy": { "type": ["string", "null"] }
   },
   "$defs": {
+    "catalog": {
+      "type": ["object", "null"], "required": ["sha256", "snapshot"],
+      "properties": { "sha256": { "$ref": "#/$defs/hash" }, "snapshot": { "type": "array", "items": { "type": "object" } } }
+    },
     "id": { "$ref": "manufacturing-model-v2.schema.json#/$defs/id" },
     "ids": { "$ref": "manufacturing-model-v2.schema.json#/$defs/ids" },
     "hash": { "$ref": "manufacturing-model-v2.schema.json#/$defs/hash" }

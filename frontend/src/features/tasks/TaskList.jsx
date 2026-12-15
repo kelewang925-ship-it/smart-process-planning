@@ -8,6 +8,7 @@ import { Alert, Button, Card, Form, Input, Select, Space, Tag, Typography } from
 import Modal from '../shared/ViewportModal';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { DataTable, fields, listOf, Resource, selectOptions, StateTag, stateLabel, useBusiness, useCommand, useResource } from '../shared/business';
+import { PlanningTaskSource, WorkflowFields } from './PlanningTaskSource';
 
 export function CreateTask({ close, reference, sizeBands, analysisResult }) {
   const { api } = useBusiness();
@@ -17,14 +18,7 @@ export function CreateTask({ close, reference, sizeBands, analysisResult }) {
   const publication = analysisResult?.publicationMetrics;
   const publishMode = analysisResult ? cadPublicationDecision(publication).mode : null;
   const forcePublish = publishMode === 'forced';
-  const partTypeId = Form.useWatch('partTypeId', form);
-  const types = useResource(endpoints.partTypes, api);
-  const scenes = useResource(endpoints.scenes, api);
-  const workflows = useResource(partTypeId ? endpoints.availableWorkflows(partTypeId) : null, api);
   const { run, busy, error } = useCommand({ inlineErrors: true });
-  const versionOptions = listOf(workflows).flatMap(item => (item.versions ?? item.publishedVersions ?? []).map(version => ({
-    label: `${item.name} · ${version.version}`, value: version.id,
-  })));
 
   function save(values) {
     if ((!file && !analysisResult) || publishMode === 'blocked') return;
@@ -52,17 +46,7 @@ export function CreateTask({ close, reference, sizeBands, analysisResult }) {
       description={`已完成 ${publication.requirements.completed}/${publication.requirements.total} 项必核制造要求，面积加权覆盖率为 ${publicationPercent(publication.areaCoverage, 0.7)}。创建任务后，未完成项仍需在正式工艺下发前核对。`} />}
     {reference && <p>参考实例 {reference.id} · {reference.part} · {reference.route?.map(step => step.name).join(' → ')}</p>}
     <Form.Item name="code" label="零件编号" rules={[{ required: true, whitespace: true }]}><Input maxLength={80} /></Form.Item>
-    <Form.Item name="partTypeId" label="零件类型" rules={[{ required: true }]}>
-      <Select aria-label="零件类型" loading={types.loading} options={listOf(types).filter(item => item.status !== '停用' && (!reference || item.name === reference.part)).map(item => ({ label: item.name, value: item.id }))}
-        onChange={() => form.setFieldValue('workflowVersionId', undefined)} />
-    </Form.Item>
-    <Form.Item name="sceneId" label="装配场景" rules={[{ required: true }]}>
-      <Select aria-label="装配场景" loading={scenes.loading} options={listOf(scenes).filter(item => item.status !== '停用').map(item => ({ label: item.name, value: item.id }))} />
-    </Form.Item>
-    <Form.Item name="workflowVersionId" label="已发布版本" rules={[{ required: true }]}>
-      <Select aria-label="已发布版本" disabled={!partTypeId} loading={workflows.loading} options={versionOptions}
-        notFoundContent={workflows.error?.message ?? '暂无可用的已发布版本'} />
-    </Form.Item>
+    <WorkflowFields form={form} reference={reference} />
     {sizeBands?.length > 0 && <Form.Item name="sizeBand" label="定额尺寸档">
       <Select allowClear options={selectOptions(sizeBands)} />
     </Form.Item>}
@@ -157,6 +141,7 @@ export default function TaskList() {
       <div className="task-cell-sub">创建人 {row.owner ?? '—'}</div>
     </>], ['零件 / 工作流版本', 'part', (value, row) => <>
       <strong className="task-cell-title">{value}</strong>
+      {row.planningSource && <Tag color="orange">开发测试</Tag>}
       <div className="task-cell-sub" title={row.workflow}>{row.code} · 工作流 {row.workflowVersion}</div>
     </>], ['装配场景', 'scene'], ['当前节点', 'currentNode'], ['状态', 'status', value =>
       <StateTag value={value} label={taskStatus(value)} className="task-status" />],
@@ -214,8 +199,9 @@ export default function TaskList() {
             {localDataMode && <span>样例数据 · 不作为车间工艺依据</span>}</div>} />
       </Card>
     </>}</Resource>
-    <Modal title="创建工艺任务" open={open || Boolean(referenceId)} onCancel={close} footer={null} destroyOnHidden>
+    <Modal title="创建工艺任务" width={localDataMode && !referenceId ? 860 : 520} open={open || Boolean(referenceId)} onCancel={close} footer={null} destroyOnHidden>
       {referenceId ? <Resource resource={reference}>{data => <CreateTask close={close} reference={data} sizeBands={taskOptions.data?.sizeBands} />}</Resource>
+        : localDataMode ? <PlanningTaskSource close={close}><CreateTask close={close} sizeBands={taskOptions.data?.sizeBands} /></PlanningTaskSource>
         : <CreateTask close={close} sizeBands={taskOptions.data?.sizeBands} />}
     </Modal>
   </section>;

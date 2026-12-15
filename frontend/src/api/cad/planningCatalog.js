@@ -1,6 +1,7 @@
 import { LocalApiError } from '../demoTransport.js';
 import { activeMasterRows } from '../localMasterData.js';
 import { materialGradeKey } from '../masterData.js';
+import { developmentBinding } from './planningSources.js';
 
 function roundBlankDimensions(type, spec) {
   if (type !== '棒料' || typeof spec !== 'string') return null;
@@ -11,7 +12,7 @@ function roundBlankDimensions(type, spec) {
 
 export function planningCatalog(db, archive) {
   return {
-    archivedGrade: archive?.payload.manufacturingModel?.part.material ?? null,
+    archivedGrade: archive?.[developmentBinding]?.part.material ?? archive?.payload?.manufacturingModel?.part.material ?? null,
     materials: activeMasterRows(db.materials).map(({ id, grade, standard, category, supplyCondition, source }) =>
       ({ id, grade, standard, category, supplyCondition, source })),
     blanks: activeMasterRows(db.blanks).map(({ id, grade, type, spec, radialAllowance, faceAllowance }) =>

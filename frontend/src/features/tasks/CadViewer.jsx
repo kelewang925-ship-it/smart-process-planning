@@ -15,7 +15,7 @@ function disposeModel(model) {
   materials.forEach(material => material.dispose());
 }
 
-export default function CadViewer({ api, taskId, jobId, stats }) {
+export default function CadViewer({ api, taskId, jobId, stats, endpoint }) {
   const viewport = useRef(null);
   const viewControls = useRef(null);
   const [selection, setSelection] = useState('');
@@ -85,7 +85,7 @@ export default function CadViewer({ api, taskId, jobId, stats }) {
 
     async function load() {
       try {
-        const buffer = await api(endpoints.cadPreviewModel(taskId, jobId), { binary: true, signal: controller.signal });
+        const buffer = await api(endpoint ?? endpoints.cadPreviewModel(taskId, jobId), { binary: true, signal: controller.signal });
         if (controller.signal.aborted) return;
         const { scene: loaded } = await new GLTFLoader().parseAsync(buffer, '');
         if (controller.signal.aborted) {
@@ -132,11 +132,11 @@ export default function CadViewer({ api, taskId, jobId, stats }) {
       renderer.dispose();
       canvas.remove();
     };
-  }, [api, taskId, jobId, stats.faces]);
+  }, [api, taskId, jobId, stats.faces, endpoint]);
 
   return <div className="cad-viewer">
     <div className="cad-viewer-toolbar">
-      <span>{stats.faces} 个 CAD 面 · {stats.triangles} 个三角形</span>
+      <span>{stats.faces} 个 CAD 面{stats.triangles != null && <> · {stats.triangles} 个三角形</>}</span>
       <span aria-live="polite">{selection ? `已选面 ${selection}` : '点击模型选择几何面'}</span>
       <Button size="small" disabled={!ready} onClick={() => viewControls.current?.reset()}>复位视角</Button>
     </div>

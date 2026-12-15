@@ -4,7 +4,8 @@ import { LocalApiError, localTime, newId, requireAction, requiredRow } from './d
 import { versionId } from './localWorkflows.js';
 import { releasedCadFacts } from './cad/cadResultSnapshot.js';
 import { jsonSha256 } from './cad/manufacturingModel.js';
-import { assemblePlanningInput, currentPlanningInput, getPlanningFacts, preparePlanningConditions, refreshPlanningCatalogs, verifiedPlanningInput, verifyManufacturingArchive } from './cad/processPlanningInput.js';
+import { assemblePlanningInput, currentPlanningInput, developmentMetadata, getPlanningFacts, preparePlanningConditions, refreshPlanningCatalogs, verifiedPlanningInput, verifyManufacturingArchive } from './cad/processPlanningInput.js';
+import { developmentBinding, freezeSource, readSource } from './cad/planningSources.js';
 import { changeInference, previewInference } from './cad/processInference.js';
 import { prepareReleaseDelivery, publicDelivery, releaseIssues, verifyDeliveryAuthorization } from './cad/processRelease.js';
 import { inferenceConfig } from './cad/processExecutionConfig.js';
@@ -62,12 +63,20 @@ function planningSnapshot(db, task, details, entry, conditions, user, forceVersi
   } : null;
   const catalogs = planningCatalogRows(db, task, user);
   const workflow = db['workflow-versions'].find(version => versionId(version) === task.workflowVersionId);
-  const workflowExecution = inferenceConfig(workflow?.inferenceExecution);
-  const conditionHash = jsonSha256({ conditions, masterRows, catalogs, workflowExecution });
   const existing = details.planningInputs?.at(-1);
+  const workflowExecution = task.planningSource && existing ? existing.workflowExecution : inferenceConfig(workflow?.inferenceExecution);
+  if (task.planningSource) {
+    const nodes = existing?.workflowSnapshot?.nodes ?? taskNodes(db, task);
+    catalogs.workflowSnapshot = { nodes: structuredClone(nodes), sha256: jsonSha256({ nodes, workflowExecution, version: task.workflowVersionId }) };
+    if (user.allowedActions.includes('resource.read')) {
+      const rows = db.resources ?? [];
+      catalogs.resourceLedger = { sha256: jsonSha256(rows), total: rows.length, eligible: catalogs.resources.length };
+    }
+  }
+  const conditionHash = jsonSha256({ conditions, masterRows, catalogs, workflowExecution, source: task.planningSource });
   if (existing && !forceVersion && details.planningConditionHash === conditionHash) return verifiedPlanningInput(details, entry);
   const input = assemblePlanningInput({ task, entry, conditions, masterRows, catalogs, workflowExecution,
-    version: (existing?.inputVersion ?? 0) + 1, actor: user.person.id, createdAt: localTime() });
+    version: (existing?.inputVersion ?? 0) + 1, actor: user.person.id, createdAt: localTime(), previous: existing });
   (details.planningInputs ??= []).push(input);
   details.planningConditionHash = conditionHash;
   return currentPlanningInput(input, entry);
@@ -161,7 +170,7 @@ function taskDetail(db, task, user) {
   const defaults = db['task-details'].find(item => item.taskId === task.id);
   const archive = taskArchive(db, task);
   const input = currentPlanningInput(defaults?.planningInputs?.at(-1), archive);
-  const nodes = taskNodes(db, task);
+  const nodes = input?.workflowSnapshot?.nodes ?? taskNodes(db, task);
   const currentRun = defaults?.inference?.inputSha256 === input?.sha256 ? defaults?.inference : null;
   const cadView = input && input.validation.readiness !== 'draft' && (currentRun?.report ? 'finalReview'
     : currentRun?.route.confirmedBy ? 'operations' : 'routeProposal');
@@ -197,6 +206,9 @@ function taskInputState(task, details, input) {
 function inferenceTaskState(details, input) {
   if (!input) return {};
   const run = details.inference?.inputSha256 === input.sha256 ? details.inference : null;
+  if (run && input.planningSource) {
+    return { status: 'RUNNING', currentNode: '候选路线试运行完成', todoCount: 0, todoText: null };
+  }
   if (!run) return input.validation.readiness === 'draft' ? { status: 'WAITING_INPUT', currentNode: '制造信息分析',
     todoCount: input.validation.blockingIssues.length, todoText: '核对制造条件' }
     : { status: 'WAITING_ROUTE_REVIEW', currentNode: '工艺路线生成', todoCount: 1, todoText: '生成候选路线' };
@@ -215,8 +227,10 @@ function inferenceTaskState(details, input) {
 function publicTaskDetails(details, latest) {
   if (!details) return {};
   const { planningInputs: PLANNING_INPUTS_OMITTED, planningConditionHash: PLANNING_CONDITION_HASH, inference, inferenceHistory: INFERENCE_HISTORY,
-    inferencePreview: INFERENCE_PREVIEW, ...rest } = details;
-  return { ...rest, ...(inference?.inputSha256 === latest?.sha256 && inference && { inferenceStatus: inference.status }), ...(latest && { planningInput: { id: latest.inputId, version: latest.inputVersion, material: latest.material.grade,
+    manufacturingSnapshots: MANUFACTURING_SNAPSHOTS, inferencePreview: INFERENCE_PREVIEW, ...rest } = details;
+  return { ...rest, ...(latest?.planningSource && { planningVersions: details.planningInputs.map(
+    ({ inputId, inputVersion, sha256, createdAt }) => ({ inputId, inputVersion, sha256, createdAt })) }),
+  ...(inference?.inputSha256 === latest?.sha256 && inference && { inferenceStatus: inference.status }), ...(latest && { planningInput: { id: latest.inputId, version: latest.inputVersion, material: latest.material.grade,
     blank: latest.blank.type, batchSize: latest.production.batchSize, validation: latest.validation } }) };
 }
 
@@ -251,8 +265,43 @@ function refreshTask(task, details, nodes, stage) {
   });
 }
 
+function requireDevelopment(sources) {
+  if (!sources) throw new LocalApiError(403, 'DEVELOPMENT_ONLY', '标准样本仅供本地开发或测试使用。');
+  return sources;
+}
+
+function sourceRequest(db, user, sources, method, section, child, data) {
+  requireAction(user, 'task.create');
+  if (method === 'GET' && !section) return { enabled: Boolean(sources), samples: sources?.list() ?? [] };
+  requireDevelopment(sources);
+  if (method === 'GET' && child === 'model') {
+    const bytes = sources.model(section);
+    if (!bytes) throw new LocalApiError(404, 'MODEL_NOT_AVAILABLE', '本机无可核对的三维资源。');
+    return bytes;
+  }
+  if (method !== 'POST' || section !== 'preview') throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '不支持此来源操作。');
+  const record = sources.load(data.source);
+  const { source, facts, part, counts, assumptions, modelAvailable } = record;
+  const version = db['workflow-versions'].find(row => versionId(row) === data.workflowVersionId);
+  if (data.workflowVersionId && version?.status !== 'PUBLISHED') throw new LocalApiError(422, 'WORKFLOW_NOT_PUBLISHED', '请选择已发布工作流。');
+  const conditions = preparePlanningConditions(data.conditions);
+  const checked = developmentMetadata(record, conditions, inferenceConfig(version?.inferenceExecution));
+  return { source, facts, part, counts, modelAvailable, assumptions: data.conditions ? checked.assumptions : assumptions,
+    readiness: checked.readiness, canCreate: data.conditions ? checked.readiness.route.ready : checked.readiness.analysis.ready };
+}
+
+function freezeDevelopment(db, task, details, binding, values, user) {
+  const selection = resolvePlanningCatalog(db, binding, values);
+  const conditions = preparePlanningConditions(selection.conditions, selection);
+  conditions.blank.includeStockCut = values?.includeStockCut ?? null;
+  const input = planningSnapshot(db, task, details, binding, conditions, user);
+  if (!input.readiness.route.ready) throw new LocalApiError(422, 'DEVELOPMENT_INPUT_INCOMPLETE', input.readiness.route.issues.join(' '));
+  details.material = input.material.grade;
+  return verifiedPlanningInput(details, binding);
+}
+
 export function taskRequest(db, [area, id, section, child, command], method, data, user, idempotencyKey,
-  publishedAnalysis, publishedFile, trustedGeometry, releasePolicy, prepareDelivery = false, agentPlan) {
+  publishedAnalysis, publishedFile, trustedGeometry, releasePolicy, prepareDelivery = false, agentPlan, planningSources) {
   if (area === 'files') {
     if (id || method !== 'POST') throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '文件接口只支持上传');
     requireAction(user, 'task.create');
@@ -263,6 +312,7 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
     return record;
   }
 
+  if (id === 'planning-sources') return sourceRequest(db, user, planningSources, method, section, child, data);
   if (id === 'options' && method === 'GET') {
     if (!user.allowedActions.includes(CAD_RESULT_PUBLISH)) requireAction(user, 'task.create');
     return { sizeBands: [...new Set((db['time-quotas'] ?? []).map(row => row.sizeBand).filter(Boolean))] };
@@ -270,7 +320,8 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
   if (!id) {
     if (method === 'GET') requireAction(user, 'task.read');
     else if (!publishedAnalysis || !canPublishCadResult(user.allowedActions)) requireAction(user, 'task.create');
-    if (method === 'GET') return db.tasks.filter(task => user.allowedActions.includes('task.read.all') || ownsTask(task, user))
+    if (method === 'GET') return db.tasks.filter(task => (!task.planningSource || planningSources)
+      && (user.allowedActions.includes('task.read.all') || ownsTask(task, user)))
       .map(task => {
         const details = db['task-details'].find(row => row.taskId === task.id);
         const input = currentPlanningInput(details?.planningInputs?.at(-1), taskArchive(db, task));
@@ -278,8 +329,13 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
           similarInstances: !isCadTask(task) && user.allowedActions.includes('instance.read') ? similarInstances(db.instances, task).length : 0 };
       });
     if (method !== 'POST') throw new LocalApiError(405, 'METHOD_NOT_ALLOWED', '该接口仅支持创建或查询任务');
-    const file = publishedFile ?? requiredRow(db.files ?? [], 'fileId', data.fileId);
-    if (!publishedAnalysis && (file.analysisResultId || !/\.json$/i.test(file.name) || data.taskMode !== 'DEMO')) {
+    if (data.source && (publishedAnalysis || data.analysisResultId || data.fileId || data.referenceId || data.taskMode)) {
+      throw new LocalApiError(422, 'PLANNING_SOURCE_CONFLICT', '开发样本不能与正式档案或演示任务混用。');
+    }
+    const record = data.source ? requireDevelopment(planningSources).load(data.source) : null;
+    const file = record ? { fileId: null, name: record.source.imported?.fileName ?? record.source.fileName }
+      : publishedFile ?? requiredRow(db.files ?? [], 'fileId', data.fileId);
+    if (!publishedAnalysis && !record && (file.analysisResultId || !/\.json$/i.test(file.name) || data.taskMode !== 'DEMO')) {
       throw new LocalApiError(422, 'CAD_ARCHIVE_REQUIRED', '真实零件请从已复核的 CAD 档案发布。演示任务仅接受 JSON 示例文件。');
     }
     if (file.ownerId && file.ownerId !== user.person.id) throw new LocalApiError(403, 'FORBIDDEN', '只能使用本人上传的文件');
@@ -306,24 +362,28 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
     const taskId = newId('GY');
     const task = {
       id: taskId, code: data.code || taskId, owner: user.person.name, ownerId: user.person.id,
-      taskMode: publishedAnalysis ? 'CAD' : 'DEMO', part: part.name, scene: scene.name,
+      taskMode: publishedAnalysis || record ? 'CAD' : 'DEMO', part: part.name, scene: scene.name,
       workflow: workflow.name, workflowVersion: version.version, workflowVersionId: versionId(version),
       partTypeId: part.id, sceneId: scene.id, fileId: file.fileId, fileName: file.name, revision: 0, createdAt: localTime(), sizeBand, quotaSettings, masterRows,
       ...(reference && { referenceInstanceId: reference.id }),
       ...(publishedAnalysis && { analysisResultId: publishedAnalysis.id, analysisResultVersion: publishedAnalysis.version }),
     };
     const nodes = taskNodes(db, task);
-    const example = db['task-details'].find(item => item.inputTemplate?.length || item.missing?.length);
+    const example = !record && db['task-details'].find(item => item.inputTemplate?.length || item.missing?.length);
     const archiveMaterial = publishedAnalysis?.payload.manufacturingModel?.part.material;
-    const missing = publishedAnalysis ? [...(archiveMaterial ? [] : materialFields), ...productionFields]
+    const missing = record ? [] : publishedAnalysis ? [...(archiveMaterial ? [] : materialFields), ...productionFields]
       : example?.inputTemplate ?? example?.missing ?? [];
     const details = {
       taskId, missing: structuredClone(missing), decisions: [], deliveryStatus: 'NOT_SENT',
-      suggestionCount: publishedAnalysis ? 0 : db['parameter-suggestions'].length,
-      ...(publishedAnalysis && { route: [], operations: [] }),
+      suggestionCount: publishedAnalysis || record ? 0 : db['parameter-suggestions'].length,
+      ...((publishedAnalysis || record) && { route: [], operations: [] }),
       ...(reference && !publishedAnalysis && { route: structuredClone(reference.route), operations: buildOperations(reference.route, reference.route) }),
       ...(archiveMaterial && { material: archiveMaterial }),
     };
+    if (record) {
+      const binding = freezeSource(task, details, record);
+      freezeDevelopment(db, task, details, binding, data.conditions, user);
+    }
     refreshTask(task, details, nodes, 0);
     db.tasks.unshift(task);
     db['task-details'].push(details);
@@ -336,7 +396,11 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
     throw new LocalApiError(403, 'FORBIDDEN', '任务不在当前账号的访问范围内');
   }
   const details = db['task-details'].find(item => item.taskId === id) ?? { taskId: id, decisions: [] };
-  const analysis = isCadTask(task) ? boundCadArchive(db, task) : null;
+  if (task.planningSource) requireDevelopment(planningSources);
+  const requested = section === 'planning-input' && child && details.planningInputs?.find(row => row.inputId === child);
+  const analysis = task.planningSource ? readSource(task, details, requested?.planningSource)
+    : isCadTask(task) ? boundCadArchive(db, task) : null;
+  if (task.planningSource) verifiedPlanningInput(details, analysis, requested?.inputId);
   const current = taskDetail(db, task, user);
   const nodes = current.nodes;
   const currentNode = nodes[current.stage];
@@ -363,11 +427,11 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
       const node = requiredRow(nodes, 'key', child);
       if (nodes.indexOf(node) > current.stage) throw new Error('该节点尚未开始');
       const route = routeForTask();
-      const cad = analysis ? releasedCadFacts(analysis.payload) : null;
+      const cad = analysis?.[developmentBinding]?.facts ?? (analysis ? releasedCadFacts(analysis.payload) : null);
       const features = cad ? cad.features.map(row => ({ ...row, label: row.name ?? row.type,
         sourceRef: `${analysis.id} V${analysis.version} · ${row.id}`,
         requirement: cad.requirements.filter(requirement => requirement.featureIds.includes(row.id))
-          .map(requirement => `${requirement.name} ${requirement.value}`).join('、') })) : db.features;
+          .map(requirement => task.planningSource ? requirement.id : `${requirement.name} ${requirement.value}`).join('、') })) : db.features;
       return {
         ...node, runId: `${id}:${child}:${current.revision}`,
         features, route,
@@ -392,6 +456,18 @@ export function taskRequest(db, [area, id, section, child, command], method, dat
   if (!ownsTask(task, user)) throw new LocalApiError(403, 'FORBIDDEN', '只有任务创建人可以操作');
   if ((analysis || data.expectedRevision !== undefined) && data.expectedRevision !== current.revision) {
     throw new LocalApiError(409, 'STALE_REVISION', '任务已更新，请刷新后重试');
+  }
+  if (task.planningSource) {
+    if (method === 'POST' && section === 'planning-input' && !child) {
+      const binding = data.source ? freezeSource(task, details, planningSources.load(data.source)) : analysis;
+      const input = freezeDevelopment(db, task, details, binding, data.conditions, user);
+      task.revision = current.revision + 1;
+      task.updatedAt = localTime();
+      return getPlanningFacts(input);
+    }
+    if (method !== 'POST' || section !== 'inference' || child !== 'draft') {
+      throw new LocalApiError(409, 'DEVELOPMENT_ONLY', '开发任务只允许冻结输入与本地试运行，禁止发布和下发。');
+    }
   }
   if (analysis && section === 'inference' && method === 'POST') {
     if (task.status === 'COMPLETED') throw new LocalApiError(409, 'TASK_READ_ONLY', '已确认任务为只读。');

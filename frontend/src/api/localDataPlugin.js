@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import { resolve } from 'node:path';
 import { createLocalDataStore } from './localDataStore.js';
+import { createPlanningSources } from './cad/planningSources.js';
 import { demoRequest, LocalApiError } from './demoTransport.js';
 import { createLocalAgentRoutes } from './localAgentRoutes.js';
 import { createPmiAgentGateway } from './agentGateway.js';
@@ -68,7 +69,9 @@ function json(res, status, value) {
 }
 
 export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysisOptions, releaseOptions } = {}) {
-  function configure(server, options) {
+  function configure(server, options, development = false) {
+    const planningSources = development && ['development', 'test'].includes(server.config.mode)
+      ? createPlanningSources(resolve(server.config.root, '..')) : null;
     const store = createLocalDataStore(dataDir ?? resolve(server.config.root, 'src/api/data'));
     const convertCatpart = createCatpartConverter(cadOptions ?? {});
     const cad = createLocalCadPreview({ directory: resolve(server.config.root, '../backend/target/cad-preview'), store, convertCatpart,
@@ -245,6 +248,7 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
             const result = demoRequest(db, url, {
               method, role: req.headers['x-demo-role'], data, idempotencyKey: req.headers['idempotency-key'],
               agentConnection: agents.connection, releasePolicy: publisher?.policy,
+              planningSources: ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) ? planningSources : null,
             });
             const segments = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
             if (segments[0] === 'cad-results' && segments[1]) {
@@ -269,7 +273,11 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
             throw new LocalApiError(422, 'LOCAL_DATA_VALIDATION', error.message);
           }
         }, writable);
-        json(res, 200, payload);
+        if (Buffer.isBuffer(payload)) {
+          res.setHeader('Content-Type', 'model/gltf-binary');
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(payload);
+        } else json(res, 200, payload);
       } catch (error) {
         if (error instanceof LocalApiError) {
           json(res, error.status, { error: { code: error.code, message: error.message } });
@@ -282,6 +290,6 @@ export function localDataPlugin({ dataDir, agentOptions, cadOptions, cadAnalysis
     });
   }
 
-  return { name: 'smart-process-local-data', configureServer: server => configure(server, agentOptions),
+  return { name: 'smart-process-local-data', configureServer: server => configure(server, agentOptions, true),
     configurePreviewServer: server => configure(server) };
 }

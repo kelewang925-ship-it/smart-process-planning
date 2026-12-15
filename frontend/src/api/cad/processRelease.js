@@ -66,6 +66,7 @@ function approvedResourceGroups(input, checkpoint, operation, liveResources) {
 }
 
 export function releaseIssues(run, input, policy, liveResources) {
+  if (input.planningSource) return [{ code: 'DEVELOPMENT_ONLY', message: '开发输入不能发布为正式工艺。' }];
   const codes = [...input.validation.finalBlockingIssues];
   if (!policy?.targetId || typeof policy.approvalKey !== 'string' || Buffer.byteLength(policy.approvalKey) < 32) codes.push('RELEASE_CONFIGURATION_REQUIRED');
   if (['knowledge', 'rules', 'resources'].some(kind => {
@@ -147,6 +148,7 @@ export function createReleasePublisher(config = {}, send = fetch) {
 }
 
 export function prepareReleaseDelivery(details, input, policy, liveResources, snapshotId, token, actor, now = Date.now()) {
+  if (input.planningSource) throw reject('DEVELOPMENT_ONLY', '开发输入不能下发。');
   const run = details.inference;
   const snapshot = run?.snapshot;
   if (snapshot?.purpose !== 'FORMAL' || snapshot.id !== snapshotId || snapshot.inputSha256 !== input.sha256) {

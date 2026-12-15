@@ -6,8 +6,8 @@ import { Link } from 'react-router-dom';
 import { endpoints } from '../../api/endpoints.js';
 import { materialGradeKey } from '../../api/masterData.js';
 import { issueText } from '../../api/issueText.js';
-import { pmiCandidateDisplay } from '../../api/cad/cadRequirements.js';
-import { GEOMETRIC_TOLERANCE_LABELS, MANUFACTURING_KIND_LABELS } from '../../api/cad/manufacturingValues.js';
+import { requirementSummary, SourceOverview } from './PlanningFacts';
+import { PlanningRevision } from './PlanningTaskSource';
 import { Resource, useResource } from '../shared/business';
 import '../cad-analysis/cad-analysis.css';
 
@@ -30,19 +30,6 @@ const targetLabels = {
   startMm: ['轴向起点', ''], endMm: ['轴向终点', ''], chamferWidthMm: ['倒角宽度', ''],
 };
 const millimetres = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 4, useGrouping: false });
-
-function requirementSummary(row) {
-  const value = row.normalizedValue ?? {};
-  if (row.kind === 'thread' && value.designation) return '螺纹 ' + value.designation;
-  if (row.kind === 'geometric_tolerance' && value.toleranceType) {
-    const symbol = value.zoneShape === 'diametrical' ? '⌀' : value.zoneShape === 'radius' ? 'R' : '';
-    const datums = value.datumReferences?.map(ref => ref.label).filter(Boolean).join('、');
-    return [GEOMETRIC_TOLERANCE_LABELS[value.toleranceType] ?? '形位公差',
-      value.value == null ? null : symbol + value.value + (value.unit === 'deg' ? '°' : ' mm'),
-      datums && '基准 ' + datums].filter(Boolean).join(' ');
-  }
-  return value.text || value.grade || pmiCandidateDisplay(row.kind, value) || MANUFACTURING_KIND_LABELS[row.kind] || '制造要求';
-}
 
 function PlanningIssues({ codes, unresolved = [], archiveId, trial = false, trialReady = false }) {
   const title = trial
@@ -166,14 +153,16 @@ function RouteEditor({ run, editable, submit, archiveId, busy, back }) {
       <Table rowKey="id" size="small" dataSource={rows} columns={columns} pagination={false} scroll={{ x: editable ? 720 : 530 }} />
       {editable && <footer><Button size="small" disabled={busy} icon={<PlusOutlined />} onClick={append}>{run.outline ? '新增阶段' : '新增工序'}</Button></footer>}
     </section>
-    <RouteCatalogEvidence source={route.source} />
+    {(archiveId || route.source?.catalogCounts) && <RouteCatalogEvidence source={route.source} />}
     <details className="workbench-route-coverage">
       <summary>特征与制造要求覆盖矩阵</summary>
       <Table rowKey="key" size="small" pagination={false} scroll={{ x: 'max-content' }}
         dataSource={[
-          ...run.context.features.map(row => ({ key: 'feature:' + row.id, id: row.id, field: 'featureIds',
-            label: <Link to={'/cad-results/' + encodeURIComponent(archiveId) + '?view=model&feature=' + encodeURIComponent(row.id)}>{row.id} · {row.name}</Link> })),
-          ...run.context.requirements.map(row => ({ key: 'requirement:' + row.id, id: row.id, label: requirementSummary(row), field: 'requirementIds' })),
+          ...run.context.features.filter(row => !run.context.planningSource || row.machiningRoot).map(row => ({ key: 'feature:' + row.id, id: row.id, field: 'featureIds',
+            label: archiveId ? <Link to={'/cad-results/' + encodeURIComponent(archiveId) + '?view=model&feature=' + encodeURIComponent(row.id)}>{row.id} · {row.name}</Link>
+              : row.id + ' · ' + row.name })),
+          ...run.context.requirements.map(row => ({ key: 'requirement:' + row.id, id: row.id,
+            label: run.context.planningSource ? row.id + ' · ' + requirementSummary(row) : requirementSummary(row), field: 'requirementIds' })),
         ]}
         columns={[{ title: '加工对象或要求', dataIndex: 'label' }, ...rows.map(row => ({ title: row.number, key: row.id,
           render: (_, target) => row[target.field].includes(target.id) ? stageNames[row.stage] : '—' }))]} />
@@ -535,7 +524,8 @@ export default function ProcessInferencePanel({ model, task, api, editable, canS
   const [error, setError] = useState(null);
   const [geometryMode, setGeometryMode] = useState('STRUCTURED');
   // Keep the frozen manufacturing conditions visible on the first stage instead of an empty page.
-  const [editingInput, editInput] = useState(true);
+  const independent = Boolean(task.planningSource);
+  const [editingInput, editInput] = useState(!independent);
   const [viewedOperation, setViewedOperation] = useState(null);
   const [selectedOperation, setSelectedOperation] = useState(null);
   const [stageChoice, setStageChoice] = useState(null);
@@ -585,8 +575,8 @@ export default function ProcessInferencePanel({ model, task, api, editable, canS
     }
   }
 
-  const catalog = useResource(editable && (!run || editingInput && !run.snapshot) ? endpoints.planningCatalog(task.id) : null, api);
-  const geometryModes = input?.workflowExecution?.geometryModes ?? ['STRUCTURED', 'L2'];
+  const catalog = useResource(!independent && editable && (!run || editingInput && !run.snapshot) ? endpoints.planningCatalog(task.id) : null, api);
+  const geometryModes = independent ? ['STRUCTURED'] : input?.workflowExecution?.geometryModes ?? ['STRUCTURED', 'L2'];
   const selectedMode = geometryModes.includes(geometryMode) ? geometryMode : geometryModes[0];
   const next = run?.route.operations[run.checkpoints.length];
   const needsRoute = !run || run.status === 'WAITING_ROUTE_REVIEW';
@@ -608,7 +598,7 @@ export default function ProcessInferencePanel({ model, task, api, editable, canS
     : needsRoute ? 1 : run?.snapshot ? 5 : run?.report ? 4 : pendingGeometry ? 3 : 2;
   const furthestStage = run?.status === 'WAITING_FINAL_REVIEW' ? 5 : !needsRoute && run.checkpoints.length ? Math.max(3, stepIndex) : stepIndex;
   const progressKey = [task.id, input?.inputVersion, run?.id, run?.route.sequence, stepIndex, run?.snapshot?.id].join('/');
-  const stage = stageChoice?.key === progressKey ? Math.min(stageChoice.stage, furthestStage) : stepIndex;
+  const stage = stageChoice?.key === progressKey ? Math.min(stageChoice.stage, furthestStage) : independent && !run ? 0 : stepIndex;
   const goTo = index => {
     setStageChoice({ key: progressKey, stage: index });
     heading.current?.scrollIntoView?.({ block: 'nearest' });
@@ -617,15 +607,16 @@ export default function ProcessInferencePanel({ model, task, api, editable, canS
   const shownOperationId = selectedOperation?.runId === run?.id && run?.route.operations.some(row => row.id === selectedOperation?.id)
     ? selectedOperation.id : pendingOperation?.operationId ?? run?.route.operations[0]?.id;
   const selectOperation = id => setSelectedOperation({ runId: run.id, id });
-  const status = labels[run?.status] ?? (input ? '待生成路线' : '待冻结制造输入');
-  const stageInfo = [input ? `已冻结 V${input.inputVersion}` : '待补录', run?.route.confirmedBy ? `已确认 V${run.route.sequence}` : run ? '候选待确认' : '待生成',
+  const status = independent && run ? '已试运行' : labels[run?.status] ?? (input ? '待生成路线' : '待冻结制造输入');
+  const stageInfo = [input ? `已冻结 V${input.inputVersion}` : '待补录', run?.route.confirmedBy ? `已确认 V${run.route.sequence}` : run ? independent ? '已试运行' : '候选待确认' : '待生成',
     run && !needsRoute ? `${run.checkpoints.length} / ${run.route.operations.length} 道` : '待开始',
     structuredTrial ? '无图方案' : run ? `${drawings.length} 张工序图` : '待开始',
     run?.report ? (run.report.blockerCount ? `${run.report.blockerCount} 项阻断` : '已校验') : '待校验',
     run?.snapshot ? '已锁定' : '待确认'];
   const guidance = [
     input ? '核对冻结的制造条件，供工艺路线使用。' : '先核对档案来源，再补录材料及已知的毛坯条件。',
-    run?.route.confirmedBy ? '查看已确认的工序顺序及特征分配。' : run ? '逐项核对候选路线、工序顺序及负责的加工部位。' : '选择推理范围后，生成候选工艺路线。',
+    independent ? '按冻结输入在本地试运行，展开覆盖矩阵核对特征与制造要求。'
+      : run?.route.confirmedBy ? '查看已确认的工序顺序及特征分配。' : run ? '逐项核对候选路线、工序顺序及负责的加工部位。' : '选择推理范围后，生成候选工艺路线。',
     '从工序清单选择一道工序，查看加工部位、定位基准、设备与前序保留要求。',
     '查看本序工步、目标尺寸和参数依据。已生成的图纸可与加工前后模型一起查看。',
     '核对本次试验的成果和校验项，处理阻断后再确认。',
@@ -636,6 +627,7 @@ export default function ProcessInferencePanel({ model, task, api, editable, canS
   // The step bar is page-level chrome: render it into the workbench flow slot when it exists.
   const stepper = <nav className="workbench-steps workbench-guided-steps" aria-label="工艺推理步骤">
     {workbenchStages.map(([label], index) => <button type="button" key={label} className="workbench-step"
+      aria-label={independent ? label + ' · ' + (index > 1 ? '开发阶段未开放' : stageInfo[index]) : undefined}
       aria-current={stage === index ? 'step' : undefined} disabled={index > furthestStage}
       data-phase={stage === index ? 'current' : index < stepIndex || run?.snapshot ? 'done' : 'upcoming'} onClick={() => goTo(index)}>
       <span className="workbench-step-mark" aria-hidden="true">{index < stepIndex || run?.snapshot ? <CheckOutlined /> : index + 1}</span>
@@ -675,10 +667,14 @@ export default function ProcessInferencePanel({ model, task, api, editable, canS
       description={`路线 V${run.route.sequence} · 试验快照 ${run.snapshot.id}`}
       action={canStartDrawingTrial && <Button loading={busy} onClick={() => send('draft', { geometryMode: 'L2' })}>沿用路线生成工序图</Button>} />}
     {[0, 1, 5].includes(stage) && <ManufacturingFacts input={input} />}
-    {stage === 0 && input && active && <Button onClick={() => editInput(!editingInput)}>
+    {independent && stage === 0 && input && <>
+      <SourceOverview data={input} />
+      {active && editingInput && <PlanningRevision key={input.inputId} input={input} busy={busy} send={send} onClose={() => editInput(false)} />}
+    </>}
+    {!independent && stage === 0 && input && active && <Button onClick={() => editInput(!editingInput)}>
       {editingInput ? '收起补录表单' : '重新核对制造信息'}
     </Button>}
-    {editable && !run?.snapshot && (!input || editingInput || input.validation.readiness === 'draft') && <section hidden={stage !== 0}>
+    {!independent && editable && !run?.snapshot && (!input || editingInput || input.validation.readiness === 'draft') && <section hidden={stage !== 0}>
       <div className="workbench-form-panel">
       <ManufacturingInputForm key={input?.inputId ?? 'new'} input={input} catalog={catalog} busy={busy}
         onSubmit={async ({ diameter, length, ...conditions }) => {
@@ -696,7 +692,11 @@ export default function ProcessInferencePanel({ model, task, api, editable, canS
         }} />
       </div>
     </section>}
-    {stage === 0 && input && !run && input.validation.readiness !== 'draft' && <div className="workbench-stage-actions">
+    {independent && stage === 0 && input && !editingInput && <div className="workbench-stage-actions">
+      {active && <Button onClick={() => editInput(true)}>变更生产条件</Button>}
+      <Button type="primary" disabled={input.validation.readiness === 'draft'} onClick={() => goTo(1)}>进入工艺路线 <RightOutlined /></Button>
+    </div>}
+    {!independent && stage === 0 && input && !run && input.validation.readiness !== 'draft' && <div className="workbench-stage-actions">
       <Button type="primary" onClick={() => goTo(1)}>进入工艺路线 <RightOutlined /></Button>
     </div>}
     {stage === 1 && !run && input && <div className="workbench-stage-actions">
@@ -704,11 +704,12 @@ export default function ProcessInferencePanel({ model, task, api, editable, canS
         { value: 'STRUCTURED', label: '仅编制工艺方案（无图）' }, { value: 'L2', label: '编制工艺方案并生成工序图' },
       ].filter(option => geometryModes.includes(option.value))} />
       <Button type="primary" loading={busy} disabled={!editable || input.validation.readiness === 'draft'}
-        onClick={() => send('ai-draft', { geometryMode: selectedMode })}>{trialReviewItems.length ? '生成试推理草案' : '开始推理工艺路线'}</Button>
+        onClick={() => send(independent ? 'draft' : 'ai-draft', { geometryMode: selectedMode })}>
+        {independent ? '试运行候选路线' : trialReviewItems.length ? '生成试推理草案' : '开始推理工艺路线'}</Button>
     </div>}
     {run && <>
       {(needsRoute || stage === 1) && <section hidden={stage !== 1}>
-        <RouteEditor key={run.outline?.id ?? run.route.id} editable={editable && !run.snapshot && needsRoute && !manualRouteOpen} busy={busy}
+        <RouteEditor key={run.outline?.id ?? run.route.id} editable={!independent && editable && !run.snapshot && needsRoute && !manualRouteOpen} busy={busy}
           run={run} submit={send} archiveId={task.analysisResultId} back={() => goTo(0)} />
       </section>}
       {stage === 1 && (run.route.issues.length > 0 || trialReviewItems.length > 0) && <details className="workbench-route-coverage">

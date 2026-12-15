@@ -40,6 +40,9 @@ function manufacturingRequirements(input) {
     features: features.map(feature => ({ ...feature, methods: candidateMethods(feature) })),
     requirements: input.facts.requirements,
     datums: input.facts.datums,
+    relations: input.facts.relations,
+    ...(input.planningSource && { part: input.part, planningSource: input.planningSource, assumptions: input.assumptions,
+      datumEvidence: input.facts.datumEvidence, partialRequirements: input.facts.partialRequirements }),
     unresolved: input.facts.unresolved,
     ...(input.validation.trialReviewItems?.length && { trialReviewItems: input.validation.trialReviewItems }),
   };
@@ -336,6 +339,9 @@ export function previewInference(run, input, data, revision) {
 }
 
 export function changeInference(current, input, command, data, actor, trustedGeometry, release, liveResources, agentPlan) {
+  if (input.planningSource && (command !== 'draft' || (data.geometryMode ?? 'STRUCTURED') !== 'STRUCTURED')) {
+    throw fail('DEVELOPMENT_ONLY', '开发数据仅支持本地结构化候选路线试运行。');
+  }
   if (['ai-draft', 'ai-revise', 'ai-review'].includes(command) && !agentPlan) throw fail('AGENT_PLAN_REQUIRED', '请使用当前节点的智能体。');
   if (command === 'ai-draft') {
     const { geometryModes } = input.workflowExecution ?? inferenceConfig();
